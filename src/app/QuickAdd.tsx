@@ -74,7 +74,7 @@ export default function QuickAdd() {
   };
 
   return (
-    <Screen header={<Header title="Spill it" sub="Type or say it. We file it." back={{ label: 'Today', to: 'Main' }} />}>
+    <Screen tab="today" header={<Header title="Spill it" sub="Type or say it. We file it." back={{ label: 'Today', to: 'Main' }} />}>
       <Card pad={20}>
         <T size={15} lh={20} color="sub" style={{ marginBottom: 8 }}>What happened?</T>
         <Field value={text} onChangeText={setText} placeholder="drank 500 ml" size={26} lh={32} multiline autoFocus accessibilityLabel="What happened?" style={{ minHeight: 64 }} />

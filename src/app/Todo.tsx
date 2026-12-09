@@ -39,7 +39,7 @@ export default function Todo() {
   const stepsDone = main ? main.steps.filter((s) => s.done).length : 0;
 
   return (
-    <Screen gap={14} header={<Header title="Tasks" sub={`${open} to do${main ? ', plus 1 main quest' : ''}`} back={{ label: 'Today', to: 'Main' }} right={<IconBtn icon="plus" label="New task" to="TodoEdit" />} />}>
+    <Screen tab="today" gap={14} header={<Header title="Tasks" sub={`${open} to do${main ? ', plus 1 main quest' : ''}`} back={{ label: 'Today', to: 'Main' }} right={<IconBtn icon="plus" label="New task" to="TodoEdit" />} />}>
       {main ? (
         <Pressable onPress={() => go('TodoEdit', { id: main.id })} accessibilityRole="link">
           <Hero bg={HERO.lav} pad={20}>

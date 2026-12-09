@@ -33,7 +33,7 @@ export default function Alarms() {
   const from = useSettings((s) => s.quietFrom);
   const to = useSettings((s) => s.quietTo);
   return (
-    <Screen gap={12} header={<Header title="Wake-up calls" sub="Your alarms, your rules." back={{ label: 'Settings', to: 'Settings' }} right={<IconBtn icon="plus" label="Add alarm" to="AlarmEdit" />} />}>
+    <Screen tab="today" gap={12} header={<Header title="Wake-up calls" sub="Your alarms, your rules." back={{ label: 'Settings', to: 'Settings' }} right={<IconBtn icon="plus" label="Add alarm" to="AlarmEdit" />} />}>
       <Card padH={16} padV={2}>{alarms.map((a, i) => <AlarmRow key={a.id} a={a} first={i === 0} />)}</Card>
       <Group rows={[{ lead: <Lead name="moon" />, title: 'Quiet hours', sub: 'Choose what still rings', trail: `${short(from)} to ${short(to)}`, to: 'Pings' }]} />
     </Screen>

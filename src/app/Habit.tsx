@@ -37,7 +37,7 @@ export default function Habit() {
   const now = todayKey();
 
   if (!h) {
-    return <Screen header={<Header title="Habit not found" back={{ label: 'The grind', to: 'Routine' }} />}><T color="sub">It may have been deleted.</T></Screen>;
+    return <Screen tab="today" header={<Header title="Habit not found" back={{ label: 'The grind', to: 'Routine' }} />}><T color="sub">It may have been deleted.</T></Screen>;
   }
 
   const n = habitStreak(data, h, modeDays, now);
@@ -54,7 +54,7 @@ export default function Habit() {
   };
 
   return (
-    <Screen header={<Header title={h.name} sub={`${daysText(h.days)}, ${fmtTime(h.time)}`} back={{ label: 'The grind', to: 'Routine' }} right={<NavBtn label="Edit" onPress={() => go('HabitAdd', { id: h.id })} />} />}>
+    <Screen tab="today" header={<Header title={h.name} sub={`${daysText(h.days)}, ${fmtTime(h.time)}`} back={{ label: 'The grind', to: 'Routine' }} right={<NavBtn label="Edit" onPress={() => go('HabitAdd', { id: h.id })} />} />}>
       <Card>
         <View style={{ flexDirection: 'row', gap: 16 }}>
           <Stat label="days now" value={

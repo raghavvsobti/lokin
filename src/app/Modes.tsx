@@ -20,7 +20,7 @@ export default function Modes() {
   const setEnd = useToday((s) => s.setModeEnd);
   const nextEnd = () => setEnd(MODE_ENDS[(MODE_ENDS.indexOf(end) + 1) % MODE_ENDS.length]);
   return (
-    <Screen header={<Header title="Pick your mode" sub="Streaks pause. They never die." back={{ label: 'Today', to: 'Main' }} />}>
+    <Screen tab="today" header={<Header title="Pick your mode" sub="Streaks pause. They never die." back={{ label: 'Today', to: 'Main' }} />}>
       <Checks rows={MODES.map((m) => ({ title: m, sub: SUB[m], on: m === mode, onChange: () => { tap(); setMode(m); } }))} />
       <Group rows={[
         { title: 'Ends', trail: end, onPress: nextEnd },

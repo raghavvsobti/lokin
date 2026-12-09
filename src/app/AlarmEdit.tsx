@@ -36,7 +36,7 @@ export default function AlarmEdit() {
   };
 
   return (
-    <Screen gap={12} header={<Header title={stored || habit ? a.label || 'Alarm' : 'New alarm'} sub={sum} back={{ label: 'Wake-up calls', to: 'Alarms' }} right={<NavBtn label="Save" onPress={save} />} />}>
+    <Screen tab="today" gap={12} header={<Header title={stored || habit ? a.label || 'Alarm' : 'New alarm'} sub={sum} back={{ label: 'Wake-up calls', to: 'Alarms' }} right={<NavBtn label="Save" onPress={save} />} />}>
       {!stored && !habit ? <NameCard label="Alarm" value={a.label} onChangeText={(v) => set({ label: v })} placeholder="Wake up" bg={HERO.lime} multiline={false} /> : null}
       {interval ? (
         <TimeCard big minutes={a.gap ?? 90} step={15} label={(m) => `${m} min`} onMinutes={(m) => set({ gap: Math.min(240, Math.max(30, m)) })} />

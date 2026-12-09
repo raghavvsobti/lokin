@@ -52,7 +52,7 @@ export default function Wardrobe() {
           const on = cat === k;
           return (
             <Pressable key={k} onPress={() => setCat(on ? null : k)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${CAT_PLURAL[k]}, ${pieces(list)}`}
-              style={{ backgroundColor: c.card, borderRadius: 22, paddingTop: 12, paddingHorizontal: 16, paddingBottom: 14, borderWidth: 2, borderColor: on ? c.tint : 'transparent', margin: -2 }}>
+              style={{ backgroundColor: c.card, borderRadius: 22, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 12, borderWidth: 2, borderColor: on ? c.tint : 'transparent' }}>
               <View style={{ alignItems: 'center', marginBottom: 8 }}>
                 <ClothPic cat={k} photo={withPhoto?.photos[0]} box={104} art={104} bg="transparent" />
               </View>

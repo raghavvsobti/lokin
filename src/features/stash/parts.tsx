@@ -78,7 +78,7 @@ export function InputRow({ title, value, onChangeText, placeholder, first }: { t
   return (
     <ValueRow title={title} first={first}>
       <Field value={value} onChangeText={onChangeText} placeholder={placeholder} size={15} lh={20} accessibilityLabel={title}
-        style={{ maxWidth: '55%', minWidth: 90, textAlign: 'right', paddingVertical: 12 }} />
+        style={{ maxWidth: '55%', minWidth: 90, textAlign: 'right', paddingVertical: 12, marginVertical: -4 }} />
     </ValueRow>
   );
 }

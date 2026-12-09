@@ -69,7 +69,7 @@ export default function Manifest() {
           </View>
         ) : null}
         {next ? (
-          <Btn label={`Start ${shortTime(next.time)} session now`} onPress={() => go('ManifestSession', { id: next.m.id, time: next.time })} />
+          <Btn label={`Start ${shortTime(next.time)} session now`} style={{ minHeight: 64 }} onPress={() => go('ManifestSession', { id: next.m.id, time: next.time })} />
         ) : (
           <Btn label={slots.length ? 'All sessions done today' : 'New manifestation'} disabled={!!slots.length} onPress={() => go('ManifestAdd')} />
         )}

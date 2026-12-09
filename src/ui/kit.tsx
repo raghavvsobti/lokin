@@ -322,7 +322,7 @@ export function NameCard({ label, value, onChangeText, placeholder, bg, size = 2
   const inner = (
     <>
       <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>{label}</T>
-      <Field value={value} onChangeText={onChangeText} placeholder={placeholder} size={size} lh={Math.round(size * 1.25)} multiline={multiline} accessibilityLabel={label} />
+      <Field value={value} onChangeText={onChangeText} placeholder={placeholder} size={size} lh={Math.round(size * 1.25)} multiline={multiline} numberOfLines={1} accessibilityLabel={label} />
     </>
   );
   return bg ? <Hero bg={bg} pad={0} style={{ paddingHorizontal: 20, paddingVertical: 16 }}>{inner}</Hero> : <Card padH={20} padV={16}>{inner}</Card>;

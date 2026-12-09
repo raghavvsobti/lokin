@@ -1,6 +1,9 @@
 import { daysUntil } from '@/features/stash/dates';
 import { useLists } from '@/features/lists/store';
 import { expiryText, isSoon, useVault } from '@/features/vault/store';
+import { useGadgets } from '@/features/gadgets/store';
+import { useHome } from '@/features/home/store';
+import { level, useSupplies } from '@/features/supplies/store';
 import { pieces, useWardrobe } from '@/features/wardrobe/store';
 import { Group, Icon, Screen, Section, T, TabHeader, type IconName, type RowSpec } from '@/ui';
 
@@ -16,6 +19,9 @@ export default function Things() {
   const docs = useVault((s) => s.docs);
   const trips = useLists((s) => s.trips);
   const shopCount = useLists((s) => s.shop.length);
+  const gadgetCount = useGadgets((s) => s.items.length);
+  const lowCount = useSupplies((s) => s.items.filter((i) => level(i).low).length);
+  const adulting = useHome((s) => s.chores.length + s.warranties.length);
   const drip = useWardrobe((s) => pieces(s.items));
 
   const handle: RowSpec[] = [
@@ -33,12 +39,12 @@ export default function Things() {
       <Section title="All" />
       <Group
         rows={[
-          { lead: lead('laptop'), title: 'Tech flex', trail: '6', to: 'Gadgets' },
-          { lead: <Icon d='<path d="M9 3h6v3H9zM7 9a2 2 0 012-2h6a2 2 0 012 2v10a2 2 0 01-2 2H9a2 2 0 01-2-2z"/>' size={22} />, title: 'Refill radar', sub: 'Groceries, perfume, pooja kit', trail: strong('3 low', true), to: 'Supplies' },
+          { lead: lead('laptop'), title: 'Tech flex', trail: String(gadgetCount), to: 'Gadgets' },
+          { lead: <Icon d='<path d="M9 3h6v3H9zM7 9a2 2 0 012-2h6a2 2 0 012 2v10a2 2 0 01-2 2H9a2 2 0 01-2-2z"/>' size={22} />, title: 'Refill radar', sub: 'Groceries, perfume, pooja kit', trail: strong(`${lowCount} low`, true), to: 'Supplies' },
           { lead: lead('shirt'), title: 'The drip', trail: String(drip), to: 'Wardrobe' },
           { lead: lead('bag'), title: 'Shopping and wishlist', trail: String(shopCount), to: 'Lists' },
           { lead: lead('case'), title: 'Packing', trail: tripCount === 1 ? '1 trip' : `${tripCount} trips`, to: 'Packing' },
-          { lead: lead('house'), title: 'Adulting', trail: '4', to: 'Home' },
+          { lead: lead('house'), title: 'Adulting', trail: String(adulting), to: 'Home' },
           { lead: lead('lock'), title: 'The vault', trail: String(docs.length), to: 'Vault' },
         ]}
       />

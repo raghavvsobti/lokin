@@ -20,10 +20,12 @@ export function InputTrail({ value, onChangeText, placeholder = 'Add', keyboardT
 
 /** Card with a small label over a big text input. Canvas `namec()` with its own size and line height. */
 export function NameInput({ label, value, onChangeText, size = 26, lh = 32, placeholder }: { label: string; value: string; onChangeText: (s: string) => void; size?: number; lh?: number; placeholder?: string }) {
+  const [h, setH] = useState(lh);
   return (
     <Card padH={20} padV={16}>
       <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>{label}</T>
-      <Field value={value} onChangeText={onChangeText} placeholder={placeholder} size={size} lh={lh} multiline accessibilityLabel={label} />
+      <Field value={value} onChangeText={onChangeText} placeholder={placeholder} size={size} lh={lh} multiline numberOfLines={1} scrollEnabled={false}
+        style={{ height: Math.max(lh, h) }} onContentSizeChange={(e) => setH(Math.ceil(e.nativeEvent.contentSize.height))} accessibilityLabel={label} />
     </Card>
   );
 }

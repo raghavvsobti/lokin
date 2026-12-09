@@ -55,7 +55,7 @@ export default function Brief() {
   }
 
   return (
-    <Screen header={<Header title={m ? 'Morning, icon' : 'Night, legend'} sub={m ? longDate(now) : `${done} of ${planned.length} done`} back={{ label: 'Today', to: 'Main' }} />}>
+    <Screen tab="today" header={<Header title={m ? 'Morning, icon' : 'Night, legend'} sub={m ? longDate(now) : `${done} of ${planned.length} done`} back={{ label: 'Today', to: 'Main' }} />}>
       <Seg options={SEGS} value={seg} onChange={setSeg} />
       <Hero bg={HERO.lav} style={{ paddingTop: 20, paddingHorizontal: 20, paddingBottom: 6 }}>
         {lines.map((l) => <T key={l} size={22} lh={29} w={600} title em={-0.01} style={{ marginBottom: 14 }}>{l}</T>)}

@@ -89,7 +89,7 @@ export default function MapScreen() {
   const ox = (box.w - W * scale) / 2;
   const oy = 0;
 
-  const status = on ? `${names(sharers.map((p) => firstName(p.name)))} see you for ${share.span}.` : 'Ghost mode. Nobody sees you.';
+  const status = on ? `${names([...sharers].reverse().map((p) => firstName(p.name)))} see you for ${share.span}.` : 'Ghost mode. Nobody sees you.';
 
   return (
     <View style={{ flex: 1, backgroundColor: c.land }} onLayout={onLayout}>

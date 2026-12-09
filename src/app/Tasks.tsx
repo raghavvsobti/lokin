@@ -51,14 +51,14 @@ export default function Tasks() {
   const reminders = useTasks((s) => s.reminders);
   const alarmsOn = useAlarms((s) => s.alarms.filter((a) => a.on).length);
   const now = todayKey();
-  const sorted = [...reminders].sort((a, b) => dueDate(a, now).localeCompare(dueDate(b, now)) || (a.time ?? 1e4) - (b.time ?? 1e4));
+  const sorted = [...reminders].sort((a, b) => dueDate(a, now).localeCompare(dueDate(b, now)) || Number(isDoneNow(a, now)) - Number(isDoneNow(b, now)));
   const isToday = (r: Reminder) => dueDate(r, now) <= now && !(r.doneOn && r.doneOn < now);
   const today = sorted.filter(isToday);
   const rows = seg === 'Today' ? today : seg === 'Upcoming' ? sorted.filter((r) => dueDate(r, now) > now) : sorted;
   const due = today.filter((r) => !isDoneNow(r, now)).length;
 
   return (
-    <Screen gap={14} header={<Header title="Reminders" sub={due ? `${due} due today. You got this.` : 'All done. You ate.'} back={{ label: 'Today', to: 'Main' }} right={<IconBtn icon="plus" label="New reminder" to="RemindEdit" />} />}>
+    <Screen tab="today" gap={14} header={<Header title="Reminders" sub={due ? `${due} due today. You got this.` : 'All done. You ate.'} back={{ label: 'Today', to: 'Main' }} right={<IconBtn icon="plus" label="New reminder" to="RemindEdit" />} />}>
       <Seg options={SEGS} value={seg} onChange={setSeg} />
       {rows.length ? (
         <Card padH={16} padV={2}>{rows.map((r, i) => <ReminderRow key={r.id} r={r} first={i === 0} now={now} />)}</Card>

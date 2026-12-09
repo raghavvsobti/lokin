@@ -37,7 +37,7 @@ function FlashHero() {
     <>
       <Pressable onPress={() => card && setBack((b) => !b)} accessibilityRole="button" accessibilityHint={card ? (back ? 'Shows the question' : 'Shows the answer') : undefined}
         style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
-        <Hero bg={HERO.lime} pad={0} style={{ borderRadius: 28, minHeight: 178, paddingVertical: 20, paddingHorizontal: 24, justifyContent: 'space-between', gap: 8 }}>
+        <Hero bg={HERO.lime} pad={0} style={{ borderRadius: 28, paddingVertical: 20, paddingHorizontal: 24 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <T size={15} lh={20} color="sub">{card ? card.deck : 'Cards'}</T>
             {card ? <T size={15} lh={20} color="sub">{`${done + 1} of ${done + due.length}`}</T> : null}

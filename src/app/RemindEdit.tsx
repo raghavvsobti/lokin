@@ -77,7 +77,7 @@ export default function RemindEdit() {
   const days = Array.from({ length: 7 }, (_, i) => addDays(todayKey(), i));
 
   return (
-    <Screen gap={14} header={<Header title={stored ? 'Edit reminder' : 'New reminder'} back={{ label: 'Reminders', to: 'Tasks' }} right={<NavBtn label="Save" onPress={save} />} />}>
+    <Screen tab="today" gap={14} header={<Header title={stored ? 'Edit reminder' : 'New reminder'} back={{ label: 'Reminders', to: 'Tasks' }} right={<NavBtn label="Save" onPress={save} />} />}>
       <NameCard label="Remind me to" value={r.title} onChangeText={(v) => set({ title: v })} placeholder="Pick up laundry" bg={HERO.lime} size={28} />
       <Seg options={TRIGGERS} value={r.trigger} onChange={(v: Trigger) => { set({ trigger: v }); setOpen(true); }} />
       <Group rows={[{ lead: <Lead name="bell" />, title: what, sub: whatSub, trail: <Lead d='<path d="M10 7l5 5-5 5"/>' />, onPress: () => setOpen((v) => !v) }]} />

@@ -53,7 +53,7 @@ function CardRow({ k, title, hint, first, contact }: { k: CardKey; title: string
       <T lh={22} style={{ flex: 1 }}>{title}</T>
       {value
         ? <T size={15} lh={20} color="sub" style={{ maxWidth: '55%', textAlign: 'right' }}>{contact ? nameOf(value) : value}</T>
-        : <T size={15} lh={20} w={600}>Add</T>}
+        : <T size={15} lh={20} w={600} color="sub">Add</T>}
     </Pressable>
   );
 }

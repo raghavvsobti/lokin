@@ -55,9 +55,9 @@ export default function GadgetItem() {
           <GadgetTile type={g.type} photo={g.photos[0]} h={200} art={180} radius={24} />
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
-          <GadgetTile type={g.type} photo={g.photos[1]} art={70} radius={18} bg="#e6e0f6" />
+          <GadgetTile type={g.type} photo={g.photos[1]} h={121} art={70} radius={18} bg="#e6e0f6" />
           <Pressable onPress={addPhoto} accessibilityRole="button" accessibilityLabel="Add photo"
-            style={({ pressed }) => ({ flex: 1, borderRadius: 18, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+            style={({ pressed }) => ({ height: 71, borderRadius: 18, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
             <T size={15} color="sub" center>{extra > 0 ? `+${extra} photos` : 'Add photo'}</T>
           </Pressable>
         </View>

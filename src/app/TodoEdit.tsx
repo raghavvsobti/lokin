@@ -20,11 +20,11 @@ const blank = (): Omit<Todo, 'id'> => ({ title: '', project: '', estimate: '', d
 
 export default function TodoEdit() {
   const { c } = useTheme();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, title: pre } = useLocalSearchParams<{ id?: string; title?: string }>();
   const stored = useTodo(id);
   const reminder = useReminder(stored?.reminderId);
   const { addTodo, updateTodo, removeTodo, toggleStep, addStep } = useTasks.getState();
-  const [draft, setDraft] = useState<Omit<Todo, 'id'>>(blank);
+  const [draft, setDraft] = useState<Omit<Todo, 'id'>>(() => ({ ...blank(), title: typeof pre === 'string' ? pre : '' }));
   const [stepText, setStepText] = useState('');
   const [adding, setAdding] = useState(false);
   const [pickDue, setPickDue] = useState(false);
@@ -56,7 +56,7 @@ export default function TodoEdit() {
   };
 
   return (
-    <Screen gap={14} header={
+    <Screen tab="today" gap={14} header={
       <Header title={isNew ? 'New task' : t.title} sub={prog} back={{ label: 'Tasks', to: 'Todo' }}
         right={isNew ? <NavBtn label="Save" onPress={save} /> : <TextBtn label={rename ? 'Done' : 'Rename'} onPress={() => setRename((v) => !v)} />} />
     }>

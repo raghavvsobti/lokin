@@ -26,7 +26,7 @@ export default function Streak() {
   const litInMonth = (y: number, m: number) => monthCells(y, m).filter((k) => k && k <= now && lit(k)).length;
 
   return (
-    <Screen gap={12} header={<Header title="On fire" back={{ label: 'Today', to: 'Main' }} />}>
+    <Screen tab="today" gap={12} header={<Header title="On fire" back={{ label: 'Today', to: 'Main' }} />}>
       <Hero bg="#fff0a8" style={{ paddingVertical: 18, paddingHorizontal: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 18, marginBottom: 16 }}>
           <Flame size={104} lit={n > 0} />

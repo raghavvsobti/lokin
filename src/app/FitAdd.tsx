@@ -23,7 +23,7 @@ export default function FitAdd() {
   const clean = useMemo(() => items.filter((i) => !inWash(i) || i.id === pre), [items, pre]);
   const [on, setOn] = useState<string[]>(() => (pre ? [pre] : (lastFit?.items ?? []).filter((id) => clean.some((i) => i.id === id))));
   /** Picked pieces first, then the rest, so the grid starts with what you wear. */
-  const [order] = useState(() => [...clean].sort((a, b) => Number(on.includes(b.id)) - Number(on.includes(a.id))));
+  const [order] = useState(() => [...on.map((id) => clean.find((i) => i.id === id)).filter((x): x is Cloth => !!x), ...clean.filter((i) => !on.includes(i.id))]);
   const [occ, setOcc] = useState<Occasion>('Office');
   const [wash, setWash] = useState(true);
   const [rating, setRating] = useState<string>(RATINGS[0]);

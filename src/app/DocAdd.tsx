@@ -91,7 +91,7 @@ export default function DocAdd() {
   return (
     <Screen gap={12} header={<Header title="Add to the vault" back={{ label: 'Cancel', to: 'Vault' }} right={<NavBtn label="Save" onPress={save} />} />}>
       <Card pad={12}>
-        <View style={{ height: 150, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: c.line, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+        <View style={{ height: 154, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: c.line, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
           {file && isImage ? (
             <Image source={{ uri: file.uri }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} contentFit="cover" accessibilityLabel={file.name} />
           ) : (

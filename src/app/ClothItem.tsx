@@ -75,8 +75,8 @@ export default function ClothItem() {
         <ValueRow title="Worn with" value={withText || 'Nothing yet'} onPress={() => go('Outfit')} chevron />
       </RowsCard>
       <BtnRow>
-        <Btn label="Fit check with it" onPress={() => go('FitAdd', { pre: item.id })} style={{ flex: 1 }} />
-        <Btn label={sure ? 'Tap to delete' : 'Delete'} kind="s" onPress={del} />
+        <Btn label="Fit check with it" onPress={() => go('FitAdd', { pre: item.id })} style={{ flex: 1, minHeight: 64 }} />
+        <Btn label={sure ? 'Tap to delete' : 'Delete'} kind="s" onPress={del} style={{ minHeight: 64 }} />
       </BtnRow>
     </Screen>
   );

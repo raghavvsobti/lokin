@@ -1,0 +1,8 @@
+# Android smoke flow. Runs on an emulator in CI after the APK builds.
+appId: app.lokin
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Continue with Google"
+- tapOn: "Continue with Google"
+- assertVisible: "Set up lokin"

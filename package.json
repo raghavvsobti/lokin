@@ -26,6 +26,7 @@
     "expo-sqlite": "~58.0.18",
     "expo-status-bar": "~58.0.6",
     "expo-system-ui": "~58.0.7",
+    "jest-expo": "~58.0.16",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
@@ -39,7 +40,11 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@testing-library/react-native": "^14.1.1",
+    "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
+    "jest": "^30.5.2",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -47,7 +52,14 @@
     "android": "expo start --android",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:cov": "jest --coverage",
+    "build:web": "expo export -p web --output-dir dist",
+    "e2e": "playwright test",
+    "e2e:android": "maestro test e2e/maestro",
+    "verify": "tsc --noEmit && jest && npm run build:web && playwright test"
   },
   "private": true
 }

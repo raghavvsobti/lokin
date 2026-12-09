@@ -1,8 +1,8 @@
 name: CI
 
-# Every push and pull request is type-checked.
-# An Android APK is built only when the pushed commit message contains "apk"
-# (any case), for example: "Fix water bottle, build apk".
+# Every push and pull request runs the type-check, unit and component tests,
+# and the web e2e flows. An Android APK is built only when the pushed commit
+# message contains "apk"; the Android e2e flows then run on an emulator.
 on:
   push:
     branches: [main]
@@ -23,13 +23,40 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx tsc --noEmit
+      - run: npx jest --ci --coverage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: coverage/
+
+  e2e-web:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build:web
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
 
   apk:
-    needs: check
+    needs: [check, e2e-web]
     if: github.event_name == 'push' && contains(github.event.head_commit.message, 'apk')
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    outputs:
+      file: ${{ steps.apk.outputs.file }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -56,7 +83,7 @@ jobs:
           echo "tag=apk-$SHORT" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.apk.outputs.file }}
+          name: apk
           path: ${{ steps.apk.outputs.file }}
       - name: Attach to a GitHub release
         env:
@@ -66,3 +93,33 @@ jobs:
             --title "lokin ${{ steps.apk.outputs.tag }}" \
             --notes "Built from ${{ github.sha }}. Install on Android: download the APK, open it, allow installs from this source." \
             --prerelease
+
+  e2e-android:
+    needs: apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Install Maestro
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          script: |
+            adb install -r ${{ needs.apk.outputs.file }}
+            maestro test e2e/maestro --format junit --output maestro-report.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: maestro-report
+          path: maestro-report.xml

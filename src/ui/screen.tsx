@@ -20,7 +20,7 @@ import { T } from './text';
 export function Header({ title, sub, back, right, onBack }: { title: string; sub?: ReactNode; back?: { label: string; to?: string }; right?: ReactNode; onBack?: () => void }) {
   const h = (
     <View style={{ minWidth: 0, flexShrink: 1 }}>
-      <T size={34} lh={40} w={700} title em={-0.02}>{title}</T>
+      <T size={38} lh={40} w={800} title em={-0.02}>{title}</T>
       {sub ? typeof sub === 'string' ? <T size={15} lh={20} color="sub">{sub}</T> : sub : null}
     </View>
   );
@@ -88,7 +88,7 @@ export function TabHeader({ title, sub, mid, right }: { title: string; sub?: Rea
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <View style={{ minWidth: 0, flexShrink: 1 }}>
-          <T size={34} lh={40} w={700} title em={-0.02}>{title}</T>
+          <T size={38} lh={40} w={800} title em={-0.02}>{title}</T>
           {sub ? typeof sub === 'string' ? <T size={15} lh={20} color="sub">{sub}</T> : sub : null}
         </View>
         {right}

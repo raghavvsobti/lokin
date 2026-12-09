@@ -9,6 +9,7 @@ import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { Gate } from '@/lib/gate';
 import { go } from '@/lib/routes';
 import { ThemeProvider, useTheme } from '@/theme';
 
@@ -49,7 +50,9 @@ export default function Root() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ThemeProvider>
-          <Nav />
+          <Gate>
+            <Nav />
+          </Gate>
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

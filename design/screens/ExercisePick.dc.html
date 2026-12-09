@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Exercise library</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1d1d1f}a:hover{color:#5f596e}
+textarea::placeholder{color:#5f596e;opacity:1}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #f2effb; color: #1d1d1f; font-family: -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif; font-size: 17px; line-height: 22px; overflow-wrap: anywhere; display: flex; flex-direction: column">
+<header style="padding: 32px 20px 12px"><div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px"><a href="GymPlanEdit.dc.html" style="height: 44px; margin-left: -6px; color: #1d1d1f; text-decoration: none; display: inline-flex; align-items: center; gap: 2px; font-size: 17px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1d1d1f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><path d="M15 5l-7 7 7 7"/></svg>Back</a><a href="GymPlanEdit.dc.html" style="min-height: 44px; padding: 0 20px; border-radius: 22px; background: #1d1d1f; color: #ffffff; text-decoration: none; font-size: 17px; font-weight: 600; display: flex; align-items: center">Done</a></div><div style="min-width: 0"><h1 style="margin: 0; font-size: 38px; line-height: 40px; font-weight: 800; font-family: Gabarito, Inter, sans-serif; letter-spacing: -0.02em">Exercise library</h1><p style="margin: 0; font-size: 15px; line-height: 20px; color: #5f596e">Picking for: Pull day. {{n}} added</p></div></header><main style="flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 12px; display: flex; flex-direction: column; gap: 12px"><label for="ex" style="background: #ffffff; border-radius: 26px; min-height: 50px; padding: 0 18px; display: flex; align-items: center; gap: 10px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1d1d1f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg><span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Search 120 exercises</span><input id="ex" placeholder="Search 120 exercises" style="font: inherit; color: #1d1d1f; flex: 1; min-width: 0; height: 46px; border: 0; background: transparent"></label><div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{m}}" as="c" hint-placeholder-count="4"><button type="button" aria-pressed="{{c.on}}" onClick="{{c.tap}}" style="flex: 1; font: inherit; font-size: 15px; font-weight: 600; min-height: 46px; padding: 0 2px; border: 0; border-radius: 23px; color: {{c.col}}; background: {{c.bg}}; cursor: pointer">{{c.label}}</button></sc-for></div><section style="background: #ffffff; border-radius: 22px; padding: 2px 16px"><sc-for list="{{rows}}" as="r" hint-placeholder-count="5"><div style="min-height: 64px; box-sizing: border-box; padding: 8px 0; display: flex; align-items: center; gap: 12px; border-top: {{r.rule}}"><a href="Exercise.dc.html" aria-label="Watch demo" style="width: 52px; height: 52px; border-radius: 14px; background: #17161d; display: grid; place-items: center; flex: none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#ffffff"/></svg></a><div style="flex: 1; min-width: 0"><div style="font-size: 17px; line-height: 22px; font-weight: 600">{{r.t}}</div><div style="font-size: 14px; line-height: 19px; color: #5f596e">{{r.s}}</div></div><button type="button" aria-pressed="{{r.on}}" onClick="{{r.tap}}" style="font: inherit; font-size: 15px; font-weight: 600; min-height: 40px; padding: 4px 14px; border: 0; border-radius: 20px; background: {{r.bg}}; color: {{r.col}}; cursor: pointer">{{r.btn}}</button></div></sc-for></section><p style="margin: -4px 4px 0; font-size: 13px; line-height: 18px; color: #5f596e">Each exercise has a looping demo and form tips. Tap the play tile to preview.</p></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { m: 'Back', on: { 'Lat pulldown': 1, 'Seated row': 1, 'Deadlift': 1, 'Bicep curl': 1, 'Hammer curl': 1 } };
+renderVals() {
+const D = {"Back": [["Lat pulldown", "Machine", 1], ["Seated row", "Machine", 1], ["Deadlift", "Barbell", 1], ["Pull-up", "Body weight", 0], ["Single arm row", "Dumbbell", 0]], "Chest": [["Bench press", "Barbell", 0], ["Incline press", "Dumbbell", 0], ["Push-up", "Body weight", 0], ["Cable fly", "Cable", 0], ["Dips", "Body weight", 0]], "Legs": [["Squat", "Barbell", 0], ["Lunges", "Dumbbell", 0], ["Leg press", "Machine", 0], ["Calf raise", "Machine", 0], ["Romanian deadlift", "Barbell", 0]], "Arms": [["Bicep curl", "Dumbbell", 1], ["Hammer curl", "Dumbbell", 1], ["Tricep pushdown", "Cable", 0], ["Skull crusher", "Barbell", 0], ["Chin-up", "Body weight", 0]], "Core": [["Plank", "Body weight", 0], ["Hanging leg raise", "Body weight", 0], ["Cable crunch", "Cable", 0], ["Russian twist", "Body weight", 0], ["Dead bug", "Body weight", 0]]}, o = this.state.on;
+return { n: Object.values(o).filter(Boolean).length, rows: D[this.state.m].map((x, i) => { const y = !!o[x[0]]; return { t: x[0], s: x[1], on: y, btn: y ? 'Added' : 'Add', bg: y ? '#1d1d1f' : '#e6e0f6', col: y ? '#ffffff' : '#1d1d1f', rule: i ? '1px solid #e0d9f1' : '0', tap: () => this.setState({ on: { ...o, [x[0]]: !y } }) }; }), m: ["Back", "Chest", "Legs", "Arms", "Core"].map((l) => ({ label: l, on: l === this.state.m, bg: l === this.state.m ? '#1d1d1f' : '#e6e0f6', col: l === this.state.m ? '#ffffff' : '#1d1d1f', tap: () => this.setState({ m: l }) })) };
+}
+}
+</script>
+</body>
+</html>

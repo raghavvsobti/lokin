@@ -1,0 +1,48 @@
+// Tokens from the design canvas (light and dark pages).
+export const light = {
+ "paper": "#f2effb",
+ "card": "#ffffff",
+ "ink": "#1d1d1f",
+ "sub": "#5f596e",
+ "line": "#e0d9f1",
+ "fill": "#e6e0f6",
+ "tint": "#8b74ff",
+ "onink": "#ffffff",
+ "pass": "#1d1d1f",
+ "land": "#ebece8",
+ "road": "#ffffff",
+ "sea": "#cfdfe8",
+ "park": "#dbe5d5",
+ "seg": "#ffffff",
+ "bar": "#ffffff",
+ "water": "#1f74b5",
+ "ice": "#bfe0f5",
+ "onwater": "#ffffff",
+ "pop": "#c6ff3d",
+ "danger": "#b3261e",
+ "ondanger": "#ffffff"
+};
+export const dark: typeof light = {
+ "paper": "#0b0a10",
+ "card": "#1b1923",
+ "ink": "#f5f5f7",
+ "sub": "#a1a1a6",
+ "line": "#36323f",
+ "fill": "#2d2a39",
+ "tint": "#c6ff3d",
+ "onink": "#1d1d1f",
+ "pass": "#2d2a39",
+ "land": "#1f2022",
+ "road": "#343538",
+ "sea": "#16242d",
+ "park": "#1e2a20",
+ "seg": "#545458",
+ "bar": "#13111a",
+ "water": "#4aa6ea",
+ "ice": "#2f5f7c",
+ "onwater": "#1d1d1f",
+ "pop": "#c6ff3d",
+ "danger": "#ff8a80",
+ "ondanger": "#1d1d1f"
+};
+export type Palette = typeof light;

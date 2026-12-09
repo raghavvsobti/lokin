@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New refill item</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1d1d1f}a:hover{color:#5f596e}
+textarea::placeholder{color:#5f596e;opacity:1}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #f2effb; color: #1d1d1f; font-family: -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif; font-size: 17px; line-height: 22px; overflow-wrap: anywhere; display: flex; flex-direction: column">
+<header style="padding: 32px 20px 12px"><div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px"><a href="Supplies.dc.html" style="height: 44px; margin-left: -6px; color: #1d1d1f; text-decoration: none; display: inline-flex; align-items: center; gap: 2px; font-size: 17px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1d1d1f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><path d="M15 5l-7 7 7 7"/></svg>Cancel</a><a href="Supplies.dc.html" style="min-height: 44px; padding: 0 20px; border-radius: 22px; background: #1d1d1f; color: #ffffff; text-decoration: none; font-size: 17px; font-weight: 600; display: flex; align-items: center">Save</a></div><div style="min-width: 0"><h1 style="margin: 0; font-size: 38px; line-height: 40px; font-weight: 800; font-family: Gabarito, Inter, sans-serif; letter-spacing: -0.02em">New item</h1></div></header><main style="flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 12px; display: flex; flex-direction: column; gap: 12px"><section style="color: #1d1d1f; background: #ffe45c; border-radius: 22px; padding: 16px 20px; "><label for="nm" style="display: block; margin-bottom: 6px; font-size: 15px; line-height: 20px; color: #3c3a44">Name</label><textarea id="nm" rows="1" style="font: inherit; font-size: 26px; line-height: 32px; color: #1d1d1f; background: transparent; width: 100%; box-sizing: border-box; border: 0; padding: 0; resize: none; display: block">Kesar</textarea></section><section style="background: #ffffff; border-radius: 22px; padding: 14px 16px; "><div style="font-size: 15px; line-height: 20px; color: #5f596e; margin-bottom: 10px">Kind</div><div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{k}}" as="c" hint-placeholder-count="4"><button type="button" aria-pressed="{{c.on}}" onClick="{{c.tap}}" style="flex: 1; font: inherit; font-size: 15px; font-weight: 600; min-height: 46px; padding: 0 2px; border: 0; border-radius: 23px; color: {{c.col}}; background: {{c.bg}}; cursor: pointer">{{c.label}}</button></sc-for></div></section><section style="background: #ffffff; border-radius: 22px; padding: 2px 16px; "><div style="min-height: 50px; box-sizing: border-box; padding: 8px 0; display: flex; align-items: center; gap: 12px; color: #1d1d1f; text-decoration: none; "><div style="flex: 1; min-width: 0"><div style="font-size: 17px; line-height: 22px">Bought on</div></div><span style="flex: 0 1 auto; max-width: 55%; text-align: right; font-size: 15px; color: #5f596e">2 October</span></div><div style="min-height: 50px; box-sizing: border-box; padding: 8px 0; display: flex; align-items: center; gap: 12px; color: #1d1d1f; text-decoration: none; border-top: 1px solid #e0d9f1"><div style="flex: 1; min-width: 0"><div style="font-size: 17px; line-height: 22px">Paid</div></div><span style="flex: 0 1 auto; max-width: 55%; text-align: right; font-size: 15px; color: #5f596e">₹450</span></div><div style="min-height: 50px; box-sizing: border-box; padding: 8px 0; display: flex; align-items: center; gap: 12px; color: #1d1d1f; text-decoration: none; border-top: 1px solid #e0d9f1"><div style="flex: 1; min-width: 0"><div style="font-size: 17px; line-height: 22px">Size</div></div><span style="flex: 0 1 auto; max-width: 55%; text-align: right; font-size: 15px; color: #5f596e">1 g</span></div><div style="min-height: 50px; box-sizing: border-box; padding: 8px 0; display: flex; align-items: center; gap: 12px; color: #1d1d1f; text-decoration: none; border-top: 1px solid #e0d9f1"><div style="flex: 1; min-width: 0"><div style="font-size: 17px; line-height: 22px">Lasts about</div></div><span style="flex: 0 1 auto; max-width: 55%; text-align: right; font-size: 15px; color: #5f596e">3 months</span></div><div style="min-height: 50px; box-sizing: border-box; padding: 8px 0; display: flex; align-items: center; gap: 12px; color: #1d1d1f; text-decoration: none; border-top: 1px solid #e0d9f1"><div style="flex: 1; min-width: 0"><div style="font-size: 17px; line-height: 22px">Buy from</div></div><span style="flex: 0 1 auto; max-width: 55%; text-align: right; font-size: 15px; color: #5f596e">Pooja store, Karama</span></div><div style="min-height: 50px; box-sizing: border-box; padding: 8px 0; display: flex; align-items: center; gap: 12px; color: #1d1d1f; text-decoration: none; border-top: 1px solid #e0d9f1"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1d1d1f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><path d="M6 16.500c1.500-1.500 1-7.500 2-9.500a4.500 4.500 0 018 0c1 2 .5 8 2 9.500zM10 19.500a2 2 0 004 0"/></svg><div style="flex: 1; min-width: 0"><div style="font-size: 17px; line-height: 22px">Remind me when</div></div><span style="flex: 0 1 auto; max-width: 55%; text-align: right; font-size: 15px; color: #5f596e">25% left</span></div></section><p style="margin: -4px 4px 0; font-size: 13px; line-height: 18px; color: #5f596e">Each time you buy, log it. lokin learns how fast you use it.</p></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { k: 'Pooja' };
+renderVals() {
+return { k: ["Perfume", "Deo", "Pooja", "Other"].map((l) => ({ label: l, on: l === this.state.k, bg: l === this.state.k ? '#1d1d1f' : '#e6e0f6', col: l === this.state.k ? '#ffffff' : '#1d1d1f', tap: () => this.setState({ k: l }) })) };
+}
+}
+</script>
+</body>
+</html>

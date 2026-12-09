@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Manifest session</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1d1d1f}a:hover{color:#5f596e}
+textarea::placeholder{color:#5f596e;opacity:1}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #f2effb; color: #1d1d1f; font-family: -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif; font-size: 17px; line-height: 22px; overflow-wrap: anywhere; display: flex; flex-direction: column">
+<header style="padding: 32px 20px 12px"><div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px"><a href="Manifest.dc.html" style="height: 44px; margin-left: -6px; color: #1d1d1f; text-decoration: none; display: inline-flex; align-items: center; gap: 2px; font-size: 17px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1d1d1f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><path d="M15 5l-7 7 7 7"/></svg>Close</a></div><div style="min-width: 0"><h1 style="margin: 0; font-size: 38px; line-height: 40px; font-weight: 800; font-family: Gabarito, Inter, sans-serif; letter-spacing: -0.02em">Run 10 km</h1><p style="margin: 0; font-size: 15px; line-height: 20px; color: #5f596e">10:00 pm session. 3 of 3 today</p></div></header><main style="flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 12px; display: flex; flex-direction: column; gap: 12px"><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><div style="height: 92px; border-radius: 16px; background: #e2f0e8; display: grid; place-items: center; overflow: hidden"><svg aria-hidden="true" width="84" height="84" viewBox="0 0 120 120"><path d="M14 64c10 5 18 1 23-9l8-5 25 21c9 6 34 4 37 17v5H14z" fill="#fafafa" stroke="#c4c4c9" stroke-width="1.500"/><path d="M12 91h96v5a4 4 0 01-4 4H16a4 4 0 01-4-4z" fill="#d8d3c8"/><path d="M47 62l7-5M54 68l7-5M61 74l7-5" stroke="#8a8a90" stroke-width="2"/><path d="M14 66v22h17c2-9 0-16-6-21z" fill="#b9773f"/></svg></div><div style="height: 92px; border-radius: 16px; background: #ffd6e7; display: grid; place-items: center; overflow: hidden"><svg aria-hidden="true" width="84" height="84" viewBox="0 0 120 120"><circle cx="86" cy="34" r="14" fill="#ff6a13"/><path d="M-4 124L58 44l64 80z" fill="#6b4eff"/><path d="M58 44l-15 19 9-3 6 7 7-7 8 3z" fill="#ffffff"/></svg></div><div style="height: 92px; border-radius: 16px; background: #fff1bd; display: grid; place-items: center; overflow: hidden"><svg aria-hidden="true" width="84" height="84" viewBox="0 0 120 120"><path d="M24 64l36-30 36 30v44H24z" fill="#ff9fd0"/><path d="M18 66l42-36 42 36" fill="none" stroke="#1d1d1f" stroke-width="6" stroke-linejoin="round"/><rect x="50" y="78" width="20" height="30" fill="#1d1d1f"/><rect x="74" y="72" width="14" height="14" fill="#9adcff"/></svg></div></div><section style="color: #1d1d1f; background: #c9bcff; border-radius: 22px; padding: 20px; "><div style="font-size: 15px; line-height: 20px; margin-bottom: 8px">Say it slowly. Feel it.</div><p style="margin: 0 0 14px; font-size: 28px; line-height: 34px; font-weight: 800; font-family: Gabarito, Inter, sans-serif; letter-spacing: -0.02em">I am strong, calm and ready for my 10 km run.</p><button type="button" aria-pressed="{{read}}" onClick="{{tr}}" style="font: inherit; font-size: 17px; font-weight: 600; width: 100%; min-height: 48px; border: 0; border-radius: 24px; background: {{rbg}}; color: {{rcol}}; cursor: pointer">{{rlab}}</button></section><section style="background: #ffffff; border-radius: 22px; padding: 14px 16px; "><div style="display: flex; align-items: center; gap: 12px"><button type="button" aria-label="{{plab}}" onClick="{{tp}}" style="width: 52px; height: 52px; border: 0; border-radius: 26px; background: #1d1d1f; display: grid; place-items: center; cursor: pointer; flex: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d="{{icon}}" fill="#ffffff"/></svg></button><div style="flex: 1; min-width: 0"><div style="font-weight: 600">Your recording</div><div style="font-size: 14px; line-height: 19px; color: #5f596e; margin-bottom: 8px">{{ptxt}}</div><div style="height: 6px; border-radius: 6px; background: #e6e0f6; overflow: hidden"><div style="height: 6px; border-radius: 6px; background: #8b74ff; width: {{pw}}"></div></div></div></div></section><button type="button" onClick="{{done}}" style="font: inherit; font-size: 17px; font-weight: 700; min-height: 56px; border: 0; border-radius: 28px; background: {{dbg}}; color: {{dcol}}; cursor: pointer">{{dlab}}</button><p style="margin: -4px 4px 0; font-size: 13px; line-height: 18px; color: #5f596e">This one needs both: read the text and play the recording. You set that per manifestation.</p></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { r: false, h: false, d: false };
+renderVals() {
+const s = this.state, ok = s.r && s.h;
+return { read: s.r, tr: () => this.setState({ r: !s.r }), rlab: s.r ? 'Read it' : 'I read it', rbg: s.r ? '#1d1d1f' : 'rgba(255,255,255,.6)', rcol: s.r ? '#ffffff' : '#1d1d1f',
+plab: s.h ? 'Played' : 'Play', tp: () => this.setState({ h: true }), icon: s.h ? 'M5 12.500l4.500 4.500L19 7' : 'M7 4l13 8-13 8z', ptxt: s.h ? 'Played. 1:12' : 'run-10k.m4a. 1:12', pw: s.h ? '100%' : '0%',
+done: () => ok && this.setState({ d: true }), dlab: s.d ? 'Done. Flame lit. 13 days' : ok ? 'Mark 10 pm done' : 'Read and listen to finish', dbg: s.d ? '#ff6a13' : ok ? '#1d1d1f' : '#e6e0f6', dcol: s.d || ok ? '#ffffff' : '#5f596e' };
+}
+}
+</script>
+</body>
+</html>

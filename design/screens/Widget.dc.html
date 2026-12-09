@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home screen widget</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1d1d1f}a:hover{color:#5f596e}
+textarea::placeholder{color:#5f596e;opacity:1}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #f2effb; color: #1d1d1f; font-family: -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif; font-size: 17px; line-height: 22px; overflow-wrap: anywhere; display: flex; flex-direction: column">
+<main style="flex: 1; padding: 72px 20px; display: flex; flex-direction: column; gap: 16px; background: #cfdfe8"><h1 style="margin: 0 4px 8px; font-size: 22px; line-height: 28px; font-weight: 600">Home screen widgets</h1>
+<section style="background: #ffffff; border-radius: 28px; padding: 20px"><div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 17px; line-height: 22px; font-weight: 600">Next</h2><span style="font-size: 15px; line-height: 20px; color: #5f596e">3 of 5</span></div><div style="font-size: 30px; line-height: 36px; font-weight: 700; font-family: Gabarito, Inter, sans-serif; letter-spacing: -0.02em; margin: 14px 0 2px">Office</div><div style="color: #5f596e; margin-bottom: 16px">10:00 am</div><button type="button"  style="font: inherit; font-size: 17px; font-weight: 600; min-height: 48px; padding: 8px 20px; line-height: 20px; text-align: center; border: 0; border-radius: 24px; background: #1d1d1f; color: #ffffff; cursor: pointer; width: 100%">Done</button></section>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px"><section style="background: #ffffff; border-radius: 28px; padding: 18px"><div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 17px; line-height: 22px; font-weight: 600">Water</h2><span style="font-size: 15px; line-height: 20px; color: #5f596e"></span></div><div style="font-size: 30px; line-height: 36px; font-weight: 700; margin: 10px 0 12px">1.25 L</div><button type="button"  style="font: inherit; font-size: 17px; font-weight: 600; min-height: 48px; padding: 8px 20px; line-height: 20px; text-align: center; border: 0; border-radius: 24px; background: #e6e0f6; color: #1d1d1f; cursor: pointer; width: 100%">¼ bottle</button></section><section style="background: #ffffff; border-radius: 28px; padding: 18px"><div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 17px; line-height: 22px; font-weight: 600">Tonight</h2><span style="font-size: 15px; line-height: 20px; color: #5f596e"></span></div><div style="font-size: 20px; line-height: 25px; font-weight: 600; margin: 10px 0 2px">Rohan’s birthday</div><div style="font-size: 15px; color: #5f596e">12:00 am</div></section></div></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

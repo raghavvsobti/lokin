@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meditation player dark</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#f5f5f7}a:hover{color:#a1a1a6}
+textarea::placeholder{color:#a1a1a6;opacity:1}
+.flame{transform-origin:50% 100%;animation:flick 1.1s ease-in-out infinite alternate}
+@keyframes flick{from{transform:scale(1,1) rotate(-1.5deg)}to{transform:scale(.96,1.05) rotate(1.5deg)}}
+.wave{animation:wave 2.4s linear infinite}
+@keyframes wave{to{transform:translateX(60px)}}
+.breathe{transform-origin:50% 50%;animation:breathe 8s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(.78)}50%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.flame,.wave,.breathe{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #0b0a10; color: #f5f5f7; font-family: -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif; font-size: 17px; line-height: 22px; overflow-wrap: anywhere; display: flex; flex-direction: column">
+<header style="padding: 32px 20px 12px"><div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px"><a href="MeditateDark.dc.html" style="height: 44px; margin-left: -6px; color: #f5f5f7; text-decoration: none; display: inline-flex; align-items: center; gap: 2px; font-size: 17px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f5f5f7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><path d="M15 5l-7 7 7 7"/></svg>Close</a></div><div style="min-width: 0"><h1 style="margin: 0; font-size: 38px; line-height: 40px; font-weight: 800; font-family: Gabarito, Inter, sans-serif; letter-spacing: -0.02em">Morning calm</h1><p style="margin: 0; font-size: 15px; line-height: 20px; color: #a1a1a6">From your phone. 12 min</p></div></header><main style="flex: 1; min-height: 0; padding: 8px 20px 36px; display: flex; flex-direction: column; align-items: center; gap: 18px">
+<div style="position: relative; width: 300px; height: 300px; display: grid; place-items: center"><div class="breathe" style="position: absolute; inset: 0; border-radius: 50%; background: #c9bcff; opacity: .45"></div><div class="breathe" style="position: absolute; inset: 40px; border-radius: 50%; background: #c9bcff"></div><div style="position: relative; text-align: center; color: #1d1d1f"><div style="font-size: 26px; line-height: 32px; font-weight: 800">Breathe in</div><div style="font-size: 15px">4 seconds</div></div></div>
+<div style="align-self: stretch"><div style="height: 6px; border-radius: 6px; background: #2d2a39; overflow: hidden"><div style="height: 6px; border-radius: 6px; width: {{pw}}; background: #c6ff3d"></div></div><div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 14px; color: #a1a1a6"><span>{{el}}</span><span>12:04</span></div></div>
+<div style="display: flex; align-items: center; gap: 20px"><button type="button" aria-label="Back 15 seconds" onClick="{{back15}}" style="font: inherit; font-size: 15px; font-weight: 600; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 23px; background: #2d2a39; color: #f5f5f7; cursor: pointer">−15</button><button type="button" aria-label="{{lab}}" onClick="{{tog}}" style="width: 84px; height: 84px; border: 0; border-radius: 42px; background: #f5f5f7; display: grid; place-items: center; cursor: pointer"><sc-if value="{{on}}" hint-placeholder-val="{{true}}"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.500" fill="#1d1d1f"/><rect x="14" y="4" width="5" height="16" rx="1.500" fill="#1d1d1f"/></svg></sc-if><sc-if value="{{off}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#1d1d1f"/></svg></sc-if></button><button type="button" aria-label="Forward 15 seconds" onClick="{{fwd15}}" style="font: inherit; font-size: 15px; font-weight: 600; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 23px; background: #2d2a39; color: #f5f5f7; cursor: pointer">+15</button></div>
+<p style="margin: 0; font-size: 14px; line-height: 19px; color: #a1a1a6; text-align: center">Counts toward your zen streak after 5 minutes. Plays with the screen off.</p></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { p: true, t: 250 };
+renderVals() {
+const p = this.state.p, t = this.state.t, mv = (d) => () => this.setState({ t: Math.max(0, Math.min(724, t + d)) });
+return { el: Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'), pw: (t / 724 * 100).toFixed(1) + '%', back15: mv(-15), fwd15: mv(15), on: p, off: !p, lab: p ? 'Pause' : 'Play', tog: () => this.setState({ p: !p }) };
+}
+}
+</script>
+</body>
+</html>

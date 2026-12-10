@@ -10,6 +10,7 @@ import { finishOnboarding } from '../onboarding';
 import { freshOnboarding, startOnThisPhone, startWithSample } from '../start';
 import { cleanName, nameError } from '../name';
 import { createHabits, missingKeys, removeHabits, STARTERS, STARTER_HABITS, starterSub } from '../starters';
+import { useTestClock } from '../../../../test/clock';
 
 const notif = jest.requireMock('expo-notifications') as { getPermissionsAsync: jest.Mock };
 
@@ -96,6 +97,8 @@ describe('finishOnboarding', () => {
   });
 
   it('START-Onb-09 schedules the wake alarm and streak saver when pings are allowed', async () => {
+    // Pinned to the morning: after 9 pm the saver for today has passed and leaves the plan.
+    useTestClock('2026-12-10T09:00');
     answer({ wakeMin: 435, habitKeys: ['wake'] });
     await finishOnboarding();
     const alarms = useAlarms.getState().alarms;

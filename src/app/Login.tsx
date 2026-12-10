@@ -11,6 +11,7 @@ import { setSettings, useSettings } from '@/lib/settings';
 import { useTheme } from '@/theme';
 import { Art, Card, Field, Icon, T, TextBtn } from '@/ui';
 import { keyboardBehavior } from '@/ui/keyboard';
+import { SandText } from '@/ui/sand-text';
 
 /** Artboard: design/screens/Login.dc.html */
 
@@ -74,7 +75,7 @@ export default function Login() {
         <View accessible accessibilityRole="image" accessibilityLabel="lokin">
           <Art xml={MARK} size={112} viewBox="0 0 96 96" />
         </View>
-        <T size={72} lh={72} w={700} title em={-0.03} accessibilityRole="header" style={{ marginTop: 28 }}>lokin</T>
+        <SandText size={72} lh={72} w={700} em={-0.03} accessibilityRole="header" style={{ marginTop: 28 }}>lokin</SandText>
         <T size={22} lh={29} color="sub" style={{ marginTop: 8 }}>Your whole life. One app. Zero chaos.</T>
         <View style={{ flex: 1, minHeight: 32 }} />
         <View style={{ gap: 12 }}>

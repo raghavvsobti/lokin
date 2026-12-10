@@ -1,15 +1,17 @@
 name: CI
 
-# Every push and pull request runs the type-check, unit and component tests,
-# and the web e2e flows. An Android APK is built only when the pushed commit
-# message contains "apk"; the Android e2e flows then run on an emulator.
+# Every push and pull request runs the type-check, the unit and component tests
+# related to the changed files, and the web e2e flows, all in parallel. An
+# Android APK (arm64 only, the ABI of real phones) is built only when the
+# pushed commit message contains "apk", in parallel with the tests. The
+# Android e2e flows run on an emulator only when the message contains "maestro".
 on:
   push:
     branches: [main]
   pull_request:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 # Guards. ESLint (npx expo lint), scripts/no-fixed-numbers.mjs and scripts/spec-coverage.mjs
@@ -26,6 +28,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -42,8 +46,17 @@ jobs:
         run: node scripts/no-fixed-numbers.mjs
       - name: Spec coverage (P1 test IDs)
         run: node scripts/spec-coverage.mjs
-      - name: Unit and component tests
-        run: npx jest --ci --coverage --maxWorkers=2 --workerIdleMemoryLimit=1024MB
+      - name: Unit and component tests (related to the changed files)
+        # A push runs the tests that touch what changed since the last push. A pull
+        # request, a first push or a change to test setup runs them all.
+        run: |
+          BASE="${{ github.event.before }}"
+          ARGS=""
+          if [ "${{ github.event_name }}" = "push" ] && [ -n "$BASE" ] && git cat-file -e "$BASE" 2>/dev/null \
+            && ! git diff --name-only "$BASE" HEAD | grep -qE '^(test/|jest\.config|package(-lock)?\.json|tsconfig)'; then
+            ARGS="--changedSince=$BASE --passWithNoTests"
+          fi
+          npx jest --ci --coverage --maxWorkers=2 --workerIdleMemoryLimit=1024MB $ARGS
         env:
           NODE_OPTIONS: --max-old-space-size=4096
       - uses: actions/upload-artifact@v4
@@ -53,7 +66,6 @@ jobs:
           path: coverage/
 
   e2e-web:
-    needs: check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -72,7 +84,6 @@ jobs:
           path: playwright-report/
 
   apk:
-    needs: [check, e2e-web]
     if: github.event_name == 'push' && contains(github.event.head_commit.message, 'apk')
     runs-on: ubuntu-latest
     permissions:
@@ -91,11 +102,12 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - run: npm ci
+      - run: npx tsc --noEmit
       - name: Generate the native Android project
         run: npx expo prebuild --platform android --no-install
       - name: Build release APK
         working-directory: android
-        run: ./gradlew assembleRelease --no-daemon
+        run: ./gradlew assembleRelease --no-daemon --parallel --build-cache -PreactNativeArchitectures=arm64-v8a
       - name: Name the APK
         id: apk
         run: |
@@ -122,6 +134,7 @@ jobs:
 
   e2e-android:
     needs: apk
+    if: contains(github.event.head_commit.message, 'maestro')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

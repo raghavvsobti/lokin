@@ -14,6 +14,7 @@ import { useSettings } from '@/lib/settings';
 import * as stats from '@/lib/stats';
 import { BADGE, HERO, useTheme } from '@/theme';
 import { DockGlow } from './dock-glow';
+import { SandText } from './sand-text';
 import { Icon } from './icon';
 import { T } from './text';
 
@@ -82,7 +83,7 @@ export function TabHeader({ title, sub, mid, right }: { title: string; sub?: Rea
     <View style={{ paddingTop: 8, paddingHorizontal: 20, paddingBottom: 12, flexDirection: 'column-reverse' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <View style={{ minWidth: 0, flexShrink: 1 }}>
-          <T size={38} lh={40} w={800} title em={-0.02} accessibilityRole="header">{title}</T>
+          <SandText size={38} lh={40} w={800} em={-0.02} accessibilityRole="header">{title}</SandText>
           {sub ? typeof sub === 'string' ? <T size={15} lh={20} color="sub">{sub}</T> : sub : null}
         </View>
         {right}

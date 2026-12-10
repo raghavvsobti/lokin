@@ -33,7 +33,7 @@ export default function Goals() {
   const { log, undoLog, setCompleted } = useGoals.getState();
   const [custom, setCustom] = useState<Goal | null>(null);
   const [amount, setAmount] = useState('1');
-  useSyncGoals(reading, now());
+  useSyncGoals(reading);
 
   const rows = live(goals).map((g) => {
     const d = goalDone(g, logs, habits as never, reading, today);
@@ -73,7 +73,8 @@ export default function Goals() {
                 const unit = g.unit ? ` ${g.unit}` : '';
                 const value = section === 'Done' ? 'Done' : `${done} of ${g.target}${unit}`;
                 const sub = over ? 'Overdue' : g.nextStep ? `Next: ${g.nextStep}` : g.dueDay ? `By ${formatDay(g.dueDay, 'short')}` : g.legacyBy ? `By ${g.legacyBy}` : undefined;
-                const canAdd = g.progress.mode === 'manual' && !!g.unit && section !== 'Done';
+                // Any hand counted goal can move, unit or not: without +1 a unitless goal would sit at 0 forever.
+                const canAdd = g.progress.mode === 'manual' && section !== 'Done';
                 const behind = !onPace(g, done, today);
                 return (
                   <ProgressItem key={g.id} first={i === 0} title={g.name} value={value}

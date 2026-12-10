@@ -90,8 +90,13 @@ describe('QuickAdd', () => {
     await type('remind me to stretch in 30 minutes');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(useTasks.getState().reminders).toHaveLength(1));
+    const id = useTasks.getState().reminders[0].id;
+    require('@/features/alarms/planners');
+    const { planPreview } = require('@/lib/notify') as typeof import('@/lib/notify');
+    expect(planPreview().some((p) => p.key.startsWith(`task:${id}:`))).toBe(true);
     await fireEvent.press(await screen.findByText('Undo'));
-    expect(useTasks.getState().reminders).toHaveLength(0);
+    expect(useTasks.getState().reminders.filter((r) => r.deletedAt === null)).toHaveLength(0);
+    expect(planPreview().some((p) => p.key.startsWith(`task:${id}:`))).toBe(false);
   });
 
   it('START-QuickAdd-13 shows no name from the artboard on a fresh phone', async () => {
@@ -111,6 +116,40 @@ describe('QuickAdd', () => {
     await type('buy milk');
     await fireEvent(screen.getByLabelText('What happened?'), 'submitEditing');
     await waitFor(() => expect(screen.getByLabelText('What happened?').props.value).toBe(''));
+  });
+
+  it('START-QuickAdd-01 "gym done" on a habit already ticked today keeps it ticked and says so', async () => {
+    const [id] = createHabits(missingKeys(['gym']), null);
+    const { tickHabit } = require('@/features/habits/actions') as typeof import('@/features/habits/actions');
+    const { stat } = require('@/lib/stats') as typeof import('@/lib/stats');
+    require('@/features/habits/selectors');
+    tickHabit(id, undefined, false);
+    await renderScreen(<><QuickAdd /><ToastHost /></>);
+    await type('gym done');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Gym is already done today.')).toBeTruthy();
+    expect(stat('habits.onDate', { day: '2026-12-10', habit: id })).toBe(true);
+  });
+
+  it('START-QuickAdd-01 "buy milk" goes to the shopping list marked as a quick add', async () => {
+    await renderScreen(<QuickAdd />);
+    await type('buy milk');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    const { useLists } = require('@/features/lists/store') as typeof import('@/features/lists/store');
+    await waitFor(() => expect(useLists.getState().shop.find((i: { name: string }) => i.name === 'Milk')).toMatchObject({ source: 'quick' }));
+  });
+
+  it('START-QuickAdd-06 a saved reminder reaches the notify engine at the parsed time', async () => {
+    require('@/features/alarms/planners');
+    const { planPreview } = require('@/lib/notify') as typeof import('@/lib/notify');
+    await renderScreen(<QuickAdd />);
+    await type('remind me to call mum at 5 pm');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(useTasks.getState().reminders).toHaveLength(1));
+    const id = useTasks.getState().reminders[0].id;
+    const hit = planPreview().find((p) => p.key.startsWith(`task:${id}:`));
+    expect(hit).toBeTruthy();
+    expect(new Date(hit!.at).getHours() * 60 + new Date(hit!.at).getMinutes()).toBe(1020);
   });
 
   it('START-QuickAdd-16 does not match a habit on one letter', async () => {

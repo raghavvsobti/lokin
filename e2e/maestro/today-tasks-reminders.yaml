@@ -1,0 +1,55 @@
+# TODAY-RemindEdit-21 TODAY-RemindEdit-22
+# Android emulator with notifications allowed. The CI job sets the emulator clock to 08:00 with `adb shell date`
+# before the run, so a reminder at 8:02 am is two minutes ahead. Needs a build with the test seed off (fresh install).
+appId: app.lokin
+---
+- launchApp:
+    clearState: true
+    permissions: { notifications: allow }
+# TODAY-RemindEdit-21: add a reminder in 2 minutes, kill the app, the notification arrives and opens Reminders.
+- openLink: "lokin:///RemindEdit"
+- tapOn: "Remind me to"
+- inputText: "Call the bank"
+- hideKeyboard
+- tapOn: "Time, .*"
+- tapOn:
+    text: "Switch to text input mode"
+    optional: true
+- tapOn: "Hour"
+- inputText: "8"
+- tapOn: "Minute"
+- inputText: "02"
+- tapOn: "OK"
+- tapOn: "Save"
+- assertVisible: "Call the bank"
+- stopApp
+- openNotification
+- extendedWaitUntil:
+    visible: "Call the bank"
+    timeout: 180000
+- tapOn: "Call the bank"
+- assertVisible: "Reminders"
+- assertVisible: "Call the bank"
+# TODAY-RemindEdit-22: tick the next reminder before it fires, nothing arrives.
+- openLink: "lokin:///RemindEdit"
+- tapOn: "Remind me to"
+- inputText: "Water the plants"
+- hideKeyboard
+- tapOn: "Time, .*"
+- tapOn:
+    text: "Switch to text input mode"
+    optional: true
+- tapOn: "Hour"
+- inputText: "8"
+- tapOn: "Minute"
+- inputText: "05"
+- tapOn: "OK"
+- tapOn: "Save"
+- tapOn: "Water the plants, not done"
+- assertVisible: "Water the plants, done"
+- stopApp
+- openNotification
+- extendedWaitUntil:
+    notVisible: "Water the plants"
+    timeout: 240000
+- assertNotVisible: "Water the plants"

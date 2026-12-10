@@ -85,7 +85,7 @@ export default function Habit() {
       <MonthCalendar sub={monthSub} cell={(k) => habitCell(data, h, k, modeDays, now)} />
 
       <Group rows={[
-        { lead: <Lead name="bell" />, title: 'Alarm', trail: alarm ? (alarm.on ? alarmTrail(h.time, alarm.timeMin) : 'Off') : 'Add', onPress: () => go('AlarmEdit', alarm ? { id: alarm.id } : { habit: h.id }), to: 'AlarmEdit' },
+        { lead: <Lead name="bell" />, title: 'Alarm', trail: alarm ? (alarm.on ? alarmTrail(h.time, alarm.timeMin) : 'Off') : 'Add', onPress: () => go('AlarmEdit', alarm ? { id: alarm.id } : { habit: h.id }), chevron: true },
         { lead: <Lead name="clock" />, title: 'Missed a tap?', sub: 'Fix yesterday until noon', trail: canFix ? (fixed ? 'Ticked' : 'Tick yesterday') : undefined, onPress: canFix ? fixYesterday : undefined },
       ]} />
 

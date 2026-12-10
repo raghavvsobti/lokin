@@ -5,7 +5,7 @@ import { storage } from '@/lib/storage';
 import { clock, dayKey, now } from '@/lib/time';
 import { advance, useTestClock } from '../../../../test/clock';
 import { setAuth } from '../../../../test/mocks';
-import { adoptLegacy, deleteDoc, readDocFile, saveDoc } from '../actions';
+import { adoptLegacy, deleteDoc, readDocFile, saveDoc, startNewVault } from '../actions';
 import { decryptFile, newKey, VaultCryptoError } from '../crypto';
 import { useVaultDocs } from '../docs';
 import { readBytes, tmpList, tmpWrite, vaultPath } from '../fsio';
@@ -13,7 +13,7 @@ import { enterVaultScreen, lockVault, onAppState, resetVaultLock, touchVault, un
 import { backupText, defaultRemind, expiryText, isExpired, nextTicket, parseRoute, reminderDate, vaultText } from '../logic';
 import { docAlert, planVault } from '../planners';
 import { BLOB_KEY, loadDocs, loadKey, saveDocs } from '../secure';
-import { empty, migrateV3, seed, useVault } from '../store';
+import { empty, migrateV3, migrateV4, seed, useVault } from '../store';
 import type { VaultDoc } from '../types';
 
 jest.mock('@/lib/notify', () => {
@@ -212,9 +212,9 @@ describe('vault unlock', () => {
   });
 
   it('keeps the key in the secure store, not in storage', async () => {
-    const { key, fresh } = await loadKey();
+    const { key, fresh } = (await loadKey())!;
     expect(fresh).toBe(true);
-    expect((await loadKey()).fresh).toBe(false);
+    expect((await loadKey())!.fresh).toBe(false);
     expect(await storage.get('lokin.vault.vk')).toBeNull();
     expect(key).toHaveLength(32);
   });
@@ -433,7 +433,7 @@ describe('vault migration', () => {
     expect(useVault.getState().docs.map((d) => d.id)).toEqual(['p1', 't1']);
     expect(useVault.getState().settings.lastBackup).toBeNull();
     await open();
-    expect(useVault.getState().legacy).toEqual([]);
+    expect(useVault.getState().docs.some((e) => e.plain)).toBe(false);
     const docs = useVaultDocs.getState().docs;
     expect(docs.map((d) => d.name)).toEqual(['Passport', 'Flight DEL to BOM']);
     expect(docs[1].time).toBe(440);
@@ -473,4 +473,97 @@ describe('vault migration', () => {
   });
 
   it('path helper', () => expect(vaultPath('x')).toBe('media/vault/x.lkv'));
+});
+
+describe('vault key safety', () => {
+  const SecureStore = () => jest.requireMock('expo-secure-store') as { __reset: () => void; getItemAsync: (k: string, o?: unknown) => Promise<string | null> };
+
+  it('a lost key never gets replaced over an existing encrypted list', async () => {
+    await open();
+    await saveDoc(input({ name: 'Keep me' }), vaultKey());
+    const oldKey = (await SecureStore().getItemAsync('lokin.vault.vk'))!;
+    const blob = await AsyncStorage.getItem(BLOB_KEY);
+    lockVault();
+    SecureStore().__reset();
+    expect(await loadKey()).toBeNull();
+    expect(await unlockVault()).toMatchObject({ ok: false, reason: 'unreadable' });
+    // No new key was written and the list is untouched, so the old key would still open it.
+    expect(await SecureStore().getItemAsync('lokin.vault.vk')).toBeNull();
+    expect(await AsyncStorage.getItem(BLOB_KEY)).toBe(blob);
+    const { fromBase64 } = jest.requireActual('../crypto') as typeof import('../crypto');
+    const r = await loadDocs(fromBase64(oldKey));
+    expect(r.ok && r.docs.map((d) => d.name)).toEqual(['Keep me']);
+  });
+
+  it('a key that cannot be read fails the unlock and is never replaced', async () => {
+    const SS = jest.requireMock('expo-secure-store') as { setItemAsync: (k: string, v: string) => Promise<void>; getItemAsync: (k: string) => Promise<string | null> };
+    await SS.setItemAsync('lokin.vault.vk', 'c2hvcnQ=');
+    const r = await unlockVault();
+    expect(r).toMatchObject({ ok: false, reason: 'failed', message: 'The vault key could not be read. Try again.' });
+    expect(useVaultLock.getState().open).toBe(false);
+    expect(await SS.getItemAsync('lokin.vault.vk')).toBe('c2hvcnQ=');
+  });
+
+  it('starting a new vault after the key was lost clears the old list, files and index, then works', async () => {
+    useTestClock('2026-12-10T10:00');
+    await open();
+    await saveDoc(input({ name: 'Old' }), vaultKey());
+    lockVault();
+    SecureStore().__reset();
+    expect((await unlockVault()).ok).toBe(false);
+    await startNewVault();
+    expect(useVault.getState().docs).toEqual([]);
+    expect(await AsyncStorage.getItem(BLOB_KEY)).toBeNull();
+    await open();
+    expect((await saveDoc(input({ name: 'New' }), vaultKey())).ok).toBe(true);
+    lockVault();
+    await open();
+    expect(useVaultDocs.getState().docs.map((d) => d.name)).toEqual(['New']);
+  });
+
+  it('editing a file keeps the new encrypted file and removes the old one', async () => {
+    await open();
+    const { File, Paths } = jest.requireMock('expo-file-system') as { File: new (...p: unknown[]) => { create: (o?: { intermediates?: boolean }) => void; write: (b: Uint8Array) => void; uri: string }; Paths: { cache: unknown } };
+    const mk = (b: number[]) => { const f = new File(Paths.cache, `s-${Math.random()}.jpg`); f.create({ intermediates: true }); f.write(new Uint8Array(b)); return f.uri; };
+    const first = await saveDoc(input({ source: { uri: mk([1]), name: 'a', mime: 'image/jpeg' } }), vaultKey());
+    if (!first.ok) throw new Error('save');
+    const oldPath = useVaultDocs.getState().docs[0].file!.path;
+    await saveDoc(input({ id: first.id, source: { uri: mk([2, 2]), name: 'b', mime: 'image/jpeg' } }), vaultKey());
+    const doc = useVaultDocs.getState().docs[0];
+    expect(doc.file!.path).not.toBe(oldPath);
+    expect(await readBytes(oldPath)).toBeNull();
+    expect(await readDocFile(doc, vaultKey()!)).toEqual(new Uint8Array([2, 2]));
+  });
+});
+
+describe('vault migration safety', () => {
+  const fs = () => jest.requireMock('expo-file-system') as { File: new (...p: unknown[]) => { create: (o?: { intermediates?: boolean }) => void; write: (b: Uint8Array) => void; uri: string }; Paths: { cache: unknown }; __files: () => Record<string, number> };
+
+  it('FOUND-Store-08 a v3 legacy list moves onto its entries with the same id', () => {
+    const d = { id: 'p1', name: 'Passport', type: 'ID' as const, remindMonths: 6, addedAt: '2021-03-15T10:00:00.000Z' };
+    const v3 = migrateV3({ docs: [d] }) as { docs: { plain?: unknown }[] };
+    const old = { docs: v3.docs.map(({ plain: _p, ...e }) => e), legacy: [d], settings: empty().settings };
+    const out = migrateV4(old) as { docs: { id: string; plain?: unknown }[]; legacy?: unknown };
+    expect(out.legacy).toBeUndefined();
+    expect(out.docs).toHaveLength(1);
+    expect(out.docs[0]).toMatchObject({ id: 'p1', plain: d });
+  });
+
+  it('a failed save during adoption keeps the plain copies for the next unlock', async () => {
+    const f = new (fs().File)(fs().Paths.cache, 'keep-scan.jpg');
+    f.create({ intermediates: true });
+    f.write(new Uint8Array([7, 7]));
+    useVault.setState(migrateV3({ docs: [{ id: 'p1', name: 'Passport', type: 'ID', remindMonths: 6, file: { uri: f.uri, name: 'Scan', mime: 'image/jpeg' }, addedAt: '2021-03-15T10:00:00.000Z' }] }) as never);
+    const setSpy = jest.spyOn(storage, 'set').mockRejectedValueOnce(new Error('disk full'));
+    await open();
+    setSpy.mockRestore();
+    expect(useVault.getState().docs[0].plain).toBeTruthy();
+    expect(Object.keys(fs().__files()).some((k) => k.includes('keep-scan'))).toBe(true);
+    expect(Object.keys(fs().__files()).some((k) => k.endsWith('.lkv'))).toBe(false);
+    lockVault();
+    await open();
+    expect(useVault.getState().docs[0].plain).toBeUndefined();
+    expect(Object.keys(fs().__files()).some((k) => k.includes('keep-scan'))).toBe(false);
+    expect(await readDocFile(useVaultDocs.getState().docs[0], vaultKey()!)).toEqual(new Uint8Array([7, 7]));
+  });
 });

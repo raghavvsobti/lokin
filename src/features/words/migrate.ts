@@ -11,10 +11,10 @@ export function migrateWordsV3(old: Raw, at: Ms): Raw {
   const bank = (Array.isArray(old.bank) ? old.bank : []) as Raw[];
   const known = (Array.isArray(old.known) ? old.known : []) as string[];
   const drops = (old.drops && typeof old.drops === 'object' ? old.drops : {}) as Record<string, string[]>;
-  const base = (created: number) => ({ id: newId(), createdAt: created, updatedAt: created, deletedAt: null });
+  const base = (created: number, id?: unknown) => ({ id: typeof id === 'string' && id ? id : newId(), createdAt: created, updatedAt: created, deletedAt: null });
   return {
     bank: bank.map((b) => ({
-      ...base(typeof b.saved === 'number' ? b.saved : at), word: String(b.word), interval: Number(b.interval ?? 0),
+      ...base(typeof b.saved === 'number' ? b.saved : at, b.id), word: String(b.word), interval: Number(b.interval ?? 0),
       dueDay: dayKey(typeof b.due === 'number' ? b.due : at), source: 'search',
     })),
     known: known.map((word) => ({ ...base(at), word })),

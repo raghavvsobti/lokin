@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { useAlarms } from '@/features/alarms/store';
 import { dueDate, isDoneNow, lateDays } from '@/features/tasks/due';
 import { useTasks } from '@/features/tasks/store';
 import type { Reminder } from '@/features/tasks/types';
@@ -12,6 +11,7 @@ import { haptic } from '@/lib/haptics';
 import { openNotifySettings, useNotifyStatus } from '@/lib/notify';
 import { live } from '@/lib/record';
 import { go } from '@/lib/routes';
+import { useStat } from '@/lib/stats';
 import { useDayKey, type Day } from '@/lib/time';
 import { useTheme } from '@/theme';
 import { Btn, Card, Check, ConfirmSheet, Group, H2, Header, IconBtn, Note, Screen, Seg, T, toast } from '@/ui';
@@ -30,7 +30,7 @@ function trail(r: Reminder, now: Day) {
   return shortDue(d, now);
 }
 
-const SOURCE: Record<string, { text: string; to?: string }> = { squad: { text: 'From Squad', to: 'Squad' }, medicine: { text: 'From Medicine', to: 'Medicine' }, calls: { text: 'From Squad', to: 'Squad' }, expiry: { text: 'From Stuff' } };
+const SOURCE: Record<string, { text: string; to?: string }> = { squad: { text: 'From Squad', to: 'Squad' }, medicine: { text: 'From Glow', to: 'Medicine' }, calls: { text: 'From Squad', to: 'Squad' }, expiry: { text: 'From Stuff' } };
 
 function sub(r: Reminder): string {
   if (r.from) return r.from;
@@ -50,17 +50,17 @@ function ReminderRow({ r, first, now }: { r: Reminder; first: boolean; now: Day 
   const tick = () => {
     haptic.tap();
     const done = toggle(r.id);
-    toast(done ? 'Reminder done.' : 'Reminder reopened.', { action: { label: 'Undo', onPress: () => { toggle(r.id); } } });
+    toast(done ? `${r.title} done.` : `${r.title} reopened.`, { action: { label: 'Undo', onPress: () => { toggle(r.id); } } });
   };
   return (
     <View style={{ minHeight: 54, flexDirection: 'row', alignItems: 'center', borderTopWidth: first ? 0 : 1, borderTopColor: c.line }}>
       <Pressable onPress={tick} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`${r.title}, ${on ? 'done' : 'not done'}`} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -8 }}>
         <Check on={on} />
       </Pressable>
-      <Pressable onPress={() => go(src?.to ?? 'RemindEdit', src?.to ? undefined : { id: r.id })} accessibilityRole="link" accessibilityLabel={`Open ${r.title}`} style={{ flex: 1, minHeight: 54, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <Pressable onPress={() => go('RemindEdit', { id: r.id })} accessibilityRole="link" accessibilityLabel={`Open ${r.title}`} style={{ flex: 1, minHeight: 54, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <T lh={22}>{r.title}</T>
-          {s ? <T size={14} lh={19} color="sub">{s}</T> : null}
+          {s ? <T size={14} lh={19} color="sub" onPress={src?.to ? () => go(src.to!) : undefined} accessibilityRole={src?.to ? 'link' : undefined}>{s}</T> : null}
         </View>
         <T size={15} color="sub" style={{ maxWidth: '40%', textAlign: 'right' }}>{trail(r, now)}</T>
       </Pressable>
@@ -74,7 +74,7 @@ export default function Tasks() {
   const now = useDayKey();
   const all = useTasks((s) => s.reminders);
   const clearLate = useTasks((s) => s.clearLate);
-  const alarmsOn = useAlarms((s) => live(s.alarms).filter((a) => a.on).length);
+  const alarmsOn = useStat('alarms.onCount') ?? 0;
   const notify = useNotifyStatus();
   const reminders = live(all);
   const sorted = [...reminders].sort((a, b) => dueDate(a, now).localeCompare(dueDate(b, now)) || Number(isDoneNow(a, now)) - Number(isDoneNow(b, now)));
@@ -88,8 +88,7 @@ export default function Tasks() {
     <Screen tab="today" gap={14} header={<Header title="Reminders" sub={due ? `${due} due today. You got this.` : 'All done. You ate.'} back={{ label: 'Today', to: 'Main' }} right={<IconBtn icon="plus" label="New reminder" to="RemindEdit" />} />}>
       {denied ? (
         <Card style={{ gap: 8 }}>
-          <T w={600}>Notifications are off.</T>
-          <T size={14} lh={19} color="sub">Reminders are saved but will not ring.</T>
+          <T w={600}>Alerts are off. Reminders will not ring.</T>
           <Btn kind="s" label="Open settings" onPress={() => { void openNotifySettings(); }} />
         </Card>
       ) : null}
@@ -105,8 +104,8 @@ export default function Tasks() {
       ) : late.length && seg !== 'Upcoming' ? null : (
         <Card><T color="sub">{seg === 'Upcoming' ? 'Nothing coming up.' : 'Nothing due. Tap + to add one.'}</T></Card>
       )}
-      <Group rows={[{ lead: <Lead name="bell" />, title: 'Wake-up calls', trail: `${alarmsOn} on`, to: 'Alarms' }]} />
-      <Note>Birthdays, medicine, calls and expiry dates land here by themselves.</Note>
+      <Group rows={[{ lead: <Lead name="bell" />, title: 'Wake-up calls', trail: alarmsOn ? `${alarmsOn} on` : 'None on', chevron: true, onPress: () => go('Alarms', { from: 'Tasks' }) }]} />
+      <Note>Reminders from tasks and people show up here.</Note>
       <ConfirmSheet open={clearing} title="Clear late?" body="Late one-off reminders move to Done. Repeating ones stay." confirmLabel="Clear" onCancel={() => setClearing(false)}
         onConfirm={() => { const n = clearLate(); setClearing(false); toast(n ? `${n} moved to Done.` : 'Nothing to clear.'); }} />
     </Screen>

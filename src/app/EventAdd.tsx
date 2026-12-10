@@ -106,6 +106,7 @@ function DeleteSheet({ repeating, title, onThis, onAll, onClose }: { repeating: 
 }
 
 export default function EventAdd() {
+  const { c } = useTheme();
   const { id, date: dateParam, day: dayParam } = useLocalSearchParams<{ id?: string; date?: string; day?: string }>();
   const events = useCalendar((s) => s.events);
   const existing = id ? liveEvents({ events }).find((e) => e.id === id) : undefined;
@@ -266,6 +267,14 @@ export default function EventAdd() {
             <View style={{ maxWidth: '55%', flexShrink: 1, alignItems: 'flex-end' }}><T size={15} lh={20} color="sub" style={{ textAlign: 'right' }}>{pickedName}</T></View>
             <Icon name="go" size={18} color="sub" />
           </Pressable>
+          {docId && edit && docId === existing?.vaultDocId ? (
+            <Pressable onPress={() => go('Vault', { doc: docId })} accessibilityRole="button" accessibilityLabel="Open ticket"
+              style={{ minHeight: 52, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderTopColor: c.line }}>
+              <Icon name="doc" size={22} />
+              <View style={{ flex: 1, minWidth: 0 }}><T lh={22}>Open ticket</T></View>
+              <Icon name="go" size={18} color="sub" />
+            </Pressable>
+          ) : null}
         </Card>
       ) : null}
       <Note>{TIPS[kind]}</Note>

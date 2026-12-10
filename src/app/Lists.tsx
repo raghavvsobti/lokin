@@ -5,6 +5,8 @@ import { live } from '@/lib/record';
 import { go } from '@/lib/routes';
 import { openLink, shareText, tick, BtnRow, CheckList, type CheckRow } from '@/features/stash/parts';
 import { shopText } from '@/features/lists/logic';
+import { boughtFromList } from '@/features/supplies/actions';
+import { useSupplies } from '@/features/supplies/store';
 import { AISLES, sortedWishes, useLists, wishSub, type ListSeg, type ShopItem } from '@/features/lists/store';
 import { useTheme } from '@/theme';
 import { Btn, H2, Header, IconBtn, Note, Screen, Seg, Sheet, T, toast } from '@/ui';
@@ -33,10 +35,16 @@ export default function Lists() {
     setMenu(null);
     toast(`Deleted ${i.name}.`, { action: { label: 'Undo', onPress: () => a.restoreShop(i.id) }, ms: 10_000 });
   };
+  /** A ticked item that was made for a supply offers to log the buy (STASH S1). Ignoring it changes nothing. */
+  const offerLog = (i: ShopItem) => {
+    const id = i.sourceId;
+    if (i.done || i.source !== 'supply' || !id || !useSupplies.getState().items.some((x) => x.id === id && x.deletedAt === null)) return;
+    toast(`Bought ${i.name}?`, { action: { label: 'Log it', onPress: () => { boughtFromList(id); } }, ms: 10_000 });
+  };
   const shopRow = (i: ShopItem): CheckRow => ({
     key: i.id, title: i.name, sub: i.note ? `${i.aisle}, ${i.note}` : i.aisle, extra: i.qty > 1 ? String(i.qty) : '', on: i.done,
     label: `${i.name}, ${i.aisle}, ${i.qty}`,
-    onPress: () => { tick(); a.toggleShop(i.id); },
+    onPress: () => { tick(); a.toggleShop(i.id); offerLog(i); },
     onBody: () => go('ListAdd', { item: i.id }),
     onLongPress: () => setMenu(i),
     onDelete: () => delShop(i),

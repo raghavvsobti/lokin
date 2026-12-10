@@ -13,7 +13,7 @@ export type OnboardingStep = 'name' | 'wake' | 'habits' | 'water' | 'birthdays' 
 /** Where first-run onboarding stands and what it has collected so far. */
 export type OnboardingState = {
   step: OnboardingStep | null;
-  answers: { wakeMin: Min | null; habitKeys: string[]; customHabits: string[]; waterGoalMl: number | null; wantsLock: boolean | null };
+  answers: { wakeMin: Min | null; habitKeys: string[]; customHabits: string[]; waterGoalMl: number | null; wantsLock: boolean | null; /** Starter fasts picked on the birthdays step (Q-D4), opt in. */ fasts?: string[] };
   startedAt: Ms;
   finishedAt: Ms | null;
 };

@@ -8,7 +8,7 @@ import { CycleRow, EditRow, GLOW_ICONS, RowsCard, useBackGuard } from '@/feature
 import { allergyHit, courseError, parseLabelNumber } from '@/features/medicine/logic';
 import { blankMed, FOODS, monthEnd, UNITS, useMedicine, type MedDraft } from '@/features/medicine/store';
 import { newId } from '@/lib/id';
-import { commitDraft, discardDraft, pickPhotos, removeMedia, uriOf } from '@/lib/media';
+import { commitDraft, discardDraft, pickPhotos, removeMedia, uriOf, type MediaRef } from '@/lib/media';
 import { openNotifySettings, requestNotifyPermission, useNotifyStatus } from '@/lib/notify/permissions';
 import { usePings } from '@/lib/notify';
 import { back } from '@/lib/routes';
@@ -66,8 +66,10 @@ export default function MedAdd() {
       ...m, name, purpose: m.purpose.trim(), ingredients: ingredients.split(',').map((s) => s.trim()).filter(Boolean),
       gapHours: g.value, maxDoses: mx.value, stock: stockN, remindTimes: times, course: m.prescribed ? m.course : null,
     };
+    // The photo moves out of the draft folder first, so the record keeps its final path.
+    const moved = await commitDraft(draftId).catch(() => ({} as Record<string, MediaRef>));
+    if (draft.labelPhoto) draft.labelPhoto = moved[draft.labelPhoto.id] ?? draft.labelPhoto;
     useMedicine.getState().save(existing ? { ...draft, id: existing.id } : draft);
-    await commitDraft(draftId).catch(() => ({}));
     if (times.length && pingOn && perm !== 'granted') {
       const r = await requestNotifyPermission().catch(() => 'denied' as const);
       if (r !== 'granted') { setDeniedNote(true); toast('Saved. Notifications are off, so this will not ring.'); setDirty(false); return back('Medicine'); }
@@ -105,10 +107,10 @@ export default function MedAdd() {
         {photoErr ? <T size={14} lh={19} color="danger" style={{ marginTop: 8 }}>{photoErr}</T> : null}
         {m.labelPhoto ? <TextBtn label="Remove photo" onPress={() => { void removeMedia(m.labelPhoto!); up({ labelPhoto: null }); }} /> : null}
       </Card>
-      <NameCard label="Name on the label" value={m.name} onChangeText={(name) => up({ name })} placeholder="Paracetamol 500 mg" size={22} />
+      <NameCard label="Name on the label" value={m.name} onChangeText={(name) => up({ name })} placeholder="As printed on the box" size={22} />
       {hit ? <T size={15} lh={20} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>{`This matches an allergy on your card: ${hit}. Ask your pharmacist.`}</T> : null}
       <RowsCard>
-        <EditRow first title="Used for" value={m.purpose} onChangeText={(purpose) => up({ purpose })} placeholder="Fever and pain" />
+        <EditRow first title="Used for" value={m.purpose} onChangeText={(purpose) => up({ purpose })} placeholder="What it is for" />
         <EditRow title="Active ingredient" sub="From the label" value={ingredients} onChangeText={(s) => { setIngredients(s); setDirty(true); }} placeholder="Optional" />
         <EditRow title="Dose each time" value={m.dose} onChangeText={(dose) => up({ dose })} placeholder="From label" />
         <EditRow title="Gap between doses" sub="Hours" value={gap} onChangeText={(s) => { setGap(s); setDirty(true); setError(''); }} placeholder="From label" keyboardType="number-pad" />
@@ -129,9 +131,9 @@ export default function MedAdd() {
         </Pressable>
       </Card>
       <RowsCard>
-        <EditRow first title="Left" value={left} onChangeText={(s) => { setLeft(s.replace(/[^0-9]/g, '')); setDirty(true); }} placeholder="10" keyboardType="number-pad" suffix={` ${m.unit}`} />
+        <EditRow first title="Left" value={left} onChangeText={(s) => { setLeft(s.replace(/[^0-9]/g, '')); setDirty(true); }} placeholder="How many" keyboardType="number-pad" suffix={` ${m.unit}`} />
         <CycleRow title="Unit" value={m.unit} onPress={() => up({ unit: UNITS[(UNITS.indexOf(m.unit as never) + 1) % UNITS.length] })} />
-        <EditRow title="Take it" value={m.when} onChangeText={(when) => up({ when })} placeholder="After dinner" />
+        <EditRow title="Take it" value={m.when} onChangeText={(when) => up({ when })} placeholder="When you take it" />
         <Pressable onPress={() => up({ prescribed: !m.prescribed, course: !m.prescribed ? m.course ?? { startsOn: dayKey(), endsOn: dayKey() } : m.course })}
           accessibilityRole="switch" accessibilityState={{ checked: m.prescribed }} accessibilityLabel="Prescribed"
           style={{ minHeight: 50, flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: c.line }}>

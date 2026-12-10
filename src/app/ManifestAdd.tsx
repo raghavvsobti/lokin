@@ -15,7 +15,7 @@ import { Glyph } from '@/features/zen/parts';
 import { usePlayback } from '@/features/zen/playback';
 import { formatTime } from '@/lib/format';
 import { newId } from '@/lib/id';
-import { commitDraft, discardDraft, importUri, pickAudio, removeMedia, type MediaFail, type MediaRef } from '@/lib/media';
+import { commitDraft, discardDraft, hasRoomToRecord, importUri, pickAudio, removeMedia, type MediaFail, type MediaRef } from '@/lib/media';
 import { requestNotifyPermission, useNotifyStatus } from '@/lib/notify';
 import { create, touch } from '@/lib/record';
 import { back, go } from '@/lib/routes';
@@ -120,6 +120,7 @@ export default function ManifestAdd() {
     setRecNote('');
     setMic(false);
     setError('');
+    if (!(await hasRoomToRecord())) { setRecNote('Not enough space to record'); return; }
     const res = await audio().startRecording(recorder);
     if (res.ok) return;
     if (res.reason === 'failed') setRecNote('Could not record. Try again, or pick a file instead.');

@@ -93,6 +93,30 @@ const asV1 = (old: Raw): V1Data => ({
   litRun: Number(old.litRun) || 0,
 });
 
+/**
+ * Sample habits whose row the central legacy step removed (it was unchanged) but that the user kept
+ * ticking after install day. Their ticks are the user's, so the habit comes back: active when it
+ * was ticked in the last week of the log, archived (restorable, history kept) when not, because the
+ * user may have deleted it in v1. Install day is the first logged day plus the sample span.
+ */
+function usedSampleHabits(v1: V1Data): { active: V1Habit[]; old: V1Habit[] } {
+  const out = { active: [] as V1Habit[], old: [] as V1Habit[] };
+  const days = Object.keys(v1.log).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort();
+  if (!days.length) return out;
+  const first = days[0];
+  const last = days[days.length - 1];
+  const install = addDays(first, SEED_SPAN);
+  for (const s of SPECS) {
+    if (v1.habits.some((h) => h.id === s.id)) continue;
+    const mine = tickDays(v1.log, s.id).filter((k) => k > install);
+    if (!mine.length) continue;
+    const { streak: _s, ...h } = s;
+    const habit: V1Habit = { ...h, since: first };
+    (mine[mine.length - 1] >= addDays(last, -7) ? out.active : out.old).push(habit);
+  }
+  return out;
+}
+
 /** Make a tick record from a v1 log entry. Its time is the end of its day. */
 function tickOf(habitId: string, day: Day, at: Ms, n: number): HabitTick {
   return { id: `tick:${habitId}:${day}`, createdAt: at + n, updatedAt: at + n, deletedAt: null, habitId, day, source: 'backfill' };
@@ -109,17 +133,20 @@ export function migrateHabitsV1(old: Raw, ctx: MigrateCtx): Raw {
   const v1 = asV1(old);
   const gone = untouchedSeed(v1);
   const kept = v1.habits.filter((h) => !gone.has(h.id));
-  const habits: Habit[] = kept.map((h, i) => ({
+  const back = usedSampleHabits(v1);
+  const toHabit = (h: V1Habit, i: number, archivedAt: Ms | null): Habit => ({
     id: h.id, createdAt: ctx.now, updatedAt: ctx.now, deletedAt: null,
     name: h.name, short: h.short.slice(0, 8), time: h.time, days: h.days, pauseIn: h.pauseIn, counts: h.counts, icon: h.icon,
-    order: i, activeFrom: h.since, flameFrom: h.since, archivedAt: null,
-  }));
-  const ids = new Set(habits.map((h) => h.id));
+    order: i, activeFrom: h.since, flameFrom: h.since, archivedAt,
+  });
+  const habits: Habit[] = [...kept, ...back.active].map((h, i) => toHabit(h, i, null));
+  const archived: Habit[] = back.old.map((h, i) => toHabit(h, habits.length + i, ctx.now));
+  const ids = new Set([...habits, ...archived].map((h) => h.id));
   const ticks: HabitTick[] = [];
   Object.keys(v1.log).sort().forEach((day, i) => {
     for (const id of v1.log[day] ?? []) if (ids.has(id)) ticks.push(tickOf(id, day, ctx.now, i));
   });
-  const data: HabitsData = { habits, archived: [], ticks, snapshots: [], celebrations: [], target: v1.target, settledThrough: '' };
+  const data: HabitsData = { habits, archived, ticks, snapshots: [], celebrations: [], target: v1.target, settledThrough: '' };
   return data as unknown as Raw;
 }
 

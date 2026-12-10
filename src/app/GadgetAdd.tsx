@@ -12,7 +12,7 @@ import { GADGET_TYPES, warrantyPingDay, useGadgets, type GadgetType } from '@/fe
 import { formatMoney, localePrefs } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { pickFile, pickPhotos, type MediaRef } from '@/lib/media';
-import { useDayKey, type Day } from '@/lib/time';
+import { diffDays, useDayKey, type Day } from '@/lib/time';
 import { AddTile, Btn, DateField, Group, Header, Labeled, NavBtn, Pills, Screen, T, toast } from '@/ui';
 import { refUri } from '@/features/care/media';
 
@@ -51,7 +51,7 @@ export default function GadgetAdd() {
   const money = readMoney(paid, currency);
   const errors = {
     bought: boughtOn > today ? 'That date has not happened yet' : '',
-    warranty: warranty && warranty < boughtOn ? 'The warranty cannot end before you got it' : '',
+    warranty: warranty && warranty < boughtOn ? 'Warranty ends before you bought it' : '',
     paid: money.state === 'bad' ? 'That is not an amount' : '',
   };
   const blocked = Object.values(errors).some(Boolean);
@@ -79,7 +79,8 @@ export default function GadgetAdd() {
       warrantyUntil: warranty ?? undefined,
     };
     const live = warranty ? warrantyPingDay(warranty) : null;
-    const wasOn = old ? old.warrantyRemind : true;
+    // A new warranty reminds by default only when a month before is still ahead (R6).
+    const wasOn = old && old.warrantyUntil ? old.warrantyRemind : !!warranty && diffDays(today, warranty) > 35;
     let remind = !!live && wasOn;
     if (remind && (!old || warranty !== old.warrantyUntil || !old.remindDay)) {
       remind = explainGate(await pingGate('gadget'), 'gadget');

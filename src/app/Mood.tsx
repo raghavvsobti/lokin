@@ -6,7 +6,7 @@ import { formatDay } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { go } from '@/lib/routes';
 import { useStat } from '@/lib/stats';
-import { useLocalePrefs } from '@/lib/settings';
+import { localePrefs, useLocalePrefs } from '@/lib/settings';
 import { addMonths, parseDay, useDayKey, type Day } from '@/lib/time';
 import { Stats } from '@/features/cards/parts';
 import { lowDaysLast14, monthCells, moodCounts, pattern } from '@/features/journal/mood';
@@ -16,6 +16,18 @@ import { useTheme } from '@/theme';
 import { Card, Group, Header, Icon, Note, Screen, T } from '@/ui';
 
 /** Artboard: design/screens/Mood.dc.html */
+
+/** The month's name alone, for a cell label such as "12 December, Good". */
+function monthWord(d: Day): string {
+  const { y, m, d: dd } = parseDay(d);
+  const at = new Date(0);
+  at.setUTCFullYear(y, m - 1, dd);
+  try {
+    return new Intl.DateTimeFormat(localePrefs().locale, { month: 'long', timeZone: 'UTC' }).format(at);
+  } catch {
+    return formatDay(d, 'monthYear').replace(/ \d+$/, '');
+  }
+}
 
 const WEEKDAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -79,7 +91,7 @@ export default function MoodScreen() {
                 const day = parseDay(d).d;
                 return (
                   <Pressable key={d} disabled={future} hitSlop={4} onPress={() => go('Journal', { day: d })} accessibilityRole="button"
-                    accessibilityLabel={`${day} ${formatDay(d, 'long').split(' ').slice(-1)[0]}${e?.mood ? `, ${e.mood}` : ''}`} accessibilityState={{ disabled: future }}
+                    accessibilityLabel={`${day} ${monthWord(d)}${e?.mood ? `, ${e.mood}` : ''}`} accessibilityState={{ disabled: future }}
                     style={[{ flex: 1, minHeight: 40, aspectRatio: 1, borderRadius: 12, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', opacity: future ? 0.4 : 1 }, ring]}>
                     <T size={15} lh={20} color={fg}>{String(day)}</T>
                   </Pressable>

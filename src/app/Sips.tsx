@@ -1,15 +1,17 @@
+import '@/features/supplies/selectors';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { GLOW_ICONS, RowsCard } from '@/features/glow/parts';
-import { avg7, chartDays, closeLine, cupSub, cupsOn, heroMessage, level, mgOn, quickSet, usualNote, type Quick } from '@/features/sips/logic';
+import { beansLow, avg7, chartDays, closeLine, cupSub, cupsOn, heroMessage, level, mgOn, quickSet, usualNote, type Quick } from '@/features/sips/logic';
 import { cupArt, cupName, cupTint, useSips, type Cup, type Usual } from '@/features/sips/store';
 import { formatMoney } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { go } from '@/lib/routes';
+import { useStat } from '@/lib/stats';
 import { minOf, useDayKey, useNow, weekday } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
-import { Art, Btn, Card, Header, Hero, Icon, IconBtn, Screen, Section, Sheet, T, TimeField, toast } from '@/ui';
+import { Art, Btn, Card, Header, Hero, Icon, IconBtn, Row, Screen, Section, Sheet, T, TimeField, toast } from '@/ui';
 
 /** Artboard: design/screens/Sips.dc.html */
 
@@ -55,6 +57,8 @@ export default function Sips() {
   const day = useDayKey();
   const today = cupsOn(s.cups, day).sort((a, b) => b.at - a.at);
   const mg = mgOn(s.cups, day);
+  // Supplies has the stock; Sips shows how many coffee and tea supplies run low, and hides the row otherwise.
+  const beans = beansLow(useStat('supplies.low'));
   const n = today.length;
   const lv = level(mg, s.limitMg);
   const [menu, setMenu] = useState<{ kind: 'cup'; cup: Cup } | { kind: 'usual'; usual: Usual } | null>(null);
@@ -146,6 +150,11 @@ export default function Sips() {
           <T w={600} center style={{ minWidth: 70 }}>{`${s.limitMg} mg`}</T>
           <Pressable onPress={() => s.setLimit(s.limitMg + 25)} accessibilityRole="button" accessibilityLabel="Raise limit" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}><T size={22}>+</T></Pressable>
         </View>
+        {beans !== null ? (
+          <View style={{ borderTopWidth: 1, borderTopColor: c.line }}>
+            <Row first lead={<Icon d={GLOW_ICONS.bars} size={22} />} title="Beans and tea leaves" trail={`${beans} low`} to="Supplies" />
+          </View>
+        ) : null}
       </RowsCard>
 
       <Sheet open={menu !== null} onClose={() => setMenu(null)} title={menu?.kind === 'cup' ? cupName(menu.cup.drink, menu.cup.milk) : menu ? menu.usual.label : ''}>

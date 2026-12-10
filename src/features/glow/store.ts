@@ -112,7 +112,7 @@ export const migrate2 = (old: Raw, ctx: Parameters<ReturnType<typeof dropSeedSte
   const at = ctx.now;
   const rows = (v: unknown): Raw[] => (Array.isArray(v) ? v.filter(isPlain) : []);
   const meals = rows(kept.meals).map((m) => ({
-    id: newId(), createdAt: at, updatedAt: at, deletedAt: null,
+    id: typeof m.id === 'string' ? m.id : newId(), createdAt: at, updatedAt: at, deletedAt: null,
     day: String(m.day), slot: m.slot, place: m.place ?? 'Eating in', food: String(m.food ?? ''),
   }));
   const illnesses = rows(kept.sick).map((s) => {
@@ -125,8 +125,10 @@ export const migrate2 = (old: Raw, ctx: Parameters<ReturnType<typeof dropSeedSte
     };
   });
   const c = (isPlain(kept.card) ? kept.card : {}) as V1Card;
-  const card: EmergencyCard = {
-    ...blankCard(), updatedAt: at, blood: c.blood ?? '', allergies: list(c.allergies), conditions: list(c.conditions),
+  // A card the user never filled stays the blank card: nothing is made up from absent data.
+  const filled = (['blood', 'allergies', 'conditions', 'first', 'second', 'doctor'] as const).some((k) => typeof c[k] === 'string' && c[k].trim() !== '');
+  const card: EmergencyCard = !filled ? blankCard() : {
+    ...blankCard(), createdAt: at, updatedAt: at, blood: c.blood ?? '', allergies: list(c.allergies), conditions: list(c.conditions),
     contacts: { first: splitContact(c.first), second: splitContact(c.second), doctor: splitContact(c.doctor) },
   };
   return { meals, illnesses, card, body: [] } as unknown as Raw;

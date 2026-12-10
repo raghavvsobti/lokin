@@ -1,4 +1,5 @@
 import * as router from 'expo-router';
+import { StyleSheet } from 'react-native';
 import Supplies from '@/app/Supplies';
 import SupplyItem from '@/app/SupplyItem';
 import SupplyAdd from '@/app/SupplyAdd';
@@ -6,7 +7,10 @@ import { empty as listsEmpty, useLists } from '@/features/lists/store';
 import { empty, useSupplies, type Purchase, type Supply } from '@/features/supplies/store';
 import { create } from '@/lib/record';
 import { dayKey, type Day } from '@/lib/time';
-import { setLocale } from '../mocks';
+import { queuePicked, setLocale, wallDate } from '../mocks';
+import { ToastHost } from '@/ui';
+import { planSupplies } from '@/features/supplies/planners';
+import { span } from '@/features/care/util';
 import { useTestClock } from '../clock';
 import { fireEvent, renderScreen, screen, act } from '../render';
 
@@ -37,15 +41,29 @@ describe('Supplies', () => {
     expect(screen.getByText('Nothing tracked yet')).toBeTruthy();
   });
 
-  it('STASH-Supplies-03 the header counts every low item, STASH-Supplies-04 tabs carry badges', async () => {
+  const lowInTwoTabs = () => {
     const a = item({ name: 'Atta' });
     const k = item({ name: 'Kesar', seg: 'Pooja kit', kind: 'Pooja' });
     const g = item({ name: 'Agarbatti', seg: 'Pooja kit', kind: 'Pooja' });
-    put([a, k, g], [buy(a.id, day(-19)), buy(k.id, day(-19)), buy(g.id, day(-19))]);
+    const fine = item({ name: 'Oud', seg: 'Smell good', kind: 'Perfume', lastsDays: 200 });
+    put([a, k, g, fine], [buy(a.id, day(-19)), buy(k.id, day(-19)), buy(g.id, day(-19)), buy(fine.id, day(-1))]);
+  };
+
+  it('STASH-Supplies-03 the header counts low items in every tab, not only the open one', async () => {
+    lowInTwoTabs();
+    params({ seg: 'Smell good' });
     await renderScreen(<Supplies />);
     expect(screen.getByText('3 running low')).toBeTruthy();
+  });
+
+  it('STASH-Supplies-04 tab labels carry badges with their own low counts', async () => {
+    lowInTwoTabs();
+    await renderScreen(<Supplies />);
     expect(screen.getByLabelText('Groceries, 1 low')).toBeTruthy();
     expect(screen.getByLabelText('Pooja kit, 2 low')).toBeTruthy();
+    expect(screen.getByLabelText('Smell good')).toBeTruthy();
+    expect(screen.getByText('1')).toBeTruthy();
+    expect(screen.getByText('2')).toBeTruthy();
   });
 
   it('STASH-Supplies-07 Add to list puts one item on the list with its source, and the pill becomes On your list', async () => {
@@ -59,15 +77,24 @@ describe('Supplies', () => {
     expect(await screen.findByLabelText('On your list, Tea')).toBeTruthy();
   });
 
-  it('STASH-Supplies-08 STASH-Supplies-09 On your list opens Lists and the pill is at least 44 high', async () => {
+  const onList = async () => {
     const s = item();
     put([s], [buy(s.id, day(-5))]);
     useLists.getState().addShop({ name: 'Tea', aisle: 'Other', qty: 1, note: '', source: 'supply', sourceId: s.id } as never);
     await renderScreen(<Supplies />);
-    const pill = screen.getByLabelText('On your list, Tea');
-    expect((pill.props.style as { minHeight?: number }).minHeight ?? 44).toBeGreaterThanOrEqual(44);
-    await fireEvent.press(pill);
-    expect(router.router.push).toHaveBeenCalled();
+    return screen.getByLabelText('On your list, Tea');
+  };
+
+  it('STASH-Supplies-08 On your list opens Lists and adds nothing', async () => {
+    await fireEvent.press(await onList());
+    expect(router.router.push).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify((router.router.push as jest.Mock).mock.calls[0])).toContain('Lists');
+    expect(useLists.getState().shop).toHaveLength(1);
+  });
+
+  it('STASH-Supplies-09 the list pill is at least 44 high', async () => {
+    const pill = await onList();
+    expect(StyleSheet.flatten(pill.props.style).minHeight).toBeGreaterThanOrEqual(44);
   });
 
   it('STASH-Supplies-13 with no trip of two or more buys the Grocery trips row is hidden', async () => {
@@ -148,6 +175,46 @@ describe('SupplyItem', () => {
     expect((bar.props.accessibilityValue as { now: number }).now % 5).toBe(0);
   });
 
+  it('STASH-SupplyItem-07 Bought it saved without a price stores no price and shows no zero', async () => {
+    const s = item();
+    put([s], [buy(s.id, day(-5), { price: { minor: 240, currency: 'USD' } })]);
+    params({ id: s.id });
+    await renderScreen(<SupplyItem />);
+    await fireEvent.press(screen.getByText('Log a new buy'));
+    await fireEvent.press(screen.getAllByText('Save').slice(-1)[0]);
+    const buys = useSupplies.getState().purchases;
+    expect(buys).toHaveLength(2);
+    const fresh = buys.find((b) => b.date === day(0)) as Purchase;
+    expect(fresh.price).toBeUndefined();
+    expect(screen.queryByText(/\$0\.00/)).toBeNull();
+  });
+
+  it('STASH-SupplyItem-09 deleting a buy removes it and Undo brings it back', async () => {
+    const s = item();
+    const b1 = buy(s.id, day(-5));
+    put([s], [b1, buy(s.id, day(-25))]);
+    params({ id: s.id });
+    await renderScreen(<><SupplyItem /><ToastHost /></>);
+    await fireEvent.press(screen.getByText('Delete the latest buy'));
+    expect(useSupplies.getState().purchases.find((b) => b.id === b1.id)?.deletedAt).not.toBeNull();
+    expect(await screen.findByText('Buy deleted')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Undo'));
+    expect(useSupplies.getState().purchases.find((b) => b.id === b1.id)?.deletedAt).toBeNull();
+  });
+
+  it('STASH-SupplyItem-17 a buy dated tomorrow is rejected with a message', async () => {
+    const s = item();
+    put([s], [buy(s.id, day(-5))]);
+    params({ id: s.id });
+    await renderScreen(<SupplyItem />);
+    await fireEvent.press(screen.getByText('Log a new buy'));
+    queuePicked(wallDate(2026, 12, 11));
+    await fireEvent.press(screen.getByLabelText(/^Bought on, /));
+    await fireEvent.press(screen.getAllByText('Save').slice(-1)[0]);
+    expect(await screen.findByText('That date has not happened yet')).toBeTruthy();
+    expect(useSupplies.getState().purchases).toHaveLength(1);
+  });
+
   it('STASH-SupplyItem-04 a set reminder asks before turning off, and stays until Turn off', async () => {
     const s = item({ reminder: true, remindDay: day(3) });
     put([s], [buy(s.id, day(-5))]);
@@ -212,7 +279,7 @@ describe('SupplyAdd', () => {
     expect(useSupplies.getState().items).toHaveLength(1);
   });
 
-  it('STASH-SupplyAdd-03 STASH-SupplyAdd-18 a new item not bought yet makes no purchase and lands on the list', async () => {
+  it('STASH-SupplyAdd-03 the form: a new item not bought yet makes no purchase and lands on the list', async () => {
     await renderScreen(<SupplyAdd />);
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Milk');
     await fireEvent.press(screen.getByText('Not bought yet'));
@@ -220,6 +287,74 @@ describe('SupplyAdd', () => {
     expect(useSupplies.getState().items.map((x) => x.name)).toEqual(['Milk']);
     expect(useSupplies.getState().purchases).toEqual([]);
     expect(useLists.getState().shop[0]).toMatchObject({ name: 'Milk', source: 'supply' });
+  });
+
+  it('STASH-SupplyAdd-05 a new Deo with no override gets 60 days, not set by hand', async () => {
+    await renderScreen(<SupplyAdd />);
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Body deo');
+    await fireEvent.press(screen.getByText('Deo'));
+    await fireEvent.press(screen.getByText('Have it, not sure when'));
+    await fireEvent.press(screen.getByText('Save'));
+    expect(useSupplies.getState().items[0]).toMatchObject({ kind: 'Deo', lastsDays: 60, lastsManual: false, stocked: true });
+  });
+
+  it('STASH-SupplyAdd-10 en-US 2.40 in Paid saves 240 cents', async () => {
+    await renderScreen(<SupplyAdd />);
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Milk');
+    await fireEvent.changeText(screen.getByLabelText('Paid'), '2.40');
+    await fireEvent.press(screen.getByText('Save'));
+    expect(useSupplies.getState().purchases[0].price).toEqual({ minor: 240, currency: 'USD' });
+  });
+
+  it('STASH-SupplyAdd-17 with JPY 1500 saves 1500, no decimals', async () => {
+    setLocale({ languageTag: 'ja-JP', regionCode: 'JP', currencyCode: 'JPY' });
+    await renderScreen(<SupplyAdd />);
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Rice');
+    await fireEvent.changeText(screen.getByLabelText('Paid'), '1500');
+    await fireEvent.press(screen.getByText('Save'));
+    expect(useSupplies.getState().purchases[0].price).toEqual({ minor: 1500, currency: 'JPY' });
+  });
+
+  it('STASH-SupplyAdd-11 Lasts about 25 days is stored as 25, set by hand', async () => {
+    await renderScreen(<SupplyAdd />);
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Tea');
+    await fireEvent.press(screen.getByText('Lasts about'));
+    await fireEvent.changeText(await screen.findByLabelText('Or type your own'), '25');
+    await fireEvent.press(screen.getByText('Set'));
+    await fireEvent.press(screen.getByText('Save'));
+    expect(useSupplies.getState().items[0]).toMatchObject({ lastsDays: 25, lastsManual: true });
+  });
+
+  it('STASH-SupplyAdd-11 a stored 25 days reopens as 25 days, not a jump to 1 week', async () => {
+    const s = item({ lastsDays: 25, lastsManual: true });
+    put([s]);
+    params({ id: s.id });
+    await renderScreen(<SupplyAdd />);
+    expect(screen.getByText(span(25))).toBeTruthy();
+    expect(screen.queryByText('1 week')).toBeNull();
+    await fireEvent.press(screen.getByText('Save'));
+    expect(useSupplies.getState().items[0].lastsDays).toBe(25);
+  });
+
+  it('STASH-SupplyAdd-12 editing the remind level moves the one low ping for this item, with its id', async () => {
+    const s = item({ lastsDays: 100, remindAt: 25 });
+    put([s], [buy(s.id, day(-1))]);
+    const before = planSupplies(useSupplies.getState().items, useSupplies.getState().purchases, Date.parse(NOW));
+    params({ id: s.id });
+    await renderScreen(<SupplyAdd />);
+    await fireEvent.press(screen.getByText('Remind me when'));
+    await fireEvent.press(await screen.findByText('50% left'));
+    await fireEvent.press(screen.getByText('Save'));
+    const after = planSupplies(useSupplies.getState().items, useSupplies.getState().purchases, Date.parse(NOW));
+    expect(after.map((p) => p.key)).toEqual(before.map((p) => p.key));
+    expect((after[0].when as { at: number }).at).toBeLessThan((before[0].when as { at: number }).at);
+    expect(after.every((p) => (p.params as { id: string }).id === s.id)).toBe(true);
+  });
+
+  it('STASH-SupplyAdd-16 every field is labelled and the rows are at least 44 high', async () => {
+    await renderScreen(<SupplyAdd />);
+    for (const l of ['Name', 'Paid', 'Size', 'Buy from']) expect(screen.getByLabelText(l)).toBeTruthy();
+    for (const l of ['Paid', 'Size', 'Buy from']) expect(StyleSheet.flatten(screen.getByLabelText(l).props.style).minHeight).toBeGreaterThanOrEqual(44);
   });
 
   it('STASH-SupplyAdd-14 a dirty form asks before leaving', async () => {

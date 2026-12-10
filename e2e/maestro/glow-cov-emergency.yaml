@@ -1,0 +1,44 @@
+# GLOW-Emergency-17 GLOW-Emergency-18
+# Needs an Android 14 emulator with a phone PIN of 1234 and the lokin debug APK.
+appId: app.lokin
+---
+- launchApp:
+    clearState: true
+- tapOn: "Start on this phone"
+- tapOn: "Name"
+- inputText: "Test"
+- tapOn: "Continue"
+- tapOn: "Skip"
+- tapOn: "Skip"
+- tapOn: "Skip"
+- tapOn: "Skip"
+- tapOn: "Skip"
+- tapOn: "Continue"
+
+# GLOW-Emergency-18: with the emergency switch off, the lock overlay has no Emergency button.
+- openLink: "lokin:///Settings"
+- tapOn: "App lock"
+- inputText: "1234"
+- pressKey: Enter
+- assertVisible: "Emergency card on lock screen, off"
+- stopApp
+- launchApp
+- assertVisible: "Unlock"
+- assertNotVisible: "Emergency card"
+
+# GLOW-Emergency-17: with it on, the overlay offers the card, which opens read only with no unlock prompt.
+- tapOn: "Unlock"
+- inputText: "1234"
+- pressKey: Enter
+- openLink: "lokin:///Settings"
+- tapOn: "Emergency card on lock screen, off"
+- assertVisible: "Emergency card on lock screen, on"
+- stopApp
+- launchApp
+- assertVisible: "Unlock"
+- tapOn: "Emergency card"
+- assertVisible: "Call emergency services.*"
+- assertVisible: "Blood group.*"
+- assertNotVisible: "Unlock"
+- assertNotVisible: "Edit First contact"
+- assertNotVisible: "Add"

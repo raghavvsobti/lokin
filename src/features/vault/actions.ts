@@ -8,7 +8,7 @@ import { create, touch } from '@/lib/record';
 import { decryptFile, encryptFile, toBase64, VaultCryptoError } from './crypto';
 import { useVaultDocs } from './docs';
 import { deleteUri, readBytes, readUri, removeFile, shred, sizeOfUri, tmpClear, tmpWrite, vaultPath, writeBytes } from './fsio';
-import { saveDocs } from './secure';
+import { forgetVault, saveDocs } from './secure';
 import { isSeedId, useVault } from './store';
 import type { LegacyDoc } from './legacy';
 import type { DocType, RemindKey, VaultDoc, VaultFile, VaultIndexEntry } from './types';
@@ -67,6 +67,7 @@ export async function saveDoc(input: SaveInput, key: Uint8Array | null): Promise
   const old = input.id ? before.find((d) => d.id === input.id) : undefined;
   const id = input.id ?? newId();
   let written: string | null = null;
+  let committed = false;
   try {
     let file: VaultFile | null = input.removeFile ? null : old?.file ?? null;
     if (input.source) {
@@ -87,13 +88,17 @@ export async function saveDoc(input: SaveInput, key: Uint8Array | null): Promise
     };
     const next = old ? before.map((d) => (d.id === id ? doc : d)) : [...before, doc];
     await saveDocs(key, persistable(next));
+    // Committed: the encrypted list now points at the new file, so a later failure must not delete it.
+    written = null;
+    committed = true;
     useVaultDocs.getState().set(next);
     useVault.getState().putIndex(entryOf(doc, useVault.getState().docs.find((e) => e.id === id)));
-    if (old?.file && (input.source || input.removeFile) && old.file.path !== file?.path) await removeFile(old.file.path);
+    if (old?.file && (input.source || input.removeFile) && old.file.path !== file?.path) await shred(old.file.path).catch(() => undefined);
     if (input.source) await deleteUri(input.source.uri);
     return { ok: true, id, reminder: await reminders() };
   } catch {
     if (written) await removeFile(written).catch(() => undefined);
+    if (committed) return { ok: true, id, reminder: false };
     useVaultDocs.getState().set(before);
     return { ok: false, error: 'save' };
   }
@@ -105,9 +110,9 @@ export async function deleteDoc(id: string, key: Uint8Array | null): Promise<boo
   const before = useVaultDocs.getState().docs;
   const doc = before.find((d) => d.id === id);
   if (!doc) return false;
-  if (doc.file) await shred(doc.file.path);
   const next = before.filter((d) => d.id !== id);
   await saveDocs(key, persistable(next));
+  if (doc.file) await shred(doc.file.path).catch(() => undefined);
   useVaultDocs.getState().set(next);
   useVault.getState().dropIndex(id);
   await reminders();
@@ -140,43 +145,69 @@ export async function openElsewhere(doc: VaultDoc, key: Uint8Array): Promise<voi
   }
 }
 
-/** Encrypt the documents an older build kept in plain JSON, then delete the plain copies. Runs once. */
+/**
+ * Encrypt the documents an older build kept in plain JSON. Order matters: the encrypted files and
+ * the encrypted list are written first, and only then are the plain copies (cache files and the
+ * plain fields on the index) removed. A failure part way leaves the plain copies for the next unlock.
+ */
 export async function adoptLegacy(key: Uint8Array): Promise<void> {
-  const legacy = useVault.getState().legacy;
-  if (!legacy.length) return;
+  const waiting = useVault.getState().docs.filter((e) => e.plain);
+  if (!waiting.length) return;
   const have = useVaultDocs.getState().docs;
   const added: VaultDoc[] = [];
-  const index = useVault.getState().docs;
-  for (const d of legacy as LegacyDoc[]) {
-    if (have.some((x) => x.id === d.id)) continue;
-    const at = Date.parse(d.addedAt) || now();
-    let file: VaultFile | null = null;
-    let fileMissing = false;
-    if (d.file) {
-      try {
-        const bytes = await readUri(d.file.uri);
-        const path = vaultPath(newId());
-        const sealed = encryptFile(bytes, key, d.id);
-        await writeBytes(path, sealed);
-        file = { path, name: d.file.name, mime: d.file.mime ?? 'image/jpeg', bytes: sealed.length, pages: null };
-        await deleteUri(d.file.uri);
-      } catch {
-        fileMissing = true;
+  const written: string[] = [];
+  const sources: string[] = [];
+  try {
+    for (const e of waiting) {
+      const d = e.plain as LegacyDoc;
+      if (have.some((x) => x.id === d.id)) continue;
+      const at = Date.parse(d.addedAt) || now();
+      let file: VaultFile | null = null;
+      let fileMissing = false;
+      if (d.file) {
+        try {
+          const bytes = await readUri(d.file.uri);
+          const path = vaultPath(newId());
+          const sealed = encryptFile(bytes, key, d.id);
+          await writeBytes(path, sealed);
+          written.push(path);
+          file = { path, name: d.file.name, mime: d.file.mime ?? 'image/jpeg', bytes: sealed.length, pages: null };
+          sources.push(d.file.uri);
+        } catch {
+          fileMissing = true;
+        }
       }
+      const ticketTime = d.type === 'Ticket' && d.expires && d.expires.length > 10 ? Number(d.expires.slice(11, 13)) * 60 + Number(d.expires.slice(14, 16)) : null;
+      added.push({
+        id: d.id, name: d.name, type: d.type, expires: e.expires, dayKnown: true, time: ticketTime, remind: e.remind, file, car: !!d.car,
+        route: d.route ?? null, fileMissing, createdAt: at, updatedAt: at,
+      });
     }
-    const ticketTime = d.type === 'Ticket' && d.expires?.length && d.expires.length > 10 ? Number(d.expires.slice(11, 13)) * 60 + Number(d.expires.slice(14, 16)) : null;
-    const e = index.find((x) => x.id === d.id);
-    added.push({
-      id: d.id, name: d.name, type: d.type, expires: e?.expires ?? null, dayKnown: true, time: ticketTime, remind: e?.remind ?? '1m', file, car: !!d.car,
-      route: d.route ?? null, fileMissing, createdAt: at, updatedAt: at,
-    });
+    const next = [...have, ...added];
+    await saveDocs(key, persistable(next));
+    useVaultDocs.getState().set(next);
+  } catch (err) {
+    // Nothing was committed: drop the new encrypted files, keep every plain copy for the next try.
+    for (const p of written) await removeFile(p).catch(() => undefined);
+    throw err;
   }
-  const next = [...have, ...added];
-  await saveDocs(key, persistable(next));
-  useVaultDocs.getState().set(next);
   for (const d of added) {
     const e = useVault.getState().docs.find((x) => x.id === d.id);
     if (e && d.file) useVault.getState().putIndex({ ...e, blob: { path: d.file.path, bytes: d.file.bytes } });
   }
-  useVault.getState().clearLegacy();
+  useVault.getState().clearPlain(waiting.map((e) => e.id));
+  for (const uri of sources) await deleteUri(uri);
+}
+
+/**
+ * The old vault cannot be read on this phone (its key is gone or the list is damaged). Remove its
+ * encrypted files, its list, its key and its index so the user can use the vault again.
+ */
+export async function startNewVault(): Promise<void> {
+  const index = useVault.getState().docs;
+  for (const e of index) if (e.blob) await shred(e.blob.path).catch(() => undefined);
+  await forgetVault();
+  useVaultDocs.getState().clear();
+  useVault.setState({ docs: [] });
+  await reminders();
 }

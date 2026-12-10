@@ -17,7 +17,7 @@ const SUB: Record<PingRowId, string> = {
   manifest: 'At each time you set',
   wish: 'Birthdays at 12:00 am',
   medicine: 'On time, every time',
-  water: 'While you are under your goal',
+  water: 'Not set yet. Turn it on in Water.',
   habits: 'When a habit or your streak needs you',
   refill: 'When something runs low',
   sip: 'Before your last-cup time',
@@ -61,7 +61,7 @@ export default function Pings() {
   };
 
   const rowOn = (id: PingRowId) => PING_ROWS.find((r) => r.id === id)!.kinds.some((k) => on[k]);
-  const sub = (id: PingRowId) => (blocked ? 'Allow notifications first' : id === 'water' && waterLine ? waterLine : SUB[id]);
+  const sub = (id: PingRowId) => (blocked ? 'Allow notifications first' : id === 'water' ? (waterLine ?? 'Not set yet. Turn it on in Water.') : SUB[id]);
 
   return (
     <Screen gap={12} header={<Header title="Pings" sub="You pick what buzzes" back={{ label: 'Settings', to: 'Settings' }} />}>

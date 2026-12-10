@@ -48,7 +48,7 @@ export default function Wardrobe() {
   const inCat = cat ? items.filter((i) => i.cat === cat) : [];
   const shown = inCat
     .filter((i) => !q.trim() || i.name.toLowerCase().includes(q.trim().toLowerCase()))
-    .sort((a, b) => (clothStats(b.id, wears, fits).lastWorn ?? 0) - (clothStats(a.id, wears, fits).lastWorn ?? 0) || a.name.localeCompare(b.name));
+    .sort((a, b) => (clothStats(b, wears, fits).lastWorn ?? 0) - (clothStats(a, wears, fits).lastWorn ?? 0) || a.name.localeCompare(b.name));
   const least = cat ? [] : leastWorn(items, wears, fits, 3, today).map((x) => items.find((i) => i.id === x.id)!).filter(Boolean);
 
   const copy = async () => {
@@ -59,7 +59,7 @@ export default function Wardrobe() {
   };
 
   const sub = (i: Cloth) => (inWash(i, today) ? 'In the wash' : [i.size, colorName(i.color).toLowerCase(), i.count > 1 ? `${i.count} of them` : ''].filter(Boolean).join(', '));
-  const row = (i: Cloth, extra?: string): RowSpec => ({ key: i.id, lead: <Thumb item={i} />, title: i.name, sub: extra ?? sub(i), to: 'ClothItem', onPress: () => go('ClothItem', { id: i.id }) });
+  const row = (i: Cloth, extra?: string): RowSpec => ({ key: i.id, lead: <Thumb item={i} />, title: i.name, sub: extra ?? sub(i), chevron: true, onPress: () => go('ClothItem', { id: i.id }) });
 
   const rows: RowSpec[] = [
     ...(cat ? shown.map((i) => row(i)) : least.map((i) => row(i, `Not worn lately. ${sub(i)}`))),

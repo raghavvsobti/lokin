@@ -86,7 +86,8 @@ export function progressOf(m: Med, doses: readonly DoseLog[], today: Day): Progr
 /** The medicines the Glow tab lists: a reminder time, or a dose in the last 7 days. */
 export function onGlowList(m: Med, doses: readonly DoseLog[], at: Ms): boolean {
   if (m.deletedAt !== null) return false;
-  if (m.remindTimes.length > 0) return true;
+  // A finished prescription no longer asks to be taken; it still shows while doses are recent.
+  if (m.remindTimes.length > 0 && !courseEnded(m, dayKey(at))) return true;
   return live(doses).some((d) => d.medId === m.id && at - d.at <= 7 * DAY24_MS);
 }
 
@@ -136,7 +137,8 @@ export function sickMatches(symptom: Symptom, meds: readonly Med[], doses: reado
   const out: SickMatches = { shown: [], hidden: [] };
   if (symptom === 'Other') return out;
   const today = dayKey(at);
-  const recent = live(doses).filter((d) => at - d.at >= 0 && at - d.at < DAY24_MS);
+  // A dose stamped in the future (clock moved back) still counts: the safe side is to hide more.
+  const recent = live(doses).filter((d) => at - d.at < DAY24_MS);
   for (const m of live(meds)) {
     if (!m.symptoms.includes(symptom as MedSymptom)) continue;
     const hide = (reason: string) => out.hidden.push({ med: m, reason });
@@ -152,13 +154,17 @@ export function sickMatches(symptom: Symptom, meds: readonly Med[], doses: reado
   return out;
 }
 
+/** What a medicine is made of for the clash check: its label ingredients, or its name when none were copied. */
+const madeOf = (m: Pick<Med, 'name' | 'ingredients'>): string[] =>
+  (m.ingredients.length ? m.ingredients : [m.name]).map((i) => i.trim().toLowerCase()).filter(Boolean);
+
 function sharesIngredient(m: Med, recent: readonly DoseLog[], meds: readonly Med[]): boolean {
-  if (m.ingredients.length === 0) return false;
-  const mine = new Set(m.ingredients.map((i) => i.trim().toLowerCase()));
+  const mine = new Set(madeOf(m));
   return recent.some((d) => {
     if (d.medId === m.id) return false;
-    const other = meds.find((x) => x.id === d.medId);
-    return !!other && other.ingredients.some((i) => mine.has(i.trim().toLowerCase()));
+    // Tombstoned medicines count too: the dose was still taken. A dose of an unknown medicine matches by its saved name.
+    const other = meds.find((x) => x.id === d.medId) ?? { name: d.medName, ingredients: [] };
+    return madeOf(other).some((i) => mine.has(i));
   });
 }
 

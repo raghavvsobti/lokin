@@ -8,6 +8,18 @@
  * storage, (d) forensic dumps of AsyncStorage.
  * Not protected against: malware with root at runtime while the vault is unlocked, a user who hands
  * over an unlocked phone, accessibility services that read the screen.
+ * Limits of P1 key handling: the key sits in the Keystore with `requireAuthentication: false`, so the
+ * fingerprint prompt is an app check, not a key check. Root running as lokin can ask the Keystore to
+ * unwrap it. Copied files and backups alone cannot. The P4 hardening switch closes this.
+ *
+ * Nonces. Files: 8 random bytes per file plus a 4 byte chunk counter, so chunks of one file never
+ * share a nonce and two files collide only by a 64 bit random match (birthday bound about 2^32
+ * files under one key). The list blob: 12 fresh random bytes per write. GCM's own block counter sits
+ * in the 4 bytes after the 12 byte nonce, so it never overlaps the chunk counter.
+ *
+ * Losing the key (a reset Keystore) makes every file unreadable by design. `loadKey` then refuses
+ * to make a new key over the old list, and the Vault offers "Start a new vault" after a confirm.
+ * There is no encrypted export yet (P3), so the copy on the Vault screen says a new phone starts empty.
  *
  * File format `LKV1`: magic, version byte, 8 byte random nonce prefix, then chunks of up to 64 KiB
  * of plaintext. Each chunk is `index (4 bytes) || ciphertext || 16 byte tag`. The chunk nonce is

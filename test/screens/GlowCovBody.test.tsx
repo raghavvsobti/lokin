@@ -1,0 +1,161 @@
+import { router } from 'expo-router';
+import { PixelRatio } from 'react-native';
+
+import Body from '@/app/Body';
+import Emergency from '@/app/Emergency';
+import { empty as emptyGlow, useGlow, type Illness } from '@/features/glow/store';
+import { empty as emptyGym, useGym, type GymSession } from '@/features/gym/store';
+import { registry } from '@/lib/registry';
+import { ToastHost } from '@/ui';
+import { act, fireEvent, renderScreen, screen } from '../render';
+import { useTestClock } from '../clock';
+import { queuePicked, setLocale, wallDate } from '../mocks';
+
+const params = (jest.requireMock('expo-router') as { useLocalSearchParams: jest.Mock }).useLocalSearchParams;
+
+afterEach(() => jest.restoreAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  registry.resetAll();
+  useTestClock('2026-12-10T10:00:00', 'UTC');
+  setLocale({ languageTag: 'en-US', regionCode: 'US', firstWeekday: 1 });
+  params.mockReturnValue({});
+  useGlow.setState(emptyGlow());
+  useGym.setState(emptyGym());
+});
+
+const ill = (id: string, symptom: Illness['symptom'], start: number, end: number | null, note = ''): Illness => ({
+  id, createdAt: start, updatedAt: start, deletedAt: null, symptom, startedAt: start, endedAt: end, worse: false, note,
+});
+const at = (y: number, m: number, d: number, h: number) => Date.UTC(y, m - 1, d, h);
+
+describe('Body', () => {
+  it('GLOW-Body-01 with no body data the stats read "–" and the note says Health Connect is not here yet', async () => {
+    await renderScreen(<Body />);
+    expect(screen.getAllByText('–')).toHaveLength(3);
+    expect(screen.getByText('sleep')).toBeTruthy();
+    expect(screen.getByText('steps')).toBeTruthy();
+    expect(screen.getByText('gym')).toBeTruthy();
+    expect(screen.getByText('Sleep and steps show up once Health Connect is on. Not here yet.')).toBeTruthy();
+  });
+
+  it('GLOW-Body-02 the sleep chart says "No sleep data yet" and never "0h 00m"', async () => {
+    await renderScreen(<Body />);
+    expect(screen.getByText('No sleep data yet')).toBeTruthy();
+    expect(screen.getByLabelText('No sleep data yet')).toBeTruthy();
+    expect(screen.queryByText(/0h 00m/)).toBeNull();
+  });
+
+  it('GLOW-Body-03 the last session (Tue, 52 min) reads "52m" with the label "gym, Tue"', async () => {
+    const start = at(2026, 12, 8, 9);
+    const s: GymSession = { id: 's1', createdAt: start, updatedAt: start, deletedAt: null, date: '2026-12-08', dayIndex: 0, type: 'Push', startedAt: start, endedAt: start + 52 * 60_000, status: 'done', sets: [], restEndsAt: null, restNext: '' };
+    useGym.setState({ sessions: [s] });
+    await renderScreen(<Body />);
+    expect(screen.getByText('52m')).toBeTruthy();
+    expect(screen.getByText('gym, Tue')).toBeTruthy();
+  });
+
+  it('GLOW-Body-04 illnesses from Jul and Oct 2026 show the year and inclusive day counts', async () => {
+    useGlow.setState({ illnesses: [
+      ill('a', 'Fever', at(2026, 7, 10, 9), at(2026, 7, 14, 18), 'Rest'),
+      ill('b', 'Acidity', at(2026, 10, 2, 9), at(2026, 10, 3, 18)),
+    ] });
+    await renderScreen(<Body />);
+    expect(screen.getByText('July 2026')).toBeTruthy();
+    expect(screen.getByText('October 2026')).toBeTruthy();
+    expect(screen.getByText('5 days. Rest')).toBeTruthy();
+    expect(screen.getByText('2 days')).toBeTruthy();
+  });
+
+  it('GLOW-Body-05 tapping a row, editing the note and the end date saves and the row updates', async () => {
+    useGlow.setState({ illnesses: [ill('a', 'Fever', at(2026, 7, 10, 9), at(2026, 7, 14, 18), 'Rest')] });
+    await renderScreen(<Body />);
+    await fireEvent.press(screen.getByText('Fever'));
+    await fireEvent.changeText(screen.getByLabelText('Note'), 'Rest and tea');
+    queuePicked(wallDate(2026, 7, 16));
+    await fireEvent.press(screen.getByLabelText(/^Ended/));
+    await fireEvent.press(screen.getByText('Save'));
+    const saved = useGlow.getState().illnesses[0];
+    expect(saved.note).toBe('Rest and tea');
+    expect(new Date(saved.endedAt!).getUTCDate()).toBe(16);
+    expect(await screen.findByText('7 days. Rest and tea')).toBeTruthy();
+  });
+
+  it('GLOW-Body-06 Delete and confirm tombstones the entry and Undo restores it', async () => {
+    useGlow.setState({ illnesses: [ill('a', 'Fever', at(2026, 7, 10, 9), at(2026, 7, 14, 18), 'Rest')] });
+    await renderScreen(<><Body /><ToastHost /></>);
+    await fireEvent.press(screen.getByText('Fever'));
+    await fireEvent.press(screen.getByText('Delete'));
+    expect(await screen.findByText('Delete this entry?')).toBeTruthy();
+    await fireEvent.press(screen.getAllByText('Delete').slice(-1)[0]);
+    expect(useGlow.getState().illnesses[0].deletedAt).not.toBeNull();
+    expect(screen.queryByText('5 days. Rest')).toBeNull();
+    await fireEvent.press(await screen.findByLabelText('Undo'));
+    expect(useGlow.getState().illnesses[0].deletedAt).toBeNull();
+    expect(await screen.findByText('5 days. Rest')).toBeTruthy();
+  });
+});
+
+describe('Emergency editing', () => {
+  it('GLOW-Emergency-05 choosing O+ in the blood picker saves it and the row reads "O+"', async () => {
+    await renderScreen(<Emergency />);
+    await fireEvent.press(screen.getByLabelText('Blood group, add'));
+    await fireEvent.press(screen.getByText('O+'));
+    expect(useGlow.getState().card.blood).toBe('O+');
+    expect(screen.getByLabelText('Blood group, O+')).toBeTruthy();
+  });
+
+  it('GLOW-Emergency-06 typing in Allergies and tapping elsewhere does not save, Done does', async () => {
+    await renderScreen(<Emergency />);
+    await fireEvent.press(screen.getByLabelText('Allergies, add'));
+    await fireEvent.changeText(screen.getByLabelText('Allergies'), 'Peanuts');
+    await fireEvent.press(screen.getByLabelText('Close'));
+    expect(useGlow.getState().card.allergies).toEqual([]);
+    await fireEvent.press(await screen.findByText('Discard'));
+    expect(useGlow.getState().card.allergies).toEqual([]);
+    await fireEvent.press(screen.getByLabelText('Allergies, add'));
+    await fireEvent.changeText(screen.getByLabelText('Allergies'), 'Peanuts');
+    expect(useGlow.getState().card.allergies).toEqual([]);
+    await fireEvent.press(screen.getByText('Done'));
+    expect(useGlow.getState().card.allergies).toEqual(['Peanuts']);
+  });
+
+  it('GLOW-Emergency-07 back with an unsaved edit asks "Keep your changes?"', async () => {
+    await renderScreen(<Emergency />);
+    await fireEvent.press(screen.getByLabelText('Conditions, add'));
+    expect(screen.queryByText('Keep your changes?')).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Conditions'), 'Asthma');
+    let node = screen.getByLabelText('Close').parent;
+    while (node && !node.props.onRequestClose) node = node.parent;
+    expect(node).toBeTruthy();
+    await act(async () => { node!.props.onRequestClose(); });
+    expect(await screen.findByText('Keep your changes?')).toBeTruthy();
+    expect(useGlow.getState().card.conditions).toEqual([]);
+    expect(router.back).not.toHaveBeenCalled();
+  });
+
+  it('GLOW-Emergency-13 a contact with a name only opens the editor and reads "No number"', async () => {
+    useGlow.getState().saveCard({ contacts: { first: { name: 'Sam', phone: '' }, second: { name: '', phone: '' }, doctor: { name: '', phone: '' } } });
+    await renderScreen(<Emergency />);
+    expect(screen.getByText('No number')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('First contact, Sam, No number'));
+    expect(screen.getByLabelText('Name').props.value).toBe('Sam');
+    expect(screen.getByLabelText('Phone').props.value).toBe('');
+    expect(screen.getByText('Done')).toBeTruthy();
+  });
+
+  it('GLOW-Emergency-22 at font scale 2 with 300 characters of conditions, text wraps and the call button stays', async () => {
+    jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(2);
+    const long = Array.from({ length: 40 }, (_, i) => `Cond${String(i).padStart(4, '0')}`).join(' ').slice(0, 300);
+    expect(long).toHaveLength(300);
+    useGlow.getState().saveCard({ conditions: [long] });
+    await renderScreen(<Emergency />);
+    const t = screen.getByText(long);
+    expect(t.props.numberOfLines).toBeUndefined();
+    expect(t.props.ellipsizeMode).toBeUndefined();
+    expect(screen.queryAllByText(/./).every((n) => n.props.numberOfLines == null)).toBe(true);
+    const call = screen.getByLabelText('Call emergency services, 911');
+    const style = typeof call.props.style === 'function' ? call.props.style({ pressed: false }) : call.props.style;
+    expect(style.minHeight).toBeGreaterThanOrEqual(64);
+  });
+});

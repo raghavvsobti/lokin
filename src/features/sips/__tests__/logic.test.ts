@@ -150,3 +150,15 @@ describe('sips migration', () => {
     expect(out.lastCup).toBe(990);
   });
 });
+
+describe('beans row', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { beansLow } = require('../logic') as typeof import('../logic');
+  it('GLOW-Sips-20 no coffee or tea supply low hides the row', () => {
+    expect(beansLow(null)).toBeNull();
+    expect(beansLow([{ name: 'Atta' }, { name: 'Steak' }])).toBeNull();
+  });
+  it('GLOW-Sips-21 counts only coffee and tea supplies by whole words', () => {
+    expect(beansLow([{ name: 'Coffee beans' }, { name: 'Tea' }, { name: 'Atta' }, { name: 'Teak oil' }])).toBe(2);
+  });
+});

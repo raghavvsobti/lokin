@@ -140,3 +140,12 @@ export function parsePrice(text: string, currency: string): { ok: true; value: M
 const fractionDigitsOf = (currency: string): number => {
   try { return new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2; } catch { return 2; }
 };
+
+/** Words that mark a supply as coffee or tea. Supplies has no coffee kind, so the name decides. */
+const BEANS = /\b(coffee|beans?|espresso|kaapi|decoction|tea|chai|matcha|green tea|tea leaves)\b/i;
+
+/** How many low supplies are coffee or tea (the Sips beans row). Null when none are low. */
+export function beansLow(low: readonly { name: string }[] | null): number | null {
+  const n = (low ?? []).filter((s) => BEANS.test(s.name)).length;
+  return n > 0 ? n : null;
+}

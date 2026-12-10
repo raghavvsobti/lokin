@@ -1,4 +1,7 @@
+import '@/features/alarms/planners';
+import { planAlarms } from '@/features/alarms/planners';
 import { useAlarms } from '@/features/alarms/store';
+import { planPreview } from '@/lib/notify';
 import { useHabits } from '@/features/habits/store';
 import { useWater } from '@/features/water/store';
 import { registry } from '@/lib/registry';
@@ -59,6 +62,13 @@ describe('login', () => {
     expect(useHabits.getState().habits.length).toBeGreaterThan(0);
   });
 
+  it('START-Login-07 sample data works on a fresh phone after the launch housekeeping ran', () => {
+    // At launch Habits closes finished days (settledThrough). That bookkeeping is not user data.
+    useHabits.getState().settle();
+    expect(startWithSample()).toBeNull();
+    expect(useSettings.getState().demo).toBe(true);
+  });
+
   it('START-Demo-04 sample data is refused when the phone holds data', () => {
     useHabits.getState().add({ name: 'Mine', short: 'Mine', time: 480, days: Array(7).fill(true), pauseIn: [], counts: true, icon: 'Sun' });
     expect(startWithSample()).toBe('Clear your data first.');
@@ -91,6 +101,25 @@ describe('finishOnboarding', () => {
     const alarms = useAlarms.getState().alarms;
     expect(alarms.find((a) => a.label === 'Wake up')?.timeMin).toBe(435);
     expect(alarms.find((a) => a.label === 'Streak saver')?.timeMin).toBe(1260);
+    // They reach the notify engine: the plan holds both.
+    const keys = planPreview().map((p) => p.key);
+    expect(keys).toContain(`alarm:${alarms.find((a) => a.label === 'Wake up')!.id}:ring`);
+    expect(keys).toContain(`alarm:${alarms.find((a) => a.label === 'Streak saver')!.id}:saver`);
+  });
+
+  it('START-Onb-09 a 5:30 am wake alarm rings inside quiet hours (10 pm to 6 am by default)', async () => {
+    answer({ wakeMin: 330, habitKeys: ['wake'] });
+    await finishOnboarding();
+    const wake = useAlarms.getState().alarms.find((a) => a.label === 'Wake up')!;
+    expect(wake).toMatchObject({ timeMin: 330, ping: 'alarm', quietHours: true });
+    const req = planAlarms(registry.snapshotAll() as never, Date.now()).find((r) => r.key === `alarm:${wake.id}:ring`);
+    expect(req).toMatchObject({ kind: 'alarm', quiet: 'bypass' });
+  });
+
+  it('START-Onb-09 a wake time without the Wake up habit still sets the wake alarm', async () => {
+    answer({ wakeMin: 420, habitKeys: [] });
+    await finishOnboarding();
+    expect(useAlarms.getState().alarms.find((a) => a.label === 'Wake up')?.timeMin).toBe(420);
   });
 
   it('START-Onb-10 makes habits and no alarms when notifications are denied', async () => {
@@ -99,6 +128,21 @@ describe('finishOnboarding', () => {
     await expect(finishOnboarding()).resolves.toMatchObject({ alarms: 0 });
     expect(useHabits.getState().habits).toHaveLength(1);
     expect(useAlarms.getState().alarms).toHaveLength(0);
+  });
+
+  it('START-Onb-07 makes the fasts picked during onboarding, once', async () => {
+    const { useCalendar } = require('@/features/calendar/store') as typeof import('@/features/calendar/store');
+    answer({ fasts: ['Ekadashi'] });
+    await finishOnboarding();
+    await finishOnboarding();
+    expect(useCalendar.getState().fasts.filter((f) => f.deletedAt === null).map((f) => f.name)).toEqual(['Ekadashi']);
+  });
+
+  it('START-Onb-07 makes no fast when none was picked', async () => {
+    const { useCalendar } = require('@/features/calendar/store') as typeof import('@/features/calendar/store');
+    answer({});
+    await finishOnboarding();
+    expect(useCalendar.getState().fasts.filter((f) => f.deletedAt === null)).toHaveLength(0);
   });
 
   it('START-Onb-11 makes no habits when none were picked', async () => {

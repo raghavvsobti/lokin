@@ -1,12 +1,11 @@
-import { registerPlanner } from '@/lib/notify';
+import { registerPlanner, type PingRequest } from '@/lib/notify';
 import { addDays, dayKey, eachDay, type Day } from '@/lib/time';
 
 import { courseEnded, live } from './logic';
 import type { MedicineData } from './store';
 
 /** Medicine rings in quiet hours, on its own channel, with exact timing (HS-9). One daily request per time. */
-registerPlanner('medicine', ['medicine'], (snap, at) => {
-  const d = snap.medicine as MedicineData | undefined;
+export function planMedicine(d: MedicineData | undefined, at: number): PingRequest[] {
   if (!d) return [];
   const today = dayKey(at);
   return live(d.meds).flatMap((m) => {
@@ -23,4 +22,6 @@ registerPlanner('medicine', ['medicine'], (snap, at) => {
       publicTitle: 'Medicine reminder', to: 'Medicine', channel: 'medicine' as const, quiet: 'bypass' as const, exact: true,
     }));
   });
-});
+}
+
+registerPlanner('medicine', ['medicine'], (snap, at) => planMedicine(snap.medicine as MedicineData | undefined, at));

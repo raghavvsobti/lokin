@@ -5,6 +5,9 @@ import { dropSeedStep, persisted } from '@/lib/store';
 import { addDays, dayKey, DAY_MS, now as clockNow, parseDay, type Ms } from '@/lib/time';
 import { zoneByName } from './zones';
 
+export type Pronoun = 'her' | 'him' | 'them';
+export const PRONOUNS: readonly Pronoun[] = ['her', 'him', 'them'];
+
 export type Rel = 'Friend' | 'Family' | 'Relative' | 'Work';
 export const RELS: readonly Rel[] = ['Friend', 'Family', 'Relative', 'Work'];
 
@@ -33,6 +36,8 @@ export type Person = BaseRecord & {
   ideas?: string;
   lastGift?: string;
   sizes?: string;
+  /** How Today's Brief refers to them ("thinks you ghosted her"). Unset reads "them". */
+  pronoun?: Pronoun;
   /** The user's own wish text. Else a template for the relationship. */
   wish?: string;
   /** The year the user last opened WhatsApp for this birthday. */
@@ -56,6 +61,8 @@ export type SquadData = {
   /** Ghost mode: nothing is shared. The default, and the only state without squad accounts (P2). */
   ghost: boolean;
   span: ShareSpan;
+  /** The one time "Exact alarms are off" note on Squad was dismissed. */
+  exactNoteSeen?: boolean;
 };
 
 /** What a screen supplies to add a person. */
@@ -74,6 +81,8 @@ type SquadActions = {
   /** The user opened WhatsApp for this birthday: the 8 am nudge is not needed. */
   markWished: (id: Id, year: number) => void;
   setSpan: (span: ShareSpan) => void;
+  /** The user saw the exact alarm note: it does not return. */
+  seeExactNote: () => void;
   /** @deprecated Use `logCall`. Kept for Quick add until it moves to `squad/actions.ts`. */
   spoke: (id: Id) => void;
 };
@@ -96,7 +105,7 @@ export const seed = (at: Ms = clockNow()): SquadData => {
   return {
     people: [
       p('rohan', { name: 'Rohan Mehta', rel: 'Friend', birthday: { d: tomorrow.d, m: tomorrow.m - 1 }, city: 'Dubai', tz: 'Asia/Dubai', everyDays: null, wish: 'Happy birthday, Rohan. Have a great year. Dinner is on me this weekend.' }),
-      p('asha', { name: 'Asha', note: 'Bestie since college', rel: 'Friend', birthday: { d: 3, m: 2 }, anniversary: { d: 18, m: 10 }, everyDays: 14, ideas: 'Pottery class', lastGift: 'Blue scarf', sizes: 'M, shoe 38' }),
+      p('asha', { name: 'Asha', note: 'Bestie since college', rel: 'Friend', birthday: { d: 3, m: 2 }, anniversary: { d: 18, m: 10 }, pronoun: 'her', everyDays: 14, ideas: 'Pottery class', lastGift: 'Blue scarf', sizes: 'M, shoe 38' }),
       p('nani', { name: 'Nani', rel: 'Family', everyDays: 3 }),
       p('kabir', { name: 'Kabir', rel: 'Friend', everyDays: 30 }),
       p('papa', { name: 'Papa', rel: 'Family', everyDays: null }),
@@ -210,6 +219,7 @@ export const useSquad = persisted('squad', {
     restoreCall: (id) => set((s) => ({ calls: patchOne(s.calls, id, (c) => unremove(c)) })),
     markWished: (id, year) => set((s) => ({ people: patchOne(s.people, id, (p) => touch(p, { wishedYear: year, nudgeAt: undefined })) })),
     setSpan: (span) => set({ span }),
+    seeExactNote: () => set({ exactNoteSeen: true }),
     spoke: (id) => get().logCall(id, clockNow(), 'quickadd'),
   }),
 });

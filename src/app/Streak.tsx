@@ -38,7 +38,7 @@ export default function Streak() {
   if (data.habits.length === 0) {
     return (
       <Screen tab="today" gap={12} header={<Header title="On fire" back={{ label: 'Today', to: 'Main' }} />}>
-        <Card><EmptyState icon="today" title="No habits yet. Add your first one." action={{ label: 'Add a habit', to: 'HabitAdd' }} /></Card>
+        <Card><EmptyState icon="today" title="Add a habit to start a streak." action={{ label: 'Add a habit', to: 'HabitAdd' }} /></Card>
       </Screen>
     );
   }
@@ -46,11 +46,11 @@ export default function Streak() {
   return (
     <Screen tab="today" gap={12} header={<Header title="On fire" back={{ label: 'Today', to: 'Main' }} />}>
       <Hero bg="#fff0a8" style={{ paddingVertical: 18, paddingHorizontal: 14 }}>
-        <View accessible accessibilityLabel={n ? `${plural(n, 'day')} streak, since ${formatDay(since, 'short')}` : 'No streak yet'} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 18, marginBottom: 16 }}>
+        <View accessible accessibilityLabel={n ? `${n} day streak, since ${formatDay(since, 'short')}` : 'No streak yet'} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 18, marginBottom: 16 }}>
           <Flame size={104} lit={n > 0} />
           <View style={{ flexShrink: 1 }}>
             <T size={72} lh={72} w={700} title em={-0.04}>{String(n)}</T>
-            <T color="sub">{n === 1 ? 'day streak' : 'days streak'}</T>
+            <T color="sub">day streak</T>
             <T size={14} lh={19} color="#5f596e">{n ? `Since ${formatDay(since, 'short')}` : 'Light today to start one'}</T>
             {best > n ? <T size={14} lh={19} color="#5f596e">{`Best ${best}`}</T> : null}
           </View>

@@ -1,6 +1,6 @@
 import { Linking, Platform } from 'react-native';
 
-import { atMin, dayKey, diffDays, yearlyDay, type Day, type Ms } from '@/lib/time';
+import { addDays, atMin, dayKey, deviceTz, diffDays, minOf, yearlyDay, type Day, type Ms } from '@/lib/time';
 import { live } from '@/lib/record';
 import { plural } from '@/lib/format';
 import type { Birthday, CallLog, DayMonth, Person, ShareSpan } from './store';
@@ -60,6 +60,45 @@ export function lastSpokeLabel(since: number | null): string {
   return `Last spoke ${since} days ago`;
 }
 
+/** The Person hero sub line: the gap, and how late the call is. */
+export function heroSub(p: Pick<Person, 'id' | 'everyDays'>, calls: readonly CallLog[], today: Day): string {
+  if (!p.everyDays) return 'No call gap set';
+  const n = dueIn(p, calls, p.id, today);
+  const base = p.everyDays === 1 ? 'You set every day' : `You set every ${p.everyDays} days`;
+  return n != null && n < 0 ? `${base} (${plural(-n, 'day')} late)` : base;
+}
+
+/** The year of the birthday that is today or next. The wish the user sends now is for that one. */
+export function wishYear(b: Birthday, today: Day): number {
+  return Number(addDays(today, daysUntil(b, today)).slice(0, 4));
+}
+
+/** "turns 27" for the birthday that is today or next, when the birth year is known. */
+export function turnsLabel(b: Birthday, today: Day): string | null {
+  if (!b.y) return null;
+  const age = wishYear(b, today) - b.y;
+  return age > 0 ? `turns ${age}` : null;
+}
+
+/** Birthday row sub line on Person: their city only when their zone differs from this phone's. */
+export function midnightLine(p: Pick<Person, 'tz' | 'city'>, phoneTz: string = deviceTz()): string {
+  if (p.tz && p.city && p.tz !== phoneTz) return `Midnight in ${p.city}`;
+  return 'Midnight, your time';
+}
+
+/**
+ * When the "remind me" button on Midnight sets one more wish ping, in the person's zone:
+ * 8 am when it is still before 8, else 6 pm "Later today", else nothing (the day is nearly over).
+ */
+export function nudgeTime(p: Pick<Person, 'tz'>, at: Ms): { at: Ms; label: string } | null {
+  const tz = p.tz ?? undefined;
+  const day = dayKey(at, tz);
+  const min = minOf(at, tz);
+  if (min < 8 * 60) return { at: atMin(day, 8 * 60, tz), label: 'At 8 am' };
+  if (min < 18 * 60) return { at: atMin(day, 18 * 60, tz), label: 'Later today' };
+  return null;
+}
+
 /** Birthday row text on People and Person. */
 export function birthdayWhen(dm: Birthday, today: Day): string {
   const n = daysUntil(dm, today);
@@ -90,15 +129,16 @@ export function wishInstant(p: Pick<Person, 'birthday' | 'tz'>, year: number): M
   return atMin(dayIn(p.birthday, year), 0, p.tz);
 }
 
+// The default wish makes no promise for the user (absurd item 5). Templates differ by relationship.
 const TEMPLATES: Record<string, (n: string) => string> = {
-  Friend: (n) => `Happy birthday, ${n}. Have a great year. Dinner is on me this weekend.`,
+  Friend: (n) => `Happy birthday, ${n}. Have a great year.`,
   Family: (n) => `Happy birthday, ${n}. Grateful for you every single day. Big hug from me.`,
   Relative: (n) => `Happy birthday, ${n}. Wishing you a lovely year. Thinking of you today.`,
   Work: (n) => `Happy birthday, ${n}. Hope you have a great day.`,
 };
 const ALT = [
   (n: string) => `Happy birthday, ${n}! Another year of you being iconic. Cake soon.`,
-  (n: string) => `${n}, happy birthday. Let us celebrate this weekend.`,
+  (n: string) => `${n}, happy birthday. Hope today is a good one.`,
 ];
 
 export const defaultWish = (p: Pick<Person, 'name' | 'rel'>) => (TEMPLATES[p.rel] ?? TEMPLATES.Friend)(firstName(p.name));
@@ -112,28 +152,46 @@ export function rewrite(p: Pick<Person, 'name' | 'rel' | 'wish'>): string {
   return all[(cur + 1) % all.length];
 }
 
-/** Keep digits and a leading plus. Returns an E.164 string, or what was typed when the country is unknown. */
-export function normalizePhone(raw: string, callingCode = '91'): string {
+/** Country calling codes for the regions lokin users are most likely in. Others keep what was typed. */
+export const CALLING_CODES: Readonly<Record<string, string>> = {
+  IN: '91', US: '1', CA: '1', GB: '44', IE: '353', AU: '61', NZ: '64', AE: '971', SA: '966', QA: '974', SG: '65', MY: '60',
+  DE: '49', FR: '33', ES: '34', IT: '39', NL: '31', BE: '32', CH: '41', AT: '43', SE: '46', NO: '47', DK: '45', PL: '48',
+  PT: '351', BR: '55', MX: '52', ZA: '27', NG: '234', KE: '254', PK: '92', BD: '880', LK: '94', NP: '977', JP: '81', KR: '82',
+  CN: '86', HK: '852', PH: '63', ID: '62', TH: '66', VN: '84',
+};
+
+/**
+ * Keep digits and a leading plus. Returns E.164 when the number has a + or 00 prefix, or when the
+ * region's calling code is known. Otherwise returns what was typed, so nothing is guessed.
+ */
+export function normalizePhone(raw: string, callingCode?: string): string {
   const t = raw.trim();
   const digits = t.replace(/[^\d]/g, '');
   if (!digits) return '';
   if (t.startsWith('+')) return `+${digits}`;
   if (digits.startsWith('00')) return `+${digits.slice(2)}`;
-  return `+${callingCode}${digits.replace(/^0+/, '')}`;
+  return callingCode ? `+${callingCode}${digits.replace(/^0+/, '')}` : t;
 }
 
+/** True when the text could be a phone number: 6 to 15 digits and only phone characters. */
+export const looksLikePhone = (raw: string): boolean => /^[\d\s()+.-]+$/.test(raw.trim()) && /^\d{6,15}$/.test(raw.replace(/[^\d]/g, ''));
+
 /** Open WhatsApp with the wish filled in. The user presses send. Falls back to wa.me where the app is missing. */
-export async function openWhatsApp(text: string, phone?: string): Promise<void> {
+export async function openWhatsApp(text: string, phone?: string): Promise<'app' | 'web'> {
   const digits = phone?.replace(/[^\d]/g, '');
   const q = `text=${encodeURIComponent(text)}${digits ? `&phone=${digits}` : ''}`;
   const app = `whatsapp://send?${q}`;
   const web = `https://wa.me/${digits ?? ''}?text=${encodeURIComponent(text)}`;
   try {
-    if (Platform.OS !== 'web' && (await Linking.canOpenURL(app))) return void (await Linking.openURL(app));
+    if (Platform.OS !== 'web' && (await Linking.canOpenURL(app))) {
+      await Linking.openURL(app);
+      return 'app';
+    }
   } catch {
     // fall through to the web link
   }
   await Linking.openURL(web);
+  return 'web';
 }
 
 export async function call(phone: string): Promise<void> {
@@ -141,3 +199,12 @@ export async function call(phone: string): Promise<void> {
 }
 
 export const SPAN_LABEL: Record<ShareSpan, string> = { '15 min': '15 min', '1 hour': '1 hour', '8 hours': '8 hours' };
+
+/** The Map status line. `names` are the people I share with, never the people who share with me. */
+export function statusLine(names: readonly string[], span: ShareSpan): string {
+  if (names.length === 0) return 'Ghost mode. Nobody sees you.';
+  const who = names.length === 1 ? names[0]
+    : names.length <= 3 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+      : `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;
+  return `${who} ${names.length === 1 ? 'sees' : 'see'} you for ${SPAN_LABEL[span]}.`;
+}

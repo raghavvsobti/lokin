@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { useHabits } from '@/features/habits/store';
 import { useSquad } from '@/features/squad/store';
-import { applyIntent, mealReplaced } from '@/features/shell/quickActions';
+import '@/features/habits/selectors';
+import { applyIntent, mealReplaced, QuickError } from '@/features/shell/quickActions';
 import { destination, parse, validate, type QuickCtx, type QuickIntent } from '@/features/shell/quickParse';
 import { useWater } from '@/features/water/store';
 import { readPermission } from '@/lib/notify/permissions';
@@ -24,6 +25,8 @@ export default function QuickAdd() {
   const [text, setText] = useState('');
   const [error, setError] = useState<string>();
   const [pick, setPick] = useState<Extract<QuickIntent, { kind: 'squad' }> | null>(null);
+  const leave = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(leave.current), []);
 
   const ctx = (at: number): QuickCtx => ({
     habits: habits.filter((h) => (h as { deletedAt?: number | null }).deletedAt == null),
@@ -43,9 +46,10 @@ export default function QuickAdd() {
       toast(i.kind === 'remind' && !granted ? 'Saved. Pings are off, so it will not ring.' : `Added to ${dest}.`, { action: { label: 'Undo', onPress: undo } });
       setText('');
       setError(undefined);
-      setTimeout(() => go('Main'), 1000);
-    } catch {
-      setError('Could not save. Try again.');
+      clearTimeout(leave.current);
+      leave.current = setTimeout(() => go('Main'), 1000);
+    } catch (e) {
+      setError(e instanceof QuickError ? e.message : 'Could not save. Try again.');
     }
   };
 

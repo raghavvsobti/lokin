@@ -6,10 +6,11 @@ import { Pressable, View } from 'react-native';
 import { haptic } from '@/lib/haptics';
 import { live } from '@/lib/record';
 import { go } from '@/lib/routes';
-import { dayKey, diffDays } from '@/lib/time';
+import { formatDay } from '@/lib/format';
+import { diffDays, useDayKey } from '@/lib/time';
 import { pagesPerDay } from '@/features/goals/progress';
 import { finishedInYear, finishedLastMonth, useReading, type Book } from '@/features/reading/store';
-import { HERO } from '@/theme';
+import { HERO, useTheme } from '@/theme';
 import { Btn, ConfirmSheet, Field, Group, Header, Hero, IconBtn, Screen, Section, Sheet, T, toast, Track } from '@/ui';
 
 /** Artboard: design/screens/Reading.dc.html */
@@ -17,11 +18,12 @@ import { Btn, ConfirmSheet, Field, Group, Header, Hero, IconBtn, Screen, Section
 const plural = (n: number) => `${n} ${n === 1 ? 'book' : 'books'}`;
 
 export default function Reading() {
+  const { c } = useTheme();
   const all = useReading((s) => s.books);
   const yearGoal = useReading((s) => s.prefs.yearGoal);
   const { setPage, finish, undoFinish, start, reopen, removeBook, restoreBook, setYearGoal } = useReading.getState();
   const books = live(all);
-  const today = dayKey();
+  const today = useDayKey();
   const cur = books.find((b) => b.status === 'now');
   const next = books.filter((b) => b.status === 'next');
   const done = books.filter((b) => b.status === 'done').sort((a, b) => (b.finishedDay ?? '').localeCompare(a.finishedDay ?? ''));
@@ -35,7 +37,7 @@ export default function Reading() {
   const [goalText, setGoalText] = useState('');
   const pct = cur ? Math.floor((cur.page / cur.pages) * 100) : 0;
   const perDay = cur?.finishByDay && cur.finishByDay >= today ? pagesPerDay(cur.pages - cur.page, cur.finishByDay, today) : null;
-  const left = cur?.finishByDay ? diffDays(cur.finishByDay, today) : null;
+  const left = cur?.finishByDay ? diffDays(today, cur.finishByDay) : null;
 
   const commit = (n: number) => {
     if (!cur) return;
@@ -94,8 +96,11 @@ export default function Reading() {
                 <T size={15} lh={20} color="sub">{`${pct}%`}</T>
               </View>
               {err ? <T size={15} lh={20} w={600} accessibilityLiveRegion="polite" style={{ marginBottom: 8 }}>{err}</T> : null}
-              {perDay ? <T size={15} lh={20} color="sub" style={{ marginBottom: 8 }}>{`${perDay} ${perDay === 1 ? 'page' : 'pages'} a day to finish${left != null ? ` in ${left} ${left === 1 ? 'day' : 'days'}` : ''}`}</T> : null}
-              <Btn label={edit != null ? 'Save page' : 'Update page'} onPress={onUpdate} />
+              {perDay ? <T size={15} lh={20} color="sub" style={{ marginBottom: 8 }}>{`${perDay} ${perDay === 1 ? 'page' : 'pages'} a day to finish${left == null ? '' : left <= 0 ? ' today' : ` in ${left} ${left === 1 ? 'day' : 'days'}`}`}</T> : null}
+              <Pressable onPress={onUpdate} accessibilityRole="button" accessibilityLabel={edit != null ? `Save page, currently ${cur.page} of ${cur.pages}` : `Update page, currently ${cur.page} of ${cur.pages}`}
+                style={({ pressed }) => ({ minHeight: 48, paddingVertical: 8, paddingHorizontal: 20, borderRadius: 24, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
+                <T w={600} lh={20} color={c.onink} center>{edit != null ? 'Save page' : 'Update page'}</T>
+              </Pressable>
             </>
           ) : null}
         </Hero>
@@ -109,7 +114,7 @@ export default function Reading() {
       {done.length ? (
         <>
           <Section title="Finished" />
-          <Group rows={done.map((b) => ({ key: b.id, title: b.title, sub: b.finishedDay ?? undefined, onPress: () => setPick(b) }))} />
+          <Group rows={done.map((b) => ({ key: b.id, title: b.title, sub: b.finishedDay ? formatDay(b.finishedDay, 'short') : undefined, onPress: () => setPick(b) }))} />
         </>
       ) : null}
       {books.length ? (

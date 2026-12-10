@@ -1,0 +1,14 @@
+# TODAY-Celebrate-11
+# Needs an emulator. Sample data has Read on a 6 day run, so ticking it today is day 7 and opens the full screen flame.
+appId: app.lokin
+---
+- launchApp:
+    clearState: true
+- tapOn: "Try with sample data"
+- assertVisible: "Streak, 24 days, lit"
+- tapOn: "Read, 9:30 pm, 6 day streak"
+- assertVisible: "Read, 7 day streak"
+- assertVisible: "One week straight. You ate."
+- tapOn: "Stay locked in"
+- assertVisible: "Streak, 24 days, lit"
+- assertNotVisible: "Stay locked in"

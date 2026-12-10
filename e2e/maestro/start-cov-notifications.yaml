@@ -1,0 +1,45 @@
+# START-QuickAdd-22 START-Inbox-16
+# A reminder set from Quick add rings on the phone and lands in the Inbox, also with the app closed.
+# Run on an Android 14 emulator after the debug APK is installed. Notifications are allowed.
+appId: app.lokin
+---
+- launchApp:
+    clearState: true
+    permissions: { notifications: allow }
+- tapOn: "Start on this phone"
+- tapOn: "Name"
+- inputText: "Test"
+- tapOn: "Continue"
+- tapOn: "Skip"
+- tapOn: "Skip"
+- tapOn: "Skip"
+- tapOn: "Skip"
+- tapOn: "Skip"
+- tapOn: "Continue"
+- openLink: "lokin:///QuickAdd"
+- tapOn: "What happened?"
+- inputText: "remind me to stretch in 2 minutes"
+- assertVisible: ".*[Rr]emind.*"
+- tapOn: "Save"
+# START-QuickAdd-22: wait for the ring, then look for it in the notification shade.
+- extendedWaitUntil:
+    visible: "stretch"
+    timeout: 180000
+    optional: true
+- openNotifications
+- assertVisible: ".*stretch.*"
+- tapOn: ".*stretch.*"
+# START-QuickAdd-22: it also sits in the Inbox.
+- openLink: "lokin:///Inbox"
+- assertVisible: ".*stretch.*"
+# START-Inbox-16: a second one fires while the app is closed. Opening the app afterwards shows it.
+- openLink: "lokin:///QuickAdd"
+- tapOn: "What happened?"
+- inputText: "remind me to drink water in 2 minutes"
+- tapOn: "Save"
+- stopApp
+- waitForAnimationToEnd:
+    timeout: 150000
+- launchApp
+- openLink: "lokin:///Inbox"
+- assertVisible: ".*drink water.*"

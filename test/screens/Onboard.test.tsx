@@ -38,6 +38,36 @@ describe('Onboard', () => {
     expect(useSettings.getState().onboarding?.step).toBe('habits');
   });
 
+  it('START-Onb-02 Next keeps the shown 6:30 default wake time', async () => {
+    at('wake');
+    await renderScreen(<Onboard />);
+    await fireEvent.press(screen.getByText('Next'));
+    expect(answers().wakeMin).toBe(390);
+  });
+
+  it('START-Onb-02 Next keeps the shown 2.5 L goal', async () => {
+    at('water');
+    await renderScreen(<Onboard />);
+    await fireEvent.press(screen.getByText('Next'));
+    expect(answers().waterGoalMl).toBe(2500);
+  });
+
+  it('START-Onb-02 Skip on the wake step saves no time', async () => {
+    at('wake');
+    await renderScreen(<Onboard />);
+    await fireEvent.press(screen.getByText('Skip'));
+    expect(answers().wakeMin).toBeNull();
+    expect(useSettings.getState().onboarding?.step).toBe('habits');
+  });
+
+  it('START-Onb-06 the birthdays step offers fasts, none picked, and saves a pick', async () => {
+    at('birthdays');
+    await renderScreen(<Onboard />);
+    expect(screen.getByRole('checkbox', { name: 'Ekadashi', checked: false })).toBeTruthy();
+    await fireEvent.press(screen.getByText('Ekadashi'));
+    expect(answers().fasts).toEqual(['Ekadashi']);
+  });
+
   it('START-Onb-03 disables a fourth habit', async () => {
     at('habits', { habitKeys: ['wake', 'gym', 'read'] });
     await renderScreen(<Onboard />);

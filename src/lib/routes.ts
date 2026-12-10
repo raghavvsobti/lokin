@@ -62,7 +62,8 @@ export function decideRoute(s: SettingsLike, segment: string): string | null {
   const signedIn = s.mode !== 'none';
   if (!signedIn) return OPEN_ROUTES.includes(seg) ? null : '/Login';
   if (!s.onboarded) {
-    if (seg === 'Onboard' || seg === 'Setup') return null;
+    // PersonAdd is reachable from the birthdays step ("Add a birthday") and returns to it.
+    if (seg === 'Onboard' || seg === 'Setup' || seg === 'PersonAdd') return null;
     return s.onboarding?.step === 'perms' ? '/Setup' : '/Onboard';
   }
   if (seg === 'Login' || seg === 'Onboard') return '/';

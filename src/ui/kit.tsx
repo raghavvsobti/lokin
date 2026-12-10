@@ -90,17 +90,29 @@ export function Flame({ size = 24, lit = true, outer, inner }: { size?: number; 
 
 /* ---------- rows ---------- */
 
-export type RowSpec = {
+type RowBase = {
   lead?: ReactNode;
   title: ReactNode;
   sub?: ReactNode;
   /** Right-hand value. Max 55% width, wraps. */
   trail?: ReactNode;
-  /** Artboard name to open, e.g. 'SupplyItem'. Shows a chevron. */
-  to?: string;
-  onPress?: () => void;
+  /** Show the chevron on a row that runs code (`onPress`) and opens a screen. */
+  chevron?: boolean;
   key?: string;
 };
+
+/** A row opens a screen (`to`) or runs code (`onPress`), never both: a type error (START-Settings-18). */
+export type RowSpec = RowBase & (
+  | {
+      /** Artboard name to open, e.g. 'SupplyItem'. Shows a chevron. */
+      to?: string;
+      onPress?: never;
+    }
+  | {
+      onPress?: () => void;
+      to?: never;
+    }
+);
 
 /** List of rows in a card. Canvas `group()`: padding 2 16, rows min 50 high, 1px dividers. */
 export function Group({ rows, style }: { rows: RowSpec[]; style?: StyleProp<ViewStyle> }) {
@@ -113,7 +125,7 @@ export function Group({ rows, style }: { rows: RowSpec[]; style?: StyleProp<View
   );
 }
 
-export function Row({ lead, title, sub, trail, to, onPress, first }: RowSpec & { first?: boolean }) {
+export function Row({ lead, title, sub, trail, to, onPress, chevron, first }: RowSpec & { first?: boolean }) {
   const { c } = useTheme();
   const press = onPress ?? (to ? () => go(to) : undefined);
   const inner = (
@@ -128,7 +140,7 @@ export function Row({ lead, title, sub, trail, to, onPress, first }: RowSpec & {
           {typeof trail === 'string' || typeof trail === 'number' ? <T size={15} lh={20} color="sub" style={{ textAlign: 'right' }}>{trail}</T> : trail}
         </View>
       ) : null}
-      {to ? <Icon name="go" size={18} color="sub" /> : null}
+      {to || chevron ? <Icon name="go" size={18} color="sub" /> : null}
     </>
   );
   const st: ViewStyle = { minHeight: 50, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.line };

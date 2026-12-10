@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { clockOf } from '@/features/manifest/logic';
@@ -13,7 +13,7 @@ import { commitDraft, discardDraft, mediaExists, pickAudio, removeMedia, uriOf, 
 import { newId } from '@/lib/id';
 import { back } from '@/lib/routes';
 import { useDayKey } from '@/lib/time';
-import { HERO } from '@/theme';
+import { HERO, useTheme } from '@/theme';
 import { Btn, Card, ConfirmSheet, Field, Group, Header, Icon, NavBtn, Pills, Screen, Sheet, T, TimeField, Toggles } from '@/ui';
 
 /** Artboard: design/screens/MeditateAdd.dc.html (also edits when opened with an id) */
@@ -37,6 +37,7 @@ const pickFail = (r: MediaFail): string =>
         : 'Could not read that file. Try again';
 
 export default function MeditateAdd() {
+  const { c } = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const today = useDayKey();
   const sessions = useZen((s) => s.sessions);
@@ -135,11 +136,14 @@ export default function MeditateAdd() {
       <Card padH={16} padV={12}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ width: 52, height: 52, borderRadius: 14, backgroundColor: HERO.lav, alignItems: 'center', justifyContent: 'center' }}><Note /></View>
-          <View style={{ flex: 1, minWidth: 0 }}>
+          <View accessible accessibilityLabel={`${file || existing ? (name.trim() || origin || 'Audio file') : 'No audio picked'}. ${meta}`} style={{ flex: 1, minWidth: 0 }}>
             <T w={600}>{file || existing ? (name.trim() || origin || 'Audio file') : 'No audio picked'}</T>
             <T size={14} lh={19} color={missing || reading === 'failed' ? 'danger' : 'sub'}>{meta}</T>
           </View>
-          <Btn kind="s" label={file || existing ? 'Change' : 'Pick'} onPress={() => void pick()} />
+          <Pressable onPress={() => void pick()} accessibilityRole="button" accessibilityLabel="Pick audio file"
+            style={({ pressed }) => ({ minHeight: 48, paddingVertical: 8, paddingHorizontal: 20, borderRadius: 24, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
+            <T w={600} lh={20} center>{file || existing ? 'Change' : 'Pick'}</T>
+          </Pressable>
         </View>
         {reading === 'failed' && fresh ? <Btn kind="s" label="Retry" style={{ marginTop: 10 }} onPress={() => void read(fresh)} /> : null}
       </Card>

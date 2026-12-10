@@ -127,6 +127,46 @@ describe('Settings', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Remove sample data' }));
     await waitFor(() => expect(useSettings.getState().demo).toBe(false));
     expect(useHabits.getState().habits).toHaveLength(0);
+    // D7: the person lands on an empty Today (First content), not on a Settings page of nothing.
+    expect(router.replace).toHaveBeenCalledWith('/');
+  });
+
+  it('START-Setup-04 Permissions opens Setup as a Settings page (Done, back to Settings)', async () => {
+    await renderScreen(<Settings />);
+    await fireEvent.press(screen.getByText('Permissions'));
+    expect(router.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/Setup', params: { from: 'Settings' } }));
+  });
+
+  it('START-Settings-01 counts the wake-up calls that are on', async () => {
+    const { saveAlarm, newAlarm } = require('@/features/alarms/actions') as typeof import('@/features/alarms/actions');
+    await renderScreen(<Settings />);
+    expect(screen.getByText('None')).toBeTruthy();
+    await act(async () => {
+      for (const label of ['A', 'B', 'C']) await saveAlarm(newAlarm({ label }));
+      await saveAlarm(newAlarm({ label: 'Off one', on: false }));
+    });
+    expect(await screen.findByText('3 on')).toBeTruthy();
+  });
+
+  it('START-Settings-02 counts the Pings rows that are on', async () => {
+    const { usePings, PING_ROWS } = require('@/lib/notify') as typeof import('@/lib/notify');
+    await act(async () => {
+      PING_ROWS.forEach((r, i) => usePings.getState().setRow(r.id, i < 4));
+    });
+    await renderScreen(<Settings />);
+    expect(screen.getByText('4 on')).toBeTruthy();
+    await act(async () => {
+      PING_ROWS.forEach((r) => usePings.getState().setRow(r.id, false));
+    });
+    expect(await screen.findByText('All off')).toBeTruthy();
+  });
+
+  it('Q-H3 the emergency card on lock switch is off by default and turns on', async () => {
+    await renderScreen(<Settings />);
+    expect(useSettings.getState().emergencyOnLock).toBe(false);
+    await fireEvent.press(screen.getByRole('switch', { name: 'Emergency card on lock screen, off' }));
+    expect(useSettings.getState().emergencyOnLock).toBe(true);
+    expect(screen.getByRole('switch', { name: 'Emergency card on lock screen, on' })).toBeTruthy();
   });
 
   it('START-Settings-14 disables sample data while the phone holds data', async () => {

@@ -123,3 +123,66 @@ describe('Emergency', () => {
     expect(screen.getByLabelText('Edit First contact')).toBeTruthy();
   });
 });
+
+describe('Sick logs, modes and doses', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const today = () => (require('@/features/today/store') as typeof import('@/features/today/store')).useToday.getState();
+
+  it('GLOW-Sick-02 an illness started yesterday reads "Day 2. Fever"', async () => {
+    useGlow.setState({ illnesses: [{ ...useGlow.getState().startIllness('Fever'), startedAt: Date.parse('2026-12-09T20:00:00Z') }] });
+    await renderScreen(<Sick />);
+    expect(screen.getByText('Day 2. Fever')).toBeTruthy();
+  });
+
+  it('HS-6 a fever of 72 hours shows "See a doctor" first, before any answer', async () => {
+    useGlow.setState({ illnesses: [{ ...useGlow.getState().startIllness('Fever'), startedAt: Date.parse('2026-12-07T10:00:00Z') }] });
+    await renderScreen(<Sick />);
+    const texts = screen.getAllByText(/./).map((n) => String(n.props.children));
+    expect(texts.indexOf('See a doctor')).toBeGreaterThan(-1);
+    expect(texts.indexOf('See a doctor')).toBeLessThan(texts.indexOf('Main symptom'));
+    expect(screen.getByText('Your fever has lasted 3 days.')).toBeTruthy();
+  });
+
+  it.each(['GLOW-Sick-14', 'GLOW-X-05'])('%s Start a sick log creates the illness, and yes to Sick mode sets the day mode', async () => {
+    await renderScreen(<Sick />);
+    await fireEvent.press(screen.getByLabelText('No, none of these'));
+    await fireEvent.press(screen.getByText('Start a sick log'));
+    expect(useGlow.getState().illnesses.filter((i) => i.deletedAt === null && i.endedAt === null)).toHaveLength(1);
+    expect(await screen.findByText('Switch to Sick mode?')).toBeTruthy();
+    await fireEvent.press(await screen.findByText('Switch'));
+    expect(today().mode).toBe('Sick');
+  });
+
+  it('GLOW-Sick-27 I feel better ends the log and leaves Sick mode', async () => {
+    useGlow.getState().startIllness('Fever');
+    today().setMode('Sick');
+    await renderScreen(<Sick />);
+    await fireEvent.press(screen.getByText('I feel better'));
+    await fireEvent.press(await screen.findByText('End log'));
+    expect(useGlow.getState().illnesses[0].endedAt).not.toBeNull();
+    expect(today().mode).toBe('Normal');
+  });
+
+  it('GLOW-Sick-26 Log a dose writes a dose log and the row shows it', async () => {
+    const m = addMed({ name: 'Paracetamol', dose: '1 tablet', symptoms: ['Fever'] });
+    await renderScreen(<Sick />);
+    await fireEvent.press(screen.getByLabelText('No, none of these'));
+    expect(screen.getByText('No dose logged today')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Log a dose'));
+    expect(useMedicine.getState().doses.filter((d) => d.medId === m.id && d.deletedAt === null)).toHaveLength(1);
+    expect(screen.getByText(/^Last dose logged at /)).toBeTruthy();
+  });
+
+  it('GLOW-Sick-23 a match shows the label dose, gap and maximum verbatim', async () => {
+    addMed({ name: 'Paracetamol', dose: '1 tablet', gapHours: 6, maxDoses: 4, symptoms: ['Fever'] });
+    await renderScreen(<Sick />);
+    await fireEvent.press(screen.getByLabelText('No, none of these'));
+    for (const t of ['From your label: 1 tablet', 'Gap on your label: 6 hours', 'Most in a day on your label: 4']) expect(screen.getByText(t)).toBeTruthy();
+  });
+
+  it('GLOW-Sick-33 fresh install, No on Fever: nothing in the cabinet', async () => {
+    await renderScreen(<Sick />);
+    await fireEvent.press(screen.getByLabelText('No, none of these'));
+    expect(screen.getByText('Nothing in your cabinet for this. Ask a pharmacist or doctor.')).toBeTruthy();
+  });
+});

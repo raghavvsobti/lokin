@@ -9,7 +9,6 @@ export const GAPS: Record<string, readonly string[]> = {
   'FOUND-Screen-02': [
   ],
   'FOUND-Screen-03': [
-    'People',
   ],
   'FOUND-Screen-04': [
   ],

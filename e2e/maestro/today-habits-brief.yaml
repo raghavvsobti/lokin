@@ -1,0 +1,19 @@
+# TODAY-Brief-31
+# Needs an emulator with notifications allowed and its clock set to 06:58 before the run (the CI job sets it with `adb shell date`).
+# The morning brief is on by default at 7:00. The app is killed, the notification arrives, and tapping it opens Brief on Morning.
+appId: app.lokin
+---
+- launchApp:
+    clearState: true
+- tapOn: "Try with sample data"
+- assertVisible: "Streak, 24 days, lit"
+- openLink: "lokin:///Pings"
+- assertVisible: "Daily brief, on"
+- stopApp
+- openNotification
+- extendedWaitUntil:
+    visible: "Morning brief"
+    timeout: 240000
+- tapOn: "Morning brief"
+- assertVisible: "Morning, icon"
+- assertVisible: "Let’s go"

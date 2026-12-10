@@ -49,7 +49,7 @@ export default function ClothItem() {
     );
   }
 
-  const st = clothStats(item.id, wears, fits);
+  const st = clothStats(item, wears, fits);
   const wornToday = wears.some((x) => x.clothId === item.id && x.deletedAt === null && dayKey(x.at) === today);
   const washing = inWash(item, today);
   const withText = wornWith(item.id, fits, items);

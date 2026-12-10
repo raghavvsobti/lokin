@@ -5,6 +5,7 @@
  */
 import { deepEqual, isPlain, type Raw } from '@/lib/deep';
 import { addDays, diffDays, isDay } from '@/lib/time';
+import { fingerprint } from '@/lib/legacy-seeds';
 
 /** The day the artboards were drawn on. v1 seed dates are relative to it. */
 export const DESIGN_DAY = '2025-12-09';
@@ -48,3 +49,13 @@ export function dropShifted<T>(list: readonly T[], seedList: readonly unknown[],
 }
 
 export type { Raw };
+
+/**
+ * True when a row's child list is the child list of a sample row, ignoring ids and dates.
+ * A sample row the user renamed is kept, but the history it was born with is sample data.
+ */
+export function sampleChildren(children: readonly unknown[] | undefined, seedLists: readonly (readonly unknown[] | undefined)[]): boolean {
+  if (!children?.length) return false;
+  const mine = fingerprint(children);
+  return seedLists.some((s) => !!s?.length && fingerprint(s) === mine);
+}

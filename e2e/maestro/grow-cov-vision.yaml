@@ -1,0 +1,22 @@
+# GROW-VisionBoard-25
+# Needs an emulator with two photos in the gallery and the lokin debug APK.
+appId: app.lokin
+---
+- launchApp:
+    clearState: true
+- openLink: "lokin:///VisionBoard"
+- tapOn: "Add pictures"
+- tapOn:
+    index: 0
+- tapOn:
+    index: 1
+- tapOn: "Add"
+- tapOn: "What is this dream?"
+- inputText: "Two photos"
+- tapOn: "Add"
+- assertVisible: "2 pictures.*"
+- stopApp
+- launchApp
+- openLink: "lokin:///VisionBoard"
+- assertVisible: "2 pictures.*"
+- assertNotVisible: "Photo missing"

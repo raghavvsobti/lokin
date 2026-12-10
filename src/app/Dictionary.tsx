@@ -10,12 +10,14 @@ import { inLabel } from '@/features/cards/srs';
 import { search, type Level } from '@/features/words/list';
 import { dueWords, lockedIn, useWords, wordInfo } from '@/features/words/store';
 import { F, useTheme } from '@/theme';
-import { Btn, Field, Group, Header, Icon, Note, Pills, Screen, Section, Sheet, T, TimeField, toast } from '@/ui';
+import { Btn, Card, Field, Group, Header, Icon, Note, Pills, Screen, Section, Sheet, T, TimeField, toast } from '@/ui';
 
 /** Artboard: design/screens/Dictionary.dc.html */
 
 const LEVELS: readonly Level[] = ['Easy', 'Medium', 'Advanced'];
 const PER_DAY = ['1', '2', '3', '4', '5'] as const;
+/** My words draws this many rows at a time, so thousands of saved words stay fast. */
+const PAGE = 50;
 
 export default function Dictionary() {
   const { c } = useTheme();
@@ -24,6 +26,7 @@ export default function Dictionary() {
   const { toggleSave, restoreSave, setLevel, setPerDay, setDropMin, addCustom } = useWords.getState();
   const [q, setQ] = useState('');
   const [all, setAll] = useState(false);
+  const [limit, setLimit] = useState(PAGE);
   const [sheet, setSheet] = useState<'level' | 'perDay' | null>(null);
   const [own, setOwn] = useState<{ word: string; mean: string } | null>(null);
 
@@ -32,7 +35,7 @@ export default function Dictionary() {
   const results = search(q);
   const ownMatches = q.trim() ? mine.filter((b) => b.custom && b.word.toLowerCase().includes(q.trim().toLowerCase())) : [];
   const sorted = [...mine].sort((a, b) => b.createdAt - a.createdAt);
-  const shown = all ? sorted : sorted.slice(0, 3);
+  const shown = all ? sorted.slice(0, limit) : sorted.slice(0, 3);
   const today = dayKey();
   const due = (b: (typeof mine)[number]) => (b.interval === 0 ? 'New' : inLabel(Math.max(1, diffDays(today, b.dueDay))));
 
@@ -46,7 +49,7 @@ export default function Dictionary() {
   const perDayRow = { title: 'Words a day', trail: String(prefs.perDay), onPress: () => setSheet('perDay') };
 
   return (
-    <Screen tab="learn" header={<Header title="Word bank" sub={`${mine.length} ${plural(mine.length, 'word')} saved`} back={{ label: 'Word drop', to: 'Words' }} />}>
+    <Screen tab="learn" header={<Header title="Word bank" sub={`${plural(mine.length, 'word')} saved`} back={{ label: 'Word drop', to: 'Words' }} />}>
       <View style={{ backgroundColor: c.card, borderRadius: 26, minHeight: 52, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Icon name="find" size={22} />
         <TextInput value={q} onChangeText={setQ} placeholder="Search the word list" placeholderTextColor={c.sub} accessibilityLabel="Search the word list"
@@ -58,11 +61,21 @@ export default function Dictionary() {
         <>
           <Section title="Results" />
           {results.length || ownMatches.length ? (
-            <Group rows={[...results.map((w) => ({ word: w.word, mean: w.mean })), ...ownMatches.filter((b) => !results.some((r) => r.word === b.word)).map((b) => ({ word: b.word, mean: b.custom?.mean ?? '' }))].map((w) => ({
-              key: w.word, title: w.word, sub: w.mean,
-              trail: <Strong color={saved.has(w.word) ? 'sub' : 'ink'}>{saved.has(w.word) ? 'Saved' : 'Save'}</Strong>,
-              onPress: () => toggle(w.word),
-            }))} />
+            <Card padH={16} padV={2}>
+              {[...results.map((w) => ({ word: w.word, mean: w.mean })), ...ownMatches.filter((b) => !results.some((r) => r.word === b.word)).map((b) => ({ word: b.word, mean: b.custom?.mean ?? '' }))].map((w, i) => {
+                const isSaved = saved.has(w.word);
+                return (
+                  <Pressable key={w.word} onPress={() => toggle(w.word)} accessibilityRole="button" accessibilityLabel={`${isSaved ? 'Remove' : 'Save'} ${w.word}`}
+                    accessibilityHint={w.mean} style={({ pressed }) => ({ minHeight: 50, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line, opacity: pressed ? 0.6 : 1 })}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <T lh={22}>{w.word}</T>
+                      <T size={14} lh={19} color="sub">{w.mean}</T>
+                    </View>
+                    <Strong color={isSaved ? 'sub' : 'ink'}>{isSaved ? 'Saved' : 'Save'}</Strong>
+                  </Pressable>
+                );
+              })}
+            </Card>
           ) : (
             <>
               <Note>No match in the offline list.</Note>
@@ -77,7 +90,7 @@ export default function Dictionary() {
             { n: mine.filter(lockedIn).length, t: 'locked in' },
             { n: dueWords(bank).length, t: 'due now' },
           ]} />
-          <Section title="My words" right={mine.length > 3 ? (all ? 'Show less' : 'See all') : undefined} onRight={() => setAll((a) => !a)} />
+          <Section title="My words" right={mine.length > 3 ? (all ? 'Show less' : 'See all') : undefined} onRight={() => { setAll((a) => !a); setLimit(PAGE); }} />
           {shown.length ? (
             <Group rows={shown.map((b) => ({
               key: b.id, title: b.custom ? `${b.word}, Yours` : b.word, sub: wordInfo(b.word, bank)?.mean,
@@ -91,6 +104,7 @@ export default function Dictionary() {
               ),
             }))} />
           ) : <Note>Search a word and save it. It joins your Memory check.</Note>}
+          {all && limit < sorted.length ? <Btn label="Show more" kind="s" onPress={() => setLimit((n) => n + PAGE)} /> : null}
         </>
       )}
 

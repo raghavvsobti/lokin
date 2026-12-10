@@ -63,10 +63,10 @@ export default function Home() {
       : { sub: `${car.name}. ${car.top ?? 'Nothing due'}`, trail: car.due ? `${car.due} due` : 'All good' };
 
   const done = (c: Chore, day: string) => {
-    useHome.getState().markDone(c.id, day);
+    const logId = useHome.getState().markDone(c.id, day);
     setOpen(null);
     setPicking(false);
-    toast(`${c.name} done`);
+    toast(`${c.name} done`, logId ? { ms: 6000, action: { label: 'Undo', onPress: () => useHome.getState().undoDone(logId) } } : undefined);
   };
   const del = (c: Chore) => {
     setAsking(null);

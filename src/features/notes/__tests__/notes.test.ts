@@ -258,4 +258,24 @@ describe('v1 conversion', () => {
     expect(out.folders.map((f) => f.name)).toEqual(['Gym']);
     expect(out.notes[0].folderId).toBe(out.folders[0].id);
   });
+
+  it('notes: a v1 file block with no file behind it creates no attachment, the rest of the note is kept', () => {
+    const v1 = {
+      notes: [{
+        id: 'mine', title: 'Trip', folder: null, tags: [], pinned: false, locked: false, shared: false, createdAt: 5, updatedAt: 6,
+        blocks: [
+          { id: 't1', type: 'text', text: 'Pack', style: 'Body', marks: [] },
+          { id: 'f0', type: 'file', name: 'Hotel booking, scanned', uri: '', info: '2 pages' },
+          { id: 'i1', type: 'image', uri: 'file:///cache/p.jpg', caption: 'Beach' },
+        ],
+      }],
+      folders: [], view: 'List' as const,
+    };
+    const out = fromV1(v1 as never, T0);
+    expect(out.attachments.map((a) => a.name)).toEqual(['Beach']);
+    expect(out.notes[0].blocks.map((b) => b.type)).toEqual(['text', 'attach']);
+    expect(out.notes[0].id).toBe('mine');
+    // Sample data keeps its placeholder so demo looks like the artboard.
+    expect(fromV1(v1 as never, T0, { sample: true }).attachments).toHaveLength(2);
+  });
 });

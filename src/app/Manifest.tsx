@@ -8,6 +8,7 @@ import { RemindersOff } from '@/features/manifest/parts';
 import { useManifest } from '@/features/manifest/store';
 import { undoable } from '@/features/manifest/undo';
 import { formatDay, formatTime, plural } from '@/lib/format';
+import { removeMedia } from '@/lib/media';
 import { go } from '@/lib/routes';
 import { diffDays, useDayKey } from '@/lib/time';
 import { useStat } from '@/lib/stats';
@@ -90,7 +91,19 @@ export default function Manifest() {
 
   const remove = (m: Manifestation) => {
     useManifest.getState().removeItem(m.id);
-    undoable('Deleted', { undo: () => useManifest.getState().restoreItem(m.id), commit: () => useManifest.getState().finalizeItem(m.id) });
+    undoable('Deleted', {
+      undo: () => useManifest.getState().restoreItem(m.id),
+      commit: () => {
+        // The undo window is over: the recording goes with the item, file included.
+        const st = useManifest.getState();
+        const own = st.recordings.filter((r) => r.manifestationId === m.id || r.id === m.recordingId);
+        st.finalizeItem(m.id);
+        for (const r of own) {
+          st.dropRecording(r.id);
+          if (r.media) void removeMedia(r.media);
+        }
+      },
+    });
   };
 
   const saveTrue = (m: Manifestation) => {
@@ -171,7 +184,7 @@ export default function Manifest() {
         ) : null}
       </Sheet>
 
-      <ConfirmSheet open={menu?.kind === 'delete'} title="Delete this manifestation?" body="Its recording stays until you remove it" confirmLabel="Delete" cancelLabel="Keep" danger
+      <ConfirmSheet open={menu?.kind === 'delete'} title="Delete this manifestation?" body="Its recording is deleted too" confirmLabel="Delete" cancelLabel="Keep" danger
         onCancel={() => setMenu(null)} onConfirm={() => { if (menu?.kind === 'delete') remove(menu.m); setMenu(null); }} />
 
       <Sheet open={menu?.kind === 'true'} onClose={() => setMenu(null)} title="It came true">

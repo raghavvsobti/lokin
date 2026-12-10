@@ -49,6 +49,11 @@ export type VaultIndexEntry = BaseRecord & {
   blob: { path: string; bytes: number } | null;
   /** Kept only while "Show names in alerts" is on. */
   name?: string;
+  /**
+   * A document an older build kept in plain JSON, waiting for the first unlock to encrypt it.
+   * Removed by `adoptLegacy` once the encrypted list is saved.
+   */
+  plain?: import('./legacy').LegacyDoc;
 };
 
 export type AutoLock = 'now' | '1m' | '5m';

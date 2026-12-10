@@ -183,7 +183,8 @@ describe('zen migration', () => {
     { id: 'z3', name: 'Box breathing', kind: 'Breathing', secs: 300, fade: true, file: sample('box-breath.mp3') },
     { id: 'z4', name: 'Before a big day', kind: 'Focus', secs: 480, fade: true, file: sample('focus.mp3') },
   ];
-  const v1Log = () => Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`2026-12-0${i + 1}`, 600 + ((i * 97) % 300)]));
+  // As apk-141bb7b wrote it on install day 10 Dec: the day before gets 600 s, older days the stepped values.
+  const v1Log = () => Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`2026-12-0${9 - i}`, 600 + ((i * 97) % 300)]));
 
   it('GROW-Meditate-01 the untouched v1 seed is dropped', () => {
     const out = toV2({ sessions: v1Sessions(), log: v1Log(), goalMin: 10, reminder: '6:30 am' }, ctx as never) as Record<string, unknown>;
@@ -201,6 +202,22 @@ describe('zen migration', () => {
     expect(out.baseGoalMin).toBe(5);
     expect(out.goalHistory).toEqual([{ from: '2026-12-11', goalMin: 15 }]);
     expect(zenStreak(out.log, out.baseGoalMin, out.goalHistory, '2026-12-09')).toBe(2);
+  });
+
+  it('FOUND-Store-08 a user session is converted even when the legacy step already removed the sample log, goal and reminder', () => {
+    const out = toV2({ sessions: [{ id: 'mine', name: 'Mine', kind: 'Sleep', secs: 900, fade: false, file: { uri: 'file:///cache/mine.mp3', name: 'mine.mp3', size: 9, place: 'x' } }] }, ctx as never) as unknown as {
+      sessions: Record<string, unknown>[]; log: unknown[]; reminderMin: unknown;
+    };
+    expect(out.sessions[0]).toMatchObject({ id: 'mine', legacyUri: 'file:///cache/mine.mp3', origin: 'mine.mp3', bytes: 9, loop: false, deletedAt: null });
+    expect(out.sessions[0]).not.toHaveProperty('file');
+    expect(out.log).toEqual([]);
+    expect(out.reminderMin).toBeNull();
+  });
+
+  it('GROW-Meditate-04 the 9 sample days before install go and the user days after it stay', () => {
+    const log = { ...v1Log(), '2026-12-10': 200, '2026-12-11': 640 };
+    const out = toV2({ sessions: [], log, goalMin: 10, reminder: '6:30 am' }, ctx as never) as unknown as { log: ZenLog[] };
+    expect(out.log.map((l) => [l.day, l.secs])).toEqual([['2026-12-10', 200], ['2026-12-11', 640]]);
   });
 
   it('GROW-Media-06 GROW-Media-07 old cache audio is moved when present and flagged missing when gone', async () => {

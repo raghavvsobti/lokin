@@ -50,7 +50,7 @@ describe('Kids', () => {
     expect(useKids.getState().kids).toEqual([]);
   });
 
-  it('SQUAD-Kids-03 and 04 a deck row counts the live cards and grows with each new card', async () => {
+  it('SQUAD-Kids-03 SQUAD-Kids-04 a deck row counts the live cards and grows with each new card', async () => {
     const id = useKids.getState().addKid({ name: 'Mira' });
     const deck = useCards.getState().addDeck('Space')!;
     useCards.setState((s) => ({ decks: s.decks.map((d) => (d.id === deck.id ? { ...d, kidId: id } : d)) }));

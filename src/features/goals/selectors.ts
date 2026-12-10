@@ -21,8 +21,9 @@ registerStats([
     needs: ['habits'],
     daily: false,
     fn: (s) => {
-      const h = s.habits as unknown as { habits?: HabitsSnapshot['habits']; ticks?: HabitsSnapshot['ticks'] } | undefined;
-      return h?.habits ? { habits: h.habits.map((x) => ({ id: x.id, name: x.name, deletedAt: x.deletedAt })), ticks: (h.ticks ?? []).map((t) => ({ habitId: t.habitId, day: t.day, deletedAt: t.deletedAt })) } : null;
+      // Archived habits still count: archive is not delete, and a goal linked to one keeps its link.
+      const h = s.habits as unknown as { habits?: HabitsSnapshot['habits']; archived?: HabitsSnapshot['habits']; ticks?: HabitsSnapshot['ticks'] } | undefined;
+      return h?.habits ? { habits: [...h.habits, ...(h.archived ?? [])].map((x) => ({ id: x.id, name: x.name, deletedAt: x.deletedAt })), ticks: (h.ticks ?? []).map((t) => ({ habitId: t.habitId, day: t.day, deletedAt: t.deletedAt })) } : null;
     },
   }),
   // null until a goal exists, so Brain shows "Add one" and not "0 active".

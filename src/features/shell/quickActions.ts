@@ -1,20 +1,22 @@
 import { setMeal } from '@/features/glow/actions';
 import { slotNow } from '@/features/glow/meals';
-// Contract gaps (reported to the coordinator): glow has no "meal of this slot" read, and tasks has no
-// "add a timed reminder" action. Remove these two disables when those actions exist.
+// Contract gap (reported to the coordinator): glow has no "meal of this slot" read. Remove the disable when it has.
 // eslint-disable-next-line no-restricted-imports
 import { useGlow } from '@/features/glow/store';
 import { tickHabit } from '@/features/habits/actions';
 import { addShop } from '@/features/lists/actions';
 import { addIdea, addQuickNote } from '@/features/notes/actions';
 import { logCall } from '@/features/squad/actions';
-// eslint-disable-next-line no-restricted-imports
-import { useTasks } from '@/features/tasks/store';
+import { addTimedReminder, removeReminder } from '@/features/tasks/actions';
 import { addWater } from '@/features/water/actions';
 import { reconcile } from '@/lib/notify';
 import { registry } from '@/lib/registry';
+import { stat } from '@/lib/stats';
 import { dayKey, minOf, type Ms } from '@/lib/time';
 import type { QuickIntent } from './quickParse';
+
+/** A refusal with words for the person, as opposed to a store failing. */
+export class QuickError extends Error {}
 
 /** Take back the write a quick add made. */
 export type Undo = () => void;
@@ -48,7 +50,7 @@ export function applyIntent(i: QuickIntent, at: Ms): Undo {
   switch (i.kind) {
     case 'water': {
       const undo = rewind('water');
-      addWater(i.ml, 'app', { silent: true });
+      addWater(i.ml, 'quickadd', { silent: true });
       return undo;
     }
     case 'squad': {
@@ -64,21 +66,24 @@ export function applyIntent(i: QuickIntent, at: Ms): Undo {
     }
     case 'shopping': {
       const undo = rewind('lists');
-      addShop({ name: i.item, aisle: 'Other', qty: 1 });
+      addShop({ name: i.item, aisle: 'Other', qty: 1, source: 'quick' });
       return undo;
     }
     case 'habit': {
       const day = dayKey(at);
+      // tickHabit toggles: on a habit already ticked it would untick it. Say so instead.
+      if (stat('habits.onDate', { day, habit: i.habitId })) throw new QuickError(`${i.name} is already done today.`);
       tickHabit(i.habitId, day, false);
       return () => tickHabit(i.habitId, day, false);
     }
     case 'idea': return note(i.text, true);
     case 'remind': {
-      const undo = rewind('tasks');
-      const day = dayKey(i.at);
-      useTasks.getState().saveReminder({ title: i.text, from: '', trigger: 'Time', date: day, time: minOf(i.at), place: '', person: '', repeat: 'Never', nudge: 'None', style: 'Notification', snooze: '10 min', list: 'Personal', note: '', notifIds: [] });
+      const id = addTimedReminder({ title: i.text, date: dayKey(i.at), time: minOf(i.at) });
       void reconcile('quickadd').catch(() => undefined);
-      return undo;
+      return () => {
+        removeReminder(id);
+        void reconcile('quickadd-undo').catch(() => undefined);
+      };
     }
     case 'note': return note(i.text, false);
   }

@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
-import { cleanPhone, dialNumber, dialString, followsCountry, hasNumber, mirrorOf, regionName, validNumber, writeMirror } from '@/features/glow/emergency';
+import { cleanPhone, dialNumber, dialString, followsCountry, hasNumber, regionName, validNumber } from '@/features/glow/emergency';
 import { RowsCard } from '@/features/glow/parts';
 import { useGlow, type Contact, type ContactKey } from '@/features/glow/store';
 import { currentLine, currentMeds } from '@/features/medicine/logic';
@@ -58,8 +58,7 @@ export default function Emergency() {
   const number = dialNumber(card);
   const region = card.region ?? localePrefs().region;
 
-  // The lock screen reads this mirror, so it follows every change (GLOW Emergency R7).
-  useEffect(() => { void writeMirror(mirrorOf(card, current)); }, [card, current.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The lock screen's mirror of this card is kept by features/glow/boot.ts (GLOW Emergency R7).
 
   const save = useGlow.getState().saveCard;
   const open = (e: Edit) => { setEdit(e); setDirty(false); };

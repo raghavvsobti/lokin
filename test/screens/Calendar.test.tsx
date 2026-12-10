@@ -20,6 +20,14 @@ const add = (o: Partial<Parameters<ReturnType<typeof useCalendar.getState>['addE
   useCalendar.getState().addEvent({ kind: 'Plan', title: 'Dentist', date: '2026-12-14', ...o });
 
 describe('Calendar', () => {
+  it('SQUAD-EventAdd-10 a repeating row opens EventAdd for that day, so This one drops the right date', async () => {
+    add({ title: 'Gym', date: '2026-12-01', repeat: 'Every week' } as never);
+    await renderScreen(<Calendar />);
+    await fireEvent.press(screen.getAllByLabelText(/^Gym, /)[0]!);
+    expect(push).toHaveBeenLastCalledWith({ pathname: '/EventAdd', params: { id: expect.any(String), day: '2026-12-15' } });
+  });
+
+
   it('SQUAD-Calendar-01 an empty month says so and offers Add event', async () => {
     await renderScreen(<Calendar />);
     expect(screen.getByText('Nothing planned this month.')).toBeTruthy();
@@ -109,7 +117,7 @@ describe('Calendar', () => {
     await renderScreen(<Calendar />);
     push.mockClear();
     await fireEvent.press(screen.getByText('Dentist'));
-    expect(push).toHaveBeenCalledWith({ pathname: '/EventAdd', params: { id } });
+    expect(push).toHaveBeenCalledWith({ pathname: '/EventAdd', params: { id, day: '2026-12-14' } });
   });
 
   it('SQUAD-Calendar-11 a flight with no ticket says Flight', async () => {
@@ -125,7 +133,7 @@ describe('Calendar', () => {
     expect(screen.getByText('Ticket in your vault')).toBeTruthy();
     push.mockClear();
     await fireEvent.press(screen.getByText('Trip'));
-    expect(push).toHaveBeenCalledWith({ pathname: '/Vault', params: { id: 'doc-1' } });
+    expect(push).toHaveBeenCalledWith({ pathname: '/Vault', params: { doc: 'doc-1' } });
   });
 
   it('a flight set in another zone shows the phone time and the original', async () => {

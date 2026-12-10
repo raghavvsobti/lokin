@@ -1,0 +1,13 @@
+# LEARN-Report-46 LEARN-Report-47
+# Part 1 of learn-cov2-recap-notification.sh. The wrapper sets the emulator clock to Sunday 19:57 so the default weekly
+# recap time (8 pm) is three minutes away. The app is installed, then closed, and the notification must arrive once.
+appId: app.lokin
+---
+- launchApp:
+    clearState: true
+    permissions: { notifications: allow }
+- tapOn: "Start on this phone"
+- tapOn: "Name"
+- inputText: "Test"
+- tapOn: "Continue"
+- stopApp

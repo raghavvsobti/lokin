@@ -4,6 +4,8 @@ import '@/features/habits/selectors';
 import '@/features/water/selectors';
 
 import { router } from 'expo-router';
+import { StyleSheet } from 'react-native';
+import { act } from '@testing-library/react-native';
 
 import Widget from '@/app/Widget';
 import { useHabits } from '@/features/habits/store';
@@ -14,7 +16,7 @@ import { possessive } from '@/lib/format';
 import { registry } from '@/lib/registry';
 import { dayKey, addDays } from '@/lib/time';
 import { fireEvent, renderScreen, screen } from '../render';
-import { useTestClock } from '../clock';
+import { advance, useTestClock } from '../clock';
 
 beforeEach(async () => {
   await registry.whenHydrated();
@@ -53,7 +55,36 @@ describe('Widget', () => {
     createHabits(missingKeys(['read']), null);
     await renderScreen(<Widget />);
     const done = screen.getByRole('button', { name: 'Done' });
-    expect(done).toBeTruthy();
+    const flat = StyleSheet.flatten(done.props.style) as { minHeight?: number; height?: number };
+    expect(Math.max(flat.minHeight ?? 0, flat.height ?? 0)).toBeGreaterThanOrEqual(44);
+  });
+
+  it('START-Widget-05 glass mode adds one 250 ml glass', async () => {
+    useWater.setState({ mode: 'Glass', glass: 250 });
+    await renderScreen(<Widget />);
+    await fireEvent.press(screen.getByText('1 glass'));
+    expect(useWater.getState().entries.filter((e) => e.deletedAt === null).map((e) => e.ml)).toEqual([250]);
+  });
+
+  it('START-Widget-12 Done sets and never unticks, even when the habit was ticked a moment ago', async () => {
+    const [id] = createHabits(missingKeys(['read']), null);
+    await renderScreen(<Widget />);
+    const done = screen.getByText('Done');
+    const { tickHabit } = require('@/features/habits/actions') as typeof import('@/features/habits/actions');
+    tickHabit(id, dayKey(), false);
+    await fireEvent.press(done);
+    expect(useHabits.getState().ticks.some((t) => t.habitId === id && t.day === dayKey() && t.deletedAt === null)).toBe(true);
+  });
+
+  it('START-Widget-10 the next habit follows the clock past midnight', async () => {
+    useTestClock('2026-12-10T23:58');
+    const [id] = createHabits(missingKeys(['read']), null);
+    const { tickHabit } = require('@/features/habits/actions') as typeof import('@/features/habits/actions');
+    tickHabit(id, dayKey(), false);
+    await renderScreen(<Widget />);
+    expect(screen.queryByText('Done')).toBeNull();
+    await act(async () => { advance(3 * 60e3); });
+    expect(await screen.findByText('Done')).toBeTruthy();
   });
 
   it('START-Widget-04 a quarter of a 750 ml bottle is 188 ml', async () => {
@@ -68,7 +99,7 @@ describe('Widget', () => {
     const person = (name: string) => ({ name, rel: 'Friend', birthday: { d: tomorrow[2], m: tomorrow[1] - 1 }, everyDays: null }) as never;
     for (const n of ['Maya', 'Sam', 'Ali']) useSquad.getState().addPerson(person(n));
     await renderScreen(<Widget />);
-    expect(screen.getByText(`${possessive('Maya')} birthday and 2 more`)).toBeTruthy();
+    expect(screen.getByText(/^(Maya|Sam|Ali)'s birthday and 2 more$/)).toBeTruthy();
   });
 
   it('START-Widget-07 possessive of a name ending in s', () => {

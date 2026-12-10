@@ -12,7 +12,6 @@ import { useStat } from '@/lib/stats';
 import { dayKey, type Day, type Min } from '@/lib/time';
 import { TrailInput } from '@/features/cards/parts';
 import { addSkill } from '@/features/grow/actions';
-import { useSyncGoals } from '@/features/goals/hooks';
 import { pagesPerDay, parseTarget } from '@/features/goals/progress';
 import { AREAS, EVERY_DAY, useGoals, type Area, type GoalProgress, type Nudge } from '@/features/goals/store';
 import { MAX_PAGES, useReading } from '@/features/reading/store';
@@ -33,11 +32,9 @@ export default function GoalAdd() {
   const goals = useGoals((s) => s.goals);
   const existing = id ? live(goals).find((g) => g.id === id) : undefined;
   const { addGoal, updateGoal, removeGoal, restoreGoal } = useGoals.getState();
-  const reading = useReading((s) => s);
   const goalsPing = usePings((s) => s.on.goal);
   const readingPing = usePings((s) => s.on.reading);
   const habitChoices = useStat('goals.habitChoices') ?? [];
-  useSyncGoals(reading, 0);
   const today = dayKey();
 
   const [kind, setKind] = useState<Kind>(KINDS.includes(seg as Kind) ? (seg as Kind) : 'Goal');

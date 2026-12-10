@@ -2,7 +2,10 @@
 import type { BaseRecord } from '@/lib/record';
 import { addDays, type Day, type DayRange, type Ms } from '@/lib/time';
 
-export type Skill = BaseRecord & { name: string; targetHours: number };
+/** `priorMinutes`: practice from before logging existed (the first APK kept only a total). */
+/** A practice nudge: time of day and the weekdays it rings (Monday first). */
+export type SkillNudge = { min: number; days: boolean[] };
+export type Skill = BaseRecord & { name: string; targetHours: number; priorMinutes: number; perWeek?: number; nudge?: SkillNudge | null };
 export type PracticeLog = BaseRecord & { skillId: string; day: Day; minutes: number; note: string };
 export type Topic = BaseRecord & {
   title: string;
@@ -26,6 +29,11 @@ export function hoursOf(logs: readonly PracticeLog[], skillId: string, range?: D
     .filter((l) => l.skillId === skillId && (!range || (l.day >= range.from && l.day <= range.to)))
     .reduce((n, l) => n + l.minutes, 0);
   return mins / 60;
+}
+
+/** All hours for a skill: prior minutes plus every live log. */
+export function totalHours(skill: Pick<Skill, 'id' | 'priorMinutes'>, logs: readonly PracticeLog[]): number {
+  return (skill.priorMinutes ?? 0) / 60 + hoursOf(logs, skill.id);
 }
 
 /** Hours as shown: one decimal under 10, whole above. */
@@ -98,7 +106,7 @@ export function skillsLine(n: number): string {
 export function topSkillId(skills: readonly Skill[], logs: readonly PracticeLog[]): string | null {
   let best: { id: string; p: number } | null = null;
   for (const s of live(skills)) {
-    const p = progressOf(hoursOf(logs, s.id), s.targetHours).pct;
+    const p = progressOf(totalHours(s, logs), s.targetHours).pct;
     if (!best || p > best.p) best = { id: s.id, p };
   }
   return best && best.p > 0 ? best.id : null;

@@ -7,17 +7,33 @@ import { migrateWordsV3 } from '../words/migrate';
 const AT = 1_765_000_000_000;
 
 describe('learn group v3 migrations (D39)', () => {
-  it('LEARN-Mig-01 cards: deck names become Deck records and cards point at them', () => {
-    const out = migrateCardsV3({ cards: [{ id: 'c1', deck: 'Space', front: 'Q', back: 'A', interval: 3, due: AT }] }, AT) as { decks: { id: string; name: string }[]; cards: { deckId: string; front: string; interval: number }[] };
-    expect(out.decks.map((d) => d.name)).toEqual(['Space']);
-    expect(out.cards[0].deckId).toBe(out.decks[0].id);
+  it('LEARN-Mig-01 cards: typed deck names become Deck records, cards keep their id and point at them', () => {
+    const out = migrateCardsV3({ cards: [{ id: 'c1', deck: 'French', front: 'Q', back: 'A', interval: 3, due: AT }, { id: 'c2', deck: 'french', front: 'Q2', back: 'A2' }] }, AT) as { decks: { id: string; name: string }[]; cards: { id: string; deckId: string; front: string; interval: number }[] };
+    expect(out.decks.map((d) => d.name)).toEqual(['French']);
+    expect(out.cards.map((c) => c.deckId)).toEqual([out.decks[0].id, out.decks[0].id]);
+    expect(out.cards.map((c) => c.id)).toEqual(['c1', 'c2']);
     expect(out.cards[0]).toMatchObject({ front: 'Q', interval: 3 });
+  });
+  it('LEARN-Mig-06 cards: the v1 default deck "Space" (prefilled for everyone) makes no deck, the card stays with no deck', () => {
+    const out = migrateCardsV3({ cards: [{ id: 'mine', deck: 'Space', front: 'Q', back: 'A' }] }, AT) as { decks: unknown[]; cards: { id: string; deckId: string; front: string }[] };
+    expect(out.decks).toEqual([]);
+    expect(out.cards).toEqual([expect.objectContaining({ id: 'mine', deckId: '', front: 'Q' })]);
+  });
+  it('LEARN-Mig-07 cards: no cards in, no decks out', () => {
+    const out = migrateCardsV3({}, AT) as { decks: unknown[]; cards: unknown[] };
+    expect(out).toMatchObject({ decks: [], cards: [] });
   });
   it('LEARN-Mig-02 words: saved words keep their interval and known words become rows', () => {
     const out = migrateWordsV3({ bank: [{ word: 'Laconic', interval: 7, saved: AT, due: AT }], known: ['Ebullient'], level: 'Advanced', perDay: 2 }, AT) as { bank: { word: string; interval: number }[]; known: { word: string }[]; prefs: { level: string; perDay: number } };
     expect(out.bank[0]).toMatchObject({ word: 'Laconic', interval: 7 });
     expect(out.known[0].word).toBe('Ebullient');
     expect(out.prefs).toMatchObject({ level: 'Advanced', perDay: 2 });
+  });
+  it('LEARN-Mig-08 words: a saved word that had an id keeps it', () => {
+    const out = migrateWordsV3({ bank: [{ id: 'w1', word: 'Laconic', interval: 0, saved: AT, due: AT }, { word: 'Candid', saved: AT }] }, AT) as { bank: { id: string; word: string }[] };
+    expect(out.bank[0].id).toBe('w1');
+    expect(typeof out.bank[1].id).toBe('string');
+    expect(out.bank[1].id.length).toBeGreaterThan(0);
   });
   it('LEARN-Mig-03 journal: each day becomes one record with its text and mood', () => {
     const out = migrateJournalV3({ entries: { '2026-12-01': { text: 'hello', mood: 'Good' } } }, AT) as { entries: { day: string; text: string; mood: string }[] };

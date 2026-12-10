@@ -1,61 +1,108 @@
+import '@/features/squad/selectors';
 import { useLocalSearchParams } from 'expo-router';
-import { View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
 
-import { call, daysSinceCall, fmtDM, lastSpokeLabel } from '@/features/squad/logic';
+import { call, daysSinceCall, firstName, fmtDM, heroSub, lastSpokeLabel, midnightLine, turnsLabel } from '@/features/squad/logic';
 import { Face, NotFound } from '@/features/squad/parts';
-import { usePerson, useSquad } from '@/features/squad/store';
+import { usePerson, useSquad, type CallLog } from '@/features/squad/store';
+import { formatDay, relDay } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { go } from '@/lib/routes';
-import { useDayKey } from '@/lib/time';
-import { HERO } from '@/theme';
-import { Btn, Group, Header, Hero, Icon, NavBtn, Screen, Section, T, toast, type IconName } from '@/ui';
+import { addDays, atMin, dayKey, now as clockNow, useDayKey } from '@/lib/time';
+import { HERO, useTheme } from '@/theme';
+import { Btn, ConfirmSheet, DateField, Group, Header, Hero, Icon, NavBtn, Screen, Section, Sheet, T, toast, type IconName } from '@/ui';
 
 /** Artboard: design/screens/Person.dc.html */
 
 const ic = (n: IconName) => <Icon name={n} size={22} />;
+const SOURCE: Record<CallLog['source'], string> = { manual: 'Logged by you', quickadd: 'From Quick add', mutual: 'You both said so', import: 'Imported' };
+export const RECENT = 5;
 
 export default function Person() {
+  const { c } = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const p = usePerson(id);
-  const calls = useSquad((s) => s.calls);
+  const allCalls = useSquad((s) => s.calls);
   const today = useDayKey();
+  const [sheet, setSheet] = useState<'call' | 'when' | null>(null);
+  const [pickDay, setPickDay] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
+  const [drop, setDrop] = useState<CallLog | null>(null);
 
   if (!p) return <NotFound body="This person isn't here." back={{ label: 'Squad', to: 'People' }} />;
 
+  const calls = allCalls.filter((c) => c.personId === p.id && c.deletedAt === null).sort((a, b) => b.at - a.at);
   const edit = (open?: string) => go('PersonAdd', open ? { id: p.id, open } : { id: p.id });
-  const weSpoke = () => {
-    const logId = useSquad.getState().logCall(p.id);
+
+  /** Log a call on `day` (today means now; an earlier day means noon of that day, never in the future). */
+  const logOn = (day: string) => {
+    setSheet(null);
+    const at = day >= dayKey() ? clockNow() : Math.min(atMin(day, 12 * 60), clockNow());
+    const logId = useSquad.getState().logCall(p.id, at);
     haptic.success();
-    toast('Logged.', { action: { label: 'Undo', onPress: () => useSquad.getState().removeCall(logId) } });
+    toast('Logged.', { ms: 6000, action: { label: 'Undo', onPress: () => useSquad.getState().removeCall(logId) } });
   };
+
+  const callDay = (at: number) => relDay(dayKey(at), today);
   const add = (v: string | undefined, open: string) => (v ? { trail: v } : { trail: 'Add', onPress: () => edit(open) });
+  const spoke = lastSpokeLabel(daysSinceCall(allCalls, p.id, today));
+  const sub = heroSub(p, allCalls, today);
+  const turns = p.birthday ? turnsLabel(p.birthday, today) : null;
+  const bdaySub = p.birthday ? [midnightLine(p), turns].filter(Boolean).join(', ') : undefined;
+  const shown = all ? calls : calls.slice(0, RECENT);
 
   return (
     <Screen tab="people" header={<Header title={p.name} sub={p.note ?? p.rel} back={{ label: 'Squad', to: 'People' }} right={<NavBtn label="Edit" onPress={() => edit()} />} />}>
       <Hero bg={HERO.pink}>
-        <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
+        <View accessible accessibilityLabel={`${p.name}. ${spoke}. ${sub}.`} style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
           <Face p={p} size={64} font={26} />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <T size={20} lh={25} w={600}>{lastSpokeLabel(daysSinceCall(calls, p.id, today))}</T>
-            <T size={15} lh={20} color="sub">{p.everyDays ? `You set every ${p.everyDays} days` : 'No call gap set'}</T>
+            <T size={20} lh={25} w={600}>{spoke}</T>
+            <T size={15} lh={20} color="sub">{sub}</T>
           </View>
         </View>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
-          <Btn label="Call" onPress={() => (p.phone ? call(p.phone) : edit('phone'))} style={{ flex: 1 }} />
-          <Btn label="We spoke" kind="s" onPress={weSpoke} style={{ flex: 1 }} />
+          <Btn label="Call" onPress={() => (p.phone ? void call(p.phone) : setSheet('call'))} style={{ flex: 1 }} />
+          <Pressable onPress={() => logOn(dayKey())} onLongPress={() => setSheet('when')} accessibilityRole="button" accessibilityLabel="We spoke" accessibilityHint="Long press to pick the day"
+            style={({ pressed }) => ({ flex: 1, minHeight: 48, borderRadius: 24, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, opacity: pressed ? 0.75 : 1 })}>
+            <T w={600} lh={20} color={c.ink} center>We spoke</T>
+          </Pressable>
         </View>
       </Hero>
       <Group rows={[
-        { lead: ic('cal'), title: 'Birthday', sub: p.city ? `Midnight in ${p.city}` : 'Their midnight, their city', ...add(p.birthday && fmtDM(p.birthday), 'birthday') },
+        { lead: ic('cal'), title: 'Birthday', sub: bdaySub ?? 'Their midnight, their city', ...add(p.birthday && fmtDM(p.birthday), 'birthday') },
         { lead: ic('heart'), title: 'Anniversary', ...add(p.anniversary && fmtDM(p.anniversary), 'anniversary') },
         { lead: ic('pin'), title: 'Location', trail: 'Off', to: 'Map' },
       ]} />
+      {calls.length ? (
+        <>
+          <Section title="Recent calls" />
+          <Group rows={[
+            ...shown.map((x) => ({ key: x.id, lead: ic('call'), title: callDay(x.at), sub: SOURCE[x.source], trail: 'Remove', onPress: () => setDrop(x) })),
+            ...(calls.length > RECENT && !all ? [{ key: 'all', title: 'See all', trail: String(calls.length), onPress: () => setAll(true) }] : []),
+          ]} />
+        </>
+      ) : null}
       <Section title="Gifts" />
       <Group rows={[
         { lead: ic('gift'), title: 'Ideas', ...add(p.ideas, 'gifts') },
         { lead: ic('gift'), title: 'Last gift', ...add(p.lastGift, 'gifts') },
         { lead: ic('shirt'), title: 'Sizes', ...add(p.sizes, 'gifts') },
       ]} />
+      <Sheet open={sheet === 'call'} onClose={() => setSheet(null)} title="No number yet">
+        <T size={15} lh={20} color="sub">{`Add a number to call ${firstName(p.name)}.`}</T>
+        <Btn label="Add number" onPress={() => { setSheet(null); edit('phone'); }} />
+        <Btn label="Cancel" kind="s" onPress={() => setSheet(null)} />
+      </Sheet>
+      <Sheet open={sheet === 'when'} onClose={() => setSheet(null)} title="When did you speak?">
+        <Btn label="Today" onPress={() => logOn(dayKey())} />
+        <Btn label="Yesterday" kind="s" onPress={() => logOn(addDays(dayKey(), -1))} />
+        <DateField label="Pick a date" value={pickDay} max={dayKey()} onChange={(d) => setPickDay(d > dayKey() ? dayKey() : d)} />
+        {pickDay ? <Btn label="Log this day" onPress={() => { logOn(pickDay); setPickDay(null); }} /> : null}
+      </Sheet>
+      <ConfirmSheet open={!!drop} title="Remove this call?" body={drop ? formatDay(dayKey(drop.at), 'long') : undefined} confirmLabel="Remove" danger
+        onConfirm={() => { if (drop) useSquad.getState().removeCall(drop.id); setDrop(null); }} onCancel={() => setDrop(null)} />
     </Screen>
   );
 }

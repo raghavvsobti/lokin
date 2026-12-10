@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { AccessibilityInfo, Pressable, View } from 'react-native';
 
 import { doneHaptic, GLOW_ICONS, TileTag } from '@/features/glow/parts';
 import { copyText, servicesText } from '@/features/salon/logic';
@@ -53,6 +53,7 @@ export default function SalonVisit() {
   const copy = async () => {
     await Clipboard.setStringAsync(copyText(v));
     doneHaptic();
+    AccessibilityInfo.announceForAccessibility('Copied');
     setCopied(true);
   };
   const remove = () => {
@@ -69,7 +70,7 @@ export default function SalonVisit() {
         {SLOTS.map(([k, label, bg]) => {
           const ref = v.photos[k];
           return (
-            <Pressable key={k} onPress={() => photo(k)} accessibilityRole="button" accessibilityLabel={ref ? `${label} photo. Replace` : `Add photo, ${label}`}
+            <Pressable key={k} onPress={() => photo(k)} accessibilityRole="button" accessibilityLabel={ref ? `${label} photo. Replace` : `${label} photo, add`}
               style={{ flex: 1, height: 170, borderRadius: 22, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
               {ref ? <Image source={{ uri: uriOf(ref) }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : <><Icon d={GLOW_ICONS.scissors} size={40} /><T size={14} lh={19} w={600} style={{ marginTop: 6 }}>Add photo</T></>}
               <TileTag label={label} />

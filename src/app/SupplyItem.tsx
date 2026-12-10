@@ -7,7 +7,7 @@ import { explainGate } from '@/features/care/pings';
 import { fullDay, span } from '@/features/care/util';
 import { addToList, clearReminder, deleteSupply, remindMe, useOnListSupply } from '@/features/supplies/actions';
 import { LogBuySheet } from '@/features/supplies/LogBuy';
-import { buysOf, level, learnedPace, leftLine } from '@/features/supplies/logic';
+import { buysOf, level, leftLine } from '@/features/supplies/logic';
 import { useSupplies, useSupply, type Purchase } from '@/features/supplies/store';
 import { removeFromSupplyBuys } from '@/features/supplies/undo';
 import { formatMoney } from '@/lib/format';
@@ -37,11 +37,10 @@ export default function SupplyItem() {
   const { update, usePace } = useSupplies.getState();
   const buys = buysOf(purchases, s.id);
   const l = level(s, buys, today);
-  const pace = learnedPace(buys);
   const learned = buys.length >= 2;
-  const headline = !l.known ? 'Not bought yet' : learned ? `${l.pct}%` : span(l.daysLeft);
-  const line = !l.known ? 'Log your first buy and lokin keeps count' : l.daysLeft > 0 ? `${leftLine(l)} ${learned ? 'at your pace' : 'left'}` : 'Ran out. Time to restock';
-  const aria = `${s.name}, ${l.known ? (l.daysLeft > 0 ? `about ${span(l.daysLeft)} left` : 'ran out') : 'not bought yet'}${l.known && !learned ? ', a guess' : ''}`;
+  const headline = !l.known ? (s.stocked ? 'Unknown' : 'Not bought yet') : learned ? `${l.pct}%` : span(l.daysLeft);
+  const line = !l.known ? (s.stocked ? 'Log your next buy and lokin keeps count' : 'Log your first buy and lokin keeps count') : l.daysLeft > 0 ? `${leftLine(l)} ${learned ? 'at your pace' : 'left'}` : 'Ran out. Time to restock';
+  const aria = `${s.name}, ${l.known ? (l.daysLeft > 0 ? `about ${span(l.daysLeft)} left` : 'ran out') : s.stocked ? 'level unknown' : 'not bought yet'}${l.known && !learned ? ', a guess' : ''}`;
   const reminder = async () => {
     if (s.reminder) return setSheet('off');
     haptic.tap();
@@ -102,7 +101,6 @@ export default function SupplyItem() {
       <PickSheet open={sheet === 'lasts'} title="Lasts about" options={LASTS} current={s.lastsDays}
         onClose={() => setSheet(null)} onPick={(d) => { update(s.id, { lastsDays: d, lastsManual: true }); setSheet(null); }}
         custom={{ label: 'Or type your own', units: [{ label: 'days', factor: 1 }, { label: 'weeks', factor: 7 }, { label: 'months', factor: 30 }], min: 1, max: 1825, set: (n) => n }} />
-      {pace ? null : null}
       <PickSheet open={sheet === 'level'} title="Remind me when" options={LEVELS} current={s.remindAt}
         onClose={() => setSheet(null)} onPick={(p) => { update(s.id, { remindAt: p }); setSheet(null); }}
         custom={{ label: 'Or type a percent from 5 to 90', units: [{ label: '%', factor: 1 }], min: 5, max: 90, set: (n) => n }} />

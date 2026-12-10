@@ -94,32 +94,42 @@ const v1Seed = (at: Ms): V1 => {
   };
 };
 
-const isV1 = (o: Record<string, unknown>): boolean => !Array.isArray(o.log) && typeof o.log === 'object' && o.log !== null;
+/** The sample listening the first APK wrote: install day T, day T-(i+1) got 600 + (i * 97) % 300 seconds. */
+const SAMPLE_SECS = Array.from({ length: 9 }, (_, i) => 600 + ((i * 97) % 300));
 
-/** A run of nine consecutive days with the v1 sample amounts. */
-function looksSeeded(log: Record<string, number>): boolean {
-  const days = Object.keys(log).sort();
-  return days.length === 9 && days.every((d, i) => (i === 0 || addDays(days[i - 1], 1) === d) && log[d] >= 600 && log[d] < 900);
+/** The user's days: drop the nine sample days when the exact sample run is found. */
+function realLog(log: Record<string, number>): Record<string, number> {
+  for (const day of Object.keys(log)) {
+    const install = addDays(day, 1);
+    const run = SAMPLE_SECS.map((_, i) => addDays(install, -(i + 1)));
+    if (run.every((d, i) => log[d] === SAMPLE_SECS[i])) return Object.fromEntries(Object.entries(log).filter(([d]) => !run.includes(d)));
+  }
+  return log;
 }
 
+/**
+ * v1 to v2. The shared legacy step already dropped sample sessions and any key that still held its
+ * sample value, so every session left is the user's and keeps its id. Missing keys mean defaults.
+ */
 export const toV2: Migration = (old, ctx) => {
-  if (!isV1(old)) return dropSeedStep(() => seed(ctx.now) as never, empty as never, ['createdAt', 'updatedAt', 'day'])(old, ctx);
-  const raw = old as unknown as V1;
-  const kept = dropSeedStep(() => v1Seed(ctx.now) as never, (() => ({ sessions: [], log: {}, goalMin: 10, reminder: '6:30 am' })) as never)(old, ctx) as unknown as V1;
+  const raw = old as unknown as Partial<V1>;
+  const kept = dropSeedStep(() => v1Seed(ctx.now) as never, (() => ({ sessions: [], log: {}, goalMin: 10, reminder: '6:30 am' })) as never)(old, ctx) as unknown as Partial<V1>;
   const at = ctx.now;
   const base = { createdAt: at, updatedAt: at, deletedAt: null };
-  const sessions = kept.sessions.map((s) => ({
-    id: s.id, name: s.name, kind: s.kind, secs: s.secs, fade: s.fade, loop: false, media: null, legacyUri: s.file.uri, missing: false,
-    origin: s.file.name, bytes: s.file.size, lastPlayedAt: null, sample: s.file.uri === null, ...base,
+  const sessions = (kept.sessions ?? []).map((s) => ({
+    id: s.id, name: s.name, kind: s.kind, secs: s.secs, fade: s.fade ?? true, loop: false, media: null, legacyUri: s.file?.uri ?? null,
+    missing: !s.file?.uri, origin: s.file?.name ?? s.name, bytes: s.file?.size ?? 0, lastPlayedAt: null, sample: false, ...base,
   }));
-  const log = sessions.length === 0 && looksSeeded(raw.log ?? {}) ? {} : (raw.log ?? {});
-  const goal = Number.isFinite(raw.goalMin) ? raw.goalMin : 10;
+  const log = realLog(raw.log && typeof raw.log === 'object' && !Array.isArray(raw.log) ? raw.log : {});
+  const goal = typeof raw.goalMin === 'number' && Number.isFinite(raw.goalMin) ? raw.goalMin : 10;
   // v1 lit a day at 5 minutes whatever the goal said. Past days keep that rule and the shown goal starts tomorrow.
-  const goalHistory = goal === 5 ? [] : [{ from: addDays(dayKey(at), 1), goalMin: goal }];
+  // With no past days there is nothing to keep lit, so the goal applies at once.
+  const hasPast = Object.keys(log).length > 0;
+  const goalHistory = !hasPast || goal === 5 ? [] : [{ from: addDays(dayKey(at), 1), goalMin: goal }];
   return {
     sessions,
-    log: Object.entries(log).map(([day, secs]) => ({ id: day, day, secs, ...base })),
-    baseGoalMin: 5,
+    log: Object.entries(log).sort(([a], [b]) => (a < b ? -1 : 1)).map(([day, secs]) => ({ id: day, day, secs, ...base })),
+    baseGoalMin: hasPast ? 5 : goal,
     goalHistory,
     reminderMin: null,
     lastPlayedId: null,

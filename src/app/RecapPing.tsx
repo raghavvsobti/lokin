@@ -47,7 +47,7 @@ export default function RecapPing() {
         <T size={20} lh={26} color="#ffffff" center>{stamp}</T>
         <T size={96} lh={104} w={600} title em={-0.04} color="#ffffff" center>{clockText}</T>
       </View>
-      <Pressable onPress={() => { st.markSeen(snap.id, nowMs()); go('Report', { key: snapshotKey(snap) }); }} accessibilityRole="link" accessibilityLabel={`Recap ready. Open recap. ${snap.ping.title}. ${snap.ping.body}`}
+      <Pressable onPress={() => { st.markSeen(snap.id, nowMs()); go('Report', { key: snapshotKey(snap) }); }} accessibilityRole="button" accessibilityLabel={`Recap ready. Open recap. ${snap.ping.title}. ${snap.ping.body}`}
         style={({ pressed }) => ({ marginTop: 'auto', backgroundColor: '#26272d', borderRadius: 28, padding: 18, opacity: pressed ? 0.85 : 1 })}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <T size={15} lh={20} color="#b9b9c0">lokin</T>

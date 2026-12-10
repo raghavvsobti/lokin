@@ -117,3 +117,11 @@ describe('migration', () => {
     expect(out.todos.filter((t) => t.title !== 'Mine')).toHaveLength(0);
   });
 });
+
+describe('reminder photos', () => {
+  it('TODAY-RemindEdit-14 a reminder photo is a stored MediaRef the media sweep keeps', () => {
+    const photo = { id: 'p1', path: 'media/tasks/p1.jpg', kind: 'photo' as const, mime: 'image/jpeg', bytes: 10, createdAt: 0 };
+    useTasks.getState().saveReminder({ ...rem({ title: 'Bins' }), photo } as never);
+    expect(registry.get('tasks')!.mediaRefs().map((r) => r.path)).toEqual(['media/tasks/p1.jpg']);
+  });
+});

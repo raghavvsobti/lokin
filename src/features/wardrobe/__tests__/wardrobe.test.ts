@@ -217,4 +217,19 @@ describe('migration', () => {
     expect(out.fits).toHaveLength(1);
     expect(out.wears).toHaveLength(1);
   });
+
+  it('FOUND-Store-08 old counts stay on the piece without making up wear records', () => {
+    const out = migrateV3({
+      items: [{ id: 'a', name: 'Jacket', cat: 'Jacket', color: '#34435a', size: 'M', count: 1, season: 'Winter', brand: '', photos: [], addedAt: '2026-11-01T00:00:00.000Z', wears: 7, lastWorn: '2026-12-05T19:00:00.000Z', fitChecks: 3 },
+        { id: 'b', name: 'Tee', cat: 'Shirt', color: '#1d1d1f', size: 'M', count: 1, season: 'All year', brand: '', photos: [], addedAt: '2026-11-01T00:00:00.000Z', wears: 0, fitChecks: 0 }],
+      fits: [{ id: 'f', date: '2026-12-01T10:00:00.000Z', place: 'Office', items: ['a'], times: 1, rating: 'Fire' }],
+    }) as unknown as { items: Parameters<typeof clothStats>[0][]; wears: Parameters<typeof clothStats>[1]; fits: Parameters<typeof clothStats>[2] };
+    expect(out.wears.map((w) => w.fitId)).toEqual(['f']);
+    const st = clothStats(out.items[0], out.wears, out.fits);
+    expect(st.wears).toBe(7);
+    expect(st.fitChecks).toBe(3);
+    expect(dayKey(st.lastWorn!)).toBe('2026-12-05');
+    expect(clothStats(out.items[1], out.wears, out.fits)).toEqual({ wears: 0, lastWorn: null, fitChecks: 0 });
+    expect(out.items[1]).not.toHaveProperty('before');
+  });
 });

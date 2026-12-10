@@ -88,7 +88,7 @@ function VehicleSheet({ v, open, onClose }: { v: Vehicle; open: boolean; onClose
       <Btn label="Save" onPress={() => { if (name.trim()) updateVehicle(v.id, { name: name.trim() }); onClose(); }} />
       <Btn label="Delete this car" kind="s" onPress={() => setAsking(true)} />
       <ConfirmSheet open={asking} title={`Delete ${v.name}?`} body="Its service history goes too." confirmLabel="Delete" danger
-        onConfirm={() => { setAsking(false); removeVehicle(v.id); onClose(); toast(`${v.name} deleted`, { ms: 6000, action: { label: 'Undo', onPress: () => useCar.getState().updateVehicle(v.id, {}) } }); }} onCancel={() => setAsking(false)} />
+        onConfirm={() => { setAsking(false); removeVehicle(v.id); onClose(); toast(`${v.name} deleted`, { ms: 6000, action: { label: 'Undo', onPress: () => useCar.getState().restoreVehicle(v.id) } }); }} onCancel={() => setAsking(false)} />
     </Sheet>
   );
 }
@@ -160,7 +160,7 @@ export default function CarCheck() {
       </Card>
       <Group rows={[
         { lead: 'doc', title: 'Service history', sub: head ? `Last: ${head.job.toLowerCase()}, ${shortDay(head.visit.date, today)}` : 'Nothing logged yet', trail: total ? formatMoney(total) : undefined, onPress: () => go('CarPart', { id: 'Full service' }) },
-        { lead: 'lock', title: 'PUC and insurance', sub: pucLine || 'Add PUC and insurance dates', onPress: () => go('HomeAdd') },
+        { lead: 'lock', title: 'PUC and insurance', sub: pucLine || 'Add PUC and insurance dates', onPress: () => go('HomeAdd', { for: 'Car' }) },
       ]} />
       <NumberSheet open={editKm} title="Update km" value={odo} suffix={unit} onClose={() => setEditKm(false)} onSave={submitKm} />
       <Sheet open={!!check} onClose={() => setCheck(null)} title={check?.why === 'lower' ? `That is lower than ${formatDistance(odo, unit)}. Fix it?` : 'That is a big jump. Sure?'}>

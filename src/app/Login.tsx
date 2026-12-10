@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigBtn } from '@/features/auth/parts';
 import { startOnThisPhone, startWithSample } from '@/features/shell/start';
+import { decideRoute } from '@/lib/routes';
 import { setSettings, useSettings } from '@/lib/settings';
 import { useTheme } from '@/theme';
 import { Art, Card, Field, Icon, T, TextBtn } from '@/ui';
@@ -18,7 +19,6 @@ export default function Login() {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const hasAccount = useSettings((s) => s.createdAt !== null || s.onboarded);
-  const onboarded = useSettings((s) => s.onboarded);
   const [step, setStep] = useState<'start' | 'name'>('start');
   const [name, setName] = useState('');
   const [msg, setMsg] = useState<string>();
@@ -40,7 +40,8 @@ export default function Login() {
 
   const enter = () => {
     setSettings({ mode: 'local' });
-    router.replace(onboarded ? '/' : '/Onboard');
+    // Same table as the Gate: Today, or the onboarding step that was left unfinished.
+    router.replace((decideRoute(useSettings.getState(), 'index') ?? '/') as never);
   };
 
   const unlock = async () => {

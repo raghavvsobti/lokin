@@ -7,6 +7,7 @@ import { empty, useManifest, type Manifestation } from '@/features/manifest/stor
 import { create } from '@/lib/record';
 import { ToastHost } from '@/ui';
 import { useTestClock } from '../clock';
+import { queuePicked, wallDate } from '../mocks';
 import { act, fireEvent, renderScreen, screen, waitFor } from '../render';
 
 jest.mock('expo-audio', () => ({
@@ -45,14 +46,14 @@ describe('Manifest', () => {
     expect(screen.getByText('No pictures')).toBeTruthy();
   });
 
-  it('GROW-Manifest-02 the next pending session is the call to action and opens with ids', async () => {
+  it('Manifest: the next pending session is the call to action and opens with ids', async () => {
     put(item());
     await renderScreen(<Manifest />);
     await fireEvent.press(screen.getByText('Start 1 pm session now'));
     expect(pushed()).toHaveBeenCalledWith(expect.objectContaining({ params: expect.objectContaining({ id: 'm1', slotId: 's1' }) }));
   });
 
-  it('GROW-Manifest-03 Delete asks first, then removes with an Undo that brings it back', async () => {
+  it('GROW-Manifest-07 GROW-Manifest-08 Delete asks first, then removes with an Undo that brings it back', async () => {
     put(item());
     await renderScreen(<><Manifest /><ToastHost /></>);
     await fireEvent.press(screen.getByLabelText('Options for Calm'));
@@ -65,7 +66,7 @@ describe('Manifest', () => {
     expect(useManifest.getState().items[0].deletedAt).toBeNull();
   });
 
-  it('GROW-Manifest-04 Pause keeps history and shows Paused', async () => {
+  it('GROW-Manifest-09 Pause keeps history and shows Paused', async () => {
     put(item());
     await renderScreen(<Manifest />);
     await fireEvent.press(screen.getByLabelText('Options for Calm'));
@@ -102,7 +103,7 @@ describe('ManifestPing', () => {
 });
 
 describe('ManifestSession', () => {
-  it('GROW-ManifestSession-01 Done stays off until the text is read, then marks the slot done once', async () => {
+  it('GROW-ManifestSession-04 GROW-ManifestSession-11 Done stays off until the text is read, then marks the slot done once', async () => {
     put(item());
     params({ id: 'm1', slotId: 's1' });
     await renderScreen(<ManifestSession />);
@@ -113,7 +114,61 @@ describe('ManifestSession', () => {
     expect(useManifest.getState().marks.filter((m) => m.done)).toHaveLength(1);
   });
 
-  it('GROW-ManifestSession-02 an id that no longer exists says so and offers Back', async () => {
+  it('GROW-ManifestSession-05 Undo takes the mark back and unlights the day this session lit', async () => {
+    put(item({ slots: [{ id: 's1', minutes: 13 * 60 }] }));
+    params({ id: 'm1', slotId: 's1' });
+    await renderScreen(<><ManifestSession /><ToastHost /></>);
+    await fireEvent.press(screen.getByLabelText('I read it'));
+    await fireEvent.press(screen.getByLabelText(/^Mark 1:00 pm done$/));
+    expect(useManifest.getState().lit).toEqual(['2026-12-10']);
+    await fireEvent.press(await screen.findByText('Undo'));
+    expect(useManifest.getState().marks.filter((m) => m.done)).toHaveLength(0);
+    expect(useManifest.getState().lit).toEqual([]);
+  });
+
+  it('GROW-ManifestSession-15 the last pending session lights the flame and shows the streak', async () => {
+    put(item({ slots: [{ id: 's1', minutes: 13 * 60 }] }));
+    useManifest.setState({ lit: ['2026-12-09'] });
+    params({ id: 'm1', slotId: 's1' });
+    await renderScreen(<ManifestSession />);
+    await fireEvent.press(screen.getByLabelText('I read it'));
+    await fireEvent.press(screen.getByLabelText(/^Mark 1:00 pm done$/));
+    expect(screen.getByLabelText('Done. Flame lit. 2 days')).toBeTruthy();
+    expect(useManifest.getState().lit).toEqual(['2026-12-09', '2026-12-10']);
+  });
+
+  it('GROW-ManifestSession-08 a Listen session whose recording is gone says so and keeps Done off', async () => {
+    const at = Date.now();
+    put(item({ mode: 'Listen', recordingId: 'r1' }));
+    useManifest.setState({ recordings: [{ id: 'r1', manifestationId: 'm1', media: null, legacyUri: null, missing: true, secs: 30, source: 'recorded', label: 'Your voice', createdAt: at, updatedAt: at, deletedAt: null }] });
+    params({ id: 'm1', slotId: 's1' });
+    await renderScreen(<ManifestSession />);
+    expect(screen.getAllByText('Recording missing')).toHaveLength(2);
+    expect(screen.getByText('Record again')).toBeTruthy();
+    expect(screen.queryByLabelText('Play recording')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Recording missing' }).props.accessibilityState).toMatchObject({ disabled: true });
+  });
+
+  it('GROW-ManifestSession-09 a stale slot says the time changed and shows the next one', async () => {
+    put(item());
+    params({ id: 'm1', slotId: 'gone' });
+    await renderScreen(<ManifestSession />);
+    expect(screen.getByText('That time was changed. Showing the next one')).toBeTruthy();
+    expect(screen.getByLabelText(/^Read it to finish$/)).toBeTruthy();
+  });
+
+  it('GROW-ManifestSession-10 opened at 23:58 and finished at 00:03 marks the day it opened on', async () => {
+    useTestClock('2026-12-10T23:58');
+    put(item({ slots: [{ id: 's1', minutes: 23 * 60 + 30 }] }));
+    params({ id: 'm1', slotId: 's1' });
+    await renderScreen(<ManifestSession />);
+    useTestClock('2026-12-11T00:03');
+    await fireEvent.press(screen.getByLabelText('I read it'));
+    await fireEvent.press(screen.getByLabelText(/^Mark .* done$/));
+    expect(useManifest.getState().marks.map((m) => [m.day, m.done])).toEqual([['2026-12-10', true]]);
+  });
+
+  it('ManifestSession: an id that no longer exists says so and offers Back', async () => {
     params({ id: 'ghost' });
     await renderScreen(<ManifestSession />);
     expect(screen.getByText('That one is gone')).toBeTruthy();
@@ -122,14 +177,14 @@ describe('ManifestSession', () => {
 });
 
 describe('ManifestAdd', () => {
-  it('GROW-ManifestAdd-01 saving with no text says what is missing', async () => {
+  it('GROW-ManifestAdd-02 saving with no text says what is missing', async () => {
     await renderScreen(<ManifestAdd />);
     await fireEvent.press(screen.getByText('Save'));
     expect(screen.getByText('Write what you are manifesting.')).toBeTruthy();
     expect(useManifest.getState().items).toHaveLength(0);
   });
 
-  it('GROW-ManifestAdd-02 Listen needs a recording', async () => {
+  it('GROW-ManifestAdd-03 Listen needs a recording', async () => {
     await renderScreen(<ManifestAdd />);
     await fireEvent.changeText(screen.getByLabelText('I am'), 'I am calm');
     await fireEvent.press(screen.getByText('Listen'));
@@ -137,7 +192,7 @@ describe('ManifestAdd', () => {
     expect(screen.getByText('Listen needs a recording. Record one or pick a file.')).toBeTruthy();
   });
 
-  it('GROW-ManifestAdd-03 a valid Read manifestation is saved with its time and the count in the field', async () => {
+  it('GROW-ManifestAdd-25 a valid Read manifestation is saved with its time and the count in the field', async () => {
     await renderScreen(<ManifestAdd />);
     await fireEvent.changeText(screen.getByLabelText('I am'), 'I am calm');
     expect(screen.getByText('9/280')).toBeTruthy();
@@ -146,21 +201,62 @@ describe('ManifestAdd', () => {
     const m = useManifest.getState().items[0];
     expect(m.text).toBe('I am calm');
     expect(m.slots).toHaveLength(1);
-    expect(router.router.back).toBeDefined();
   });
 
-  it('GROW-ManifestAdd-04 a missing id on edit says it is gone', async () => {
+  it('ManifestAdd: a missing id on edit says it is gone', async () => {
     params({ id: 'ghost' });
     await renderScreen(<ManifestAdd />);
     expect(screen.getByText("This isn't here anymore.")).toBeTruthy();
   });
 
-  it('GROW-ManifestAdd-05 a time can be removed and at least one must stay', async () => {
+  it('GROW-ManifestAdd-04 a time can be removed and at least one must stay', async () => {
     await renderScreen(<ManifestAdd />);
     await fireEvent.changeText(screen.getByLabelText('I am'), 'x');
     await fireEvent.press(screen.getAllByText('Remove')[0]);
     await fireEvent.press(screen.getByText('Save'));
     expect(screen.getByText('Add at least one time.')).toBeTruthy();
     await act(async () => undefined);
+  });
+
+  it('GROW-ManifestAdd-06 a time row opens the time picker and the pick updates the row, with no steppers', async () => {
+    await renderScreen(<ManifestAdd />);
+    expect(screen.queryByText('+15')).toBeNull();
+    queuePicked(wallDate(2026, 12, 10, 13 * 60 + 15));
+    await fireEvent.press(screen.getByLabelText(/^Time 1/));
+    expect(screen.getByText('1:15 pm')).toBeTruthy();
+  });
+
+  it('GROW-ManifestAdd-05 a duplicate time is refused with its message and no row changes', async () => {
+    await renderScreen(<ManifestAdd />);
+    await fireEvent.press(screen.getByText('Add a time'));
+    const first = screen.getAllByLabelText(/^Time 1/)[0];
+    queuePicked(wallDate(2026, 12, 10, 18 * 60 + 30));
+    await fireEvent.press(first);
+    queuePicked(wallDate(2026, 12, 10, 18 * 60 + 30));
+    await fireEvent.press(screen.getAllByLabelText(/^Time 2/)[0]);
+    expect(screen.getByText('You already have 6:30 pm')).toBeTruthy();
+    expect(screen.getAllByText('6:30 pm')).toHaveLength(1);
+  });
+
+  it('GROW-ManifestAdd-19 moving the time of a session done today keeps it done (slot id stays)', async () => {
+    put(item());
+    useManifest.getState().complete('2026-12-10', 'm1', 's1');
+    params({ id: 'm1' });
+    await renderScreen(<ManifestAdd />);
+    queuePicked(wallDate(2026, 12, 10, 13 * 60 + 30));
+    await fireEvent.press(screen.getAllByLabelText(/^Time 1/)[0]);
+    await fireEvent.press(screen.getByText('Save'));
+    await waitFor(() => expect(useManifest.getState().items[0].slots.find((x) => x.id === 's1')?.minutes).toBe(13 * 60 + 30));
+    expect(useManifest.getState().marks.find((m) => m.slotId === 's1')?.done).toBe(true);
+  });
+
+  it('GROW-ManifestAdd-15 Back with edits asks to discard and Keep editing keeps the text', async () => {
+    await renderScreen(<ManifestAdd />);
+    await fireEvent.changeText(screen.getByLabelText('I am'), 'I am calm');
+    await fireEvent.press(screen.getByLabelText(/^(Back|Cancel)/));
+    expect(screen.getByText('Discard this manifestation?')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Keep editing'));
+    expect(screen.getByDisplayValue(/calm/)).toBeTruthy();
+    expect(useManifest.getState().items).toHaveLength(0);
   });
 });

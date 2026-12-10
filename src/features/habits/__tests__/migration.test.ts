@@ -98,3 +98,34 @@ describe('habits seed', () => {
     expect(streaks).toEqual({ Wake: 25, Pooja: 42, Gym: 13, Office: 9, Read: 6 });
   });
 });
+
+describe('habits v1 to v2 after the central sample drop (the real upgrade path)', () => {
+  const pipeline = (v1: V1Data) => {
+    const { dropLegacySeed } = require('@/lib/legacy-seeds') as typeof import('@/lib/legacy-seeds');
+    return migrate(dropLegacySeed('habits', JSON.parse(JSON.stringify(v1))) as never);
+  };
+  it('FOUND-Store-08 habits: a sample habit the user kept ticking after install keeps its row and ticks', () => {
+    const install = addDays(TODAY, -5);
+    const v1 = v1SeedData(install);
+    for (let i = 1; i <= 5; i++) { const k = addDays(install, i); v1.log[k] = [...(v1.log[k] ?? []), 'gym']; }
+    const out = pipeline(v1);
+    expect(out.habits.map((h) => h.id)).toEqual(['gym']);
+    expect(out.habits[0]).toMatchObject({ name: 'Gym', archivedAt: null });
+    expect(out.ticks.filter((t) => t.habitId === 'gym' && t.day > install)).toHaveLength(5);
+  });
+  it('FOUND-Store-08 habits: a sample habit last ticked long ago comes back archived, never lost', () => {
+    const install = addDays(TODAY, -40);
+    const v1 = v1SeedData(install);
+    v1.log[addDays(install, 1)] = ['read'];
+    v1.log[addDays(install, 30)] = ['wake'];
+    const out = pipeline(v1);
+    expect(out.archived.map((h) => h.id)).toEqual(['read']);
+    expect(out.habits.map((h) => h.id)).toEqual(['wake']);
+  });
+  it('FOUND-Store-08 habits: the untouched sample still goes entirely', () => {
+    const out = pipeline(v1SeedData(TODAY));
+    expect(out.habits).toEqual([]);
+    expect(out.archived).toEqual([]);
+    expect(out.ticks).toEqual([]);
+  });
+});

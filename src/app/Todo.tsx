@@ -29,7 +29,7 @@ function TaskRow({ t, first, today }: { t: TodoT; first: boolean; today: Day }) 
   const tick = () => {
     haptic.tap();
     const finishing = toggle(t.id);
-    toast(finishing ? 'Task done.' : 'Task reopened.', { action: { label: 'Undo', onPress: () => { toggle(t.id); } } });
+    toast(finishing ? (t.main ? 'Main quest done. You ate.' : `${t.title} done.`) : `${t.title} reopened.`, { action: { label: 'Undo', onPress: () => { toggle(t.id); } } });
   };
   return (
     <View style={{ minHeight: 54, flexDirection: 'row', alignItems: 'center', borderTopWidth: first ? 0 : 1, borderTopColor: c.line }}>
@@ -85,7 +85,7 @@ export default function Todo() {
         </Card>
       )}
       {seg === 'Done' && done.length ? <T size={15} color="sub" onPress={() => setClearing(true)} accessibilityRole="button" style={{ minHeight: 44, textAlignVertical: 'center' }}>Clear done</T> : null}
-      <Note>Side quests. Tick one and it moves to Done.</Note>
+      {rows.length && seg === 'To do' ? <Note>Side quests. Tick one and it moves to Done.</Note> : null}
       <ConfirmSheet open={clearing} title="Clear done?" body="Tasks done more than 7 days ago are archived. Newer ones stay." confirmLabel="Clear" onCancel={() => setClearing(false)}
         onConfirm={() => { const n = clearDone(); setClearing(false); toast(n ? `${n} archived.` : 'Nothing older than 7 days.'); }} />
     </Screen>

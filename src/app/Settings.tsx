@@ -19,7 +19,7 @@ import { setSettings, useSettings, type Appearance } from '@/lib/settings';
 import { useStat } from '@/lib/stats';
 import { now } from '@/lib/time';
 import { useTheme } from '@/theme';
-import { Btn, Card, ConfirmSheet, Field, Group, Header, Icon, Pills, Row, Screen, Sheet, T, toast, Toggles, type IconName } from '@/ui';
+import { Btn, Card, ConfirmSheet, Field, Group, Header, Icon, Pills, Row, Screen, Sheet, Switch, T, toast, type IconName } from '@/ui';
 
 /** Artboard: design/screens/Settings.dc.html */
 
@@ -126,9 +126,22 @@ export default function Settings() {
       <Group rows={[
         ...(web ? [] : [{ lead: ic('finger'), title: 'App lock', sub: 'Fingerprint or phone PIN when you open lokin', trail: s.appLock ? 'On' : 'Off', onPress: () => void toggleLock() }]),
         { lead: ic('clock'), title: 'Travel time', sub: 'Reminders follow the phone clock', trail: s.travelTime ? 'On' : 'Off', onPress: () => setSettings({ travelTime: !s.travelTime }) },
-        { lead: <Icon name="save" size={22} />, title: 'Permissions', to: 'Setup' },
+        { lead: <Icon name="save" size={22} />, title: 'Permissions', onPress: () => go('Setup', { from: 'Settings' }) },
       ]} />
       {lockMsg ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite">{lockMsg}</T> : null}
+      {web ? null : (
+        <Card padH={16} padV={2}>
+          <Pressable onPress={() => setSettings({ emergencyOnLock: !s.emergencyOnLock })} accessibilityRole="switch"
+            accessibilityLabel={`Emergency card on lock screen, ${s.emergencyOnLock ? 'on' : 'off'}`} accessibilityState={{ checked: s.emergencyOnLock }}
+            style={{ minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T lh={22}>Emergency card on lock screen</T>
+              <T size={14} lh={19} color="sub">Anyone holding the phone can see it when app lock is on</T>
+            </View>
+            <Switch on={s.emergencyOnLock} />
+          </Pressable>
+        </Card>
+      )}
       <Group rows={[
         { lead: ic('lock'), title: 'Where your data lives', sub: 'Only on this phone. Not syncing yet.', trail: 'This phone', onPress: () => setOpen('where') },
         { lead: ic('save'), title: 'Export everything', sub: 'Your backup. Photos and recordings are not in this file yet.', trail: s.lastExportAt ? `Last export ${ago(s.lastExportAt, now())}` : 'Never', onPress: () => setOpen('export') },
@@ -183,7 +196,7 @@ export default function Settings() {
       </Sheet>
       <ConfirmSheet open={open === 'signout'} title="Sign out of lokin?" body="Your data stays on this phone." confirmLabel="Sign out" onConfirm={signOut} onCancel={close} />
       <ConfirmSheet open={open === 'sample-off'} title="Remove sample data?" body="Anything you added while trying it goes too." confirmLabel="Remove sample data" danger
-        onConfirm={() => { close(); void applyDemo(false); }} onCancel={close} />
+        onConfirm={() => { close(); void applyDemo(false).then(() => router.replace('/')); }} onCancel={close} />
       <ConfirmSheet open={open === 'delete'} title="Delete everything" danger typeToConfirm="delete" confirmLabel="Delete everything"
         body="This removes your habits, notes, vault, photos kept by lokin and scheduled pings from this phone. It cannot be undone." onConfirm={() => void erase()} onCancel={close} />
     </Screen>

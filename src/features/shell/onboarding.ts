@@ -1,9 +1,15 @@
 import { newAlarm, saveAlarm } from '@/features/alarms/actions';
+import { createStarterFasts, type StarterFast } from '@/features/calendar/actions';
 import { setWaterGoal } from '@/features/water/actions';
+import '@/features/alarms/selectors';
 import { readPermission } from '@/lib/notify/permissions';
+import { stat } from '@/lib/stats';
 import { deviceTz, now, type Min } from '@/lib/time';
 import { setSettings, useSettings, type OnboardingState } from '@/lib/settings';
 import { createHabits, missingKeys } from './starters';
+
+/** Starter fasts onboarding offers, none picked by default (Q-D4). */
+export const FASTS: readonly StarterFast[] = ['Ekadashi', 'Purnima', 'Amavasya'];
 
 export type FinishResult = { habits: string[]; alarms: number };
 
@@ -12,11 +18,7 @@ export function answersOf(o: OnboardingState | null): OnboardingState['answers']
   return o?.answers ?? { wakeMin: null, habitKeys: [], customHabits: [], waterGoalMl: null, wantsLock: null };
 }
 
-// Contract gap: alarms has no "does one with this label exist" read. Remove the disable when it has.
-// eslint-disable-next-line no-restricted-imports
-import { useAlarms } from '@/features/alarms/store';
-
-const hasAlarm = (label: string) => useAlarms.getState().alarms.some((a) => a.deletedAt === null && a.label === label);
+const hasAlarm = (label: string): boolean => stat('alarms.hasLabel', label) === true;
 
 /**
  * Turn the onboarding answers into a first day: habits (zero streaks), the wake alarm and streak
@@ -28,10 +30,14 @@ export async function finishOnboarding(): Promise<FinishResult> {
   const wake: Min | null = a.wakeMin;
   const ids = createHabits(missingKeys(a.habitKeys, a.customHabits), wake);
   if (a.waterGoalMl !== null) setWaterGoal(a.waterGoalMl);
+  const fasts = (a.fasts ?? []).filter((f): f is StarterFast => FASTS.includes(f as StarterFast));
+  if (fasts.length) createStarterFasts(fasts);
   let alarms = 0;
   const granted = (await readPermission().catch(() => 'denied')) === 'granted';
-  if (granted && wake !== null && a.habitKeys.includes('wake') && !hasAlarm('Wake up')) {
-    await saveAlarm(newAlarm({ label: 'Wake up', timeMin: wake, ping: 'habit', part: 'morning' }));
+  // The wake step says "Your alarm and your first habit use this", so a wake time the person kept
+  // makes the alarm. A wake-up call rings even inside quiet hours (a 5:30 alarm must not wait for 6).
+  if (granted && wake !== null && !hasAlarm('Wake up')) {
+    await saveAlarm(newAlarm({ label: 'Wake up', timeMin: wake, ping: 'alarm', quietHours: true, part: 'morning' }));
     alarms += 1;
   }
   if (granted && ids.length > 0 && !hasAlarm('Streak saver')) {

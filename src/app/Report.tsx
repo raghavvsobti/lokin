@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { haptic } from '@/lib/haptics';
+import { go } from '@/lib/routes';
 import { addDays, dayKey, now, weekday } from '@/lib/time';
 import { addTodo, removeTodo } from '@/features/tasks/actions';
 import { compute, type Computed, type Line } from '@/features/recap/compute';
@@ -19,11 +20,16 @@ import { closePeriods } from '@/features/recap/snapshot';
 import { latest, snapshotKey, useRecap, type RecapSnapshot } from '@/features/recap/store';
 import { nextSunday, rangeText, titleOf, type Period, type Window } from '@/features/recap/windows';
 import { FLAME, HERO, useTheme } from '@/theme';
-import { Btn, Card, ConfirmSheet, EmptyState, Header, Hero, IconBtn, Screen, Section, Seg, T, toast } from '@/ui';
+import { Btn, Card, ConfirmSheet, EmptyState, Group, Header, Hero, IconBtn, Screen, Section, Seg, T, toast } from '@/ui';
 
 /** Artboard: design/screens/Report.dc.html */
 
 const PERIODS: readonly Period[] = ['Week', 'Month'];
+
+/** First names a snapshot carries: lines keyed `person:<name>`. None yet, so Copy never warns about names it does not have. */
+const snapNames = (s: RecapSnapshot): string[] => [...s.care, ...s.focus].filter((l) => l.key.startsWith('person:')).map((l) => l.key.slice(7));
+
+const clockOf = (min: number) => `${Math.floor(min / 60) % 12 || 12}:${String(min % 60).padStart(2, '0')} ${min % 1440 < 720 ? 'am' : 'pm'}`;
 
 function Lines({ rows, dot, plan }: { rows: Line[]; dot: string; plan?: { done: Record<string, string>; onPlan: (l: Line) => void } }) {
   const { c } = useTheme();
@@ -79,23 +85,28 @@ export default function Report() {
     return () => clearTimeout(t);
   }, [copied]);
 
+  // Preview: computed on demand for the window so far, never stored.
+  const [previewOn, setPreviewOn] = useState(false);
   const preview = useMemo<Computed | null>(() => {
-    if (snap) return null;
+    if (snap || !previewOn) return null;
     const today = dayKey();
-    const w: Window = { period: 'Week', startDay: addDays(today, -weekday(today)), endDay: today };
-    try { return { ...compute(gather(w, now())), title: 'This week so far', range: rangeText(w) }; } catch { return null; }
-  }, [snap]);
+    const w: Window = shown === 'Month'
+      ? { period: 'Month', startDay: `${today.slice(0, 7)}-01`, endDay: today }
+      : { period: 'Week', startDay: addDays(today, -weekday(today)), endDay: today };
+    try { return { ...compute(gather(w, now())), title: shown === 'Month' ? 'This month so far' : 'This week so far', range: rangeText(w) }; } catch { return null; }
+  }, [snap, previewOn, shown]);
 
   const doCopy = async (hide: boolean) => {
     if (!snap) return;
-    await Clipboard.setStringAsync(copyText(snap, [], hide));
+    await Clipboard.setStringAsync(copyText(snap, snapNames(snap), hide));
     haptic.success();
     setCopied(true);
   };
   const onCopy = () => {
     if (!snap) return;
-    if (prefs.hideNamesInCopy === null) { setAsk(true); return; }
-    doCopy(prefs.hideNamesInCopy).catch(() => toast('Could not copy. Try again.'));
+    // The names sheet only when the recap carries people's names. Today's lines name habits, never people.
+    if (snapNames(snap).length && prefs.hideNamesInCopy === null) { setAsk(true); return; }
+    doCopy(prefs.hideNamesInCopy ?? false).catch(() => toast('Could not copy. Try again.'));
   };
 
   const onPlan = (l: Line) => {
@@ -108,8 +119,11 @@ export default function Report() {
   };
 
   const view = snap ?? preview;
-  const min = prefs.weeklyMin;
-  const clock = `${Math.floor(min / 60) % 12 || 12}:${String(min % 60).padStart(2, '0')} ${min < 720 ? 'am' : 'pm'}`;
+  // Up to 8 recaps of this period that came before the one on screen, newest first.
+  const earlier = snap
+    ? snaps.filter((x) => x.deletedAt === null && x.period === snap.period && x.endDay < snap.endDay).sort((a, b) => b.endDay.localeCompare(a.endDay)).slice(0, 8)
+    : [];
+  const firstLands = shown === 'Month' ? `Your first one lands on the 1st at ${clockOf(prefs.monthlyMin)}` : `Your first one lands Sunday at ${clockOf(prefs.weeklyMin)}`;
 
   if (failed) return (
     <Screen header={<Header title="The recap" back={{ label: 'Close', to: 'Main' }} />}>
@@ -122,15 +136,15 @@ export default function Report() {
       <Header title={view?.title ?? titleOf({ period: shown, startDay: dayKey(), endDay: dayKey() })} sub={copied ? 'Copied for AI. Paste it into any agent.' : view?.range} back={{ label: 'Close', to: 'Main' }}
         right={snap ? <IconBtn icon={copied ? 'check' : 'send'} label="Copy for AI" onPress={onCopy} /> : undefined} />
     }>
-      {picked ? null : <Seg options={PERIODS} value={period} onChange={setPeriod} />}
-      {!snap && !preview ? null : null}
-      {!snap ? (
+      {picked ? null : <Seg options={PERIODS} value={period} onChange={(p) => { setPreviewOn(false); setPeriod(p); }} />}
+      {!snap && !preview ? (
         <Hero bg={HERO.lime} pad={0} style={{ paddingVertical: 18, paddingHorizontal: 20 }}>
           <T size={26} lh={31} w={800} title em={-0.02}>No recap yet</T>
-          <T lh={22} style={{ marginTop: 6, marginBottom: 14 }}>{`Your first one lands Sunday at ${clock}`}</T>
+          <T lh={22} style={{ marginTop: 6, marginBottom: 14 }}>{firstLands}</T>
+          <Btn label={shown === 'Month' ? 'Preview this month so far' : 'Preview this week so far'} kind="s" onPress={() => setPreviewOn(true)} />
         </Hero>
       ) : null}
-      {view && view.kind !== undefined && snap ? (
+      {view ? (
         <Hero bg={HERO.lime} pad={0} style={{ paddingVertical: 18, paddingHorizontal: 20 }}>
           <T size={26} lh={31} w={800} title em={-0.02}>{view.big}</T>
           <T lh={22} style={{ marginTop: 6, marginBottom: view.tiles.length ? 14 : 0 }}>{view.sub}</T>
@@ -146,15 +160,26 @@ export default function Report() {
           ) : null}
         </Hero>
       ) : null}
-      {!snap && preview ? (
-        <Card><T w={600}>Preview this week so far</T><T color="sub" size={15} lh={20}>{`${preview.big} ${preview.sub}`}</T></Card>
-      ) : null}
       {view ? (
         <>
-          <Section title="Take care" />
-          <Lines rows={view.care} dot={FLAME.outer} />
-          <Section title="Focus next" />
-          <Lines rows={view.focus} dot={c.tint} plan={snap ? { done: snap.plans, onPlan } : undefined} />
+          {view.care.length ? (
+            <>
+              <Section title="Take care" />
+              <Lines rows={view.care} dot={FLAME.outer} />
+            </>
+          ) : null}
+          {view.focus.length ? (
+            <>
+              <Section title="Focus next" />
+              <Lines rows={view.focus} dot={c.tint} plan={snap ? { done: snap.plans, onPlan } : undefined} />
+            </>
+          ) : null}
+        </>
+      ) : null}
+      {earlier.length ? (
+        <>
+          <Section title="Earlier" />
+          <Group rows={earlier.map((x) => ({ key: x.id, title: x.range, sub: x.big, onPress: () => go('Report', { key: snapshotKey(x) }) }))} />
         </>
       ) : null}
       <Btn label="Recap times" kind="s" onPress={() => setTimes(true)} />

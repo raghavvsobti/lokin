@@ -10,6 +10,8 @@ declare module '@/lib/stats' {
     'journal.streak': { arg: void; value: number };
     'journal.goodDays': { arg: DayRange; value: number };
     'journal.pagesIn': { arg: DayRange; value: number };
+    /** Days in the range with a page that has words. For the recap's active days. */
+    'journal.pageDays': { arg: DayRange; value: Day[] };
     'journal.habitDays': { arg: void; value: HabitDays[] };
   }
 }
@@ -49,6 +51,16 @@ registerStats([
       const days = new Set(eachDay(r));
       const rows = live(s.journal.entries).filter((e) => days.has(e.day));
       return rows.length ? rows.filter((e) => e.mood === 'Good').length : null;
+    },
+  }),
+  defineStat({
+    id: 'journal.pageDays',
+    needs: ['journal'],
+    daily: false,
+    fn: (s, _at, r) => {
+      const days = new Set(eachDay(r));
+      const out = [...new Set(s.journal.entries.filter((e) => counted(e) && days.has(e.day)).map((e) => e.day))].sort();
+      return out.length ? out : null;
     },
   }),
   defineStat({

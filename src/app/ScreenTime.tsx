@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 
-import { availability } from '@/features/screentime/store';
+import { live } from '@/lib/record';
+import { availability, useScreenTime } from '@/features/screentime/store';
 import { Card, Header, Note, Screen, T } from '@/ui';
 
 /**
@@ -10,6 +11,7 @@ import { Card, Header, Note, Screen, T } from '@/ui';
 
 export default function ScreenTime() {
   const state = availability(Platform.OS);
+  const limits = useScreenTime((s) => live(s.limits).length);
   return (
     <Screen tab="learn" header={<Header title="Screen time" back={{ label: 'Brain', to: 'Cards' }} />}>
       <T size={1} lh={1} style={{ position: 'absolute', opacity: 0 }} accessibilityRole="header">Screen time today</T>
@@ -19,7 +21,7 @@ export default function ScreenTime() {
           {state === 'web' ? 'Open lokin on an Android phone to see it.' : 'lokin shows no numbers until Usage Access is on. Nothing is made up.'}
         </T>
       </Card>
-      <Note>Your limits are saved and wait here.</Note>
+      {limits ? <Note>Your limits are saved and wait here.</Note> : null}
     </Screen>
   );
 }

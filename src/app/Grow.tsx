@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useHydrated } from '@/features/manifest/hooks';
-import { hoursOf, learnState, MAX_NAME, MAX_TOPIC, progressOf, skillError, skillStreak, todaysPick, topSkillId, type Skill, type Topic } from '@/features/grow/logic';
+import { learnState, totalHours, MAX_NAME, MAX_TOPIC, progressOf, skillError, skillStreak, todaysPick, topSkillId, type Skill, type Topic } from '@/features/grow/logic';
 import { useGrow } from '@/features/grow/store';
 import '@/features/grow/selectors';
-import { nextPending, statementOf } from '@/features/manifest/logic';
+import { nextPending, picturesLine, statementOf } from '@/features/manifest/logic';
 import { useManifest } from '@/features/manifest/store';
 import { undoable } from '@/features/manifest/undo';
 import { formatDay, formatTime } from '@/lib/format';
@@ -157,12 +157,12 @@ export default function Grow() {
         ) : (
           <View style={{ marginTop: 4 }}>
             {skills.map((s) => {
-              const p = progressOf(hoursOf(logs, s.id), s.targetHours);
+              const p = progressOf(totalHours(s, logs), s.targetHours);
               const st = skillStreak(logs, s.id, today).streak;
               return (
                 <View key={s.id} style={{ paddingVertical: 8 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                    <Pressable onPress={() => setSheet({ kind: 'log', id: s.id })} accessibilityRole="button" accessibilityLabel={`Log practice for ${s.name}, ${p.label}`} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
+                    <Pressable onPress={() => setSheet({ kind: 'log', id: s.id })} accessibilityRole="button" accessibilityLabel={`Log practice for ${s.name}, ${p.label}, ${Math.round(p.pct)} percent`} accessibilityHint="Double tap to log practice" style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginBottom: 7 }}>
                         <View style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                           <T style={{ flexShrink: 1 }}>{s.name}</T>
@@ -228,7 +228,7 @@ export default function Grow() {
 
       <Group rows={[
         { lead: <Icon name="flag" size={22} />, title: 'Manifest it', sub: 'All your statements', to: 'Manifest' },
-        { lead: <Icon name="grow" size={22} />, title: 'Vision board', sub: pictureCount === 1 ? '1 picture' : `${pictureCount} pictures`, to: 'VisionBoard' },
+        { lead: <Icon name="grow" size={22} />, title: 'Vision board', sub: picturesLine(pictureCount, pictureCount), to: 'VisionBoard' },
       ]} />
 
       {sheet?.kind === 'skill' ? <SkillSheet skill={sheet.id ? skillOf(sheet.id) : undefined} onClose={() => setSheet(null)} /> : null}

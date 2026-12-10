@@ -57,7 +57,7 @@ jest.mock('expo-localization', () => {
   let state = { ...defaults };
   const locales = () => [{
     languageTag: state.languageTag, languageCode: state.languageTag.split('-')[0], regionCode: state.regionCode,
-    currencyCode: state.currencyCode, measurementSystem: state.regionCode === 'US' ? 'us' : 'metric',
+    currencyCode: state.currencyCode, measurementSystem: state.regionCode === 'US' ? 'us' : state.regionCode === 'GB' ? 'uk' : 'metric',
     textDirection: 'ltr', decimalSeparator: '.', digitGroupingSeparator: ',',
   }];
   const calendars = () => [{ calendar: 'gregorian', timeZone: state.timeZone, uses24hourClock: state.uses24hourClock, firstWeekday: state.firstWeekday }];

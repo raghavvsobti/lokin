@@ -2,7 +2,8 @@ import { defineStat, registerStats } from '@/lib/stats';
 import { dayKey, eachDay, type Day } from '@/lib/time';
 
 import { dayCount, live } from '../medicine/logic';
-import type { EmergencyCard, Illness } from './store';
+import { slotNow } from './meals';
+import type { EmergencyCard, Illness, MealPlace, MealSlot } from './store';
 
 declare module '@/lib/stats' {
   interface StatMap {
@@ -13,6 +14,8 @@ declare module '@/lib/stats' {
     'glow.stepsToday': { arg: void; value: number };
     'glow.eatOutCount': { arg: { from: Day; to: Day }; value: number };
     'glow.emergencyCard': { arg: void; value: EmergencyCard };
+    /** The slot the meal card shows now and what is saved for it (QuickAdd). `meal` null when nothing is saved. */
+    'glow.mealNow': { arg: void; value: { slot: MealSlot; day: Day; meal: { place: MealPlace; food: string } | null } };
   }
 }
 
@@ -30,7 +33,14 @@ registerStats([
   defineStat({ id: 'glow.stepsToday', needs: ['glow'], fn: (s, at) => s.glow.body.find((b) => b.day === dayKey(at))?.steps ?? null }),
   defineStat({ id: 'glow.eatOutCount', needs: ['glow'], daily: false, fn: (s, _at, r) => {
     const days = new Set(eachDay(r));
-    return live(s.glow.meals).filter((m) => days.has(m.day) && m.place === 'Eating out').length;
+    const inRange = live(s.glow.meals).filter((m) => days.has(m.day));
+    // No meals logged in the range is no data, not zero eat outs (D10).
+    return inRange.length ? inRange.filter((m) => m.place === 'Eating out').length : null;
+  } }),
+  defineStat({ id: 'glow.mealNow', needs: ['glow'], fn: (s, at) => {
+    const { slot, day } = slotNow(at);
+    const m = live(s.glow.meals).find((x) => x.day === day && x.slot === slot);
+    return { slot, day, meal: m ? { place: m.place, food: m.food } : null };
   } }),
   defineStat({ id: 'glow.emergencyCard', needs: ['glow'], daily: false, fn: (s) => s.glow.card }),
 ]);

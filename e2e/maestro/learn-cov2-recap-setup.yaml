@@ -1,0 +1,11 @@
+# LEARN-Report-52 (helper): first launch with notifications denied.
+appId: app.lokin
+---
+- launchApp:
+    clearState: true
+    permissions: { notifications: deny }
+- tapOn: "Start on this phone"
+- tapOn: "Name"
+- inputText: "Test"
+- tapOn: "Continue"
+- stopApp

@@ -12,12 +12,13 @@ export function planSupplies(items: readonly Supply[], purchases: readonly Purch
     const buys = buysOf(purchases, s.id);
     const base = pingDay(s, buys[0]);
     if (!base) return [];
-    const l = level(s, buys, today);
     const last = buys[0];
     const paid = [last.price ? priceText(last.price) : '', last.store ? `at ${last.store}` : ''].filter(Boolean).join(' ');
     return SNOOZE_DAYS.flatMap((n): PingRequest[] => {
       const when = atMin(addDays(base, n), PING_MIN);
       if (when <= at) return [];
+      // The body says how much is left on the day it rings, not on the day it was planned.
+      const l = level(s, buys, addDays(base, n) > today ? addDays(base, n) : today);
       return [{
         key: `refill:${s.id}:${n}`, kind: 'refill', ownerId: s.id, when: { type: 'once', at: when },
         title: `Refill radar: ${s.name}`, body: `${l.daysLeft > 0 ? `${leftLine(l)} left` : 'Ran out'}.${paid ? ` Last time ${paid}.` : ''}`,

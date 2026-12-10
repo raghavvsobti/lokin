@@ -1,6 +1,7 @@
 import '@/features/squad/selectors';
 import { View } from 'react-native';
 
+import { statusLine } from '@/features/squad/logic';
 import { SPANS, useSquad } from '@/features/squad/store';
 import { useStat } from '@/lib/stats';
 import { Btn, Card, Group, Header, Screen, Seg, Section, T } from '@/ui';
@@ -18,7 +19,8 @@ export default function MapScreen() {
     <Screen tab="people" header={<Header title="Where y’all at" back={{ label: 'Squad', to: 'People' }} />}>
       <Card>
         <T size={22} lh={28} w={700} title em={-0.01}>Share my location</T>
-        <T size={15} lh={20} color="sub">Ghost mode. Nobody sees you.</T>
+        {/* P1 has no grants, so nobody is ever listed. */}
+        <T size={15} lh={20} color="sub">{statusLine([], span)}</T>
       </Card>
       <Seg options={SPANS} value={span} onChange={(v) => useSquad.getState().setSpan(v)} />
       <View style={{ opacity: 0.5 }}>

@@ -94,6 +94,7 @@ export const useTasks = persisted('tasks', {
   empty,
   seed,
   migrations: { 2: migrateTasksV1 },
+  media: (d) => d.reminders.flatMap((r) => (r.photo && typeof r.photo === 'object' ? [r.photo] : [])),
   actions: (set, get): TasksActions => {
     const patchTodo = (id: string, fn: (t: Todo, at: Ms) => Todo) => set((s) => ({ todos: s.todos.map((t) => (t.id === id && t.deletedAt === null ? fn(t, now()) : t)) }));
     return {

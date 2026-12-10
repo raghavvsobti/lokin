@@ -46,7 +46,7 @@ export default function Notes() {
         found.length ? (
           <Group rows={found.map((n) => ({
             key: n.id, lead: n.locked ? 'lock' : undefined, title: n.title.trim() || 'New note',
-            sub: n.locked ? 'Opens with your phone lock' : <Snippet n={n} q={term} />, to: 'NoteEdit', onPress: () => go('NoteEdit', { id: n.id }),
+            sub: n.locked ? 'Opens with your phone lock' : <Snippet n={n} q={term} />, chevron: true, onPress: () => go('NoteEdit', { id: n.id }),
           }))} />
         ) : term.trim() ? <Hint>No notes match.</Hint> : null
       ) : (
@@ -60,8 +60,8 @@ export default function Notes() {
             <NewFolderTile onPress={() => setAdding(true)} />
           </Grid>
           <Group rows={[
-            { lead: 'tick', title: 'Open checklists', sub: 'Smart folder', trail: String(open), to: 'NoteList', onPress: () => go('NoteList', { f: 'checklists' }) },
-            { lead: 'bin', title: 'Recently deleted', sub: 'Gone after 30 days', trail: String(binned), to: 'NoteList', onPress: () => go('NoteList', { f: 'deleted' }) },
+            { lead: 'tick', title: 'Open checklists', sub: 'Smart folder', trail: String(open), chevron: true, onPress: () => go('NoteList', { f: 'checklists' }) },
+            { lead: 'bin', title: 'Recently deleted', sub: 'Gone after 30 days', trail: String(binned), chevron: true, onPress: () => go('NoteList', { f: 'deleted' }) },
           ]} />
           {tags.length ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

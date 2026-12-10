@@ -45,6 +45,7 @@ import './alarms/selectors';
 import './alarms/planners';
 import './grow/selectors';
 import './manifest/selectors';
+import './grow/planners';
 import './manifest/planners';
 import './manifest/boot';
 import './zen/selectors';
@@ -80,6 +81,7 @@ import './sips/planners';
 import './medicine/selectors';
 import './medicine/planners';
 import './glow/selectors';
+import './glow/boot';
 import './salon/selectors';
 import './salon/planners';
 import './cards/selectors';
@@ -91,14 +93,13 @@ import './reading/planners';
 import './screentime/selectors';
 import './words/selectors';
 import './words/planners';
-import './pending-stats';
-import './words/selectors';
-import './journal/selectors';
-import './goals/selectors';
-import './reading/selectors';
-import './screentime/selectors';
+import './words/boot';
 import './recap/selectors';
-import './words/planners';
-import './goals/planners';
-import './reading/planners';
 import './recap/planner';
+import './recap/boot';
+import './pending-stats';
+
+// A failed save tells the person instead of losing data silently (PLATFORM Store-18).
+import { watchSaveErrors } from './shell/saveWarning';
+
+watchSaveErrors();

@@ -6,7 +6,7 @@ import { snoozeLabel, snoozeFrom, newAlarm, type Alarm, type AlarmsData } from '
 import { migrateAlarmsV1, v1Seed } from '../legacy';
 import { planAlarms } from '../planners';
 import { testRequest } from '../actions';
-import { alarmSub } from '../store';
+import { alarmSub, sortAlarms } from '../store';
 import type { HabitsData } from '@/features/habits/types';
 
 const NOW = atMin('2026-12-10', 8 * 60); // 08:00, in the test zone
@@ -81,6 +81,40 @@ describe('alarm planner', () => {
     const [r] = planAlarms(snap([w]), at());
     expect(r.when).toEqual({ type: 'interval', fromMin: 540, toMin: 1200, gapMin: 90, days: [0, 1, 2, 3, 4] });
   });
+  it('C10 a habit alarm opens that habit with its id', () => {
+    const [r] = planAlarms(snap([alarm({ habitId: 'h1', ping: 'habit' })]), at());
+    expect(r.to).toBe('Habit');
+    expect(r.params).toEqual({ id: 'h1' });
+  });
+  it('TODAY-Alarms-20 a saver on a rest day (nothing planned) asks for nothing today', () => {
+    const h = { id: 'h', activeFrom: '2026-01-01', flameFrom: '2026-01-01', archivedAt: null, pauseIn: ['Sick'], days: [true, true, true, true, true, true, true], deletedAt: null, counts: true };
+    const saver = alarm({ kind: 'saver', timeMin: 1260, ping: 'habit' });
+    const out = planAlarms(snap([saver], { habits: habits({ habits: [h as never] }), today: { modeDays: { '2026-12-10': 'Sick' } } }), at());
+    expect(out.every((r) => r.when.type === 'once' && r.when.at >= atMin('2026-12-11', 0))).toBe(true);
+  });
+  it('TODAY-Alarms-19 skip on holidays leaves out days off from the Calendar', () => {
+    const a = alarm({ id: 'a1', skipHolidays: true });
+    const [r] = planAlarms(snap([a]), at(), { isDayOff: (d) => d === '2026-12-25' || d === '2026-12-11', waterDone: () => false });
+    expect(r.skip).toEqual(expect.arrayContaining(['2026-12-11']));
+    const occ = expand(r, NOW, 7);
+    expect(occ.some((o) => o.key.endsWith('@2026-12-11'))).toBe(false);
+    expect(occ.some((o) => o.key.endsWith('@2026-12-12'))).toBe(true);
+    const [plain] = planAlarms(snap([alarm({ id: 'a2' })]), at(), { isDayOff: () => true, waterDone: () => false });
+    expect(plain.skip ?? []).toEqual([]);
+  });
+  it('TODAY-Alarms-22 an interval water alarm stops for today once the goal is reached', () => {
+    const w = alarm({ kind: 'interval', timeMin: 540, endMin: 1200, gapMin: 90, ping: 'water' });
+    const [r] = planAlarms(snap([w]), at(), { isDayOff: () => false, waterDone: () => true });
+    expect(r.skip).toEqual(['2026-12-10']);
+    const [open] = planAlarms(snap([w]), at(), { isDayOff: () => false, waterDone: () => false });
+    expect(open.skip ?? []).toEqual([]);
+  });
+  it('ring again until I tick it (C12), with snooze off, follows up 3 times at 5 minutes', () => {
+    const [r] = planAlarms(snap([alarm({ ringUntilTicked: true })]), at());
+    expect(r.followUps).toEqual({ gapMin: 5, times: 3 });
+    const [off] = planAlarms(snap([alarm({})]), at());
+    expect(off.followUps).toBeUndefined();
+  });
   it('AlarmEdit-15 the test alarm rings once, ahead of now, on the chosen channel', () => {
     const r = testRequest({ label: 'Gym', style: 'Alarm', vibrate: true, to: 'Main' }, NOW);
     expect(r.when).toEqual({ type: 'once', at: NOW + 10_000 });
@@ -100,10 +134,10 @@ describe('alarm model', () => {
     expect(snoozeFrom('10 min, 3 times')).toEqual({ gapMin: 10, times: 3 });
     expect(snoozeLabel({ gapMin: 5, times: 5 })).toBe('5 min, 5 times');
   });
-  it('TODAY-Alarms-02 the list sorts by time', () => {
+  it('TODAY-Alarms-02 the list sorts by time with off alarms last', () => {
     const l = [alarm({ timeMin: 420 }), alarm({ timeMin: 360 }), alarm({ timeMin: 300, on: false })];
-    expect([...l].sort((a, b) => a.timeMin - b.timeMin).map((a) => a.timeMin)).toEqual([300, 360, 420]);
-    expect(alarmSub(alarm({ days: [true, true, true, true, true, true, false] }))).toBe('Monday to Saturday. Notification');
+    expect(sortAlarms(l).map((a) => a.timeMin)).toEqual([360, 420, 300]);
+    expect(alarmSub(alarm({ days: [true, true, true, true, true, true, false] }))).toBe('A. Monday to Saturday. Notification');
   });
 });
 

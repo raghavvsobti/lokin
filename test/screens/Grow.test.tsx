@@ -19,16 +19,17 @@ beforeEach(() => {
 const skill = (name: string, targetHours: number) => useGrow.getState().addSkill(name, targetHours);
 
 describe('Grow', () => {
-  it('GROW-Grow-01 a fresh install shows both empty states and no sample data', async () => {
+  it('GROW-Grow-01 GROW-Grow-02 a fresh install shows both empty states and no sample data', async () => {
     await renderScreen(<Grow />);
     expect(screen.getByText('No skills yet')).toBeTruthy();
     expect(screen.getByText('Add a skill')).toBeTruthy();
     expect(screen.getByText('Nothing to learn yet. Add a question you are curious about.')).toBeTruthy();
     expect(screen.queryByText('Guitar')).toBeNull();
-    expect(screen.getByText('0 pictures')).toBeTruthy();
+    expect(screen.getByText('No pictures')).toBeTruthy();
+    expect(screen.queryByText('Say it')).toBeNull();
   });
 
-  it('GROW-Grow-02 progress reads "N of M hours" from logs and "Done" at the target', async () => {
+  it('GROW-Grow-05 progress reads "N of M hours" from logs and "Done" at the target', async () => {
     const a = skill('Guitar', 10);
     useGrow.getState().logPractice(a, 90);
     await renderScreen(<Grow />);
@@ -48,7 +49,7 @@ describe('Grow', () => {
     expect(useGrow.getState().skills.map((s) => [s.name, s.targetHours])).toEqual([['Spanish', 40]]);
   });
 
-  it('GROW-Grow-04 Log practice writes minutes from a chip and offers undo', async () => {
+  it('GROW-Grow-06 Log practice writes minutes from a chip and offers undo', async () => {
     skill('Cooking', 20);
     await renderScreen(<><Grow /><ToastHost /></>);
     await fireEvent.press(screen.getByLabelText(/^Log practice for Cooking/));
@@ -60,7 +61,7 @@ describe('Grow', () => {
     expect(useGrow.getState().logs.filter((l) => l.deletedAt === null)).toHaveLength(0);
   });
 
-  it('GROW-Grow-05 Mark done learns today and a cleared list says so', async () => {
+  it('GROW-Grow-11 Mark done learns today and a cleared list says so', async () => {
     useGrow.getState().addTopic('How do tides work?', 10);
     await renderScreen(<Grow />);
     expect(screen.getByText('How do tides work?')).toBeTruthy();
@@ -69,7 +70,7 @@ describe('Grow', () => {
     expect(screen.getByText('Done')).toBeTruthy();
   });
 
-  it('GROW-Grow-06 a topic learned on another day cannot be reopened from My list', async () => {
+  it('GROW-Grow-12 GROW-Grow-13 a topic learned on another day cannot be reopened from My list', async () => {
     const id = useGrow.getState().addTopic('Old one', 5);
     useGrow.getState().markLearned(id, '2026-12-01');
     await renderScreen(<Grow />);
@@ -79,12 +80,28 @@ describe('Grow', () => {
     expect(useGrow.getState().topics[0].learnedOn).toBe('2026-12-01');
   });
 
-  it('GROW-Grow-07 the hero shows the next pending session and opens it with its ids', async () => {
+  it('GROW-Grow-08 GROW-Grow-09 the hero shows the next pending session and opens it with its ids', async () => {
     const m = create<never>({ id: 'm1', title: 'Calm', titleLocked: false, text: 'I am calm', mode: 'Read', slots: [{ id: 's1', minutes: 13 * 60 }], recordingId: null, goalId: null, since: '2026-12-01', countsFrom: '2026-12-01', pausedAt: null, cameTrueAt: null } as never);
     useManifest.setState({ items: [m] });
     await renderScreen(<Grow />);
     expect(screen.getByText('Next up, 1:00 pm')).toBeTruthy();
     await fireEvent.press(screen.getByText('Say it'));
     expect(router.router.push).toHaveBeenCalledWith(expect.objectContaining({ params: expect.objectContaining({ id: 'm1', slotId: 's1' }) }));
+    expect(useGrow.getState()).not.toHaveProperty('saidOn');
+  });
+
+  it('GROW-Grow-10 with every session done today the hero button reads All done today and is disabled', async () => {
+    const m = create<never>({ id: 'm1', title: 'Calm', titleLocked: false, text: 'I am calm', mode: 'Read', slots: [{ id: 's1', minutes: 13 * 60 }], recordingId: null, goalId: null, since: '2026-12-01', countsFrom: '2026-12-01', pausedAt: null, cameTrueAt: null } as never);
+    useManifest.setState({ items: [m] });
+    useManifest.getState().complete('2026-12-10', 'm1', 's1');
+    await renderScreen(<Grow />);
+    expect(screen.queryByText('Say it')).toBeNull();
+    expect(screen.getByRole('button', { name: 'All done today' }).props.accessibilityState).toMatchObject({ disabled: true });
+  });
+
+  it('GROW-Grow-16 one picture reads in the singular', async () => {
+    useManifest.setState({ pictures: [{ id: 'p', deletedAt: null } as never] });
+    await renderScreen(<Grow />);
+    expect(screen.getByText('1 picture')).toBeTruthy();
   });
 });

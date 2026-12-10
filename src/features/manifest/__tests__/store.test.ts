@@ -201,12 +201,40 @@ describe('manifest migration', () => {
     expect(out).toEqual(empty());
   });
 
-  it('GROW-Manifest-25 a seeded item the user edited is kept, the rest of the seed goes', () => {
+  it('GROW-Manifest-25 a seeded item the user edited is kept, the rest of the seed goes, sample lit days too', () => {
     const v1 = v1Seed(Date.UTC(2026, 10, 1));
     v1.items[1] = { ...v1.items[1], times: ['7:00 am'] };
     const out = toV2(v1 as never, ctx as never) as unknown as ReturnType<typeof empty>;
     expect(out.items.map((i) => i.id)).toEqual(['home']);
-    expect(out.lit).toHaveLength(12);
+    expect(out.lit).toEqual([]);
+  });
+
+  it('GROW-Manifest-24 the user lit days after install are kept, the 12 sample days before it go', () => {
+    const v1 = v1Seed(Date.UTC(2026, 10, 1)); // installed 1 Nov
+    const mine = { id: 'mine', title: 'Calm', text: 'I am calm.', mode: 'Read', times: ['7:00 am'], recording: null, since: '2026-11-01', notifs: [], scheduled: false };
+    const saved = {
+      ...v1,
+      items: [mine],
+      marks: { ...v1.marks, '2026-11-03': { 'mine@7:00 am': { read: true, heard: false, done: true } } },
+      lit: [...v1.lit, '2026-11-02', '2026-11-03'],
+    };
+    const out = toV2(saved as never, ctx as never) as unknown as ReturnType<typeof empty>;
+    expect(out.lit).toEqual(['2026-11-02', '2026-11-03']);
+  });
+
+  it('FOUND-Store-08 a v1 recording with no file creates no recording record', () => {
+    const v1 = v1Real();
+    v1.items[0].recording = { uri: null as never, name: 'x.m4a', secs: 72 };
+    const out = toV2(v1 as never, ctx as never) as unknown as ReturnType<typeof empty>;
+    expect(out.recordings).toEqual([]);
+    expect(out.items[0].recordingId).toBeNull();
+    expect(out.items[0].id).toBe('mine');
+  });
+
+  it('FOUND-Store-08 a v1 store with only user pictures (the sample items gone) still converts them', () => {
+    const out = toV2({ pictures: v1Real().pictures, marks: {}, lit: [] } as never, ctx as never) as unknown as ReturnType<typeof empty>;
+    expect(out.items).toEqual([]);
+    expect(out.pictures[0]).toMatchObject({ id: 'pp', legacyUri: 'file:///cache/ImagePicker/a.jpg', manifestationIds: [], height: 400, deletedAt: null });
   });
 
   it('GROW-Media-06 a recording and a picture keep their old absolute path for the launch move', () => {

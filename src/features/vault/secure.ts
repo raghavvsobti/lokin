@@ -13,13 +13,35 @@ export const VK_KEY = 'lokin.vault.vk';
 export const BLOB_KEY = 'lokin.vault.secure';
 const LABEL = 'lokin.vault.docs.v2';
 
-/** The vault key. Makes one on first use. `fresh` is true when this call made it. */
-export async function loadKey(): Promise<{ key: Uint8Array; fresh: boolean }> {
+/**
+ * The vault key. Makes one only when nothing was ever encrypted on this phone. When an encrypted
+ * list exists but the key is gone (a reset Keystore, a copied app folder) it returns null and makes
+ * nothing, so a new key never replaces the one that list needs. A Keystore read error throws.
+ */
+export async function loadKey(): Promise<{ key: Uint8Array; fresh: boolean } | null> {
   const saved = await SecureStore.getItemAsync(VK_KEY, { keychainService: 'lokin.vault' });
-  if (saved) return { key: fromBase64(saved), fresh: false };
+  if (saved) {
+    const key = fromBase64(saved);
+    if (key.length !== 32) throw new VaultCryptoError('key');
+    return { key, fresh: false };
+  }
+  if (await hasBlob()) return null;
   const key = newKey();
   await SecureStore.setItemAsync(VK_KEY, toBase64(key), { keychainService: 'lokin.vault', requireAuthentication: false });
+  // Read it back: a key that did not stick would make every save unreadable next launch.
+  const back = await SecureStore.getItemAsync(VK_KEY, { keychainService: 'lokin.vault' });
+  if (back !== toBase64(key)) throw new VaultCryptoError('key');
   return { key, fresh: true };
+}
+
+/**
+ * Start a new, empty vault after the old one became unreadable. Deletes the encrypted list and the
+ * key. The caller removes the files and index. Only after the user confirmed.
+ */
+export async function forgetVault(): Promise<void> {
+  await storage.remove(BLOB_KEY);
+  await storage.flush();
+  await SecureStore.deleteItemAsync(VK_KEY, { keychainService: 'lokin.vault' });
 }
 
 export type Loaded = { ok: true; docs: VaultDoc[] } | { ok: false; reason: 'unreadable' };

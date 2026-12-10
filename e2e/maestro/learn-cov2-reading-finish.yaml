@@ -1,0 +1,10 @@
+# LEARN-Reading-13 (part 2, run by learn-cov2-reading-nudge.sh after it counted the alarms)
+appId: app.lokin
+---
+- launchApp
+- openLink: "lokin:///Reading"
+- tapOn: "Update page, currently 0 of 100"
+- inputText: "100"
+- tapOn: "Save page, currently 0 of 100"
+- tapOn: "Finish"
+- assertVisible: "Finished. Nice."

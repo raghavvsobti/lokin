@@ -52,46 +52,57 @@ export function v1Seed(at: Ms): V1 {
   };
 }
 
-const isV1 = (o: Raw): boolean => Array.isArray(o.items) && (o.items as { times?: unknown }[]).some((i) => Array.isArray(i.times));
+/** The four session keys the first APK marked done on its install day. */
+const SEED_MARK_KEYS = ['run@6:30 am', 'home@6:30 am', 'run@1:00 pm', 'japan@10:00 pm'];
 
-/** A run of consecutive days is what the v1 seed left behind. */
-function looksSeeded(lit: readonly string[]): boolean {
-  if (lit.length !== 12) return false;
-  const sorted = [...lit].sort();
-  return sorted.every((d, i) => i === 0 || addDays(sorted[i - 1], 1) === d);
+/**
+ * The first APK wrote 12 sample lit days ending the day before install, and sample marks on the
+ * install day. Find that day from the marks and drop exactly those 12 days. With no marks at all
+ * nobody ever lit a day, so every lit day is a sample.
+ */
+function realLit(lit: readonly string[], marks: Record<string, Record<string, unknown>> | undefined): string[] {
+  const days = Object.keys(marks ?? {});
+  if (days.length === 0) return [];
+  const install = days.filter((d) => SEED_MARK_KEYS.some((k) => k in (marks?.[d] ?? {}))).sort()[0];
+  if (!install) return [...lit];
+  const sample = new Set(Array.from({ length: 12 }, (_, i) => addDays(install as Day, -(i + 1))));
+  return lit.filter((d) => !sample.has(d));
 }
 
 const minutesOf = (t: string): number => parseClock(t) ?? 9 * 60;
 
-/** v1 to v2 for the shape and the seed. The v2 shape (a saved copy of the new sample) only loses its sample rows. */
-export const toV2 = (seed: (at: Ms) => unknown, empty: () => unknown): Migration => (old, ctx) => {
-  if (!isV1(old)) {
-    return dropSeedStep(() => seed(ctx.now) as never, empty as never, ['createdAt', 'updatedAt', 'doneAt', 'day', 'since', 'countsFrom', 'startedOn'])(old, ctx);
-  }
-  const dropped = dropSeedStep(() => v1Seed(ctx.now) as never, empty as never, ['since', 'notifs', 'scheduled'])(old, ctx) as unknown as V1;
-  const droppedIds = new Set(((old as unknown as V1).items ?? []).filter((i) => !dropped.items.some((k) => k.id === i.id)).map((i) => i.id));
+/**
+ * v1 to v2. Every row left after the sample drop is the user's: it keeps its id. A recording with no
+ * file (only the samples had none) makes no recording record. Lists that are missing (the shared
+ * legacy step removes keys that still held the sample) become empty.
+ */
+export const toV2 = (_seed: (at: Ms) => unknown, empty: () => unknown): Migration => (raw, ctx) => {
+  const blank = empty() as Raw;
+  const dropped = dropSeedStep(() => v1Seed(ctx.now) as never, (() => ({ ...blank, marks: {} })) as never, ['since', 'notifs', 'scheduled'])(raw, ctx) as unknown as Partial<V1>;
+  const rawItems = ((raw as unknown as Partial<V1>).items ?? []) as V1Item[];
+  const keptItems = (dropped.items ?? []) as V1Item[];
+  const droppedIds = new Set(rawItems.filter((i) => !keptItems.some((k) => k.id === i.id)).map((i) => i.id));
   const at = ctx.now;
   const today = dayKey(at);
   const base = { createdAt: at, updatedAt: at, deletedAt: null };
   const slotId = (itemId: string, t: string) => `${itemId}-${minutesOf(t)}`;
 
   const recordings: Raw[] = [];
-  const items = dropped.items.map((i) => {
+  const items = keptItems.map((i) => {
     let recordingId: string | null = null;
-    if (i.recording) {
+    if (i.recording?.uri) {
       recordingId = `${i.id}-rec`;
-      const name = i.recording.name.replace(/\.[^.]+$/, '');
       const recorded = /^my-voice/i.test(i.recording.name);
       recordings.push({
         id: recordingId, manifestationId: i.id, media: null, legacyUri: i.recording.uri, missing: false, secs: i.recording.secs,
-        source: i.recording.uri === null ? 'sample' : recorded ? 'recorded' : 'imported',
-        label: recorded ? 'Your voice' : name, ...base,
+        source: recorded ? 'recorded' : 'imported', label: recorded ? 'Your voice' : i.recording.name.replace(/\.[^.]+$/, ''), ...base,
       });
     }
+    const times = i.times ?? [];
     return {
       id: i.id, title: i.title, titleLocked: false, text: i.text, mode: i.mode,
-      slots: i.times.map((t) => ({ id: slotId(i.id, t), minutes: minutesOf(t) })),
-      recordingId, goalId: null, since: i.since, countsFrom: i.since, pausedAt: null, cameTrueAt: null, ...base,
+      slots: times.map((t) => ({ id: slotId(i.id, t), minutes: minutesOf(t) })),
+      recordingId, goalId: null, since: i.since ?? today, countsFrom: i.since ?? today, pausedAt: null, cameTrueAt: null, ...base,
     };
   });
 
@@ -102,21 +113,20 @@ export const toV2 = (seed: (at: Ms) => unknown, empty: () => unknown): Migration
       const itemId = key.slice(0, cut);
       if (droppedIds.has(itemId)) continue;
       const item = items.find((x) => x.id === itemId);
-      if (!item) continue;
-      const slot = item.slots.find((s) => s.id === slotId(itemId, key.slice(cut + 1)));
-      if (!slot) continue;
+      const slot = item?.slots.find((s) => s.id === slotId(itemId, key.slice(cut + 1)));
+      if (!item || !slot) continue;
       marks.push({ id: `${day}:${slot.id}`, manifestationId: itemId, slotId: slot.id, day, read: mk.read, heard: mk.heard, done: mk.done, doneAt: mk.done ? at : null, ...base });
     }
   }
 
-  const pictures = dropped.pictures.map((p, i) => ({
+  const pictures = ((dropped.pictures ?? []) as V1Pic[]).map((p, i) => ({
     id: p.id, title: p.title, area: p.area, media: null, legacyUri: p.uri ?? null, missing: false, art: p.art ?? null, bg: p.bg,
-    width: 300, height: p.tall ? 400 : 300, manifestationIds: p.for.filter((f) => !droppedIds.has(f)), sort: i, ...base,
+    width: 300, height: p.tall ? 400 : 300, manifestationIds: (p.for ?? []).filter((f) => items.some((x) => x.id === f)), sort: i, ...base,
   }));
 
-  const cameTrue = dropped.cameTrue.map((c) => ({ id: c.id, manifestationId: null, title: c.title, note: c.sub, day: today, startedOn: null, goalId: null, ...base }));
-  const rawLit = ((old as unknown as V1).lit ?? []) as string[];
-  const lit = items.length === 0 && looksSeeded(rawLit) ? [] : rawLit;
+  const cameTrue = ((dropped.cameTrue ?? []) as V1CameTrue[]).map((c) => ({ id: c.id, manifestationId: null, title: c.title, note: c.sub ?? '', day: today, startedOn: null, goalId: null, ...base }));
+  const rawMarks = (raw as unknown as Partial<V1>).marks;
+  const lit = realLit(((raw as unknown as Partial<V1>).lit ?? []) as string[], rawMarks);
 
-  return { items, recordings, pictures, marks, cameTrue, lit: [...lit].sort() as Day[] } as never;
+  return { items, recordings, pictures, marks, cameTrue, lit: [...new Set(lit)].sort() as Day[] } as never;
 };

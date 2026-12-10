@@ -5,6 +5,7 @@ import { Pressable, TextInput, View } from 'react-native';
 import { GLOW_ICONS } from '@/features/glow/parts';
 import { LIBRARY, MUSCLES, type Muscle } from '@/features/gym/library';
 import { dayTitle, nameOf } from '@/features/gym/logic';
+import { useGymDraft } from '@/features/gym/draft';
 import { DAY_TYPES, planDay, useGym, type DayType } from '@/features/gym/store';
 import { haptic } from '@/lib/haptics';
 import { back, go } from '@/lib/routes';
@@ -13,12 +14,18 @@ import { Btn, Header, Icon, NavBtn, Note, Pills, Screen, Sheet, T, toast } from 
 
 /** Artboard: design/screens/ExercisePick.dc.html. Params: `day` (0..6) picks, `day` and `swap` swaps, neither browses. */
 
-const plain = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const plain = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[-\s]+/g, ' ').trim();
 
 export default function ExercisePick() {
   const { c } = useTheme();
-  const p = useLocalSearchParams<{ day?: string; swap?: string }>();
+  const p = useLocalSearchParams<{ day?: string; swap?: string; draft?: string }>();
   const g = useGym();
+  // From GymPlanEdit (draft=1) picks go to the editor's draft and wait for its Save.
+  const draft = useGymDraft((s) => s.draft);
+  const useDraft = p.draft === '1' && draft !== null;
+  const days = useDraft ? draft.days : g.days;
+  const toggle = (d: number, id: string) => (useDraft ? useGymDraft.getState().toggleEx(d, id) : useGym.getState().toggleEx(d, id));
+  const makeType = (d: number, t: DayType) => (useDraft ? useGymDraft.getState().setDayType(d, t) : useGym.getState().setDayType(d, t));
   const [muscle, setMuscle] = useState<Muscle>('Back');
   const [q, setQ] = useState('');
   const [query, setQuery] = useState('');
@@ -26,7 +33,7 @@ export default function ExercisePick() {
   useEffect(() => { const t = setTimeout(() => setQuery(plain(q)), 150); return () => clearTimeout(t); }, [q]);
 
   const day = p.day != null && /^[0-6]$/.test(p.day) ? +p.day : null;
-  const plan = day !== null ? planDay(g.days, day) : null;
+  const plan = day !== null ? planDay(days, day) : null;
   const swap = day !== null && p.swap && plan?.exercises.includes(p.swap) ? p.swap : null;
   const mode: 'browse' | 'pick' | 'swap' = day === null ? 'browse' : swap ? 'swap' : 'pick';
 
@@ -44,8 +51,8 @@ export default function ExercisePick() {
       return back('GymDay');
     }
     const had = plan!.exercises.includes(id);
-    g.toggleEx(day, id);
-    toast(had ? `Removed ${nameOf(id)} from ${dayTitle(plan!.type)}` : `Added ${nameOf(id)} to ${dayTitle(plan!.type)}`, { action: { label: 'Undo', onPress: () => useGym.getState().toggleEx(day, id) } });
+    toggle(day, id);
+    toast(had ? `Removed ${nameOf(id)} from ${dayTitle(plan!.type)}` : `Added ${nameOf(id)} to ${dayTitle(plan!.type)}`, { action: { label: 'Undo', onPress: () => toggle(day, id) } });
   };
 
   const sub = mode === 'browse' ? `Browse. ${LIBRARY.length} exercises` : mode === 'swap' ? `Swapping ${nameOf(swap!)} on ${dayTitle(plan!.type)}` : `Picking for: ${dayTitle(plan!.type)}. ${plan!.exercises.length} added`;
@@ -76,7 +83,7 @@ export default function ExercisePick() {
                 <T size={14} lh={19} color="sub">{query ? `${e.gear}. ${e.muscle}` : e.gear}</T>
               </View>
               {mode !== 'browse' ? (
-                <Pressable onPress={() => press(e.id)} disabled={off} accessibilityRole="button" accessibilityState={{ selected: dark, disabled: off }} accessibilityLabel={`${label}, ${e.name}`}
+                <Pressable onPress={() => press(e.id)} disabled={off} accessibilityRole="button" accessibilityState={{ selected: dark, disabled: off }} accessibilityLabel={mode === 'pick' && !inPlan ? `Add ${e.name} to ${dayTitle(plan!.type)}` : `${label}, ${e.name}`}
                   style={({ pressed }) => ({ minHeight: 44, paddingVertical: 4, paddingHorizontal: 14, borderRadius: 22, backgroundColor: dark ? c.ink : c.fill, justifyContent: 'center', opacity: pressed || (off && e.id !== swap) ? 0.6 : 1 })}>
                   <T size={15} w={600} color={dark ? c.onink : c.ink}>{label}</T>
                 </Pressable>
@@ -91,7 +98,7 @@ export default function ExercisePick() {
       <Sheet open={restAsk && day !== null} onClose={() => { setRestAsk(false); back('GymPlanEdit'); }} title="This is a rest day. Make it a training day?">
         <View style={{ gap: 8 }}>
           {DAY_TYPES.filter((t) => t !== 'Rest').map((t: DayType) => (
-            <Btn key={t} label={`Make it ${t}`} kind="s" onPress={() => { useGym.getState().setDayType(day!, t); setRestAsk(false); }} />
+            <Btn key={t} label={`Make it ${t}`} kind="s" onPress={() => { makeType(day!, t); setRestAsk(false); }} />
           ))}
           <Btn label="Leave it" kind="s" onPress={() => { setRestAsk(false); back('GymPlanEdit'); }} />
         </View>

@@ -2,11 +2,11 @@ import { live } from '@/lib/record';
 import { defineStat, registerStats } from '@/lib/stats';
 import { dayKey, eachDay, type Day, type DayRange } from '@/lib/time';
 import { dayIn, daysUntil, dueIn } from './logic';
-import type { Birthday, CallLog, Person, SquadData } from './store';
+import type { Birthday, CallLog, Person, Pronoun, SquadData } from './store';
 
 declare module '@/lib/stats' {
   interface StatMap {
-    'squad.overdueCalls': { arg: void; value: { personId: string; daysLate: number }[] };
+    'squad.overdueCalls': { arg: void; value: OverdueCall[] };
     'squad.nextBirthday': { arg: void; value: { personId: string; inDays: number } };
     'squad.birthdaysOn': { arg: Day; value: string[] };
     'squad.tonightBirthdays': { arg: void; value: string[] };
@@ -17,6 +17,9 @@ declare module '@/lib/stats' {
     'squad.iAmSharing': { arg: void; value: number };
   }
 }
+
+/** A keep-in-touch call that is late. `name` is the full name, `pronoun` null when the user set none. */
+export type OverdueCall = { personId: string; name: string; pronoun: Pronoun | null; daysLate: number };
 
 export type SpecialDay = { personId: string; name: string; kind: 'birthday' | 'anniversary'; day: Day; /** Age or years, when the birth year is known. */ turns: number | null };
 
@@ -41,12 +44,12 @@ export function specialDaysIn(s: SquadData, range: DayRange): SpecialDay[] {
 
 const withBirthday = (people: Person[]) => live(people).filter((p): p is Person & { birthday: Birthday } => !!p.birthday);
 
-export const overdueCalls = (s: SquadData, today: Day) =>
+export const overdueCalls = (s: SquadData, today: Day): OverdueCall[] =>
   live(s.people)
-    .map((p) => ({ personId: p.id, n: dueIn(p, s.calls, p.id, today) }))
-    .filter((x): x is { personId: string; n: number } => x.n != null && x.n < 0)
-    .map((x) => ({ personId: x.personId, daysLate: -x.n }))
-    .sort((a, b) => b.daysLate - a.daysLate);
+    .map((p) => ({ p, n: dueIn(p, s.calls, p.id, today) }))
+    .filter((x): x is { p: Person; n: number } => x.n != null && x.n < 0)
+    .map(({ p, n }) => ({ personId: p.id, name: p.name, pronoun: p.pronoun ?? null, daysLate: -n }))
+    .sort((a, b) => b.daysLate - a.daysLate || a.name.localeCompare(b.name));
 
 export const birthdaysOn = (s: SquadData, day: Day): string[] =>
   withBirthday(s.people)

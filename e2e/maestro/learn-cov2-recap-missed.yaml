@@ -1,0 +1,11 @@
+# LEARN-Report-52 (part 2 of learn-cov2-recap-missed.sh). Notifications are denied, Sunday 8 pm passed with the app closed,
+# and this is a cold launch on Monday: the missed recap screen appears once.
+appId: app.lokin
+---
+- launchApp
+- assertVisible: "Open recap"
+- pressKey: back
+- assertNotVisible: "Open recap"
+- stopApp
+- launchApp
+- assertNotVisible: "Open recap"

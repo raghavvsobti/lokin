@@ -56,7 +56,14 @@ export type Cloth = BaseRecord & {
   washDays: number | null;
   boughtOn: Day | null;
   note: string;
+  /**
+   * Counts an older build kept on the piece, minus what its logged fits already explain. Only
+   * pieces migrated from store version 2 have it. Wears and fit checks add to the log, last worn
+   * counts when it is later than every logged wear.
+   */
+  before?: ClothBefore;
 };
+export type ClothBefore = { wears: number; lastWorn: Ms | null; fitChecks: number };
 export type Wear = BaseRecord & { clothId: string; at: Ms; fitId: string | null };
 export type Fit = BaseRecord & {
   at: Ms;
@@ -161,11 +168,12 @@ export function migrateV3(old: Record<string, unknown>): Record<string, unknown>
     return { id: f.id, createdAt: at, updatedAt: at, deletedAt: null, at, occasion: f.place, clothIds: f.items, photo: null, rating: asRating(f.rating), sentToWash: false, eventId: null };
   });
   const wears: Wear[] = fits.flatMap((f) => f.clothIds.map((clothId) => ({ id: `${f.id}:${clothId}`, clothId, at: f.at, fitId: f.id, createdAt: f.at, updatedAt: f.at, deletedAt: null })));
-  for (const i of oldItems) {
-    if (i.lastWorn && !wears.some((w) => w.clothId === i.id)) {
-      const at = msOf(i.lastWorn);
-      wears.push({ id: `legacy:${i.id}`, clothId: i.id, at, fitId: null, createdAt: at, updatedAt: at, deletedAt: null });
-    }
+  // The old counts stay on the piece. No wear record is made up for them.
+  for (const c of items) {
+    const i = oldItems.find((x) => x.id === c.id)!;
+    const logged = fits.filter((f) => f.clothIds.includes(c.id)).length;
+    const before: ClothBefore = { wears: Math.max(0, (i.wears || 0) - logged), lastWorn: i.lastWorn ? msOf(i.lastWorn) || null : null, fitChecks: Math.max(0, (i.fitChecks || 0) - logged) };
+    if (before.wears || before.lastWorn || before.fitChecks) c.before = before;
   }
   return { items, wears, fits };
 }
@@ -243,10 +251,17 @@ export const colorName = (hex: string): string => [...COLORS, ...MORE_COLORS].fi
 
 export type ClothStats = { wears: number; lastWorn: Ms | null; fitChecks: number };
 
-/** Wears, last worn and fit checks for one piece, all from the logs. */
-export function clothStats(id: string, wears: readonly Wear[], fits: readonly Fit[]): ClothStats {
+/** Wears, last worn and fit checks for one piece: the logs plus any counts an older build kept on it. */
+export function clothStats(piece: string | Pick<Cloth, 'id' | 'before'>, wears: readonly Wear[], fits: readonly Fit[]): ClothStats {
+  const id = typeof piece === 'string' ? piece : piece.id;
+  const before = typeof piece === 'string' ? undefined : piece.before;
   const mine = live(wears).filter((w) => w.clothId === id);
-  return { wears: mine.length, lastWorn: mine.length ? Math.max(...mine.map((w) => w.at)) : null, fitChecks: live(fits).filter((f) => f.clothIds.includes(id)).length };
+  const times = [...mine.map((w) => w.at), ...(before?.lastWorn ? [before.lastWorn] : [])];
+  return {
+    wears: mine.length + (before?.wears ?? 0),
+    lastWorn: times.length ? Math.max(...times) : null,
+    fitChecks: live(fits).filter((f) => f.clothIds.includes(id)).length + (before?.fitChecks ?? 0),
+  };
 }
 
 const setKey = (ids: readonly string[]): string => [...ids].sort().join('|');

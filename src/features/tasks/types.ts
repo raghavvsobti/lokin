@@ -1,4 +1,5 @@
 import type { BaseRecord } from '@/lib/record';
+import type { MediaRef } from '@/lib/media';
 import type { Day, Min, Ms } from '@/lib/time';
 
 export type Priority = 'Low' | 'Medium' | 'High';
@@ -61,8 +62,10 @@ export type Reminder = BaseRecord & {
   snooze: Snooze;
   list: List;
   note: string;
-  /** A photo copied into the app's own folder. */
-  photo?: string;
+  /** A photo copied into the app's own folder (the store declares it so the media sweep keeps it). */
+  photo?: MediaRef;
+  /** A v1 photo: a picker cache path that may be gone. Shown while it loads, never swept. */
+  photoUri?: string;
   /** Day it was ticked. */
   doneOn?: Day;
   todoId?: string;

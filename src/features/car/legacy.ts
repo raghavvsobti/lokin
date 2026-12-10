@@ -35,22 +35,28 @@ export const KM_INTERVALS = {
   Tyres: { distance: 40000 }, Battery: { months: 36 }, 'Brake pads': { distance: 25000 }, 'AC filter': { months: 12 },
 };
 
-/** v2 (one car: a model, one odometer number, visits in km and rupees) to v3 (a vehicle, dated readings, visits as records). */
+/** Visits and readings saved before any vehicle exists carry this, and the first vehicle added adopts them. */
+export const NO_VEHICLE = '';
+
+/**
+ * v2 (one car: a model, one odometer number, visits in km and rupees) to v3 (a vehicle, dated readings, visits as records).
+ * A vehicle is made only from a model name the user kept: never a placeholder. Visits keep their ids.
+ */
 export function migrateV3(old: V1Car, at: number, today: string) {
   const visits = old.visits ?? [];
-  if (!old.model && !old.odo && visits.length === 0) return { vehicles: [], readings: [], visits: [] };
-  const vehicleId = 'vehicle:migrated';
+  const named = (old.model ?? '').trim();
+  const vehicleId = named ? 'vehicle:migrated' : NO_VEHICLE;
   return {
-    vehicles: [{
-      id: vehicleId, createdAt: at, updatedAt: at, deletedAt: null, name: old.model || 'My car', kind: 'car', unit: 'km',
+    vehicles: named ? [{
+      id: vehicleId, createdAt: at, updatedAt: at, deletedAt: null, name: named, kind: 'car', unit: 'km',
       intervals: KM_INTERVALS, reminders: Object.fromEntries(Object.entries(old.reminders ?? {}).filter(([, x]) => x).map(([k]) => [k, true])), notes: {},
-    }],
+    }] : [],
     readings: old.odo ? [{ id: 'reading:migrated', createdAt: at, updatedAt: at, deletedAt: null, vehicleId, on: today, value: old.odo }] : [],
     visits: visits.map((x, i) => {
       const priced = x.jobs.filter((j) => minor(j.price));
       const total = priced.reduce((a, j) => a + (j.price ?? 0), 0);
       return {
-        id: `visit:migrated:${i}`, createdAt: at, updatedAt: at, deletedAt: null, vehicleId, date: x.date, ...(x.approx ? { approx: true } : {}),
+        id: x.id || `visit:migrated:${i}`, createdAt: at, updatedAt: at, deletedAt: null, vehicleId, date: x.date, ...(x.approx ? { approx: true } : {}),
         odometer: x.km, ...(x.garage && x.garage !== 'Garage' ? { garage: x.garage } : {}), ...(minor(total) ? { total: minor(total) } : {}),
         jobs: x.jobs.map((j) => ({ job: j.job, ...(minor(j.price) ? { price: minor(j.price) } : {}), ...(j.note ? { note: j.note } : {}) })),
         ...(x.bill?.uri ? { bill: { id: `legacy-bill-${i}`, path: x.bill.uri, kind: 'file', mime: 'application/octet-stream', bytes: 0, name: x.bill.name, createdAt: at, legacy: true } } : {}),

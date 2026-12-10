@@ -22,9 +22,23 @@ export type LockCheck = 'ok' | 'cancelled' | 'none';
 export async function authenticate(prompt = 'Unlock lokin'): Promise<LockCheck> {
   const level = await LocalAuthentication.getEnrolledLevelAsync().catch(() => LocalAuthentication.SecurityLevel.NONE);
   if (level === LocalAuthentication.SecurityLevel.NONE) return 'none';
-  const r = await LocalAuthentication.authenticateAsync({ promptMessage: prompt, disableDeviceFallback: false });
-  return r.success ? 'ok' : 'cancelled';
+  prompting += 1;
+  try {
+    const r = await LocalAuthentication.authenticateAsync({ promptMessage: prompt, disableDeviceFallback: false });
+    return r.success ? 'ok' : 'cancelled';
+  } catch {
+    return 'cancelled';
+  } finally {
+    prompting -= 1;
+  }
 }
+
+/**
+ * How many system unlock sheets are open. Some Android versions send the app to `background`
+ * while the sheet shows; the Gate must not count that as leaving the app, or turning app lock on
+ * in Settings would lock and prompt a second time (START-Gate-10).
+ */
+let prompting = 0;
 
 /**
  * Waits for the saved settings, sends a person to the screen they belong on (Login, the unfinished
@@ -32,7 +46,7 @@ export async function authenticate(prompt = 'Unlock lokin'): Promise<LockCheck> 
  * With App lock on it also covers the app at launch, in the recents switcher, and after the
  * grace time in `lockAfterSec`. It never opens when the phone has no screen lock.
  */
-export function Gate({ children }: { children: ReactNode }) {
+export function Gate({ children, lockExtra }: { children: ReactNode; /** Shown under the lock (the emergency card). */ lockExtra?: ReactNode }) {
   const { c } = useTheme();
   const settings = useSettings();
   const [hydrated, setHydrated] = useState(false);
@@ -89,9 +103,9 @@ export function Gate({ children }: { children: ReactNode }) {
     const sub = AppState.addEventListener('change', (s) => {
       if (!useSettings.getState().appLock || !isSignedIn(useSettings.getState())) return;
       if (s === 'inactive') {
-        if (!busy.current) setPeek(true);
+        if (!busy.current && prompting === 0) setPeek(true);
       } else if (s === 'background') {
-        if (!busy.current && left.current === null) left.current = now();
+        if (!busy.current && prompting === 0 && left.current === null) left.current = now();
       } else if (s === 'active') {
         setPeek(false);
         const at = left.current;
@@ -113,7 +127,12 @@ export function Gate({ children }: { children: ReactNode }) {
   const cover = !hydrated || target !== null;
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
-      {hydrated ? children : null}
+      {hydrated ? (
+        // While the lock shows, the screens stay mounted but hidden from TalkBack, so their text cannot be read under the lock.
+        <View style={{ flex: 1 }} importantForAccessibility={showLock ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={showLock}>
+          {children}
+        </View>
+      ) : null}
       {cover ? <View pointerEvents="auto" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: c.paper }} /> : null}
       {showLock || (lockOn && peek) ? (
         <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: c.paper, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 32 }}>
@@ -134,6 +153,7 @@ export function Gate({ children }: { children: ReactNode }) {
               <Pressable onPress={unlock} accessibilityRole="button" accessibilityLabel="Unlock" style={{ minHeight: 54, paddingHorizontal: 28, borderRadius: 27, backgroundColor: HERO.lime, justifyContent: 'center' }}>
                 <T w={600} color="#1d1d1f">Unlock</T>
               </Pressable>
+              {lockExtra}
             </>
           ) : null}
         </View>

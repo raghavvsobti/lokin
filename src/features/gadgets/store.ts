@@ -105,7 +105,14 @@ export const useGadgets = persisted('gadgets', {
       set((s) => ({ items: [...s.items, rec] }));
       return rec.id;
     },
-    update: (id, p) => set((s) => ({ items: s.items.map((g) => (g.id === id ? touch(g, p) : g)) })),
+    update: (id, p) => set((s) => ({
+      items: s.items.map((g) => {
+        if (g.id !== id) return g;
+        // No warranty means no warranty ping: the switch goes off with the date.
+        const cleared = 'warrantyUntil' in p && !p.warrantyUntil;
+        return touch(g, cleared ? { ...p, warrantyRemind: false, remindDay: undefined } : p);
+      }),
+    })),
     remove: (id) => set((s) => ({ items: s.items.map((g) => (g.id === id ? remove(g) : g)) })),
     restore: (id) => set((s) => ({ items: s.items.map((g) => (g.id === id ? unremove(g) : g)) })),
     setRemind: (id, on) => {

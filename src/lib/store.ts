@@ -117,6 +117,7 @@ function control(name: string, version: number, migrations: Record<number, Migra
   const key = `lokin.${name}`;
   let readonly = false;
   let loaded = false;
+  let readFailed = false;
   let lastRaw: string | null = null;
 
   const lock = (log: string) => {
@@ -131,10 +132,17 @@ function control(name: string, version: number, migrations: Record<number, Migra
       try {
         raw = await storage.get(k);
       } catch {
+        readFailed = true;
         lock(`STORE_READ_FAIL ${name}`);
         return null;
       } finally {
         loaded = true;
+      }
+      // A read that failed before and works now: the data on disk was never touched, so writing may resume.
+      if (readFailed) {
+        readFailed = false;
+        readonly = false;
+        setHealth(name, 'ok');
       }
       if (raw === null) return null;
       let parsed: StorageValue<Raw> | null = null;

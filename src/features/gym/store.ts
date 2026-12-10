@@ -12,8 +12,8 @@ export type Split = 'PPL' | 'Upper lower' | 'Full body' | 'Custom';
 export const SPLITS: Split[] = ['PPL', 'Upper lower', 'Full body', 'Custom'];
 export type Units = 'kg' | 'lb';
 
-/** One weekday of the plan. `exercises` holds library ids. */
-export type PlanDay = { type: DayType; exercises: string[] };
+/** One weekday of the plan. `exercises` holds library ids. `id` only on days carried over from v1 that had one. */
+export type PlanDay = { type: DayType; exercises: string[]; id?: string };
 /** Per exercise settings. `restSec` null means the plan's default rest. */
 export type ExerciseCfg = { sets: number; reps: number; weightKg: number; restSec: number | null };
 export type SetLog = { exerciseId: string; index: number; reps: number; weightKg: number; doneAt: Ms };
@@ -143,22 +143,21 @@ const toIds = (names: unknown): string[] => (Array.isArray(names) ? names.filter
 
 /**
  * v1 to v2: the plan keeps its picks as library ids, workouts become done sessions with the weight
- * the old log kept. The 13 seeded days (ids absent, content generated) go when the plan is the sample PPL.
+ * the old log kept. The first APK's sample rows were already removed by the central legacy step
+ * (`src/lib/legacy-seeds.ts`), so everything left here is the user's and is kept, ids included.
  */
 export const migrate2 = (old: Raw, ctx: { now: Ms }): Raw => {
   const at = ctx.now;
   const log = (Array.isArray(old.log) ? old.log.filter(isPlain) : []) as Raw[];
   const cfgOld = isPlain(old.cfg) ? old.cfg : {};
-  // The sample log is 13 days, ending yesterday, of an untouched push, pull, legs plan with the sample alarm.
-  const sample = log.length > 0 && log.length <= 13 && old.alarm === '6:50 am' && Object.keys(cfgOld).length === Object.keys(SEED_CFG).length && JSON.stringify(cfgOld) === JSON.stringify(Object.fromEntries(Object.entries(SEED_CFG).map(([n, [sets, reps, kg]]) => [n, { sets, reps, kg }])));
-  const days = (Array.isArray(old.days) ? old.days.filter(isPlain) : []) as unknown as V1Day[];
-  const sessions = (sample ? [] : log).map((w): GymSession => {
+  const days = (Array.isArray(old.days) ? old.days.filter(isPlain) : []) as unknown as (V1Day & { id?: unknown })[];
+  const sessions = log.map((w): GymSession => {
     const date = String(w.date);
     const start = atMin(date, 7 * 60);
     const lifts = isPlain(w.lifts) ? w.lifts : {};
     const minutes = typeof w.minutes === 'number' ? w.minutes : 45;
     return {
-      id: newId(), createdAt: at, updatedAt: at, deletedAt: null, date, dayIndex: typeof w.day === 'number' ? w.day : weekday(date),
+      id: typeof w.id === 'string' ? w.id : newId(), createdAt: at, updatedAt: at, deletedAt: null, date, dayIndex: typeof w.day === 'number' ? w.day : weekday(date),
       type: (DAY_TYPES as string[]).includes(String(w.type)) ? (w.type as DayType) : 'Full body', startedAt: start, endedAt: start + minutes * 60_000, status: 'done',
       sets: Object.entries(lifts).flatMap(([name, l]) => {
         const lift = isPlain(l) ? l : {};
@@ -173,10 +172,13 @@ export const migrate2 = (old: Raw, ctx: { now: Ms }): Raw => {
     const c = v as Raw;
     return [byName(n)?.id ?? slugOf(n), { sets: Number(c.sets) || 3, reps: Number(c.reps) || 10, weightKg: Number(c.kg) || 0, restSec: typeof c.rest === 'number' ? c.rest : null }];
   }));
-  if (sample) return empty() as unknown as Raw;
   return {
     split: SPLITS.includes(old.split as Split) ? old.split : 'PPL',
-    days: days.map((d) => ({ type: d.type, exercises: toIds(d.ex) })),
+    days: days.map((d): PlanDay => ({
+      ...(typeof d.id === 'string' ? { id: d.id } : {}),
+      type: (DAY_TYPES as string[]).includes(String(d.type)) ? d.type : 'Rest',
+      exercises: toIds(d.ex),
+    })),
     cfg,
     defaultRestSec: typeof old.rest === 'number' ? old.rest : 90,
     units: old.units === 'lb' ? 'lb' : 'kg',
@@ -206,7 +208,16 @@ export const useGym = persisted('gym', {
       setDayType: (day, type) => set((s) => ({ split: 'Custom', days: s.days.map((d, i) => (i === day ? { type, exercises: [...DEFAULT_EX[type]] } : d)) })),
       tickSet: (day, exerciseId, index, planned, restSec, next) => {
         const at = now();
-        const open = activeOf(get().sessions, day) ?? activeOf(get().sessions);
+        // One active session at a time. An open session of another day is closed first: logged when it
+        // has ticked sets, dropped when it has none. A tick never lands in another day's session.
+        const other = get().sessions.find((x) => x.deletedAt === null && x.status === 'active' && x.dayIndex !== day);
+        if (other) {
+          const last = other.sets.length ? Math.max(...other.sets.map((x) => x.doneAt)) : at;
+          set((s) => ({ sessions: s.sessions.map((x) => (x.id !== other.id ? x : other.sets.length
+            ? touch(x, { status: 'done', endedAt: last, restEndsAt: null, restNext: '' }, at)
+            : { ...touch(x, { status: 'discarded', restEndsAt: null }, at), deletedAt: at })) }));
+        }
+        const open = activeOf(get().sessions, day);
         const session = open ?? create<GymSession>({
           date: dayKey(at), dayIndex: day, type: planDay(get().days, day).type, startedAt: at, endedAt: null, status: 'active', sets: [], restEndsAt: null, restNext: '',
         }, at);

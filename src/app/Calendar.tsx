@@ -107,7 +107,8 @@ export default function Calendar() {
         out.push({
           key: `${e.id}:${day}`, day, order: e.time ?? -1, title: e.title, sub, trail: dt?.time,
           label: [e.title, spokenDay(day), dt?.time, sub?.toLowerCase()].filter(Boolean).join(', '),
-          onPress: () => (e.kind === 'Flight' && e.vaultDocId ? go('Vault', { id: e.vaultDocId }) : go('EventAdd', { id: e.id })),
+          // Vault reads `doc`. A repeating row passes its day so EventAdd's "This one" drops that date.
+          onPress: () => (e.kind === 'Flight' && e.vaultDocId ? go('Vault', { doc: e.vaultDocId }) : go('EventAdd', { id: e.id, day })),
         });
       }
     }

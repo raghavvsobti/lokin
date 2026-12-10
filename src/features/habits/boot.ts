@@ -3,7 +3,8 @@ import { usePings } from '@/lib/notify';
 import { registry } from '@/lib/registry';
 import { reconcile } from '@/lib/notify';
 import { atMin, addDays, dayKey, now } from '@/lib/time';
-import { takeLegacyWish } from '@/features/alarms/actions';
+import { takeLegacyRecap, takeLegacyWish } from '@/features/alarms/actions';
+import { adoptAlarmMinutes } from '@/features/recap/actions';
 import { showQueuedCelebration } from './actions';
 import { useHabits } from './store';
 
@@ -28,6 +29,9 @@ export async function bootHabits(): Promise<void> {
   settleNow();
   const legacy = takeLegacyWish();
   if (legacy !== null) usePings.getState().setRow('wish', legacy);
+  await registry.whenHydrated(['recap'], 2000);
+  const recapMin = takeLegacyRecap();
+  if (recapMin !== null) adoptAlarmMinutes(recapMin, null);
   armMidnight();
   AppState.addEventListener('change', (s) => {
     if (s === 'active') { settleNow(); armMidnight(); }

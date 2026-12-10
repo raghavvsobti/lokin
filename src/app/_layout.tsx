@@ -10,6 +10,8 @@ import * as Clipboard from 'expo-clipboard';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { onLaunch } from '@/features/shell/launch';
+import { LockEmergency } from '@/features/shell/LockEmergency';
 import { Gate } from '@/lib/gate';
 import { bootDemo } from '@/lib/demo';
 import { startNotify } from '@/lib/notify';
@@ -41,7 +43,10 @@ export default function Root() {
   // The notify engine owns delivery, taps (running and cold start) and the Inbox. Start it once.
   useEffect(() => {
     void bootDemo();
-    return startNotify();
+    const stop = startNotify();
+    // Media sweep and the missed recap, once the stores are loaded.
+    void onLaunch().catch(() => undefined);
+    return stop;
   }, []);
 
   if (!loaded) return null;
@@ -49,7 +54,7 @@ export default function Root() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ThemeProvider>
-          <Gate>
+          <Gate lockExtra={<LockEmergency />}>
             <Nav />
             <ToastHost />
           </Gate>

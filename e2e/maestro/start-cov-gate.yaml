@@ -1,0 +1,35 @@
+# START-Gate-22
+# A Water ping tapped while the app is killed opens Water after the unlock.
+# Needs the debug build with the test seed (one Water ping due now) and a phone PIN of 1234 on the emulator.
+appId: app.lokin
+---
+- launchApp:
+    clearState: true
+    permissions: { notifications: allow }
+- tapOn: "Start on this phone"
+- tapOn: "Name"
+- inputText: "Test"
+- tapOn: "Continue"
+- tapOn: "Skip"
+- tapOn: "Skip"
+- tapOn: "Skip"
+- tapOn: "Skip"
+- tapOn: "Skip"
+- tapOn: "Continue"
+- openLink: "lokin:///Settings"
+- tapOn: "App lock"
+- inputText: "1234"
+- pressKey: Enter
+- assertVisible: "App lock"
+- stopApp
+- openNotifications
+- extendedWaitUntil:
+    visible: ".*[Ww]ater.*"
+    timeout: 120000
+- tapOn: ".*[Ww]ater.*"
+- assertVisible: "Unlock"
+- tapOn: "Unlock"
+- inputText: "1234"
+- pressKey: Enter
+- assertVisible: "Water"
+- assertNotVisible: "Unlock"

@@ -80,7 +80,12 @@ export default function HabitAdd() {
     else hid = add(p);
     const off = OFFSET[choice];
     if (!h && off !== null && hid) {
-      await saveAlarm(newAlarm({ label: p.name, timeMin: (time - off + 1440) % 1440, days, style: 'Notification', habitId: hid, ping: 'habit', to: 'Main' }));
+      try {
+        await saveAlarm(newAlarm({ label: p.name, timeMin: (time - off + 1440) % 1440, days, style: 'Notification', habitId: hid, ping: 'habit', to: 'Habit' }));
+        if (notify.permission !== 'granted') toast('Habit saved. Alarm needs notification access.');
+      } catch {
+        toast('Habit saved. The alarm could not be set.');
+      }
     }
     back('Routine');
   };
@@ -95,14 +100,14 @@ export default function HabitAdd() {
   };
 
   return (
-    <Screen gap={12} header={<Header title={h ? 'Edit habit' : 'New habit'} sub={h ? h.name : 'Edit uses this screen too'} onBack={cancel} back={{ label: 'Cancel', to: 'Routine' }} right={<NavBtn label="Save" onPress={ok ? () => { void save(); } : undefined} />} />}>
+    <Screen gap={12} header={<Header title={h ? 'Edit habit' : 'New habit'} sub={h ? h.name : 'Name it, set a time, pick days.'} onBack={cancel} back={{ label: 'Cancel', to: 'Routine' }} right={<NavBtn label="Save" onPress={ok ? () => { void save(); } : undefined} />} />}>
       <NameCard label="Habit" value={name} onChangeText={onName} placeholder="Gym" bg={HERO.lime} multiline={false} />
       {duplicate ? <T size={14} lh={19} color="sub" style={{ marginHorizontal: 4 }}>{`You already have a habit called ${trimmed}.`}</T> : null}
       <TimeCard minutes={time} onMinutes={setTime} days={days} onDays={setDays} label={formatTime}
         footer={<T size={15} color="sub" center style={{ marginTop: 10 }}>{days.some(Boolean) ? `${daysCount(days)}. Rest days never break the streak.` : 'Pick at least one day.'}</T>} />
       <TimeField label="Time" value={time} onChange={setTime} minuteStep={5} />
       <Group rows={[
-        { lead: <Lead name="bell" />, title: 'Alarm', trail: h ? (alarm ? 'Edit' : 'Add') : choice, to: 'AlarmEdit',
+        { lead: <Lead name="bell" />, title: 'Alarm', trail: h ? (alarm ? 'Edit' : 'Add') : choice, chevron: true,
           onPress: h ? () => go('AlarmEdit', alarm ? { id: alarm.id } : { habit: h.id }) : () => setPicking(true) },
         { title: 'Short name', trail: <Field value={short} onChangeText={(v) => { setShortTouched(true); setShort(v.slice(0, SHORT_MAX)); }} accessibilityLabel="Short name" placeholder="Gym" style={{ minWidth: 80, minHeight: 44, textAlign: 'right' }} /> },
         { title: 'Pause in', trail: pauseIn.length ? PAUSE.filter((m) => pauseIn.includes(m)).join(', ') : 'Never', onPress: () => setShowPause((v) => !v) },

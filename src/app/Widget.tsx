@@ -9,7 +9,7 @@ import { dayState, isDone, scheduledOn } from '@/features/habits/streak';
 import { fmtTime } from '@/features/today/dates';
 import { useTonight } from '@/features/today/next';
 import { useToday } from '@/features/today/store';
-import { waterStep } from '@/features/water/logic';
+import { addWater, waterStep } from '@/features/water/actions';
 import { litres, useWater, useWaterToday } from '@/features/water/store';
 import { joinNames, possessive } from '@/lib/format';
 import { go } from '@/lib/routes';
@@ -51,7 +51,7 @@ export default function Widget() {
           <T size={30} lh={36} w={700} title em={-0.02} accessibilityRole="header">{next ? next.name : total === 0 ? 'Nothing planned' : 'All done'}</T>
         </Pressable>
         <T color="sub" style={{ marginBottom: 16 }}>{next ? fmtTime(next.time) : total === 0 ? 'Add a habit in Today' : lit ? 'Day is lit.' : 'All done for now'}</T>
-        {next ? <Btn label="Done" onPress={() => tickHabit(next.id, day, false)} /> : null}
+        {next ? <Btn label="Done" onPress={() => { if (!isDone(useHabits.getState(), next.id, day)) tickHabit(next.id, day, false); }} /> : null}
       </Card>
       <View style={{ flexDirection: 'row', gap: 16 }}>
         <Card pad={18} style={{ flex: 1, borderRadius: 28 }}>
@@ -59,7 +59,7 @@ export default function Widget() {
           <Pressable onPress={() => go('Water')} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', marginVertical: 6 }}>
             <T size={30} lh={36} w={700} accessibilityRole="header">{litres(ml)}</T>
           </Pressable>
-          <Btn kind="s" label={step.label} onPress={() => water.add(step.ml)} style={{ paddingHorizontal: 8 }} />
+          <Btn kind="s" label={step.label} onPress={() => addWater(step.ml, 'app')} style={{ paddingHorizontal: 8 }} />
         </Card>
         <Card pad={18} style={{ flex: 1, borderRadius: 28 }}>
           <H2 title="Tonight" />

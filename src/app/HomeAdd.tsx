@@ -23,10 +23,13 @@ const REPEATS = [{ label: 'Every month', value: 1 }, { label: 'Every 2 months', 
 const BEFORE = [{ label: 'On the day', value: 0 }, { label: '1 week before', value: 7 }, { label: '2 weeks before', value: 14 }, { label: '1 month before', value: 30 }];
 const beforeLine = (d: number) => BEFORE.find((b) => b.value === d)?.label ?? `${d} days before`;
 const KIND_OPTIONS = KINDS.map((k) => KIND_LABEL[k]);
+/** A `for` route param, when it names one of the choices. */
+const presetFor = (p: string | undefined): For => ((FOR as readonly string[]).includes(p ?? '') ? (p as For) : 'Home');
 const labelKind = (l: string): ChoreKind => KINDS.find((k) => KIND_LABEL[k] === l) ?? 'other';
 
 export default function HomeAdd() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, for: preset } = useLocalSearchParams<{ id?: string; for?: string }>();
+  const startFor: For = presetFor(preset);
   const today = useDayKey();
   const old = useHome((s) => s.chores.find((c) => c.id === id && c.deletedAt === null));
   const gadgets = useStat('gadgets.names') ?? [];
@@ -34,7 +37,7 @@ export default function HomeAdd() {
   const missing = !!id && !old;
 
   const [name, setName] = useState(old?.name ?? '');
-  const [forWhat, setForWhat] = useState<For>(old?.for ?? 'Home');
+  const [forWhat, setForWhat] = useState<For>(old?.for ?? startFor);
   const [kind, setKind] = useState<ChoreKind>(old?.kind ?? 'other');
   const [gadgetId, setGadgetId] = useState<string | undefined>(old?.gadgetId);
   const [every, setEvery] = useState(old?.everyMonths ?? 4);
@@ -48,7 +51,7 @@ export default function HomeAdd() {
   const [problem, setProblem] = useState('');
   const [asking, setAsking] = useState(false);
 
-  const dirty = name !== (old?.name ?? '') || forWhat !== (old?.for ?? 'Home') || kind !== (old?.kind ?? 'other') || every !== (old?.everyMonths ?? 4) || last !== (old?.lastDone ?? today)
+  const dirty = name !== (old?.name ?? '') || forWhat !== (old?.for ?? startFor) || kind !== (old?.kind ?? 'other') || every !== (old?.everyMonths ?? 4) || last !== (old?.lastDone ?? today)
     || never !== (old ? !old.lastDone : false) || before !== (old?.remindDays ?? 14) || at !== (old?.remindMin ?? 540) || note !== (old?.note ?? '') || bill?.id !== old?.bill?.id || gadgetId !== old?.gadgetId;
   const discard = useDiscard(dirty, 'Home');
   if (missing) return <Gone title="Adulting item" line="This chore is gone." back={{ label: 'Adulting', to: 'Home' }} />;

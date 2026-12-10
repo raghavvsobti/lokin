@@ -7,7 +7,8 @@ import { dayKey, now, type Day, type Ms } from '@/lib/time';
 import { migrateCardsV3 } from './migrate';
 import { dueIn, nextInterval, type Grade } from './srs';
 
-export type Deck = BaseRecord & { name: string };
+/** `kidId` set: a kid's deck, made from Kids. It shows on Brain only while that kid's Flash cards switch is on. */
+export type Deck = BaseRecord & { name: string; kidId?: string | null };
 
 export type FlashCard = BaseRecord & {
   deckId: string;
@@ -76,7 +77,7 @@ export const seed = (at: Ms): CardsData => {
 type NewCard = { deckId: string; front: string; back: string; picture?: MediaRef; readAloud?: boolean };
 
 export type CardsActions = {
-  addDeck: (name: string) => Deck | null;
+  addDeck: (name: string, kidId?: string | null) => Deck | null;
   addCard: (c: NewCard) => FlashCard | null;
   updateCard: (id: string, patch: Partial<Pick<FlashCard, 'front' | 'back' | 'picture' | 'deckId' | 'readAloud' | 'legacyPicture'>>) => void;
   removeCard: (id: string) => void;
@@ -87,12 +88,12 @@ export type CardsActions = {
   setFilter: (deckId: string | null) => void;
 };
 
-/** A deck name is 1 to 40 characters and unique ignoring case. */
-export function deckNameError(name: string, decks: readonly Deck[]): string | null {
+/** A deck name is 1 to 40 characters and unique ignoring case among the same owner's decks (yours, or one kid's). */
+export function deckNameError(name: string, decks: readonly Deck[], kidId: string | null = null): string | null {
   const n = name.trim();
   if (!n) return 'Add a deck name';
   if (Array.from(n).length > 40) return 'Deck names are up to 40 characters';
-  if (live(decks).some((d) => d.name.trim().toLowerCase() === n.toLowerCase())) return 'You already have that deck';
+  if (live(decks).some((d) => (d.kidId ?? null) === kidId && d.name.trim().toLowerCase() === n.toLowerCase())) return 'You already have that deck';
   return null;
 }
 
@@ -103,9 +104,9 @@ export const useCards = persisted('cards', {
   migrations: { 2: dropSeedStep(() => seed(now()), empty, ['createdAt', 'updatedAt']), 3: (old, ctx) => (isV3(old) ? old : migrateCardsV3(old, ctx.now)) as never },
   media: (d) => d.cards.flatMap((c) => (c.picture ? [c.picture] : [])),
   actions: (set, get): CardsActions => ({
-    addDeck: (name) => {
-      if (deckNameError(name, get().decks)) return null;
-      const deck = create<Deck>({ name: name.trim() });
+    addDeck: (name, kidId = null) => {
+      if (deckNameError(name, get().decks, kidId)) return null;
+      const deck = create<Deck>({ name: name.trim(), ...(kidId ? { kidId } : {}) });
       set((s) => ({ decks: [...s.decks, deck], lastDeckId: deck.id }));
       return deck;
     },
@@ -151,6 +152,14 @@ export const useCards = persisted('cards', {
     setFilter: (filterDeckId) => set({ filterDeckId }),
   }),
 });
+
+type KidFlags = { kids?: readonly { id: string; flashCards: boolean; deletedAt: number | null }[] } | undefined;
+
+/** Kid decks to keep off Brain: the kid is gone, or their Flash cards switch is off. */
+export function hiddenDeckIds(decks: readonly Deck[], kids: KidFlags): Set<string> {
+  const on = new Set((kids?.kids ?? []).filter((k) => k.deletedAt === null && k.flashCards).map((k) => k.id));
+  return new Set(decks.filter((d) => d.kidId && !on.has(d.kidId)).map((d) => d.id));
+}
 
 /** Cards due on or before `today`, oldest due first, then oldest made. Optional deck filter. */
 export function dueCards(cards: readonly FlashCard[], today: Day, deckId: string | null = null): FlashCard[] {

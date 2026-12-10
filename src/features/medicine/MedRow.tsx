@@ -24,7 +24,9 @@ export function DoseRow({ med, first, today }: { med: Med; first?: boolean; toda
     haptic.warning();
     toast(`Took back ${med.name}`, { action: { label: 'Undo', onPress: () => useMedicine.getState().restoreDose(last.id) } });
   };
-  const sub = [med.when, many ? `${p.taken} of ${p.planned}` : ''].filter(Boolean).join('. ') || 'Daily';
+  // An expired medicine still logs a dose (it is the user's tap), but the row says it is expired.
+  const expired = expiresLine(med, today) === 'Expired';
+  const sub = [expired ? 'Expired' : '', med.when, many ? `${p.taken} of ${p.planned}` : ''].filter(Boolean).join('. ') || 'Daily';
   return (
     <Pressable onPress={() => go('MedAdd', { id: med.id })} onLongPress={p.taken ? undo : undefined} accessibilityRole="button"
       accessibilityLabel={`${med.name}. ${sub}`} accessibilityHint={p.taken ? 'Long press to take the last dose back' : undefined}

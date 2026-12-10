@@ -1,30 +1,37 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { deleteAlarm, restoreAlarm, saveAlarm, testAlarm } from '@/features/alarms/actions';
+import { deleteAlarm, restoreAlarm, saveAlarmChecked, testAlarm } from '@/features/alarms/actions';
 import { newAlarm, snoozeFrom, snoozeLabel, SNOOZES, STYLES, useAlarms, type Alarm, type AlarmStyle, type NewAlarm } from '@/features/alarms/store';
 import { useHabit } from '@/features/habits/store';
 import { daysCount, type Days } from '@/features/today/dates';
 import { TimeCard } from '@/features/today/parts';
 import { formatTime } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
-import { useNotifyStatus } from '@/lib/notify';
-import { back } from '@/lib/routes';
+import { openExactAlarmSettings, useNotifyStatus } from '@/lib/notify';
+import { back, go } from '@/lib/routes';
 import { HERO } from '@/theme';
-import { Btn, Checks, ConfirmSheet, EmptyState, Group, Header, NameCard, NavBtn, Screen, Seg, Sheet, T, TimeField, Toggles, toast } from '@/ui';
+import { Btn, Card, Checks, ConfirmSheet, EmptyState, Group, Header, NameCard, NavBtn, Screen, Seg, Sheet, T, TimeField, Toggles, toast } from '@/ui';
 
 /** Artboard: design/screens/AlarmEdit.dc.html. New and edit alarm. */
 
+/** Interval gap bounds, in minutes (spec 14). */
+const GAP_MIN = 30;
+const GAP_MAX = 240;
+
 export default function AlarmEdit() {
-  const { id, habit: habitId } = useLocalSearchParams<{ id?: string; habit?: string }>();
+  // `link` names a screen that wants the new alarm's id back (GymPlanEdit): Save returns there with `alarmId`.
+  const { id, habit: habitId, link, label: preLabel } = useLocalSearchParams<{ id?: string; habit?: string; link?: string; label?: string }>();
   const stored = useAlarms((s) => s.alarms.find((a) => a.id === id && a.deletedAt === null));
   const habit = useHabit(habitId ?? stored?.habitId ?? undefined);
   const notify = useNotifyStatus();
   const [a, setA] = useState<NewAlarm>(() => {
     if (stored) { const { id: _i, createdAt: _c, updatedAt: _u, deletedAt: _d, ...rest } = stored; return rest; }
     if (habit) return newAlarm({ label: habit.name, timeMin: (habit.time - 10 + 1440) % 1440, days: [...habit.days], habitId: habit.id, ping: 'habit', to: 'Main' });
-    return newAlarm();
+    return newAlarm(preLabel ? { label: preLabel.slice(0, 40) } : {});
   });
+  const [error, setError] = useState<string | null>(null);
+  const [madeId, setMadeId] = useState<string | undefined>(undefined);
   const [snooze, setSnooze] = useState(false);
   const [asking, setAsking] = useState<'delete' | 'discard' | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -39,10 +46,10 @@ export default function AlarmEdit() {
   }
 
   const interval = a.kind === 'interval';
-  const hasDays = a.kind === 'time';
+  const hasDays = a.kind === 'time' || interval;
   const gap = a.gapMin ?? 90;
   const end = a.endMin ?? 1200;
-  const badInterval = interval && (end <= a.timeMin || gap < 15);
+  const badInterval = interval && (end <= a.timeMin || gap < GAP_MIN);
   const noDays = hasDays && !a.days.some(Boolean);
   const sum = interval ? `Every ${gap} min` : hasDays ? (noDays ? 'Off' : daysCount(a.days)) : 'Every day';
   const ok = !badInterval && !noDays;
@@ -50,9 +57,19 @@ export default function AlarmEdit() {
 
   const save = async () => {
     if (!ok) return;
-    await saveAlarm({ ...a, label: a.label.trim() || 'Alarm', id: stored?.id });
+    setError(null);
+    // A second press after a failed ring edits the record already made, it does not make another.
+    const write = { ...a, label: a.label.trim() || 'Alarm', id: stored?.id ?? madeId };
+    const { id: saved, rang } = await saveAlarmChecked(write);
+    setMadeId(saved);
+    if (!rang) {
+      // The record is saved before scheduling runs; only the ringing failed. Stay so the user sees it.
+      setError('Saved, but it could not be set to ring. Try again.');
+      return;
+    }
     if (needsPermission && a.on) toast('Saved. It will not ring until you allow notifications.');
-    back('Alarms');
+    if (link && !stored) go(link, { alarmId: saved });
+    else back('Alarms');
   };
   const del = async () => {
     if (!stored) return;
@@ -70,12 +87,12 @@ export default function AlarmEdit() {
 
   return (
     <Screen tab="today" gap={12} header={<Header title={stored || habit ? a.label || 'Alarm' : 'New alarm'} sub={sum} back={{ label: 'Wake-up calls', to: 'Alarms' }} onBack={cancel} right={<NavBtn label="Save" onPress={ok ? () => { void save(); } : undefined} />} />}>
-      {!stored && !habit ? <NameCard label="Alarm" value={a.label} onChangeText={(v) => set({ label: v.slice(0, 40) })} placeholder="Wake up" bg={HERO.lime} multiline={false} /> : null}
+      <NameCard label="Alarm" value={a.label} onChangeText={(v) => set({ label: v.slice(0, 40) })} placeholder="Wake up" bg={HERO.lime} multiline={false} />
       {interval ? (
         <>
           <TimeField label="Start" value={a.timeMin} onChange={(m) => set({ timeMin: m })} minuteStep={5} />
           <TimeField label="End" value={end} onChange={(m) => set({ endMin: m })} minuteStep={5} />
-          <TimeCard big minutes={gap} step={15} label={(m) => `${m} min`} onMinutes={(m) => set({ gapMin: Math.min(240, Math.max(15, m)) })} />
+          <TimeCard big minutes={gap} step={15} label={(m) => `${m} min`} onMinutes={(m) => set({ gapMin: Math.min(GAP_MAX, Math.max(GAP_MIN, m)) })} days={a.days} onDays={(d: Days) => set({ days: d })} />
           {badInterval ? <T size={14} lh={19} color="danger" style={{ marginHorizontal: 4 }}>End must be after start.</T> : null}
         </>
       ) : (
@@ -86,6 +103,12 @@ export default function AlarmEdit() {
         </>
       )}
       <Seg options={STYLES} value={a.style} onChange={(v: AlarmStyle) => set({ style: v })} />
+      {a.style === 'Alarm' && notify.exact === 'denied' ? (
+        <Card style={{ gap: 8 }}>
+          <T size={14} lh={19} color="sub">May ring late. Exact alarms are off.</T>
+          <Btn kind="s" label="Allow exact alarms" onPress={() => { void openExactAlarmSettings(); }} />
+        </Card>
+      ) : null}
       <Toggles minH={54} rows={[
         { title: 'Vibrate', on: a.vibrate, onChange: (v) => { haptic.tap(); set({ vibrate: v }); } },
         { title: 'Ring again until I tick it', on: a.ringUntilTicked, onChange: (v) => set({ ringUntilTicked: v }) },
@@ -93,6 +116,7 @@ export default function AlarmEdit() {
         { title: 'Skip on holidays', on: a.skipHolidays, onChange: (v) => set({ skipHolidays: v }) },
       ]} />
       <Group rows={[{ title: 'Snooze', trail: snoozeLabel(a.snooze), onPress: () => setSnooze(true) }]} />
+      {error ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>{error}</T> : null}
       <Btn kind="s" label="Test this alarm" onPress={() => { void test(); }} />
       {stored ? <Btn kind="s" label="Delete alarm" color="danger" onPress={() => setAsking('delete')} /> : null}
 

@@ -1,0 +1,54 @@
+# TODAY-Alarms-37 TODAY-Alarms-38 TODAY-AlarmEdit-18
+# Android emulator with notifications and exact alarms allowed. The CI job sets the emulator clock to 08:00
+# with `adb shell date` before the run, so an alarm at 8:02 am rings two minutes later.
+appId: app.lokin
+---
+- launchApp:
+    clearState: true
+    permissions: { notifications: allow }
+# TODAY-Alarms-37 and TODAY-AlarmEdit-18: an Alarm style alarm in 2 minutes rings after the app is killed, on the alarm channel.
+- openLink: "lokin:///AlarmEdit"
+- tapOn: "Alarm"
+- inputText: "Stand up"
+- hideKeyboard
+- tapOn: "Time, .*"
+- tapOn:
+    text: "Switch to text input mode"
+    optional: true
+- tapOn: "Hour"
+- inputText: "8"
+- tapOn: "Minute"
+- inputText: "02"
+- tapOn: "OK"
+- tapOn: "Alarm"
+- tapOn: "Save"
+- assertVisible: "8:02 am"
+- stopApp
+- openNotification
+- extendedWaitUntil:
+    visible: "Stand up"
+    timeout: 180000
+- tapOn: "Stand up"
+- assertVisible: "Wake-up calls"
+# TODAY-Alarms-38: an alarm switched off before its time never arrives.
+- openLink: "lokin:///AlarmEdit"
+- tapOn: "Alarm"
+- inputText: "Stretch"
+- hideKeyboard
+- tapOn: "Time, .*"
+- tapOn:
+    text: "Switch to text input mode"
+    optional: true
+- tapOn: "Hour"
+- inputText: "8"
+- tapOn: "Minute"
+- inputText: "06"
+- tapOn: "OK"
+- tapOn: "Save"
+- tapOn: "Stretch alarm"
+- stopApp
+- openNotification
+- extendedWaitUntil:
+    notVisible: "Stretch"
+    timeout: 300000
+- assertNotVisible: "Stretch"

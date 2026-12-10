@@ -58,6 +58,16 @@ export function buyIt(supplyId: string, input: PurchaseInput): string {
   return id;
 }
 
+/**
+ * Lists "Bought Toor dal? Log it" (S1): log a buy dated today with last time's size and store, and no
+ * price (never invented). Returns the purchase id, or null when the supply is gone.
+ */
+export function boughtFromList(supplyId: string, on: Day = dayKey()): string | null {
+  if (!get().items.some((x) => x.id === supplyId && x.deletedAt === null)) return null;
+  const last = buysOf(get().purchases, supplyId)[0];
+  return buyIt(supplyId, { date: on, ...(last?.size ? { size: last.size } : {}), ...(last?.store ? { store: last.store } : {}) });
+}
+
 /** Delete a supply. Its list items stay as plain items. Undo with `get().restore(id)`. */
 export function deleteSupply(supplyId: string): void {
   get().remove(supplyId);

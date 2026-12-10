@@ -34,7 +34,11 @@ export type Chore = BaseRecord & {
   bill?: MediaRef;
 };
 
-export type ChoreLog = BaseRecord & { choreId: Id; doneOn: Day; price?: Money; note?: string };
+export type ChoreLog = BaseRecord & {
+  choreId: Id; doneOn: Day; price?: Money; note?: string;
+  /** What the chore said before this Done, so Undo can put it back. */
+  prevLastDone?: Day; prevFirstDue?: Day;
+};
 export type Warranty = BaseRecord & { name: string; until: Day; note?: string; gadgetId?: Id };
 
 type HomeData = { chores: Chore[]; logs: ChoreLog[]; warranties: Warranty[] };
@@ -50,8 +54,10 @@ export type ChoreInput = Omit<Chore, keyof BaseRecord | 'pingDay'>;
 type Actions = {
   add: (c: ChoreInput) => Id;
   update: (id: Id, c: Partial<ChoreInput>) => void;
-  /** Mark a chore done on a day: sets `lastDone`, moves the ping and writes a log entry. */
-  markDone: (id: Id, day: Day) => void;
+  /** Mark a chore done on a day: sets `lastDone`, moves the ping and writes a log entry. Returns the log id. */
+  markDone: (id: Id, day: Day) => Id | null;
+  /** Undo one Done: the chore gets its old days back and the log entry goes. */
+  undoDone: (logId: Id) => void;
   remove: (id: Id) => void;
   restore: (id: Id) => void;
   addWarranty: (w: New<Warranty>) => Id;
@@ -99,11 +105,20 @@ export const useHome = persisted('home', {
     update: (id, c) => set((s) => ({ chores: s.chores.map((x) => (x.id === id ? withPing(touch(x, c)) : x)) })),
     markDone: (id, day) => {
       const c = get().chores.find((x) => x.id === id && x.deletedAt === null);
-      if (!c) return;
-      const log = create<ChoreLog>({ choreId: id, doneOn: day });
+      if (!c) return null;
+      const log = create<ChoreLog>({ choreId: id, doneOn: day, ...(c.lastDone ? { prevLastDone: c.lastDone } : {}), ...(c.firstDue ? { prevFirstDue: c.firstDue } : {}) });
       set((s) => ({
         chores: s.chores.map((x) => (x.id === id ? withPing(touch(x, { lastDone: day, firstDue: undefined })) : x)),
         logs: [...s.logs, log],
+      }));
+      return log.id;
+    },
+    undoDone: (logId) => {
+      const log = get().logs.find((l) => l.id === logId && l.deletedAt === null);
+      if (!log) return;
+      set((s) => ({
+        chores: s.chores.map((x) => (x.id === log.choreId ? withPing(touch(x, { lastDone: log.prevLastDone, firstDue: log.prevFirstDue })) : x)),
+        logs: s.logs.map((l) => (l.id === logId ? remove(l) : l)),
       }));
     },
     remove: (id) => set((s) => ({ chores: s.chores.map((x) => (x.id === id ? remove(x) : x)) })),

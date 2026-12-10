@@ -2,6 +2,7 @@ import { deepEqual } from '@/lib/deep';
 import { stat } from '@/lib/stats';
 import { registry } from '@/lib/registry';
 import { useTestClock } from '../../../../test/clock';
+import { progressOf, totalHours, type Skill, type Topic } from '../logic';
 import { toV2, useGrow } from '../store';
 import '../selectors';
 
@@ -113,7 +114,27 @@ describe('grow migration', () => {
     }, ctx as never) as { skills: { id: string; targetHours: number }[]; logs: { skillId: string; minutes: number }[]; topics: { learnedOn: string }[] };
     expect(out.skills.map((s) => s.id)).toEqual(['guitar', 'mine']);
     expect(out.skills[1].targetHours).toBe(10);
-    expect(out.logs.find((l) => l.skillId === 'mine')?.minutes).toBe(180);
     expect(out.topics[0].learnedOn).toBe('2026-12-02');
+  });
+
+  it('FOUND-Store-08 old hours stay on the skill as prior minutes and make no practice log', () => {
+    const out = toV2({ skills: [{ id: 'mine', name: 'Chess', hours: 3, target: 10 }] }, ctx as never) as { skills: Skill[]; logs: unknown[] };
+    expect(out.logs).toEqual([]);
+    expect(out.skills[0]).toMatchObject({ id: 'mine', priorMinutes: 180 });
+    expect(totalHours(out.skills[0], [])).toBe(3);
+    expect(progressOf(totalHours(out.skills[0], []), 10).label).toBe('3 of 10 hours');
+  });
+
+  it('FOUND-Store-08 a v1 store holding only user topics (sample keys already gone) still converts them', () => {
+    const out = toV2({ topics: [{ id: 'u1', title: 'Tides', mins: 5 }] }, ctx as never) as { skills: unknown[]; topics: Topic[] };
+    expect(out.skills).toEqual([]);
+    expect(out.topics[0]).toMatchObject({ id: 'u1', title: 'Tides', learnedOn: null, sort: 0, link: null, note: '', deletedAt: null });
+  });
+
+  it('GROW-Grow-05 prior minutes count in the skillHours stat without a range and not inside a range', () => {
+    useGrow.setState({ skills: [{ id: 'k', name: 'Chess', targetHours: 10, priorMinutes: 120, createdAt: 1, updatedAt: 1, deletedAt: null }] });
+    useGrow.getState().logPractice('k', 30, D);
+    expect(stat('grow.skillHours', { skillId: 'k' })).toBeCloseTo(2.5);
+    expect(stat('grow.skillHours', { skillId: 'k', range: { from: D, to: D } })).toBeCloseTo(0.5);
   });
 });

@@ -95,3 +95,25 @@ describe('Brief', () => {
     expect(buildBrief('night', base({ habits: [GYM, { ...OFFICE, done: true }] }), 1300).sub).toBe('1 of 2 done');
   });
 });
+
+describe('Brief, one row each', () => {
+  it('TODAY-Brief-10 birthday today', () => {
+    expect(text(buildBrief('morning', base({ birthdayToday: 'Rohan' }), 365))).toContain("It's Rohan's birthday today.");
+  });
+  it('TODAY-Brief-13 lit for 24 days says days', () => {
+    expect(text(buildBrief('night', base({ streak: { n: 24, lit: true, needed: 3, done: 3, freezes: 0 } }), 1300))[0]).toBe('Streak is lit. 24 days strong.');
+  });
+  it('TODAY-Brief-15 none ticked with a freeze in hand', () => {
+    expect(text(buildBrief('night', base({ streak: { n: 4, lit: false, needed: 3, done: 0, freezes: 1 } }), 1300))[0]).toBe('Streak is not lit yet. 3 more ticks. A freeze has your back.');
+  });
+  it('TODAY-Brief-18 five open habits', () => {
+    const five = ['A', 'B', 'C', 'D', 'E'].map((n, i) => h(n, n, 400 + i));
+    expect(text(buildBrief('night', base({ habits: five }), 1300))).toContain('A, b and 3 more are still open.');
+  });
+  it('TODAY-Brief-20 exactly one litre left is singular', () => {
+    expect(text(buildBrief('night', base({ water: { goalMl: 2500, drunkMl: 1500 } }), 1300))).toContain('1 litre of water to go.');
+  });
+  it('TODAY-Brief-21 goal met', () => {
+    expect(text(buildBrief('night', base({ water: { goalMl: 2500, drunkMl: 2600 } }), 1300))).toContain('Water goal done.');
+  });
+});

@@ -26,11 +26,11 @@ export function closedWindows(at: Ms, prefs: { weeklyMin: number; monthlyMin: nu
 export function closePeriods(at: Ms): number {
   const st = useRecap.getState();
   st.setFirstRun(at);
-  const first = useRecap.getState().prefs.firstRunAt ?? at;
+  const first = useRecap.getState().firstRunAt ?? at;
   let added = 0;
   for (const { w, scheduledFor } of closedWindows(at, st.prefs)) {
     if (scheduledFor < first) continue;
-    const snap = useRecap.getState().add(compute(gather(w, at)), w, scheduledFor, at);
+    const snap = useRecap.getState().add(compute(gather(w, at, scheduledFor)), w, scheduledFor, at);
     if (!snap) continue;
     added++;
     inboxAdd({ key: `recap:${keyOf(w)}`, fireAt: scheduledFor, kind: 'recap', title: snap.ping.title, body: snap.ping.body, to: 'Report', source: 'app' } as never);

@@ -1,6 +1,6 @@
 import { defineStat, registerStats } from '@/lib/stats';
 import { dayKey, type DayRange } from '@/lib/time';
-import { hoursOf, learnedIn, skillStreak } from './logic';
+import { hoursOf, learnedIn, skillStreak, totalHours } from './logic';
 import './store';
 
 declare module '@/lib/stats' {
@@ -23,7 +23,11 @@ registerStats([
     id: 'grow.skillHours',
     needs: ['grow'],
     daily: false,
-    fn: (s, _at, arg) => hoursOf(s.grow.logs, arg.skillId, arg.range),
+    fn: (s, _at, arg) => {
+      if (arg.range) return hoursOf(s.grow.logs, arg.skillId, arg.range);
+      const skill = s.grow.skills.find((k) => k.id === arg.skillId);
+      return skill ? totalHours(skill, s.grow.logs) : hoursOf(s.grow.logs, arg.skillId);
+    },
   }),
   defineStat({
     id: 'grow.skillStreak',

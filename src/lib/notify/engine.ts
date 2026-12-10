@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { AppState, Platform } from 'react-native';
 
-import { inboxAdd, useInbox } from '../inbox';
+import { inboxAdd, selectUnread, useInbox } from '../inbox';
 import { registry } from '../registry';
 import { ensureChannels } from './channels';
 import { addDays, atMin, dayKey, MIN_MS, type Ms } from '../time';
@@ -270,6 +270,15 @@ export function startNotify(): () => void {
   const stops: (() => void)[] = [];
   let debounce: ReturnType<typeof setTimeout> | undefined;
   let midnight: ReturnType<typeof setTimeout> | undefined;
+  // The app icon badge follows the unread count and clears at 0 (START-Gate-20).
+  let badge = -1;
+  const syncBadge = () => {
+    if (Platform.OS === 'web') return;
+    const n = selectUnread(useInbox.getState());
+    if (n === badge) return;
+    badge = n;
+    void Promise.resolve(Notifications.setBadgeCountAsync?.(n)).catch(() => undefined);
+  };
   const later = () => {
     clearTimeout(debounce);
     debounce = setTimeout(() => void reconcile('store'), DEBOUNCE_MS);
@@ -288,10 +297,20 @@ export function startNotify(): () => void {
     void ensureChannels();
     stops.push(Notifications.addNotificationReceivedListener((n) => void recordToInbox(n, 'delivered')).remove);
     stops.push(Notifications.addNotificationResponseReceivedListener(handleResponse).remove);
-    void Notifications.getLastNotificationResponseAsync().then((r) => r && handleResponse(r));
+    // The tap that launched the app waits for the saved settings: read before they load, the person
+    // looks signed out and the tap would be dropped (START-Gate-15). Cleared once handled, so a
+    // later launch from the icon does not open it again.
+    void hydrated()
+      .then(() => Notifications.getLastNotificationResponseAsync())
+      .then((r) => {
+        if (!r) return;
+        handleResponse(r);
+        void Promise.resolve(Notifications.clearLastNotificationResponseAsync?.()).catch(() => undefined);
+      })
+      .catch(() => undefined);
   }
   const needs = [...new Set([...planners.values()].flatMap((p) => [...p.needs]).concat('settings'))];
-  stops.push(env.subscribe(needs, later), usePings.subscribe(later));
+  stops.push(env.subscribe(needs, later), usePings.subscribe(later), useInbox.subscribe(syncBadge));
   const app = AppState.addEventListener('change', (s) => {
     if (s === 'active') void reconcile('active');
   });
@@ -304,6 +323,7 @@ export function startNotify(): () => void {
     .then(() => (Platform.OS === 'web' ? [] : Notifications.getPresentedNotificationsAsync().catch(() => [])))
     .then((list) => {
       list.forEach((n) => recordToInbox(n, 'tray'));
+      syncBadge();
       return reconcile('launch');
     });
   return () => {

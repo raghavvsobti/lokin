@@ -1,12 +1,13 @@
 import * as Router from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ElementRef } from 'react';
+import { AccessibilityInfo, findNodeHandle, Linking, Pressable, View } from 'react-native';
 
 import { dialNumber } from '@/features/glow/emergency';
 import { useGlow, type Illness, type Symptom } from '@/features/glow/store';
 import { logDose } from '@/features/medicine/actions';
 import { dayCount, labelGapEnds, seeDoctor, seeDoctorText, sickMatches } from '@/features/medicine/logic';
 import { useMedicine, type Med } from '@/features/medicine/store';
+import { setMode } from '@/features/today/actions';
 import { useToday } from '@/features/today/store';
 import { formatTime } from '@/lib/format';
 import { go } from '@/lib/routes';
@@ -21,6 +22,12 @@ const SYMPTOMS: readonly Symptom[] = ['Fever', 'Acidity', 'Other'];
 const useWhileFocused: (cb: () => void | (() => void)) => void =
   (Router as unknown as { useFocusEffect?: (cb: () => void | (() => void)) => void }).useFocusEffect
   ?? ((cb) => useEffect(cb, [])); // eslint-disable-line react-hooks/rules-of-hooks, react-hooks/exhaustive-deps
+
+/**
+ * HS-4 and HS-11: the red flag list. Q-H2 adds stroke signs, heavy bleeding and a baby with a fever.
+ * Changing this text needs a pharmacist or doctor's review (HS-11); the safety tests pin it.
+ */
+export const RED_FLAGS = 'Chest pain, trouble breathing, fainting, swelling of the face or throat, a drooping face, weak arm or slurred speech, heavy bleeding, or a fever in a baby under 3 months.';
 
 /** HS-4: the red flag answer is held in memory for 30 minutes at most. */
 export const ANSWER_MS = 30 * 60 * 1000;
@@ -37,6 +44,7 @@ export default function Sick() {
   const [seg, setSeg] = useState<Symptom>(active?.symptom ?? 'Fever');
   const [answer, setAnswer] = useState<{ yes: boolean; at: number } | null>(null);
   const [ending, setEnding] = useState(false);
+  const [another, setAnother] = useState(false);
   const [mode, setModeAsk] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -67,6 +75,12 @@ export default function Sick() {
     <Screen tab="health" gap={16}
       header={<Header title="I feel sick" sub={sub} back={{ label: 'Glow', to: 'Health' }}
         right={active ? <TextBtn label="I feel better" onPress={() => setEnding(true)} /> : undefined} />}>
+      {active && seeDoctor(active, at) ? (
+        <Card>
+          <T w={600} accessibilityRole="header">See a doctor</T>
+          <T size={15} lh={20} color="sub">{seeDoctorText(active, at)}</T>
+        </Card>
+      ) : null}
       <Card>
         <H2 title="Main symptom" />
         <View style={{ marginTop: 12 }}>
@@ -75,7 +89,7 @@ export default function Sick() {
       </Card>
       <Card>
         <T w={600}>Any of these right now?</T>
-        <T size={15} lh={21} color="sub" style={{ marginTop: 4, marginBottom: 14 }}>Chest pain, trouble breathing, fainting, or swelling of the face or throat.</T>
+        <T size={15} lh={21} color="sub" style={{ marginTop: 4, marginBottom: 14 }}>{RED_FLAGS}</T>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Answer label="Yes" a11y="Yes, I have one of these" onPress={() => respond(true)} />
           <Answer label="No" a11y="No, none of these" onPress={() => respond(false)} />
@@ -83,44 +97,61 @@ export default function Sick() {
       </Card>
 
       {live?.yes ? (
-        <View style={{ backgroundColor: c.danger, borderRadius: 22, padding: 20 }} accessibilityLiveRegion="assertive">
-          <T size={26} lh={32} w={700} color={c.ondanger}>Get emergency help now</T>
-          <T color={c.ondanger} style={{ marginTop: 6, marginBottom: 16 }}>Do not wait for medicine to work.</T>
-          <View style={{ gap: 10 }}>
-            <Btn label={`Call ${number}`} bg="#ffffff" color="#1d1d1f" onPress={call} />
-            <Btn label="Show my card" bg="#ffffff" color="#1d1d1f" to="Emergency" />
-          </View>
-        </View>
+        <RedPanel number={number} onCall={call} />
       ) : null}
 
       {live && !live.yes ? (
-        <NoAnswer symptom={symptom} active={active} meds={meds} doses={doses} allergies={allergies} at={at} onStart={start} />
+        <NoAnswer symptom={symptom} active={active} meds={meds} doses={doses} allergies={allergies} at={at} onStart={start} onAnother={() => setAnother(true)} />
       ) : null}
 
+      <ConfirmSheet open={another} title="End your current sick log first?" body="Only one sick log can be open at a time." confirmLabel="End it" cancelLabel="Keep it"
+        onCancel={() => setAnother(false)}
+        onConfirm={() => { if (active) useGlow.getState().endIllness(active.id); setAnother(false); }} />
       <ConfirmSheet open={ending} title="End this sick log?" confirmLabel="End log" cancelLabel="Keep it"
         onCancel={() => setEnding(false)}
-        onConfirm={() => { if (active) useGlow.getState().endIllness(active.id); setEnding(false); clear(); }} />
+        onConfirm={() => {
+          if (active) useGlow.getState().endIllness(active.id);
+          // Feeling better ends Sick mode too, so Today and the gym plan go back to normal.
+          if (useToday.getState().mode === 'Sick') setMode('Normal');
+          setEnding(false); clear();
+        }} />
       <ConfirmSheet open={mode} title="Switch to Sick mode?" body="Today and your gym plan go easy while it is on." confirmLabel="Switch" cancelLabel="Not now"
         onCancel={() => setModeAsk(false)}
-        onConfirm={() => { useToday.getState().setMode('Sick'); setModeAsk(false); }} />
+        onConfirm={() => { setMode('Sick'); setModeAsk(false); }} />
     </Screen>
   );
 }
 
-function NoAnswer({ symptom, active, meds, doses, allergies, at, onStart }: {
-  symptom: Symptom; active: Illness | null; meds: Med[]; doses: ReturnType<typeof useMedicine.getState>['doses']; allergies: string[]; at: number; onStart: () => void;
+/** HS-5: the red panel. A live region (assertive), and the screen reader lands on the first button, Call. */
+function RedPanel({ number, onCall }: { number: string; onCall: () => void }) {
+  const { c } = useTheme();
+  const first = useRef<ElementRef<typeof Pressable>>(null);
+  useEffect(() => {
+    const node = findNodeHandle(first.current);
+    if (node != null) AccessibilityInfo.setAccessibilityFocus(node);
+  }, []);
+  const white = { minHeight: 48, paddingVertical: 8, paddingHorizontal: 20, borderRadius: 24, backgroundColor: '#ffffff', alignItems: 'center' as const, justifyContent: 'center' as const };
+  return (
+    <View style={{ backgroundColor: c.danger, borderRadius: 22, padding: 20 }} accessibilityLiveRegion="assertive">
+      <T size={26} lh={32} w={700} color={c.ondanger}>Get emergency help now</T>
+      <T color={c.ondanger} style={{ marginTop: 6, marginBottom: 16 }}>Do not wait for medicine to work.</T>
+      <View style={{ gap: 10 }}>
+        <Pressable ref={first} onPress={onCall} accessibilityRole="button" style={({ pressed }) => [white, pressed && { opacity: 0.75 }]}>
+          <T w={600} lh={20} color="#1d1d1f" center>{`Call ${number}`}</T>
+        </Pressable>
+        <Btn label="Show my card" bg="#ffffff" color="#1d1d1f" to="Emergency" />
+      </View>
+    </View>
+  );
+}
+
+function NoAnswer({ symptom, active, meds, doses, allergies, at, onStart, onAnother }: {
+  symptom: Symptom; active: Illness | null; meds: Med[]; doses: ReturnType<typeof useMedicine.getState>['doses']; allergies: string[]; at: number; onStart: () => void; onAnother: () => void;
 }) {
   const m = sickMatches(symptom, meds, doses, allergies, at);
-  const doctor = active && seeDoctor(active, at);
   const today = dayKey(at);
   return (
     <>
-      {doctor ? (
-        <Card>
-          <T w={600}>See a doctor</T>
-          <T size={15} lh={20} color="sub">{seeDoctorText(active!, at)}</T>
-        </Card>
-      ) : null}
       {active ? (
         <Card padV={4}>
           <Pressable accessibilityRole="switch" accessibilityState={{ checked: active.worse }} accessibilityLabel="Getting worse?"
@@ -139,7 +170,7 @@ function NoAnswer({ symptom, active, meds, doses, allergies, at, onStart }: {
           <T key={h.med.id} size={14} lh={19} color="sub" style={{ marginTop: 10 }}>{`Hidden: ${h.med.name}. ${h.reason}`}</T>
         ))}
       </Card>
-      {!active ? <Btn label="Start a sick log" onPress={onStart} /> : null}
+      {!active ? <Btn label="Start a sick log" onPress={onStart} /> : <Btn label="Start another sick log" kind="s" onPress={onAnother} />}
       <Note>lokin checks expiry, allergies and your last dose first. It does not diagnose. See a doctor if a fever passes 3 days, you feel worse, or you are unsure.</Note>
     </>
   );

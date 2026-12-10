@@ -104,6 +104,11 @@ export type HandleToken = { knownId?: string; saveId?: string; before: Handled }
 
 export type WordsActions = {
   ensureDrop: (day?: Day) => void;
+  /**
+   * Save the drops for `from` and the next days (7 by default), so the dated pings name the words
+   * each day really shows, even if the app is not opened in between (spec Words item 7).
+   */
+  planAhead: (from?: Day, n?: number) => void;
   toggleSave: (word: string, source?: WordSave['source']) => { added: boolean; id: string } | null;
   restoreSave: (id: string) => void;
   addCustom: (word: string, mean: string) => WordSave | null;
@@ -130,6 +135,12 @@ export const useWords = persisted('words', {
       const words = pickWords(usedWords(d), d.prefs.level, d.prefs.perDay);
       if (!words.length) return;
       set((s) => ({ drops: [...s.drops, create<WordDrop>({ day, words: words.map((word) => ({ word, handled: null })) })] }));
+    },
+    planAhead: (from = dayKey(), n = 7) => {
+      const d = get();
+      const have = new Set(live(d.drops).map((x) => x.day));
+      const add = planDrops(d, from, n).filter((x) => !have.has(x.day)).map((x) => create<WordDrop>({ day: x.day, words: x.words }));
+      if (add.length) set((s) => ({ drops: [...s.drops, ...add] }));
     },
     toggleSave: (word, source = 'search') => {
       const have = live(get().bank).find((b) => b.word === word);
@@ -201,7 +212,10 @@ export const useWords = persisted('words', {
         bank: s.bank.map((b) => (b.word === r.word && b.deletedAt === null ? touch(b, { interval: r.intervalBefore, dueDay: r.dueBefore }) : b)),
       }));
     },
-    setLevel: (level) => set((s) => ({ prefs: { ...s.prefs, level } })),
+    setLevel: (level) => {
+      set((s) => ({ prefs: { ...s.prefs, level } }));
+      replanLater(set, get);
+    },
     setPerDay: (n) => {
       const perDay = Math.min(5, Math.max(1, Math.round(n)));
       const d = get();
@@ -212,11 +226,24 @@ export const useWords = persisted('words', {
         const more = pickWords(usedWords(get()), d.prefs.level, perDay - drop.words.length);
         if (more.length) set((s) => ({ drops: s.drops.map((x) => (x.id === drop.id ? touch(x, { words: [...x.words, ...more.map((word) => ({ word, handled: null as Handled }))] }) : x)) }));
       }
+      replanLater(set, get);
     },
     setDropMin: (dropMin) => set((s) => ({ prefs: { ...s.prefs, dropMin } })),
     setPrefs: (p) => set((s) => ({ prefs: { ...s.prefs, ...p } })),
   }),
 });
+
+/**
+ * After a level or words-a-day change: drop the planned days after today that nobody has touched
+ * yet and plan them again with the new settings. Today's drop stays as it is.
+ */
+function replanLater(set: (fn: (s: WordsData) => Partial<WordsData>) => void, get: () => WordsData & WordsActions): void {
+  const today = dayKey();
+  const later = (x: WordDrop) => x.deletedAt === null && x.day > today && x.words.every((w) => w.handled === null);
+  if (!get().drops.some(later)) return;
+  set((s) => ({ drops: s.drops.filter((x) => !later(x)) }));
+  get().planAhead(addDays(today, 1), 6);
+}
 
 export const dueWords = (bank: readonly WordSave[], today: Day = dayKey()): WordSave[] =>
   live(bank).filter((b) => b.dueDay <= today).sort((a, b) => (a.dueDay < b.dueDay ? -1 : a.dueDay > b.dueDay ? 1 : a.createdAt - b.createdAt));

@@ -164,22 +164,45 @@ async function importAll(items: { uri: string; hint: Hint }[], o: Opts & { kind:
   return result;
 }
 
-/** Opens the system photo picker (no storage permission) and stores the picks as 1,600 px JPEGs. */
-export async function pickPhotos(o: Opts & { max?: number }): Promise<MediaResult<MediaRef[]>> {
-  const max = o.max ?? 1;
-  let picked: ImagePicker.ImagePickerResult;
+type Launched = { ok: true; assets: ImagePicker.ImagePickerAsset[] } | { ok: false; reason: MediaFail };
+
+/** Opens the system photo picker. A refusal of the photo permission is `denied`, any other failure `io`. */
+async function launchPhotos(max: number): Promise<Launched> {
   try {
-    picked = await ImagePicker.launchImageLibraryAsync({
+    const picked = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'], allowsMultipleSelection: max > 1, selectionLimit: max, quality: 1,
     });
-  } catch {
-    return fail('io');
+    return picked.canceled ? { ok: false, reason: 'cancelled' } : { ok: true, assets: picked.assets };
+  } catch (e) {
+    return { ok: false, reason: /permission|denied/i.test(String((e as Error)?.message ?? e)) ? 'denied' : 'io' };
   }
-  if (picked.canceled) return fail('cancelled');
-  return importAll(
-    picked.assets.map((a) => ({ uri: a.uri, hint: { size: a.fileSize, name: a.fileName ?? undefined, w: a.width, h: a.height } })),
-    { ...o, kind: 'photo' },
-  );
+}
+
+const photoHint = (a: ImagePicker.ImagePickerAsset): { uri: string; hint: Hint } =>
+  ({ uri: a.uri, hint: { size: a.fileSize, name: a.fileName ?? undefined, w: a.width, h: a.height } });
+
+/** Opens the system photo picker (no storage permission) and stores the picks as 1,600 px JPEGs. All or nothing. */
+export async function pickPhotos(o: Opts & { max?: number }): Promise<MediaResult<MediaRef[]>> {
+  const launched = await launchPhotos(o.max ?? 1);
+  if (!launched.ok) return fail(launched.reason);
+  return importAll(launched.assets.map(photoHint), { ...o, kind: 'photo' });
+}
+
+/** The picks that were stored, and how many could not be. At least one was stored when `ok` is true. */
+export type PhotoPick = { ok: true; value: MediaRef[]; failed: number; picked: number } | { ok: false; reason: MediaFail };
+
+/** Like `pickPhotos`, but a photo that cannot be stored does not stop the others. */
+export async function pickPhotosSome(o: Opts & { max?: number }): Promise<PhotoPick> {
+  const launched = await launchPhotos(o.max ?? 1);
+  if (!launched.ok) return { ok: false, reason: launched.reason };
+  const stored: MediaRef[] = [];
+  let first: MediaFail = 'io';
+  for (const it of launched.assets.map(photoHint)) {
+    const r = await attempt(() => importOne(it.uri, { ...o, kind: 'photo' }, it.hint));
+    if (r.ok) stored.push(r.value); else first = r.reason;
+  }
+  if (stored.length === 0) return { ok: false, reason: first };
+  return { ok: true, value: stored, failed: launched.assets.length - stored.length, picked: launched.assets.length };
 }
 
 /** Asks for the camera, takes one photo and stores it. */
@@ -257,6 +280,15 @@ export function uriOf(ref: MediaRef): string {
 /** True when the file is on the phone. On the web this also loads the blob that `uriOf` returns. */
 export function mediaExists(ref: MediaRef): Promise<boolean> {
   return backend.exists(ref.path);
+}
+
+/** True when there is room to start a long recording: at least 50 MB free. */
+export async function hasRoomToRecord(): Promise<boolean> {
+  try {
+    return (await backend.freeBytes()) >= SPARE_BYTES;
+  } catch {
+    return true;
+  }
 }
 
 /** Deletes files. Files that are already gone are ignored. */

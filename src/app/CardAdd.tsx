@@ -27,7 +27,7 @@ function Side({ label, bg, value, onChange, placeholder, error }: { label: strin
 }
 
 export default function CardAdd() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, kidId: kidParam } = useLocalSearchParams<{ id?: string; kidId?: string }>();
   const { c } = useTheme();
   const decks = useCards((s) => s.decks);
   const cards = useCards((s) => s.cards);
@@ -36,10 +36,13 @@ export default function CardAdd() {
   const existing = id ? live(cards).find((x) => x.id === id) : undefined;
   const missing = !!id && !existing;
 
-  const liveDecks = live(decks);
+  // A kid's card (from Kids, or editing one of their cards) picks from that kid's decks only.
+  const kidId = (existing ? decks.find((d) => d.id === existing.deckId)?.kidId : kidParam) ?? null;
+  const liveDecks = live(decks).filter((d) => (d.kidId ?? null) === kidId);
+  const home = kidId ? 'Kids' : 'Cards';
   const [front, setFront] = useState(existing?.front ?? '');
   const [backText, setBack] = useState(existing?.back ?? '');
-  const [deckId, setDeckId] = useState<string | null>(existing?.deckId ?? lastDeckId ?? liveDecks[0]?.id ?? null);
+  const [deckId, setDeckId] = useState<string | null>(existing?.deckId ?? (liveDecks.some((d) => d.id === lastDeckId) ? lastDeckId : null) ?? liveDecks[0]?.id ?? null);
   const [picture, setPicture] = useState<MediaRef | undefined>(existing?.picture);
   const [errs, setErrs] = useState<{ front?: string; back?: string }>({});
   const [sheet, setSheet] = useState<'deck' | null>(null);
@@ -56,12 +59,15 @@ export default function CardAdd() {
 
   if (missing) return (
     <Screen header={<Header title="Edit card" back={{ label: 'Brain', to: 'Cards' }} />}>
-      <EmptyState title="This isn't here anymore." action={{ label: 'Back', onPress: () => back('Cards') }} />
+      <EmptyState title="This isn't here anymore." action={{ label: 'Back', onPress: () => back(home) }} />
     </Screen>
   );
 
   const deck = liveDecks.find((d) => d.id === deckId);
-  const dirty = !!front.trim() || !!backText.trim();
+  // New card: anything typed. Edit: anything changed. Either way Cancel asks before it throws work away.
+  const dirty = existing
+    ? front !== existing.front || backText !== existing.back || (deckId ?? '') !== existing.deckId || picture?.id !== existing.picture?.id
+    : !!front.trim() || !!backText.trim();
 
   const pickPicture = async () => {
     const r = await pickPhotos({ feature: 'cards', draftId });
@@ -87,7 +93,7 @@ export default function CardAdd() {
       saved.current = false;
       setFront(''); setBack(''); setPicture(undefined); setErrs({});
       toast('Saved');
-    } else back('Cards');
+    } else back(home);
   };
 
   const attempt = (mode: 'save' | 'again', skipDupe = false) => {
@@ -102,21 +108,21 @@ export default function CardAdd() {
   };
 
   const createDeck = () => {
-    const err = deckNameError(newDeck, decks);
+    const err = deckNameError(newDeck, decks, kidId);
     if (err) { setDeckErr(err); return; }
-    const d = addDeck(newDeck);
+    const d = addDeck(newDeck, kidId);
     if (!d) return;
     setDeckId(d.id); setNewDeck(''); setDeckErr(''); setSheet(null);
     if (pending) { const m = pending; setPending(null); finish(d, m).catch(() => toast("Couldn't save. Try again.")); }
   };
 
-  const cancel = () => (dirty && !existing ? setDiscard(true) : back('Cards'));
+  const cancel = () => (dirty ? setDiscard(true) : back(home));
 
   const del = () => {
     if (!existing) return;
     removeCard(existing.id);
     toast('Card deleted.', { action: { label: 'Undo', onPress: () => restoreCard(existing.id) } });
-    back('Cards');
+    back(home);
   };
 
   return (
@@ -153,7 +159,7 @@ export default function CardAdd() {
         <Btn label="Make deck" onPress={createDeck} />
       </Sheet>
       <ConfirmSheet open={discard} title="Discard this card?" confirmLabel="Discard" cancelLabel="Keep editing" danger
-        onConfirm={() => { setDiscard(false); back('Cards'); }} onCancel={() => setDiscard(false)} />
+        onConfirm={() => { setDiscard(false); back(home); }} onCancel={() => setDiscard(false)} />
       <ConfirmSheet open={!!dupe} title="You already have this one" body="A card with this front is already in this deck." confirmLabel="Save anyway" cancelLabel="Keep editing"
         onConfirm={() => { const m = dupe; setDupe(null); if (m) attempt(m, true); }} onCancel={() => setDupe(null)} />
     </Screen>

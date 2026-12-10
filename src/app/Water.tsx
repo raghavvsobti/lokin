@@ -17,6 +17,9 @@ import { Btn, Card, Field, Header, Pills, Screen, Seg, Sheet, T, TextBtn, TimeFi
 const MODES: WaterMode[] = ['Bottle', 'Glass'];
 const OTHER = 'Other';
 
+/** `2.25 litres` for the screen reader, from the same formatter as the screen. */
+const spoken = (ml: number): string => litres(ml).replace(/\s?L$/, ' litres');
+
 function AddBtn({ label, onPress }: { label: string; onPress: () => void }) {
   const { c } = useTheme();
   return (
@@ -121,9 +124,9 @@ export default function Water() {
         ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.line }}>
           <T w={600} style={{ flex: 1 }}>Daily goal</T>
-          <StepBtn label="−" a11y={`Lower goal to ${litres(stepGoal(goal, -1))}`} onPress={() => step(-1)} />
+          <StepBtn label="−" a11y={`Lower goal to ${spoken(stepGoal(goal, -1))}`} onPress={() => step(-1)} />
           <T w={600} center style={{ width: 58 }}>{litres(goal)}</T>
-          <StepBtn label="+" a11y={`Raise goal to ${litres(stepGoal(goal, 1))}`} onPress={() => step(1)} />
+          <StepBtn label="+" a11y={`Raise goal to ${spoken(stepGoal(goal, 1))}`} onPress={() => step(1)} />
         </View>
         <T size={13} lh={18} color="sub" style={{ marginTop: 8 }}>Told to limit fluids? Use your doctor's number.</T>
       </Card>
@@ -137,6 +140,7 @@ export default function Water() {
             <StepBtn label="−" a11y="Shorter gap" onPress={() => w.setRemind({ gapMin: Math.max(30, w.remind.gapMin - 15) })} />
             <StepBtn label="+" a11y="Longer gap" onPress={() => w.setRemind({ gapMin: Math.min(240, w.remind.gapMin + 15) })} />
           </View>
+          {w.remind.end <= w.remind.start ? <T size={14} lh={19} color="danger">Until must be later than From, or nothing will ring.</T> : null}
           {!pingOn ? <T size={14} lh={19} color="sub">The water ping is off in Pings.</T> : null}
           {denied || perm === 'denied' || perm === 'blocked' ? (
             <View><T size={14} lh={19} color="sub">Notifications are off, so reminders will not ring.</T><TextBtn label="Open settings" onPress={() => { void openNotifySettings(); }} /></View>

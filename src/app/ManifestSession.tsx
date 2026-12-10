@@ -135,8 +135,8 @@ export default function ManifestSession() {
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {strip.map((p) => (
             <Pressable key={p.id} onPress={() => go('VisionBoard', { for: m.id })} accessibilityRole="button" accessibilityLabel={`${p.title}, open vision board`}
-              style={{ flex: 1, height: 92, borderRadius: 16, backgroundColor: p.bg, overflow: 'hidden' }}>
-              <PictureFill p={p} art={84} showTitle={false} />
+              style={{ flex: 1, minHeight: 92, borderRadius: 16, backgroundColor: p.bg, overflow: 'hidden' }}>
+              <PictureFill p={p} art={84} />
             </Pressable>
           ))}
           {Array.from({ length: 3 - strip.length }).map((_, i) => <View key={`e${i}`} style={{ flex: 1 }} />)}

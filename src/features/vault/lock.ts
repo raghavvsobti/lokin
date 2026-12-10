@@ -138,6 +138,7 @@ async function detect(): Promise<void> {
 }
 
 const NEEDS_LOCK = 'Set a screen lock to use the vault.';
+const KEY_FAIL = 'The vault key could not be read. Try again.';
 
 async function run(): Promise<UnlockResult> {
   if (Platform.OS === 'web') return { ok: false, reason: 'web', message: null };
@@ -159,7 +160,19 @@ async function run(): Promise<UnlockResult> {
     useVaultLock.setState({ message, needsScreenLock: false });
     return { ok: false, reason: e === 'lockout' || e === 'lockout_permanent' ? e : 'failed', message };
   }
-  const { key } = await loadKey();
+  let got: Awaited<ReturnType<typeof loadKey>>;
+  try {
+    got = await loadKey();
+  } catch {
+    // The Keystore did not answer. Try again later; never make a new key over this.
+    useVaultLock.setState({ message: KEY_FAIL, needsScreenLock: false });
+    return { ok: false, reason: 'failed', message: KEY_FAIL };
+  }
+  if (!got) {
+    useVaultLock.setState({ unreadable: true, message: null });
+    return { ok: false, reason: 'unreadable', message: null };
+  }
+  const { key } = got;
   const loaded = await loadDocs(key);
   if (!loaded.ok) {
     zero(key);
@@ -170,7 +183,7 @@ async function run(): Promise<UnlockResult> {
   const seeded = index.filter((e) => isSeedId(e.id)).map(seedDoc).filter((d): d is VaultDoc => !!d);
   useVaultDocs.getState().set([...loaded.docs, ...seeded]);
   vk = key;
-  if (useVault.getState().legacy.length) await adoptLegacy(key).catch(() => undefined);
+  if (useVault.getState().docs.some((e) => e.plain)) await adoptLegacy(key).catch(() => undefined);
   const at = now();
   useVaultLock.setState({ open: true, awaitingResume: false, unlockedAt: at, lastActivityAt: at, message: null, needsScreenLock: false, unreadable: false });
   startTicker();

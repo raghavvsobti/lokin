@@ -71,7 +71,7 @@ export default function WordCheck() {
 
   let sub = 'What does it mean?';
   if (w && back) sub = w.mean;
-  if (finished) sub = `${checked} ${plural(checked, 'word')} checked${stillDue === 0 ? '. See you tomorrow.' : '.'}`;
+  if (finished) sub = `${plural(checked, 'word')} checked${stillDue === 0 ? '. See you tomorrow.' : '.'}`;
   if (none) sub = live_.length ? `Nothing due. Next one is ${nextDay ? dueText(Math.max(1, diffDays(dayKey(), nextDay))) : 'tomorrow'}` : 'No words due. Save some in Word drop.';
 
   return (

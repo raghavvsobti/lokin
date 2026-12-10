@@ -6,7 +6,6 @@ import { tickHabit } from '@/features/habits/actions';
 import { buildBrief, type BriefLine, type BriefPart } from '@/features/today/brief';
 import { useHabits } from '@/features/habits/store';
 import { makeBriefInput } from '@/features/today/briefInput';
-import { useSquad } from '@/features/squad/store';
 import { useTasks } from '@/features/tasks/store';
 import { useToday } from '@/features/today/store';
 import { formatDay } from '@/lib/format';
@@ -27,8 +26,7 @@ export default function Brief() {
   const habits = useHabits();
   const tasks = useTasks();
   const today = useToday();
-  const people = useSquad((s) => s.people);
-  const input = makeBriefInput({ habits, tasks, today, people }, at);
+  const input = makeBriefInput({ habits, tasks, today }, at);
   const [picked, setPicked] = useState<Seg | null>(null);
   const seg: Seg = picked ?? (part === 'night' ? 'Night' : part === 'morning' ? 'Morning' : nowMin < 15 * 60 ? 'Morning' : 'Night');
   const p: BriefPart = seg === 'Morning' ? 'morning' : 'night';

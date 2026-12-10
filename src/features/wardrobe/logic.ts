@@ -51,7 +51,7 @@ export function wornWith(id: string, fits: readonly Fit[], items: readonly Cloth
 export function leastWorn(items: readonly Cloth[], wears: readonly Wear[], fits: readonly Fit[], n: number, today: Day, days = 60): { id: string; name: string; days: number | null }[] {
   return live(items)
     .map((c) => {
-      const last = clothStats(c.id, wears, fits).lastWorn;
+      const last = clothStats(c, wears, fits).lastWorn;
       return { id: c.id, name: c.name, days: last === null ? null : diffDays(dayKey(last), today), washing: inWash(c, today) };
     })
     .filter((x) => !x.washing && (x.days === null || x.days >= days))
@@ -69,7 +69,7 @@ export function wardrobeText(items: readonly Cloth[], wears: readonly Wear[], fi
     if (!group.length) continue;
     lines.push('', `${CAT_PLURAL[cat]}:`);
     for (const i of group) {
-      const s = clothStats(i.id, wears, fits);
+      const s = clothStats(i, wears, fits);
       const bits = [colorName(i.color), i.size && `size ${i.size}`, i.count > 1 && `x${i.count}`, i.season !== 'All year' && i.season.toLowerCase(), i.brand, inWash(i, today) && 'in the wash', s.lastWorn !== null && `last worn ${formatDay(dayKey(s.lastWorn), 'short')}`, s.wears > 0 && plural(s.wears, 'wear')].filter(Boolean);
       lines.push(`- ${i.name}${bits.length ? ` (${bits.join(', ')})` : ''}`);
     }

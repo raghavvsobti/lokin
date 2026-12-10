@@ -27,16 +27,20 @@ let stepSeq = 0;
 export default function TodoEdit() {
   const { c } = useTheme();
   const { id, title: pre } = useLocalSearchParams<{ id?: string; title?: string }>();
-  const stored = useTodo(id);
+  // A new task that was kept so a reminder could be linked to it (Remind me on a new task) is edited live from then on.
+  const [made, setMade] = useState<string | undefined>(undefined);
+  const stored = useTodo(id ?? made);
   const all = useTasks((s) => s.todos);
+  const notes = useNotes((s) => s.notes);
   const reminder = useReminder(stored?.reminderId ?? undefined);
-  const note = useNotes((s) => s.notes.find((n) => n.id === stored?.noteId));
+  const note = notes.find((n) => n.id === stored?.noteId);
   const A = useTasks.getState();
   const [draft, setDraft] = useState<Draft>(() => blank(typeof pre === 'string' ? pre : ''));
   const [stepText, setStepText] = useState('');
   const [adding, setAdding] = useState(false);
   const [rename, setRename] = useState(false);
-  const [sheet, setSheet] = useState<'project' | 'priority' | null>(null);
+  const [sheet, setSheet] = useState<'project' | 'priority' | 'note' | null>(null);
+  const [noteQuery, setNoteQuery] = useState('');
   const [asking, setAsking] = useState<'delete' | 'discard' | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
@@ -60,6 +64,8 @@ export default function TodoEdit() {
 
   const onStep = (s: Step) => {
     haptic.tap();
+    // The last open step of the main quest finishes it: say so once (Todo spec 8).
+    if (stored?.main && stored.doneAt === null && s.doneAt === null && stored.steps.every((x) => x.id === s.id || x.doneAt !== null)) toast('Main quest done. You ate.');
     if (stored) A.toggleStep(stored.id, s.id);
     else setDraft((d) => ({ ...d, steps: d.steps.map((x) => (x.id === s.id ? { ...x, doneAt: x.doneAt === null ? 1 : null } : x)) }));
   };
@@ -82,14 +88,34 @@ export default function TodoEdit() {
     else if (s && editText.trim()) setDraft((d) => ({ ...d, steps: d.steps.map((x) => (x.id === s.id ? { ...x, title: editText.trim() } : x)) }));
     setEditing(null);
   };
-  const save = () => {
-    if (!draft.title.trim()) return;
+  const commit = (): string => {
     const mk = A.addTodo({ ...draft, title: draft.title.trim(), steps: draft.steps.map((s) => ({ ...s, id: `${s.id}-${Math.random().toString(36).slice(2, 6)}` })), main: false });
     if (draft.main) {
       const replaced = A.setMain(mk, true);
       if (replaced) toast(`${replaced} is no longer the main quest.`);
     }
+    return mk;
+  };
+  const save = () => {
+    if (!draft.title.trim()) return;
+    commit();
     back('Todo');
+  };
+  // A reminder needs a task to link to, so a new task with a title is kept first and edited live from there (spec 8).
+  const remind = () => {
+    if (stored) return go('RemindEdit', reminder ? { id: reminder.id } : { task: stored.id });
+    if (!draft.title.trim()) return toast('Add a title first.');
+    const mk = commit();
+    setMade(mk);
+    go('RemindEdit', { task: mk });
+  };
+  const linkNote = (nid: string) => { if (stored) A.updateTodo(stored.id, { noteId: nid }); setSheet(null); };
+  const newNote = () => {
+    if (!stored) return;
+    const nid = useNotes.getState().add({ title: stored.title, taskId: stored.id });
+    A.updateTodo(stored.id, { noteId: nid });
+    setSheet(null);
+    go('NoteEdit', { id: nid });
   };
   const setMain = (on: boolean) => {
     if (!stored) return patch({ main: on });
@@ -139,20 +165,27 @@ export default function TodoEdit() {
         </Card>
       ) : null}
       <Btn kind="s" label="Add a step" onPress={() => (adding ? commitStep() : setAdding(true))} />
-      <DateField label="Due" value={t.due} min={undefined} onChange={(d) => patch({ due: d })} onClear={t.due ? () => patch({ due: null }) : undefined} />
+      <DateField label="Due" format="long" value={t.due} min={undefined} onChange={(d) => patch({ due: d })} onClear={t.due ? () => patch({ due: null }) : undefined} />
       <Group rows={([
         { title: 'Priority', trail: t.priority, onPress: () => setSheet('priority') },
         { title: 'Project', trail: t.project || 'Add', onPress: () => setSheet('project') },
         { title: 'Estimate', trail: t.estimateMin ? `${t.estimateMin} min` : 'None' },
+        { lead: <Lead name="bell" />, title: 'Remind me', trail: reminder ? formatDay(reminder.date, 'short') : 'Add', to: 'RemindEdit', onPress: remind },
         ...(stored ? [
-          { lead: <Lead name="bell" />, title: 'Remind me', trail: reminder ? formatDay(reminder.date, 'short') : 'Add', to: 'RemindEdit', onPress: () => go('RemindEdit', reminder ? { id: reminder.id } : { task: stored.id }) },
-          { lead: <Lead name="pen" />, title: 'Linked note', trail: note ? note.title : 'Add', to: 'NoteEdit', onPress: () => go('NoteEdit', stored.noteId ? { id: stored.noteId } : {}) },
+          { lead: <Lead name="pen" />, title: 'Linked note', trail: note ? note.title || 'Untitled' : 'Add', to: 'NoteEdit', onPress: () => (note ? go('NoteEdit', { id: note.id }) : setSheet('note')) },
         ] : []),
       ] as RowSpec[])} />
       <Chips single options={ESTIMATES.map((m) => `${m} min`)} values={t.estimateMin ? [`${t.estimateMin} min`] : []} onToggle={(o) => { const m = Number(o.split(' ')[0]); patch({ estimateMin: t.estimateMin === m ? null : m }); }} />
       <Toggles rows={[{ title: 'Main quest', sub: 'The one big thing. Shows on top of Tasks', on: t.main, onChange: setMain }]} />
       {stored ? <Btn kind="s" label="Delete task" color="danger" onPress={() => setAsking('delete')} /> : null}
 
+      <Sheet open={sheet === 'note'} onClose={() => setSheet(null)} title="Link a note">
+        <Field value={noteQuery} onChangeText={setNoteQuery} placeholder="Search notes" accessibilityLabel="Search notes" style={{ minHeight: 44 }} />
+        {notes.filter((n) => n.deletedAt === null && !n.binnedAt && (n.title || 'Untitled').toLowerCase().includes(noteQuery.trim().toLowerCase())).slice(0, 30).map((n) => (
+          <Btn key={n.id} kind="s" label={n.title || 'Untitled'} onPress={() => linkNote(n.id)} />
+        ))}
+        <Btn kind="s" label="New note" onPress={newNote} />
+      </Sheet>
       <Sheet open={sheet === 'priority'} onClose={() => setSheet(null)} title="Priority">
         <Chips single options={PRIORITIES} values={[t.priority]} onToggle={(p) => { patch({ priority: p }); setSheet(null); }} />
       </Sheet>

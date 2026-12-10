@@ -22,6 +22,11 @@ describe('decideRoute', () => {
     expect(decideRoute(s({ onboarded: false, step: 'habits' }), 'Onboard')).toBeNull();
   });
 
+  it('START-Gate-02 lets an onboarding user open PersonAdd from the birthdays step', () => {
+    expect(decideRoute(s({ onboarded: false, step: 'birthdays' }), 'PersonAdd')).toBeNull();
+    expect(decideRoute(s({ onboarded: false, step: 'birthdays' }), 'Water')).toBe('/Onboard');
+  });
+
   it('START-Gate-03 sends an onboarded user off Login to Today', () => {
     expect(decideRoute(s({}), 'Login')).toBe('/');
     expect(decideRoute(s({}), 'Water')).toBeNull();
@@ -69,5 +74,39 @@ describe('openFromNotification', () => {
     setSettings({ mode: 'none' });
     openFromNotification({ to: 'Water' });
     expect(router.push).not.toHaveBeenCalled();
+  });
+});
+
+describe('cold start tap', () => {
+  const notif = jest.requireMock('expo-notifications') as { __setLastResponse(r: unknown): void; getLastNotificationResponseAsync: jest.Mock };
+  const response = (id: string) => ({
+    actionIdentifier: 'expo.modules.notifications.actions.DEFAULT',
+    notification: { date: 1000, request: { identifier: id, content: { title: 'Water', body: 'Drink', data: { key: `water:${id}`, kind: 'water', to: 'Water', fireAt: 1000 } } } },
+  });
+
+  beforeEach(() => {
+    resetOpenState();
+    jest.clearAllMocks();
+  });
+
+  it('START-Gate-15 a tap that launched the app opens its screen once settings have loaded', async () => {
+    const { registry } = require('../registry') as typeof import('../registry');
+    const { startNotify } = require('../notify/engine') as typeof import('../notify/engine');
+    // Settings still loading: the store reads as signed out until hydration ends.
+    useSettings.setState({ ...empty(), mode: 'none' });
+    let release: () => void = () => undefined;
+    const gate = new Promise<'ok'>((r) => { release = () => r('ok'); });
+    const spy = jest.spyOn(registry, 'whenHydrated').mockImplementation(() => gate);
+    notif.__setLastResponse(response('cold1'));
+    const stop = startNotify();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(router.push).not.toHaveBeenCalled();
+    useSettings.setState({ mode: 'local', onboarded: true });
+    release();
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(router.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/Water' }));
+    stop();
+    spy.mockRestore();
   });
 });

@@ -5,7 +5,7 @@ import { create, remove, touch, unremove, type BaseRecord } from '@/lib/record';
 import { persisted } from '@/lib/store';
 import { addDays, dayKey, type Day, type Ms } from '@/lib/time';
 import { defaultIntervals, type Interval } from './logic';
-import { dropV1Seed, migrateV3 } from './legacy';
+import { dropV1Seed, migrateV3, NO_VEHICLE } from './legacy';
 import type { Job, Part } from './parts';
 
 export { PARTS, JOBS, isPart, type Part, type Job } from './parts';
@@ -54,6 +54,7 @@ type Actions = {
   addVehicle: (v: { name: string; kind?: Vehicle['kind']; unit: DistanceUnit; odometer: number }) => Id;
   updateVehicle: (id: Id, p: Partial<Omit<Vehicle, keyof BaseRecord>>) => void;
   removeVehicle: (id: Id) => void;
+  restoreVehicle: (id: Id) => void;
   addReading: (vehicleId: Id, value: number, on: Day) => Id;
   /** Replace the newest reading, for a typo. */
   replaceLatest: (vehicleId: Id, value: number, on: Day) => void;
@@ -109,11 +110,14 @@ export const useCar = persisted('car', {
     addVehicle: (v) => {
       const rec = create<Vehicle>({ name: v.name.trim(), kind: v.kind ?? 'car', unit: v.unit, intervals: defaultIntervals(v.unit), reminders: {}, notes: {} });
       const reading = create<OdometerReading>({ vehicleId: rec.id, on: dayKey(), value: v.odometer });
-      set((s) => ({ vehicles: [...s.vehicles, rec], readings: [...s.readings, reading] }));
+      // Visits and readings migrated before any vehicle existed belong to the first one added.
+      const adopt = <T extends BaseRecord & { vehicleId: Id }>(x: T): T => (x.vehicleId === NO_VEHICLE ? touch(x, { vehicleId: rec.id } as Partial<T>) : x);
+      set((s) => ({ vehicles: [...s.vehicles, rec], readings: [...s.readings.map(adopt), reading], visits: s.visits.map(adopt) }));
       return rec.id;
     },
     updateVehicle: (id, p) => set((s) => ({ vehicles: s.vehicles.map((v) => (v.id === id ? touch(v, p) : v)) })),
     removeVehicle: (id) => set((s) => ({ vehicles: s.vehicles.map((v) => (v.id === id ? remove(v) : v)) })),
+    restoreVehicle: (id) => set((s) => ({ vehicles: s.vehicles.map((v) => (v.id === id ? unremove(v) : v)) })),
     addReading: (vehicleId, value, on) => {
       const rec = create<OdometerReading>({ vehicleId, on, value });
       set((s) => ({ readings: [...s.readings, rec] }));

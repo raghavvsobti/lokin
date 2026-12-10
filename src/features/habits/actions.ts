@@ -1,3 +1,4 @@
+import { pauseAlarmsOfHabit } from '@/features/alarms/actions';
 import { haptic } from '@/lib/haptics';
 import { go } from '@/lib/routes';
 import { addDays, dayKey, type Day } from '@/lib/time';
@@ -71,4 +72,25 @@ export function canFixYesterday(id: string, minutesNow: number): boolean {
   if (!h || minutesNow >= FIX_UNTIL_MIN) return false;
   const y = addDays(dayKey(), -1);
   return y >= h.activeFrom && scheduledThen(s, h, y, modeDays());
+}
+
+/** Cross-feature: make a habit (onboarding, First starters). Zero streak, no alarm. Returns its id. */
+export function addHabit(h: { name: string; short?: string; time: number; days?: boolean[]; pauseIn?: import('./types').Mode[]; counts?: boolean; icon?: import('./types').HabitIcon }): string {
+  const name = h.name.trim().slice(0, 40);
+  return useHabits.getState().add({
+    name, short: (h.short ?? name.split(/\s+/)[0] ?? name).slice(0, 8), time: Math.max(0, Math.min(1439, Math.round(h.time))),
+    days: h.days && h.days.length === 7 ? h.days : [true, true, true, true, true, true, true], pauseIn: h.pauseIn ?? ['Sick'], counts: h.counts ?? true, icon: h.icon ?? 'Leaf',
+  });
+}
+
+/** Cross-feature: move a habit to Archived (history kept). Its alarms switch off. */
+export function archiveHabit(id: string): void {
+  useHabits.getState().archive(id);
+  void pauseAlarmsOfHabit(id);
+}
+
+/** Cross-feature undo for a habit made a moment ago: archive, then delete for good. */
+export function discardHabit(id: string): void {
+  useHabits.getState().archive(id);
+  useHabits.getState().purge(id);
 }

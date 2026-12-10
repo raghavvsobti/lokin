@@ -12,8 +12,6 @@ type VaultData = {
   /** The plain index. Ids, types and dates only. */
   docs: VaultIndexEntry[];
   settings: VaultSettings;
-  /** Documents of an older build, waiting for the first unlock to be encrypted. */
-  legacy: LegacyDoc[];
 };
 
 type VaultActions = {
@@ -21,7 +19,8 @@ type VaultActions = {
   putIndex: (e: VaultIndexEntry) => void;
   dropIndex: (id: string) => void;
   dismiss: (id: string) => void;
-  clearLegacy: () => void;
+  /** Drop the plain copy of these documents once they are encrypted. */
+  clearPlain: (ids: string[]) => void;
   markBackup: (verified: boolean) => void;
 };
 
@@ -34,7 +33,7 @@ declare module '@/lib/store' {
 export const defaultSettings = (): VaultSettings => ({ autoLock: '1m', blockScreenshots: true, showNamesInAlerts: false, lastBackup: null, lastBackupVerified: false });
 
 /** A fresh install: an empty vault that was never backed up. */
-export const empty = (): VaultData => ({ docs: [], settings: defaultSettings(), legacy: [] });
+export const empty = (): VaultData => ({ docs: [], settings: defaultSettings() });
 
 /** Sample documents from the Vault artboards, dates relative to today. Names live in `seedDocs`. */
 export const SEED_SLUGS = ['ticket', 'puc', 'passport', 'dl', 'health'] as const;
@@ -58,7 +57,6 @@ export const seed = (at: Ms): VaultData => {
       type: SEED[slug].type, expires: addDays(today, SEED[slug].ahead), remind: SEED[slug].remind, car: !!SEED[slug].car, dismissedAt: null, blob: null,
     })),
     settings: defaultSettings(),
-    legacy: [],
   };
 };
 
@@ -73,21 +71,37 @@ export function seedDoc(e: VaultIndexEntry): VaultDoc | null {
 const dayOf = (iso?: string): Day | null => (iso ? iso.slice(0, 10) : null);
 const remindOf = (months: number): RemindKey => (months >= 6 ? '6m' : months >= 3 ? '3m' : '1m');
 
-/** Version 2 held full documents in plain JSON. Version 3 keeps an index and moves the rest to `legacy`. */
+const entryOfLegacy = (d: LegacyDoc): VaultIndexEntry => {
+  const at = Date.parse(d.addedAt) || 0;
+  return {
+    id: d.id, createdAt: at, updatedAt: at, deletedAt: null,
+    type: d.type, expires: dayOf(d.expires), remind: remindOf(d.remindMonths), car: !!d.car, dismissedAt: null, blob: null, plain: d,
+  };
+};
+
+/**
+ * Version 2 held full documents in plain JSON. Version 3 keeps an index, each entry holding its old
+ * plain document until the first unlock encrypts it. The backup stamp is dropped: nothing was exported.
+ */
 export function migrateV3(old: Record<string, unknown>): Record<string, unknown> {
   const docs = ((old.docs as LegacyDoc[] | undefined) ?? []).filter((d) => d && typeof d.id === 'string');
-  const index: VaultIndexEntry[] = docs.map((d) => {
-    const at = Date.parse(d.addedAt) || 0;
-    return {
-      id: d.id, createdAt: at, updatedAt: at, deletedAt: null,
-      type: d.type, expires: dayOf(d.expires), remind: remindOf(d.remindMonths), car: !!d.car, dismissedAt: null, blob: null,
-    };
+  return { docs: docs.map(entryOfLegacy), settings: defaultSettings() };
+}
+
+/** Version 3 builds kept waiting plain documents in a separate `legacy` list. Version 4 moves each onto its entry. */
+export function migrateV4(old: Record<string, unknown>): Record<string, unknown> {
+  const { legacy, ...rest } = old as { legacy?: LegacyDoc[]; docs?: VaultIndexEntry[] };
+  const waiting = (legacy ?? []).filter((d) => d && typeof d.id === 'string');
+  const docs = (rest.docs ?? []).map((e) => {
+    const d = waiting.find((x) => x.id === e.id);
+    return d ? { ...e, plain: d } : e;
   });
-  return { docs: index, legacy: docs, settings: defaultSettings() };
+  for (const d of waiting) if (!docs.some((e) => e.id === d.id)) docs.push(entryOfLegacy(d));
+  return { ...rest, docs };
 }
 
 export const useVault = persisted('vault', {
-  version: 3,
+  version: 4,
   empty,
   seed,
   media: (d): MediaRef[] =>
@@ -95,13 +109,14 @@ export const useVault = persisted('vault', {
   migrations: {
     2: dropSeedStep(legacySeed as never, (() => ({ docs: [], lastBackup: '' })) as never),
     3: (old) => migrateV3(old),
+    4: (old) => migrateV4(old),
   },
   actions: (set): VaultActions => ({
     setSettings: (p) => set((s) => ({ settings: { ...s.settings, ...p } })),
     putIndex: (e) => set((s) => ({ docs: s.docs.some((x) => x.id === e.id) ? s.docs.map((x) => (x.id === e.id ? e : x)) : [...s.docs, e] })),
     dropIndex: (id) => set((s) => ({ docs: s.docs.filter((x) => x.id !== id) })),
     dismiss: (id) => set((s) => ({ docs: s.docs.map((x) => (x.id === id ? touch(x, { dismissedAt: now() }) : x)) })),
-    clearLegacy: () => set({ legacy: [] }),
+    clearPlain: (ids) => set((s) => ({ docs: s.docs.map((x) => (ids.includes(x.id) && x.plain ? (({ plain: _gone, ...rest }) => rest)(x) : x)) })),
     markBackup: (verified) => set((s) => ({ settings: { ...s.settings, lastBackup: now(), lastBackupVerified: verified } })),
   }),
 });

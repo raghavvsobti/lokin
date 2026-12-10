@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, findNodeHandle, Pressable, View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Platform, Pressable, View } from 'react-native';
 
 import { BigBtn, Footer } from '@/features/auth/parts';
-import { answersOf } from '@/features/shell/onboarding';
+import { answersOf, FASTS } from '@/features/shell/onboarding';
 import { ONBOARD_HABITS, STARTER_HABITS } from '@/features/shell/starters';
 import { freshOnboarding } from '@/features/shell/start';
 import { authenticate } from '@/lib/gate';
@@ -20,6 +20,8 @@ const MAX_HABITS = 3;
 const WATER_MIN = 1500;
 const WATER_MAX = 4000;
 const WATER_STEP = 250;
+const DEFAULT_WAKE = 390;
+const DEFAULT_WATER = 2500;
 
 const TITLE: Record<string, { title: string; sub: string }> = {
   wake: { title: 'When do you wake up?', sub: 'Your alarm and your first habit use this.' },
@@ -40,7 +42,9 @@ export default function Onboard() {
   const title = useRef<View>(null);
 
   useEffect(() => {
-    const h = title.current ? findNodeHandle(title.current) : null;
+    // findNodeHandle throws on web, and the web export has no screen reader focus API to call.
+    if (Platform.OS === 'web' || !title.current) return;
+    const h = findNodeHandle(title.current);
     if (h) AccessibilityInfo.setAccessibilityFocus(h);
   }, [step]);
 
@@ -49,12 +53,17 @@ export default function Onboard() {
     setSettings({ onboarding: { ...base, step: to, answers: { ...base.answers, ...answers } } });
   };
 
-  const next = () => {
+  // Next accepts what the step shows (the 6:30 default, the 2.5 L goal). Skip saves nothing.
+  const accepted = (): Partial<OnboardingState['answers']> =>
+    step === 'wake' ? { wakeMin: a.wakeMin ?? DEFAULT_WAKE } : step === 'water' ? { waterGoalMl: a.waterGoalMl ?? DEFAULT_WATER } : {};
+  const move = (answers: Partial<OnboardingState['answers']>) => {
     if (idx >= STEPS.length - 1) {
-      write({}, 'perms');
+      write(answers, 'perms');
       router.replace('/Setup');
-    } else write({}, STEPS[idx + 1]);
+    } else write(answers, STEPS[idx + 1]);
   };
+  const next = () => move(accepted());
+  const skip = () => move({});
   const back = () => {
     if (idx > 0) write({}, STEPS[idx - 1]);
   };
@@ -69,7 +78,7 @@ export default function Onboard() {
     write({ customHabits: [...a.customHabits, name] });
     setCustom('');
   };
-  const goal = a.waterGoalMl ?? 2500;
+  const goal = a.waterGoalMl ?? DEFAULT_WATER;
 
   const toggleLock = async (on: boolean) => {
     setLockMsg(undefined);
@@ -95,12 +104,12 @@ export default function Onboard() {
   return (
     <Screen
       header={<Header title={step1.title} sub={`${idx + 1} of ${STEPS.length}. ${step1.sub}`} back={idx > 0 ? { label: 'Previous' } : undefined} onBack={back} />}
-      footer={<Footer><BigBtn label="Next" onPress={next} /><View style={{ alignItems: 'center' }}><TextBtn label="Skip" onPress={next} /></View></Footer>}>
+      footer={<Footer><BigBtn label="Next" onPress={next} /><View style={{ alignItems: 'center' }}><TextBtn label="Skip" onPress={skip} /></View></Footer>}>
       <View ref={title as never} accessible accessibilityRole="header" accessibilityLabel={step1.title} style={{ height: 1 }} />
       {step === 'wake' ? (
         <>
-          <Card padH={16} padV={4}><TimeField label="Wake up" value={a.wakeMin ?? 390} onChange={(m) => write({ wakeMin: m })} minuteStep={5} /></Card>
-          {(a.wakeMin ?? 390) < 240 ? <T size={14} lh={19} color="sub" accessibilityLiveRegion="polite">That is very early.</T> : null}
+          <Card padH={16} padV={4}><TimeField label="Wake up" value={a.wakeMin ?? DEFAULT_WAKE} onChange={(m) => write({ wakeMin: m })} minuteStep={5} /></Card>
+          {(a.wakeMin ?? DEFAULT_WAKE) < 240 ? <T size={14} lh={19} color="sub" accessibilityLiveRegion="polite">That is very early.</T> : null}
         </>
       ) : null}
       {step === 'habits' ? (
@@ -126,7 +135,16 @@ export default function Onboard() {
             style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}><T size={24} w={600}>+</T></Pressable>
         </Card>
       ) : null}
-      {step === 'birthdays' ? <BigBtn kind="s" label="Add a birthday" onPress={() => go('PersonAdd', { from: 'Onboard' })} icon={<Icon name="people" size={22} />} /> : null}
+      {step === 'birthdays' ? (
+        <>
+          <BigBtn kind="s" label="Add a birthday" onPress={() => go('PersonAdd', { from: 'Onboard' })} icon={<Icon name="people" size={22} />} />
+          <T w={600} style={{ marginTop: 8 }}>Do you keep fasts?</T>
+          <T size={14} lh={19} color="sub">Pick any to see them on your calendar. Skip if not.</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {FASTS.map((f) => chip(f, (a.fasts ?? []).includes(f), false, () => write({ fasts: (a.fasts ?? []).includes(f) ? (a.fasts ?? []).filter((x) => x !== f) : [...(a.fasts ?? []), f] })))}
+          </View>
+        </>
+      ) : null}
       {step === 'lock' ? (
         <>
           <Toggles rows={[{ title: 'App lock', sub: 'Fingerprint or phone PIN', on: a.wantsLock === true, onChange: (v) => void toggleLock(v) }]} />

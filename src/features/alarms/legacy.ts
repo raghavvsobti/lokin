@@ -60,5 +60,7 @@ export function migrateAlarmsV1(old: Raw, ctx: MigrateCtx): Raw {
       sound: 'default', snooze: snoozeOf(a.snooze), vibrate: a.vibrate, ringUntilTicked: a.ringUntilTicked, quietHours: a.quietHours, skipHolidays: a.skipHolidays,
       on: a.on, ping: pingOf(a), to: a.to, habitId: a.habitId ?? null, part: null,
     }));
-  return { alarms, legacyWish: wish ? wish.on : null } as unknown as Raw;
+  // The sample recap alarm was dropped above; one that is still here was changed, so its time goes to the recap (D18).
+  const recap = list.find((a) => a.kind === 'recap');
+  return { alarms, legacyWish: wish ? wish.on : null, legacyRecapMin: recap && Number.isInteger(recap.minutes) ? recap.minutes : null } as unknown as Raw;
 }

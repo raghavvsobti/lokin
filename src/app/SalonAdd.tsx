@@ -1,14 +1,14 @@
 import { Image } from 'expo-image';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { EditRow, RowsCard, TileTag, useBackGuard } from '@/features/glow/parts';
 import { RATINGS, SERVICES, blankVisit, useSalon, type PhotoSlot, type Rating, type VisitDraft } from '@/features/salon/store';
 import { formatDay, localePrefs, parseMoney } from '@/lib/format';
-import { discardDraft, commitDraft, pickPhotos, uriOf } from '@/lib/media';
+import { discardDraft, commitDraft, pickPhotos, uriOf, type MediaRef } from '@/lib/media';
 import { newId } from '@/lib/id';
-import { back, go } from '@/lib/routes';
+import { back, go, path } from '@/lib/routes';
 import { dayKey } from '@/lib/time';
 import { useTheme } from '@/theme';
 import { AddTile, Card, Chips, ConfirmSheet, DateField, EmptyState, Field, Header, NavBtn, Screen, T, TextBtn } from '@/ui';
@@ -25,6 +25,8 @@ export default function SalonAdd() {
   const today = dayKey();
   const currency = localePrefs().currency;
   const start = useMemo<VisitDraft>(() => (existing ? { ...existing } : { ...blankVisit(today), repeatWeeks: [...visits].filter((v) => v.deletedAt === null).sort((a, b) => b.date.localeCompare(a.date))[0]?.repeatWeeks ?? 4 }), [existing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A new visit asks for the price in the field's hint: the newest visit's price, not a value (GLOW-SalonAdd-05).
+  const lastPrice = existing ? null : [...visits].filter((x) => x.deletedAt === null && x.price).sort((a, b) => b.date.localeCompare(a.date))[0]?.price ?? null;
   const [v, setV] = useState<VisitDraft>(start);
   const [price, setPrice] = useState(start.price ? String(start.price.minor / 100) : '');
   const [error, setError] = useState('');
@@ -46,16 +48,22 @@ export default function SalonAdd() {
   const stepWeeks = (d: number) => up({ repeatWeeks: Math.max(1, Math.min(26, v.repeatWeeks + d)) });
 
   const onSave = async () => {
+    if (v.services.length === 0) return setError('Pick at least one service.');
     let money = null;
     if (price.trim()) {
       money = parseMoney(price, currency);
       if (!money) return setError('Enter the price as a number.');
     }
     if (v.date > today) return setError('That day has not happened yet.');
-    const saved = useSalon.getState().save(existing ? { ...v, price: money, id: existing.id } : { ...v, price: money });
-    await commitDraft(draftId).catch(() => ({}));
+    // Photos move out of the draft folder first, so the record keeps their final paths.
+    const moved = await commitDraft(draftId).catch(() => ({} as Record<string, MediaRef>));
+    const photos = { ...v.photos };
+    for (const k of Object.keys(photos) as PhotoSlot[]) { const r = photos[k]; if (r) photos[k] = moved[r.id] ?? r; }
+    const saved = useSalon.getState().save(existing ? { ...v, photos, price: money, id: existing.id } : { ...v, photos, price: money });
     setDirty(false);
-    go('SalonVisit', { id: saved.id });
+    // Edit came from the visit: go back to it. A new visit takes the form's place, so back skips the form.
+    if (existing) back('Salon');
+    else router.replace({ pathname: path('SalonVisit'), params: { id: saved.id } } as never);
   };
 
   return (
@@ -86,7 +94,7 @@ export default function SalonAdd() {
       <RowsCard>
         <EditRow first title="Place" value={v.place} onChangeText={(place) => up({ place })} placeholder="Add" />
         <EditRow title="Barber" value={v.barber} onChangeText={(barber) => up({ barber })} placeholder="Add" />
-        <EditRow title="Paid" value={price} prefix={currency} onChangeText={(s) => { setPrice(s.replace(/[^\d.,]/g, '')); setDirty(true); setError(''); }} placeholder="0" keyboardType="decimal-pad" />
+        <EditRow title="Paid" value={price} prefix={currency} onChangeText={(s) => { setPrice(s.replace(/[^\d.,]/g, '')); setDirty(true); setError(''); }} placeholder={lastPrice ? String(lastPrice.minor / 100) : '0'} keyboardType="decimal-pad" />
         <Pressable onPress={() => up({ tipped: !v.tipped })} accessibilityRole="switch" accessibilityState={{ checked: v.tipped }} accessibilityLabel="Tipped"
           style={{ minHeight: 50, flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: c.line }}>
           <T lh={22} style={{ flex: 1 }}>Tipped</T><T size={15} color="sub">{v.tipped ? 'On' : 'Off'}</T>
@@ -111,7 +119,7 @@ export default function SalonAdd() {
         <EditRow title="Products used" value={v.products} onChangeText={(products) => up({ products })} placeholder="Add" />
       </RowsCard>
       {error ? <T size={15} lh={20} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>{error}</T> : null}
-      <ConfirmSheet open={discard} title="Discard changes?" confirmLabel="Discard" cancelLabel="Keep editing" danger onCancel={() => setDiscard(false)}
+      <ConfirmSheet open={discard} title="Discard this visit?" confirmLabel="Discard" cancelLabel="Keep editing" danger onCancel={() => setDiscard(false)}
         onConfirm={() => { setDiscard(false); void discardDraft(draftId); back('Salon'); }} />
     </Screen>
   );

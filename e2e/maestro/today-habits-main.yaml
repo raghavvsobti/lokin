@@ -1,0 +1,33 @@
+# TODAY-Main-19 TODAY-HabitAdd-16
+# Needs an emulator with notifications allowed. HabitAdd-16 also needs the emulator clock set to 06:35 before the run
+# (the CI job sets it with `adb shell date`), so the 10 minutes before alarm for a 07:00 habit rings within the wait below.
+appId: app.lokin
+---
+- launchApp:
+    clearState: true
+# TODAY-Main-19: add Gym at 7:00 (the default time), tick it, the chip shows 1 and lit.
+- openLink: "lokin:///HabitAdd"
+- tapOn:
+    id: "Habit"
+- inputText: "Gym"
+- hideKeyboard
+# TODAY-HabitAdd-16: an alarm 10 minutes before the habit.
+- tapOn: "Alarm"
+- tapOn: "10 min before"
+- tapOn: "Save"
+- tapOn:
+    text: "Allow"
+    optional: true
+- openLink: "lokin:///"
+- assertVisible: "Gym"
+- assertVisible: "Streak, 0 days, not lit"
+- tapOn: "Gym, 7:00 am, 0 day streak"
+- assertVisible: "Streak, 1 day, lit"
+- assertVisible: "1 of 1 done, open routine"
+# TODAY-HabitAdd-16: the alarm arrives at 06:50 and opens that habit.
+- openNotification
+- extendedWaitUntil:
+    visible: "Gym"
+    timeout: 900000
+- tapOn: "Gym"
+- assertVisible: "Edit"

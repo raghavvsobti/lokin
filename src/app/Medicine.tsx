@@ -1,3 +1,5 @@
+import { FlatList, Pressable, View } from 'react-native';
+
 import { GLOW_ICONS } from '@/features/glow/parts';
 import { dosesOn, live, sectionOf, takenText, trailOf } from '@/features/medicine/logic';
 import { useMedicine, type Med } from '@/features/medicine/store';
@@ -5,11 +7,39 @@ import { formatDay } from '@/lib/format';
 import { usePings } from '@/lib/notify';
 import { go } from '@/lib/routes';
 import { useDayKey } from '@/lib/time';
-import { Card, EmptyState, Group, Header, Icon, IconBtn, Note, Screen, Section, T, type RowSpec } from '@/ui';
+import { useTheme } from '@/theme';
+import { Card, EmptyState, Header, Icon, IconBtn, Note, Screen, Section, T } from '@/ui';
 
 /** Artboard: design/screens/Medicine.dc.html. Safety rules HS-1 to HS-9 bind this screen. */
 
 const pill = <Icon d={GLOW_ICONS.pill} size={22} />;
+
+type Item = { k: 'head'; title: string } | { k: 'row'; med: Med; detail: string; trail: string; first: boolean; last: boolean };
+
+/** One medicine in a section. The rows of a section share a card: the first rounds the top, the last the bottom. */
+function MedRow({ item }: { item: Extract<Item, { k: 'row' }> }) {
+  const { c } = useTheme();
+  const { med: m, detail, trail } = item;
+  return (
+    <Pressable onPress={() => go('MedAdd', { id: m.id })} accessibilityRole="button" accessibilityLabel={`${m.name}. ${detail}. ${trail}`}
+      style={({ pressed }) => [{
+        minHeight: 50, paddingVertical: 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.card,
+        borderTopWidth: item.first ? 0 : 1, borderTopColor: c.line,
+        borderTopLeftRadius: item.first ? 22 : 0, borderTopRightRadius: item.first ? 22 : 0,
+        borderBottomLeftRadius: item.last ? 22 : 0, borderBottomRightRadius: item.last ? 22 : 0,
+      }, pressed && { opacity: 0.6 }]}>
+      {pill}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <T lh={22}>{m.name}</T>
+        {detail ? <T size={14} lh={19} color="sub">{detail}</T> : null}
+      </View>
+      <View style={{ maxWidth: '55%', flexShrink: 1, alignItems: 'flex-end' }}>
+        <T size={15} lh={20} color="sub" style={{ textAlign: 'right' }}>{trail}</T>
+      </View>
+      <Icon name="go" size={18} color="sub" />
+    </Pressable>
+  );
+}
 
 export default function Medicine() {
   const day = useDayKey();
@@ -20,39 +50,47 @@ export default function Medicine() {
   const sub = (m: Med): string => {
     const parts: string[] = [];
     if (m.prescribed && m.course && m.course.endsOn < day) parts.push(`Course ended ${formatDay(m.course.endsOn, 'short')}`);
-    else parts.push(m.prescribed ? `Prescribed${m.when ? `. ${m.when}` : ''}` : `For ${m.purpose.toLowerCase()}`);
+    else if (m.prescribed) parts.push(`Prescribed${m.when ? `. ${m.when}` : ''}`);
+    else if (m.purpose.trim()) parts.push(`For ${m.purpose.trim().toLowerCase()}`);
     if (m.stock !== null && sectionOf(m, day) === 'replace') parts.push(`${m.stock} left`);
     const taken = dosesOn(doses, m.id, day);
     if (taken.length) parts.push(`Taken ${takenText(taken[taken.length - 1].at).replace(/^Taken /, '')}`);
     if (!pingsOn && m.remindTimes.length) parts.push('Reminders are off');
     return parts.join('. ');
   };
-  const rows = (list: Med[]): RowSpec[] => list.map((m) => ({
-    key: m.id, lead: pill, title: m.name, sub: sub(m), trail: trailOf(m, day), onPress: () => go('MedAdd', { id: m.id }),
-    label: `${m.name}. ${sub(m)}. ${trailOf(m, day)}`,
-  }));
   const by = (s: 'replace' | 'low' | 'fine') => meds.filter((m) => sectionOf(m, day) === s);
-  const replace = by('replace');
-  const low = by('low');
-  const fine = by('fine');
-
+  // One flat list of headings and rows, so a FlatList can mount a window of a long cabinet (GLOW-Medicine-13).
+  const items: Item[] = [];
+  for (const [title, list] of [['Use or replace', by('replace')], ['Running low', by('low')], ['In date', by('fine')]] as const) {
+    if (!list.length) continue;
+    items.push({ k: 'head', title });
+    list.forEach((m, i) => items.push({ k: 'row', med: m, detail: sub(m), trail: trailOf(m, day), first: i === 0, last: i === list.length - 1 }));
+  }
   return (
-    <Screen tab="health" gap={16}
+    <Screen tab="health" scroll={false} gap={0}
       header={<Header title="Med kit" sub={`${meds.length} in your cabinet`} back={{ label: 'Glow', to: 'Health' }} right={<IconBtn icon="plus" label="Add medicine" to="MedAdd" />} />}>
-      {meds.length === 0 ? (
-        <EmptyState icon="health" title="Your cabinet is empty." body="Add what you keep at home. Copy the dose from the label." action={{ label: 'Add medicine', to: 'MedAdd' }} />
-      ) : null}
-      {replace.length ? <Section title="Use or replace" /> : null}
-      {replace.length ? <Group rows={rows(replace)} /> : null}
-      {low.length ? <Section title="Running low" /> : null}
-      {low.length ? <Group rows={rows(low)} /> : null}
-      {fine.length ? <Section title="In date" /> : null}
-      {fine.length ? <Group rows={rows(fine)} /> : null}
-      <Section title="Each medicine stores" />
-      <Card>
-        <T lh={24}>Purpose, label dose, gap between doses, daily maximum, food rule, warnings, stock and expiry.</T>
-      </Card>
-      <Note>You copy the dose from the label or prescription. lokin never works one out.</Note>
+      <FlatList
+        data={items}
+        keyExtractor={(it) => (it.k === 'head' ? `h:${it.title}` : it.med.id)}
+        renderItem={({ item }) => (item.k === 'head' ? <View style={{ paddingTop: 16 }}><Section title={item.title} /></View> : <MedRow item={item} />)}
+        ListEmptyComponent={<EmptyState icon="health" title="Your cabinet is empty." body="Add what you keep at home. Copy the dose from the label." action={{ label: 'Add medicine', to: 'MedAdd' }} />}
+        ListFooterComponent={(
+          <View style={{ paddingTop: 16, gap: 16 }}>
+            <Section title="Each medicine stores" />
+            <Card>
+              <T lh={24}>Purpose, label dose, gap between doses, daily maximum, food rule, warnings, stock and expiry.</T>
+            </Card>
+            <Note>You copy the dose from the label or prescription. lokin never works one out.</Note>
+          </View>
+        )}
+        initialNumToRender={12}
+        maxToRenderPerBatch={12}
+        windowSize={7}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        style={{ flex: 1, marginHorizontal: -16 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 8 }}
+      />
     </Screen>
   );
 }

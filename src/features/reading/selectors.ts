@@ -1,7 +1,7 @@
 import './store';
 import { live } from '@/lib/record';
 import { defineStat, registerStats } from '@/lib/stats';
-import { dayKey, eachDay, type DayRange } from '@/lib/time';
+import { dayKey, eachDay, type Day, type DayRange } from '@/lib/time';
 import { finishedInYear, finishedLastMonth } from './store';
 
 declare module '@/lib/stats' {
@@ -11,6 +11,8 @@ declare module '@/lib/stats' {
     'reading.booksLastMonth': { arg: void; value: number };
     'reading.pagesIn': { arg: DayRange; value: number };
     'reading.booksDoneIn': { arg: DayRange; value: number };
+    /** Days in the range with pages read. For the recap's active days. */
+    'reading.readDays': { arg: DayRange; value: Day[] };
   }
 }
 
@@ -26,6 +28,16 @@ registerStats([
   }),
   defineStat({ id: 'reading.booksThisYear', needs: ['reading'], fn: (s, at) => (live(s.reading.books).length ? finishedInYear(s.reading.books, dayKey(at)) : null) }),
   defineStat({ id: 'reading.booksLastMonth', needs: ['reading'], fn: (s, at) => (live(s.reading.books).length ? finishedLastMonth(s.reading.books, dayKey(at)) : null) }),
+  defineStat({
+    id: 'reading.readDays',
+    needs: ['reading'],
+    daily: false,
+    fn: (s, _at, r) => {
+      const days = new Set(eachDay(r));
+      const out = [...new Set(live(s.reading.logs).filter((l) => days.has(l.day)).map((l) => l.day))].sort();
+      return out.length ? out : null;
+    },
+  }),
   defineStat({
     id: 'reading.pagesIn',
     needs: ['reading'],

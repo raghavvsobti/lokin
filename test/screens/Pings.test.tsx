@@ -8,7 +8,7 @@ import { reconcile, usePings } from '@/lib/notify';
 import { setStatus } from '@/lib/notify/permissions';
 import { empty, useSettings } from '@/lib/settings';
 import { ToastHost } from '@/ui';
-import { fireEvent, renderScreen, screen, waitFor } from '../render';
+import { act, fireEvent, renderScreen, screen, waitFor } from '../render';
 
 jest.mock('@/lib/notify/engine', () => ({ ...jest.requireActual('@/lib/notify/engine'), reconcile: jest.fn(async () => ({})) }));
 jest.mock('@/lib/notify', () => ({ ...jest.requireActual('@/lib/notify'), reconcile: jest.fn(async () => ({})) }));
@@ -38,6 +38,15 @@ describe('Pings', () => {
     await fireEvent.press(screen.getByRole('switch', { name: 'Water, on' }));
     await waitFor(() => expect(screen.getByText('Could not update pings. Try again.')).toBeTruthy());
     expect(usePings.getState().on.water).toBe(false);
+  });
+
+  it('START-Pings-05 the Water row says the real schedule, or Not set yet when water reminders are off', async () => {
+    const { useWater } = require('@/features/water/store') as typeof import('@/features/water/store');
+    useWater.getState().setRemind({ on: false });
+    await renderScreen(<Pings />);
+    expect(screen.getByText('Not set yet. Turn it on in Water.')).toBeTruthy();
+    await act(async () => { useWater.getState().setRemind({ on: true, start: 540, end: 1200, gapMin: 90 }); });
+    expect(await screen.findByText(/^Every 90 min, 9/)).toBeTruthy();
   });
 
   it('START-Pings-10 shows a banner and disables switches when notifications are off', async () => {

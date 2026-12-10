@@ -56,9 +56,9 @@ export function dayDistance(day: Day, today: Day): string {
 /** True when the text names something. */
 export const named = (s: string): boolean => s.trim().length > 0;
 
-/** The day plus its year when that is not this year, in the device locale: `28 Nov` or `28 Nov 2024`. */
+/** The day, plus its year when that is not this year, in the device locale: `Nov 28` or `Nov 28, 2024`. */
 export function shortDay(day: Day, today: Day): string {
-  return parseDay(day).y === parseDay(today).y ? formatDay(day, 'short') : `${formatDay(day, 'short')} ${parseDay(day).y}`;
+  return parseDay(day).y === parseDay(today).y ? formatDay(day, 'short') : fullDay(day);
 }
 
 /** `Mar 2026`, month and year in the device locale. */

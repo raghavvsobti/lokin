@@ -1,4 +1,5 @@
-// Contract gap: habits has no addHabit/archive actions yet. Remove the disable when it has.
+import { addHabit, discardHabit } from '@/features/habits/actions';
+// Contract gap: habits publishes no "live habit names" read. Remove the disable when it does.
 // eslint-disable-next-line no-restricted-imports
 import { useHabits, type Habit } from '@/features/habits/store';
 import { EVERY_DAY } from '@/features/today/dates';
@@ -18,7 +19,7 @@ export const STARTER_HABITS: Record<string, StarterHabit> = {
   read: { key: 'read', name: 'Read', short: 'Read', icon: 'Book', at: () => 1290 },
   water: { key: 'water', name: 'Water', short: 'Water', icon: 'Leaf', at: () => 540 },
   journal: { key: 'journal', name: 'Journal', short: 'Journal', icon: 'Heart', at: () => 1305 },
-  winddown: { key: 'winddown', name: 'Wind down', short: 'Wind down', icon: 'Leaf', at: () => 1350 },
+  winddown: { key: 'winddown', name: 'Wind down', short: 'Unwind', icon: 'Leaf', at: () => 1350 },
 };
 
 /** Starter chips on the onboarding habits step, in order. */
@@ -56,19 +57,15 @@ export function missingKeys(keys: readonly string[], custom: readonly string[] =
   return out;
 }
 
-/** Create habits. Returns the ids made. Starts with zero streaks. */
+/** Create habits through the Habits actions. Returns the ids made. Starts with zero streaks. */
 export function createHabits(list: readonly { name: string; key: string | null }[], wake: Min | null): string[] {
   return list.map(({ name, key }) => {
     const st = key ? STARTER_HABITS[key] : null;
-    // The Habits group owns the record shape (it is being converted to BaseRecord). Pass only the fields a person chooses.
-    const add = useHabits.getState().add as unknown as (h: Record<string, unknown>) => string;
-    return add({
+    return addHabit({
       name,
-      short: st?.short ?? Array.from(name).slice(0, 10).join(''),
+      short: st?.short ?? Array.from(name).slice(0, 8).join(''),
       time: st ? st.at(wake) : clamp(wakeOr(wake) + 120),
       days: EVERY_DAY,
-      pauseIn: [],
-      counts: true,
       icon: st?.icon ?? 'Leaf',
     });
   });
@@ -76,9 +73,5 @@ export function createHabits(list: readonly { name: string; key: string | null }
 
 /** Take back habits made a moment ago. */
 export function removeHabits(ids: readonly string[]): void {
-  const h = useHabits.getState();
-  ids.forEach((id) => {
-    h.archive(id);
-    h.purge(id);
-  });
+  ids.forEach((id) => discardHabit(id));
 }

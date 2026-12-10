@@ -128,7 +128,7 @@ export default function GymDay() {
                 const on = ticked(id, k);
                 const row = mine?.sets.find((x) => x.exerciseId === id && x.index === k);
                 const w = row?.weightKg ?? cfg.weightKg;
-                const label = `${nameOf(id)}, set ${k + 1} of ${cfg.sets}, ${w ? weight(w, g.units) : 'body weight'}, ${row?.reps ?? cfg.reps} reps${on ? ', done' : ''}`;
+                const label = `${nameOf(id)}, set ${k + 1} of ${cfg.sets}, ${w ? weight(w, g.units) : 'body weight'}, ${row?.reps ?? cfg.reps} reps${on ? ', done' : ', not done'}`;
                 return (
                   <Pressable key={k} onPress={() => doTick(id, k)} onLongPress={() => openEdit(id, k)} accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked: on }}
                     style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: on ? c.tint : c.fill, alignItems: 'center', justifyContent: 'center' }}>

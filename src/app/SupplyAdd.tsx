@@ -62,7 +62,7 @@ export default function SupplyAdd() {
     if (old) {
       update(old.id, { name: nm, kind, ...(lasts !== null ? { lastsDays: lasts, lastsManual: true } : {}), remindAt });
     } else {
-      const nid = add({ name: nm, kind, ...(lasts !== null ? { lastsDays: lasts, lastsManual: true } : {}), remindAt });
+      const nid = add({ name: nm, kind, ...(lasts !== null ? { lastsDays: lasts, lastsManual: true } : {}), remindAt, ...(when === 'Have it, not sure when' ? { stocked: true } : {}) });
       if (when === 'A date') addPurchase(nid, { date, price: money.state === 'ok' ? money.money : undefined, size: size.trim() || undefined, store: store.trim() || undefined });
       if (when === 'Not bought yet') addToList(nid);
     }

@@ -1,3 +1,5 @@
+import { AccessibilityInfo } from 'react-native';
+
 import { DragRows } from '@/features/habits/DragRows';
 import { useHabits } from '@/features/habits/store';
 import { isPaused } from '@/features/habits/streak';
@@ -17,6 +19,11 @@ export default function Routine() {
   const restore = useHabits((s) => s.restore);
   const modes = useToday((s) => s.modeDays);
   const now = useDayKey();
+  const moveAnnounced = (from: number, to: number) => {
+    move(from, to);
+    const name = habits[from]?.name;
+    if (name) AccessibilityInfo.announceForAccessibility(`${name} moved to ${to + 1} of ${habits.length}.`);
+  };
   const sub = (h: (typeof habits)[number]) => [daysText(h.days), isPaused(h, now, modes) ? 'Paused today' : null, h.counts ? null : 'Not counted'].filter(Boolean).join('. ');
   return (
     <Screen tab="today" header={<Header title="The grind" sub={plural(habits.length, 'habit')} back={{ label: 'Today', to: 'Main' }} right={<IconBtn icon="plus" label="Add habit" to="HabitAdd" />} />}>
@@ -25,7 +32,7 @@ export default function Routine() {
       ) : (
         <DragRows
           items={habits.map((h) => ({ key: h.id, title: h.name, sub: sub(h), trail: formatTime(h.time), label: `${h.name}, ${sub(h)}, ${formatTime(h.time)}`, onPress: () => go('Habit', { id: h.id }) }))}
-          onMove={move}
+          onMove={moveAnnounced}
           footer={(editing, done) => (editing ? <Btn label="Done" onPress={done} /> : <Note>Hold and drag to reorder.</Note>)}
         />
       )}

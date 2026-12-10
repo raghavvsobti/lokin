@@ -5,7 +5,7 @@ import { setLocale } from '../../../../test/mocks';
 import { useTestClock } from '../../../../test/clock';
 import { logVisit } from '../actions';
 import { migrateV3 } from '../legacy';
-import { defaultIntervals, pace, status, visitTotal, type VehicleData } from '../logic';
+import { defaultIntervals, nextChangeAt, pace, status, visitTotal, type VehicleData } from '../logic';
 import { planCar } from '../planners';
 import { defaultUnit, empty, seed, useCar, type OdometerReading, type Vehicle, type Visit } from '../store';
 import { useHome } from '../../home/store';
@@ -23,9 +23,19 @@ const data = (v: Vehicle, readings: OdometerReading[], visits: Visit[]): Vehicle
 beforeEach(() => { useTestClock(NOW); loc('en-US', 'US', 'USD'); useCar.setState(empty()); useHome.setState(homeEmpty()); });
 
 describe('car units and pace', () => {
-  it('STASH-CarCheck-03 STASH-CarCheck-04 the default unit follows the locale', () => {
-    loc('en-US', 'US', 'USD'); expect(defaultUnit()).toBe('mi');
-    loc('en-IN', 'IN', 'INR'); expect(defaultUnit()).toBe('km');
+  it('STASH-CarCheck-03 en-US defaults to miles', () => {
+    loc('en-US', 'US', 'USD');
+    expect(defaultUnit()).toBe('mi');
+  });
+
+  it('STASH-CarCheck-04 en-IN defaults to kilometres', () => {
+    loc('en-IN', 'IN', 'INR');
+    expect(defaultUnit()).toBe('km');
+  });
+
+  it('STASH-CarCheck-05 en-GB defaults to miles', () => {
+    loc('en-GB', 'GB', 'GBP');
+    expect(defaultUnit()).toBe('mi');
   });
 
   it('STASH-CarCheck-10 readings 30 days apart give the distance a day', () => {
@@ -74,7 +84,7 @@ describe('car status', () => {
     expect(t.dueLine).toBe('Due in 37,820 km');
   });
 
-  it('STASH-CarCheck-12 STASH-CarCheck-06 a part never logged has no bar and says so', () => {
+  it('STASH-CarCheck-12 a part never logged has no bar and says so', () => {
     const s = status(data(v, [reading(day(0), 1000)], []), 'Wipers', day(0));
     expect(s.left).toBe('Not logged yet');
     expect(s.pct).toBe(0);
@@ -100,15 +110,36 @@ describe('car status', () => {
 describe('car pings', () => {
   const at = () => Date.parse(NOW);
 
-  it('STASH-CarPart-10 STASH-CarPart-11 STASH-CarCheck-17 one ping per part with a reminder, and it moves with the data', () => {
-    const v = vehicle({ reminders: { 'Engine oil': true } });
-    const d = (odo: number, ago: number) => ({ vehicles: [v], readings: [reading(day(0), odo)], visits: [visit(day(-ago), 37_000, [{ job: 'Engine oil' }])] });
-    const a = planCar(d(38_000, 60), at());
+  const oilData = (odo: number, ago: number, reminders: Vehicle['reminders'] = { 'Engine oil': true }) =>
+    ({ vehicles: [vehicle({ reminders })], readings: [reading(day(0), odo)], visits: [visit(day(-ago), 37_000, [{ job: 'Engine oil' }])] });
+
+  it('STASH-CarPart-10 a new visit moves the reminder ping to the new due day', () => {
+    const a = planCar(oilData(38_000, 100), at());
     expect(a).toHaveLength(1);
     expect(a[0]).toMatchObject({ kind: 'car', to: 'CarPart', params: { id: 'Engine oil' } });
-    const b = planCar(d(38_000, 100), at());
-    expect((b[0].when as { at: number }).at).not.toBe((a[0].when as { at: number }).at);
-    expect(planCar({ vehicles: [vehicle()], readings: [reading(day(0), 38_000)], visits: [visit(day(-60), 37_000, [{ job: 'Engine oil' }])] }, at())).toEqual([]);
+    const later = { ...oilData(38_000, 100), visits: [...oilData(38_000, 100).visits, visit(day(0), 38_000, [{ job: 'Engine oil' }])] };
+    const b = planCar(later, at());
+    expect(b).toHaveLength(1);
+    expect(b[0].key).toBe(a[0].key);
+    expect((b[0].when as { at: number }).at).toBeGreaterThan((a[0].when as { at: number }).at);
+  });
+
+  it('STASH-CarPart-11 an odometer update moves the reminder ping', () => {
+    // Pace from two readings 30 days apart, so km sets the due day.
+    const base = { vehicles: [vehicle({ reminders: { 'Engine oil': true } })], visits: [visit(day(-30), 37_000, [{ job: 'Engine oil' }])] };
+    const slow = planCar({ ...base, readings: [reading(day(-30), 37_000), reading(day(0), 37_600)] }, at());
+    const fast = planCar({ ...base, readings: [reading(day(-30), 37_000), reading(day(0), 39_000)] }, at());
+    expect(slow).toHaveLength(1);
+    expect(fast).toHaveLength(1);
+    expect((fast[0].when as { at: number }).at).toBeLessThan((slow[0].when as { at: number }).at);
+  });
+
+  it('STASH-CarCheck-17 one ping per remind-on part, none for parts without a reminder', () => {
+    const both = { ...oilData(38_000, 60, { 'Engine oil': true, Wipers: true }), visits: [visit(day(-60), 37_000, [{ job: 'Engine oil' }, { job: 'Wipers' }])] };
+    const plan = planCar(both, at());
+    expect(plan.map((p) => (p.params as { id: string }).id).sort()).toEqual(['Engine oil', 'Wipers']);
+    expect(new Set(plan.map((p) => p.key)).size).toBe(2);
+    expect(planCar(oilData(38_000, 60, {}), at())).toEqual([]);
   });
 
   it('STASH-CarPart-13 a part due by km with a guessed pace pings 30 days before the day it estimates', () => {
@@ -138,12 +169,32 @@ describe('logging a visit', () => {
     expect(useCar.getState().readings).toHaveLength(2);
   });
 
-  it('STASH-CarLogAdd-09 STASH-CarLogAdd-11 a visit with no typed total has none, and no price is invented', () => {
+  it('STASH-CarLogAdd-09 a second visit with Paid untouched has no total, even when the last one had one', () => {
     const id = setup();
-    logVisit({ vehicleId: id, date: day(0), odometer: 12_000, jobs: [{ job: 'Engine oil' }, { job: 'Oil filter' }] });
-    const v = useCar.getState().visits[0];
+    logVisit({ vehicleId: id, date: day(-30), odometer: 11_000, total: { minor: 245000, currency: 'USD' }, jobs: [{ job: 'Engine oil' }] });
+    const vid = logVisit({ vehicleId: id, date: day(0), odometer: 12_000, jobs: [{ job: 'Engine oil' }, { job: 'Oil filter' }] });
+    const v = useCar.getState().visits.find((x) => x.id === vid) as Visit;
     expect(v.total).toBeUndefined();
+    expect(visitTotal(v)).toBeUndefined();
+  });
+
+  it('STASH-CarLogAdd-11 a typed total with no split invents no job price', () => {
+    const id = setup();
+    logVisit({ vehicleId: id, date: day(0), odometer: 12_000, total: { minor: 300000, currency: 'USD' }, jobs: [{ job: 'Engine oil' }, { job: 'Wipers' }] });
+    const v = useCar.getState().visits[0];
+    expect(v.total).toEqual({ minor: 300000, currency: 'USD' });
     expect(v.jobs.every((j) => j.price === undefined)).toBe(true);
+  });
+
+  it('STASH-CarLogAdd-19 logging a visit recomputes the pings of remind-on parts', () => {
+    const id = setup();
+    useCar.getState().setReminder(id, 'Wipers', true);
+    const snap = () => planCar(useCar.getState(), Date.parse(NOW));
+    expect(snap()).toEqual([]);
+    logVisit({ vehicleId: id, date: day(0), odometer: 12_000, jobs: [{ job: 'Wipers' }] });
+    const plan = snap();
+    expect(plan).toHaveLength(1);
+    expect(plan[0]).toMatchObject({ params: { id: 'Wipers' } });
   });
 
   it('STASH-CarLogAdd-10 per-job prices are kept and add up to the total', () => {
@@ -158,10 +209,14 @@ describe('logging a visit', () => {
     expect(useCar.getState().visits[0].garage).toBeUndefined();
   });
 
-  it('STASH-CarLogAdd-14 STASH-CarLogAdd-15 the next change is the odometer plus the interval, in the vehicle unit', () => {
-    expect(defaultIntervals('km')['Engine oil'].distance).toBe(6000);
-    expect(37_000 + (defaultIntervals('km')['Engine oil'].distance as number)).toBe(43_000);
-    expect(formatDistance(12_000 + (defaultIntervals('mi')['Engine oil'].distance as number), 'mi')).toBe('17,000 mi');
+  it('STASH-CarLogAdd-14 engine oil at 37,000 km with a 6,000 km interval is next due at 43,000 km', () => {
+    loc('en-IN', 'IN', 'INR');
+    expect(formatDistance(nextChangeAt(37_000, defaultIntervals('km')['Engine oil']) as number, 'km')).toBe('43,000 km');
+    expect(nextChangeAt(37_000, defaultIntervals('km').Wipers)).toBeNull();
+  });
+
+  it('STASH-CarLogAdd-15 a vehicle in miles with a 5,000 mi interval at 12,000 is next due at 17,000 mi', () => {
+    expect(formatDistance(nextChangeAt(12_000, defaultIntervals('mi')['Engine oil']) as number, 'mi')).toBe('17,000 mi');
   });
 
   it('STASH-CarLogAdd-20 a deleted visit comes back with undo', () => {
@@ -207,5 +262,19 @@ describe('car store and migration', () => {
 
   it('STASH-CarCheck-20 no model and no odometer means no vehicle', () => {
     expect(migrateV3({ model: '', odo: 0, visits: [] } as never, 1, '2026-01-01').vehicles).toEqual([]);
+  });
+
+  it('STASH-CarCheck-20 visits with no model make no placeholder vehicle and keep their ids', () => {
+    const out = migrateV3({ visits: [{ id: 'mine', date: '2026-01-01', km: 900, jobs: [{ job: 'Wipers' }] }] } as never, 1, '2026-01-01');
+    expect(out.vehicles).toEqual([]);
+    expect(out.visits.map((x) => x.id)).toEqual(['mine']);
+    expect(out.visits[0].vehicleId).toBe('');
+  });
+
+  it('STASH-CarCheck-20 the first vehicle added adopts visits and readings that had none', () => {
+    useCar.setState({ vehicles: [], readings: [{ ...reading('2026-01-01', 900), vehicleId: '' }], visits: [{ ...visit('2026-01-01', 900, [{ job: 'Wipers' }]), vehicleId: '' }] });
+    const id = useCar.getState().addVehicle({ name: 'Polo', unit: 'km', odometer: 1_000 });
+    expect(useCar.getState().visits.map((x) => x.vehicleId)).toEqual([id]);
+    expect(useCar.getState().readings.every((r) => r.vehicleId === id)).toBe(true);
   });
 });

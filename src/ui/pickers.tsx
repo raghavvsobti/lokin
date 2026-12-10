@@ -31,8 +31,10 @@ function openDialog({ onPick, ...props }: Open): void {
 }
 
 /** A day picker row. Opens the system date dialog. `min` and `max` bound the choice. */
-export function DateField({ label, value, onChange, min, max, placeholder = 'Pick a date', onClear, disabled, testID }: PickerBase & {
+export function DateField({ label, value, onChange, min, max, placeholder = 'Pick a date', onClear, disabled, testID, format = 'short' }: PickerBase & {
   value: Day | null;
+  /** `long` reads `Sunday, 13 December` (the TodoEdit artboard). Default `short`. */
+  format?: 'short' | 'long';
   onChange: (d: Day) => void;
   min?: Day;
   max?: Day;
@@ -47,7 +49,7 @@ export function DateField({ label, value, onChange, min, max, placeholder = 'Pic
     maximumDate: max ? localDate(max) : undefined,
     onPick: (at) => onChange(dayOf(at)),
   });
-  return <PickerRow label={label} shown={value ? formatDay(value, 'short') : null} placeholder={placeholder} hint="Opens a date picker" onPress={open} onClear={onClear} disabled={disabled} testID={testID} />;
+  return <PickerRow label={label} shown={value ? formatDay(value, format) : null} placeholder={placeholder} hint="Opens a date picker" onPress={open} onClear={onClear} disabled={disabled} testID={testID} />;
 }
 
 /** A time of day picker row. `minuteStep` rounds the picked minute and sets the dialog's minute interval. */

@@ -120,23 +120,21 @@ type V1Cup = { id: string; drink: Drink; size: Size; milk: Milk; sugar: Sugar; w
 const isRow = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /**
- * v1 cups carried a price in whole rupees and the old seed made up ids and times, so the sample is
- * recognised by its shape (the Blue Tokai flat white at 290, the three usuals), not by its ids.
+ * v1 cups carried a price in whole rupees. The first APK's sample rows were already removed by the
+ * central legacy step (`src/lib/legacy-seeds.ts`), so every row left is the user's: all are kept, ids included.
  */
 export const migrate2 = (old: Raw, ctx: { now: Ms }): Raw => {
   const at = ctx.now;
   const cups = (Array.isArray(old.cups) ? old.cups.filter(isRow) : []) as unknown as V1Cup[];
-  const looksSeed = cups.length === 21 && cups.some((c) => c.place === 'Blue Tokai, HSR Layout' && c.price === 290) && cups.every((c) => !c.place || ['Blue Tokai, HSR Layout', 'Third Wave'].includes(c.place));
-  const keep = looksSeed ? [] : cups;
   const usualsOld = (Array.isArray(old.usuals) ? old.usuals.filter(isRow) : []) as unknown as (V1Cup & { name: string })[];
-  const usualSeed = usualsOld.length === 3 && usualsOld.map((u) => u.id).join() === 'u1,u2,u3';
-  const price = (n: number | null): Money | null => (n === null ? null : { minor: Math.round(n * 100), currency: 'INR' });
-  const spec = (c: V1Cup): CupSpec => ({ drink: c.drink, size: c.size, milk: c.milk, sugar: c.sugar, where: c.where, place: c.place, price: price(c.price) });
+  const price = (n: number | null): Money | null => (typeof n !== 'number' ? null : { minor: Math.round(n * 100), currency: 'INR' });
+  const spec = (c: V1Cup): CupSpec => ({ drink: c.drink, size: c.size, milk: c.milk, sugar: c.sugar, where: c.where, place: c.place ?? '', price: price(c.price) });
+  const idOf = (c: { id?: unknown }) => (typeof c.id === 'string' ? c.id : newId());
   const lastCup = typeof old.lastCup === 'string' ? parseClock(old.lastCup) : null;
   return {
-    cups: keep.map((c): Cup => ({ id: newId(), createdAt: at, updatedAt: at, deletedAt: null, ...spec(c), at: c.at, mg: c.mg })),
-    usuals: usualSeed ? [] : usualsOld.map((u): Usual => ({ id: newId(), createdAt: at, updatedAt: at, deletedAt: null, label: u.name, cup: spec(u) })),
-    limitMg: typeof old.limit === 'number' ? old.limit : 400,
+    cups: cups.map((c): Cup => ({ id: idOf(c), createdAt: at, updatedAt: at, deletedAt: null, ...spec(c), at: typeof c.at === 'number' ? c.at : at, mg: typeof c.mg === 'number' ? c.mg : caffeine(c.drink, c.size) })),
+    usuals: usualsOld.map((u): Usual => ({ id: idOf(u), createdAt: at, updatedAt: at, deletedAt: null, label: typeof u.name === 'string' ? u.name : cupName(u.drink, u.milk), cup: spec(u) })),
+    limitMg: typeof old.limit === 'number' ? Math.max(50, Math.min(600, old.limit)) : 400,
     lastCup: lastCup ?? 900,
   } as unknown as Raw;
 };

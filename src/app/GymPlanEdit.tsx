@@ -1,9 +1,10 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useAlarms } from '@/features/alarms/store';
 import { EditRow, GLOW_ICONS, RowsCard, useBackGuard } from '@/features/glow/parts';
+import { useGymDraft } from '@/features/gym/draft';
 import { checkRest, DAY_NAMES, plannedDays } from '@/features/gym/logic';
 import { DAY_TYPES, DEFAULT_EX, planFrom, SPLITS, TEMPLATE, useGym, type DayType, type PlanDay, type Split, type Units } from '@/features/gym/store';
 import { formatTime } from '@/lib/format';
@@ -17,11 +18,26 @@ const sameDays = (a: PlanDay[], b: PlanDay[]): boolean => JSON.stringify(a) === 
 
 export default function GymPlanEdit() {
   const { c } = useTheme();
-  const { day: hl } = useLocalSearchParams<{ day?: string }>();
+  const { day: hl, alarmId: alarmParam } = useLocalSearchParams<{ day?: string; alarmId?: string }>();
   const g = useGym();
-  const start = useMemo(() => ({ split: g.split, days: g.days, rest: String(g.defaultRestSec), units: g.units }), []); // eslint-disable-line react-hooks/exhaustive-deps
-  const [split, setSplit] = useState<Split>(start.split);
-  const [days, setDays] = useState<PlanDay[]>(start.days.length ? start.days : Array.from({ length: 7 }, () => ({ type: 'Rest' as DayType, exercises: [] as string[] })));
+  const start = useMemo(() => ({
+    split: g.split,
+    days: g.days.length ? g.days : Array.from({ length: 7 }, (): PlanDay => ({ type: 'Rest', exercises: [] })),
+    rest: String(g.defaultRestSec), units: g.units, alarmId: g.alarmId,
+  }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Split and days live in the in-memory draft so ExercisePick (opened with draft=1) edits them too.
+  const draft = useGymDraft((s) => s.draft);
+  useEffect(() => {
+    useGymDraft.getState().begin({ split: start.split, days: start.days });
+    return () => useGymDraft.getState().clear();
+  }, [start]);
+  const split = draft?.split ?? start.split;
+  const days = draft?.days ?? start.days;
+  const setSplit = (v: Split) => useGymDraft.getState().setSplit(v);
+  const setDays = (v: PlanDay[] | ((d: PlanDay[]) => PlanDay[])) => useGymDraft.getState().setDays(typeof v === 'function' ? v : () => v);
+  // AlarmEdit returns here with the new alarm's id (link: 'GymPlanEdit').
+  const [alarmId, setAlarmId] = useState<string | null>(start.alarmId);
+  useEffect(() => { if (alarmParam) setAlarmId(alarmParam); }, [alarmParam]);
   const [rest, setRest] = useState(start.rest);
   const [units, setUnits] = useState<Units>(start.units);
   const [discard, setDiscard] = useState(false);
@@ -32,11 +48,11 @@ export default function GymPlanEdit() {
 
   const restN = Number(rest);
   const restCheck = checkRest(restN);
-  const dirty = !sameDays(days, start.days) || split !== start.split || rest !== start.rest || units !== start.units;
+  const dirty = !sameDays(days, start.days) || split !== start.split || rest !== start.rest || units !== start.units || alarmId !== start.alarmId;
   const ask = () => (dirty ? setDiscard(true) : back('GymPlan'));
   useBackGuard(dirty, () => setDiscard(true));
 
-  const alarm = g.alarmId ? alarms.find((a) => a.id === g.alarmId && a.deletedAt === null) : undefined;
+  const alarm = alarmId ? alarms.find((a) => a.id === alarmId && a.deletedAt === null) : undefined;
   const customised = (d: PlanDay) => JSON.stringify(d.exercises) !== JSON.stringify(DEFAULT_EX[d.type]);
 
   const pickSplit = (s: Split) => {
@@ -62,7 +78,7 @@ export default function GymPlanEdit() {
 
   const save = () => {
     if (!restCheck.ok) return;
-    useGym.getState().savePlan({ split, days, defaultRestSec: restN, units, alarmId: g.alarmId });
+    useGym.getState().savePlan({ split, days, defaultRestSec: restN, units, alarmId: alarm ? alarm.id : null });
     back('GymPlan');
   };
 
@@ -75,7 +91,7 @@ export default function GymPlanEdit() {
       <RowsCard>
         {days.map((d, i) => (
           <View key={i} style={{ flexDirection: 'row', alignItems: 'center', borderTopWidth: i ? 1 : 0, borderTopColor: c.line, backgroundColor: hl === String(i) ? c.fill : undefined }}>
-            <Pressable onPress={() => go('ExercisePick', { day: String(i) })} onLongPress={() => setTypeFor(i)} delayLongPress={350}
+            <Pressable onPress={() => go('ExercisePick', { day: String(i), draft: '1' })} onLongPress={() => setTypeFor(i)} delayLongPress={350}
               accessibilityRole="button" accessibilityLabel={`${DAY_NAMES[i]}, ${d.type}, ${d.exercises.length} exercises. Opens the library.`}
               accessibilityActions={[{ name: 'changeType', label: 'Change day type' }]} onAccessibilityAction={() => setTypeFor(i)}
               style={({ pressed }) => ({ flex: 1, minHeight: 50, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.6 : 1 })}>
@@ -93,7 +109,7 @@ export default function GymPlanEdit() {
       </RowsCard>
       {plannedDays(days) === 0 ? <Note>No training days. That is a rest week.</Note> : <Note>Tap the arrow on a day to change it to push, pull, legs, upper, lower, full body or rest.</Note>}
       <RowsCard>
-        <Row first lead={<Icon d={GLOW_ICONS.bell} size={22} />} title="Gym alarm" trail={alarm ? formatTime(alarm.timeMin) : 'Off'} onPress={() => go('AlarmEdit', alarm ? { id: alarm.id } : undefined)} />
+        <Row first lead={<Icon d={GLOW_ICONS.bell} size={22} />} title="Gym alarm" trail={alarm ? formatTime(alarm.timeMin) : 'Off'} onPress={() => go('AlarmEdit', alarm ? { id: alarm.id } : { link: 'GymPlanEdit', label: 'Gym' })} />
         <EditRow title="Default rest" value={rest} onChangeText={(s) => setRest(s.replace(/[^0-9]/g, ''))} suffix=" s" placeholder="90" keyboardType="number-pad" />
       </RowsCard>
       {!restCheck.ok ? <T size={14} lh={19} color="danger" style={{ marginHorizontal: 4 }}>Pick 10 to 600 seconds.</T> : null}

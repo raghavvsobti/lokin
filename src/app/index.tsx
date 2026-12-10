@@ -4,13 +4,14 @@ import { Pressable, View } from 'react-native';
 import { tickHabit } from '@/features/habits/actions';
 import { useHabits, type Habit } from '@/features/habits/store';
 import { dayState, habitStreak, isDone, mainStreak, scheduledOn } from '@/features/habits/streak';
-import { useNextEvent } from '@/features/today/next';
+import { FirstContent } from '@/app/First';
 import { Lead } from '@/features/today/parts';
 import { MODE_CHIP, useMode, useToday } from '@/features/today/store';
-import { formatDay, formatTime, litres, plural } from '@/lib/format';
+import { useStoreHealth } from '@/lib/registry';
+import { formatDay, formatTime, litres, plural, relDay } from '@/lib/format';
 import { go } from '@/lib/routes';
 import { useStat } from '@/lib/stats';
-import { useDayKey } from '@/lib/time';
+import { addDays, useDayKey } from '@/lib/time';
 import { useTheme } from '@/theme';
 import { Card, EmptyState, Flame, Group, Icon, IconBtn, Screen, Section, T, TabHeader, toast, type RowSpec } from '@/ui';
 
@@ -19,7 +20,7 @@ import { Card, EmptyState, Flame, Group, Icon, IconBtn, Screen, Section, T, TabH
 function StreakChip({ n, lit }: { n: number; lit: boolean }) {
   const { c } = useTheme();
   return (
-    <Pressable onPress={() => go('Streak')} accessibilityRole="link" accessibilityLabel="Open streak"
+    <Pressable onPress={() => go('Streak')} accessibilityRole="link" accessibilityLabel={`Streak, ${plural(n, 'day')}, ${lit ? 'lit' : 'not lit'}`}
       style={({ pressed }) => ({ height: 44, paddingLeft: 8, paddingRight: 12, borderRadius: 22, backgroundColor: c.fill, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.7 : 1 })}>
       <Flame size={26} lit={lit} inner={lit ? undefined : c.card} />
       <T w={700}>{String(n)}</T>
@@ -54,13 +55,14 @@ export default function Main() {
   const data = useHabits();
   const modeDays = useToday((s) => s.modeDays);
   const mode = useMode();
-  const event = useNextEvent();
+  const event = useStat('calendar.nextEvent');
+  const doses = useStat('medicine.dueToday');
   const open = useStat('tasks.openCount') ?? 0;
   const dueToday = useStat('tasks.remindersDueToday') ?? 0;
-  const notes = useStat('notes.liveCount');
   const waterMl = useStat('water.todayMl');
   const goalMl = useStat('water.goalMl');
   const overdue = useStat('squad.overdueCalls');
+  const unreadable = useStoreHealth().habits === 'readonly';
 
   const list = data.habits.filter((h) => scheduledOn(h, now, modeDays)).sort((a, b) => a.time - b.time || a.order - b.order);
   const done = list.filter((h) => isDone(data, h.id, now)).length;
@@ -69,6 +71,15 @@ export default function Main() {
   const target = data.target;
   const counting = list.filter((h) => h.counts).length;
   const lights = target !== 'all' && target < counting ? `${target} lights your flame` : null;
+
+  if (unreadable) {
+    // The saved habits could not be read. Nothing is written until they can be (the store is read-only).
+    return (
+      <Screen tab="today" header={<TabHeader title="Today" />}>
+        <Card><EmptyState icon="today" title="Couldn't load your data. Try again." action={{ label: 'Retry', onPress: () => { void useHabits.persist.rehydrate(); } }} /></Card>
+      </Screen>
+    );
+  }
 
   const press = (h: Habit) => {
     const wasLit = lit;
@@ -79,14 +90,21 @@ export default function Main() {
   };
 
   const rows: RowSpec[] = [];
-  if (event) rows.push({ lead: <Lead name="cal" />, title: event.title, sub: event.when, to: 'Calendar' });
+  // Next event today or tomorrow only (spec 9).
+  if (event && event.day <= addDays(now, 1)) {
+    const when = event.time === null ? (event.day === now ? 'All day' : `${relDay(event.day, now)}, all day`) : event.day === now ? formatTime(event.time) : `${relDay(event.day, now)}, ${formatTime(event.time)}`;
+    rows.push({ lead: <Lead name="cal" />, title: event.title, sub: when, to: 'Calendar' });
+  }
   rows.push(
     { lead: <Lead name="tick" />, title: 'Tasks', sub: 'Things to finish', trail: `${open} open`, to: 'Todo' },
     { lead: <Lead name="bell" />, title: 'Reminders', sub: 'Things to remember', trail: `${dueToday} today`, to: 'Tasks' },
   );
   if (waterMl !== null && goalMl) rows.push({ lead: <Lead name="cup" />, title: 'Water', trail: `${litres(waterMl).replace(' L', '')} of ${litres(goalMl)}`, to: 'Water' });
+  const dosesLeft = doses ? doses.reduce((k, d) => k + Math.max(0, d.planned - d.taken), 0) : 0;
+  if (dosesLeft > 0) rows.push({ lead: <Lead name="pill" />, title: 'Medicine', trail: `${plural(dosesLeft, 'dose')} left today`, to: 'Medicine' });
   if (overdue && overdue.length > 0) rows.push({ lead: <Lead name="call" />, title: 'Calls', sub: `${overdue.length} overdue`, to: 'Squad' });
-  rows.push({ lead: <Lead name="pen" />, title: 'Notes', trail: notes ? String(notes) : undefined, to: 'Notes' });
+  // A total note count says nothing about today (absurd item 21): the row has no trail.
+  rows.push({ lead: <Lead name="pen" />, title: 'Notes', to: 'Notes' });
 
   return (
     <Screen tab="today" header={
@@ -111,12 +129,12 @@ export default function Main() {
       />
     }>
       {data.habits.length === 0 ? (
-        <Card><EmptyState icon="today" title="No habits yet. Add your first one." action={{ label: 'Add a habit', to: 'HabitAdd' }} /></Card>
+        <FirstContent />
       ) : (
         <Card padH={0} padV={8} style={{ paddingLeft: 8, paddingRight: 16 }}>
           {list.length ? list.map((h, i) => (
             <HabitRow key={h.id} h={h} on={isDone(data, h.id, now)} days={habitStreak(data, h, modeDays, now)} first={i === 0} last={i === list.length - 1} onPress={() => press(h)} />
-          )) : <T color="sub" style={{ padding: 8 }}>{mode === 'Normal' ? 'Rest day. Nothing planned.' : `${MODE_CHIP[mode].replace(' day', '')} day. Habits are paused.`}</T>}
+          )) : <T color="sub" style={{ padding: 8 }}>{mode === 'Normal' ? 'Rest day. Nothing planned.' : `${MODE_CHIP[mode]}. Habits are paused.`}</T>}
         </Card>
       )}
       <Section title="Next up" />

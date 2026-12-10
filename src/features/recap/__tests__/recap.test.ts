@@ -43,7 +43,8 @@ describe('recap compute', () => {
     expect(compute(stats({ period: 'Month', activeDays: 8, days: 30 })).kind).toBe('full');
   });
   it('LEARN-Report-13 at most 3 tiles, 3 care lines and 3 focus lines', () => {
-    const c = compute(stats());
+    // Focus fills from momentum only when data exists (streak, book), so give it some.
+    const c = compute(stats({ mainStreak: 5, book: { title: 'Born to Run', page: 10, pages: 100 } }));
     expect(c.tiles.length).toBeLessThanOrEqual(3);
     expect(c.care.length).toBeLessThanOrEqual(3);
     expect(c.focus).toHaveLength(3);
@@ -59,7 +60,7 @@ describe('recap compute', () => {
 });
 
 describe('recap snapshots', () => {
-  beforeEach(() => useRecap.setState({ ...empty(), prefs: { ...empty().prefs, firstRunAt: 1 } }));
+  beforeEach(() => useRecap.setState({ ...empty(), firstRunAt: 1 }));
   it('LEARN-Report-20 closing periods twice never duplicates a snapshot', () => {
     const at = useTestClock('2026-12-10T10:00');
     closePeriods(at);
@@ -89,7 +90,7 @@ describe('recap first run', () => {
     const at = useTestClock('2026-12-10T10:00');
     closePeriods(at);
     expect(useRecap.getState().snapshots).toEqual([]);
-    expect(useRecap.getState().prefs.firstRunAt).toBe(at);
+    expect(useRecap.getState().firstRunAt).toBe(at);
   });
 });
 
@@ -103,5 +104,52 @@ describe('recap planner', () => {
   it('LEARN-Report-31 the ping text carries no screen time', () => {
     const at = useTestClock('2026-12-10T10:00');
     expect(JSON.stringify(planRecap({ recap: empty() } as never, at))).not.toMatch(/screen time/i);
+  });
+});
+
+describe('recap counts every kind of showing up', () => {
+  it('LEARN-Report-16b a week with 5 journal pages and no habits is not called quiet', () => {
+    require('@/features/journal/selectors');
+    require('@/features/reading/selectors');
+    const { useJournal, empty: je } = require('@/features/journal/store') as typeof import('@/features/journal/store');
+    const { gather } = require('../gather') as typeof import('../gather');
+    const at = useTestClock('2026-12-10T10:00');
+    useJournal.setState(je());
+    for (const d of ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04']) useJournal.getState().saveDay(d, { text: 'a page' });
+    const s = gather(weekEndingOn('2026-12-06'), at);
+    expect(s.activeDays).toBe(5);
+    expect(compute(s).kind).toBe('full');
+    expect(compute(s).big).not.toMatch(/quiet/i);
+  });
+});
+
+describe('recap boot', () => {
+  it('LEARN-Report-24 launch builds the recap that came due while the app was closed, once', async () => {
+    const { bootRecap } = require('../boot') as typeof import('../boot');
+    useRecap.setState({ ...empty(), firstRunAt: 1 });
+    useTestClock('2026-12-10T10:00');
+    await bootRecap();
+    const n = useRecap.getState().snapshots.length;
+    expect(useRecap.getState().snapshots.some((s) => s.period === 'Week' && s.endDay === '2026-12-06')).toBe(true);
+    await bootRecap();
+    expect(useRecap.getState().snapshots).toHaveLength(n);
+  });
+});
+
+describe('recap boot bookkeeping', () => {
+  it('LEARN-Report-25 booting a fresh phone leaves the recap store counted as empty (no user data)', async () => {
+    const { registry } = require('@/lib/registry') as typeof import('@/lib/registry');
+    const { bootRecap } = require('../boot') as typeof import('../boot');
+    useRecap.setState(empty());
+    useTestClock('2026-12-10T10:00');
+    await bootRecap();
+    expect(useRecap.getState().snapshots).toEqual([]);
+    expect(registry.get('recap')!.isEmpty()).toBe(true);
+  });
+  it('LEARN-Report-26 v3 data with prefs.firstRunAt moves it to the local firstRunAt key', () => {
+    const { migrateRecapV4 } = require('../store') as typeof import('../store');
+    const out = migrateRecapV4({ snapshots: [], prefs: { weeklyMin: 1230, monthlyMin: 540, hideNamesInCopy: true, firstRunAt: 42 } }) as { firstRunAt: number; prefs: Record<string, unknown> };
+    expect(out.firstRunAt).toBe(42);
+    expect(out.prefs).toEqual({ weeklyMin: 1230, monthlyMin: 540, hideNamesInCopy: true });
   });
 });

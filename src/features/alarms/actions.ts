@@ -10,11 +10,19 @@ export async function setAlarmOn(id: string, on: boolean) {
   await sync();
 }
 
+/**
+ * Save an alarm, then make the phone match. The record is kept either way: `rang` is false when the
+ * engine could not schedule it, so the screen can say so and stay (AlarmEdit spec 10).
+ */
+export async function saveAlarmChecked(a: NewAlarm): Promise<{ id: string; rang: boolean }> {
+  const id = useAlarms.getState().save(a);
+  const res = await sync();
+  return { id, rang: !res.problems.includes('schedule-failed') };
+}
+
 /** Save an alarm and make the phone match. Returns its id. */
 export async function saveAlarm(a: NewAlarm): Promise<string> {
-  const id = useAlarms.getState().save(a);
-  await sync();
-  return id;
+  return (await saveAlarmChecked(a)).id;
 }
 
 /** Soft delete. The caller offers Undo with `restoreAlarm`. */
@@ -59,5 +67,12 @@ export const currentTest = (at: number) => (pendingTest && pendingTest.when.at >
 export function takeLegacyWish(): boolean | null {
   const v = useAlarms.getState().legacyWish;
   if (v !== null) useAlarms.getState().clearLegacyWish();
+  return v;
+}
+
+/** The old recap alarm's time, once, for the boot step to hand to the recap (D18). */
+export function takeLegacyRecap(): number | null {
+  const v = useAlarms.getState().legacyRecapMin;
+  if (v !== null) useAlarms.getState().clearLegacyRecap();
   return v;
 }

@@ -28,6 +28,8 @@ export type Supply = BaseRecord & {
   /** The person tapped Remind me. The ping rings on `remindDay`. */
   reminder: boolean;
   remindDay?: Day;
+  /** The person has some but does not know when they bought it. Ends at the first buy. */
+  stocked?: boolean;
 };
 
 export type Purchase = BaseRecord & { supplyId: Id; date: Day; price?: Money; size?: string; store?: string };
@@ -43,7 +45,7 @@ declare module '@/lib/store' {
 export type PurchaseInput = { date: Day; price?: Money; size?: string; store?: string };
 
 type Actions = {
-  add: (s: Pick<Supply, 'name' | 'kind'> & Partial<Pick<Supply, 'lastsDays' | 'lastsManual' | 'remindAt'>>) => Id;
+  add: (s: Pick<Supply, 'name' | 'kind'> & Partial<Pick<Supply, 'lastsDays' | 'lastsManual' | 'remindAt' | 'stocked'>>) => Id;
   update: (id: Id, p: Partial<Omit<Supply, keyof BaseRecord>>) => void;
   /** Soft delete the item and its buys together. */
   remove: (id: Id) => void;
@@ -108,7 +110,7 @@ export const useSupplies = persisted('supplies', {
     add: (s) => {
       const rec = create<Supply>({
         name: s.name.trim(), kind: s.kind, seg: kindSeg(s.kind), lastsDays: s.lastsDays ?? DEFAULT_LASTS[s.kind],
-        lastsManual: s.lastsManual ?? false, remindAt: s.remindAt ?? 25, reminder: false,
+        lastsManual: s.lastsManual ?? false, remindAt: s.remindAt ?? 25, reminder: false, ...(s.stocked ? { stocked: true } : {}),
       });
       set((st) => ({ items: [...st.items, rec] }));
       return rec.id;
@@ -135,7 +137,7 @@ export const useSupplies = persisted('supplies', {
         const pace = learnedPace(buys);
         return {
           purchases: [...st.purchases, rec],
-          items: st.items.map(mapItem(supplyId, (s) => touch(s, { reminder: false, remindDay: undefined, ...(pace && !s.lastsManual ? { lastsDays: Math.max(1, Math.round(pace)) } : {}) }))),
+          items: st.items.map(mapItem(supplyId, (s) => touch(s, { reminder: false, remindDay: undefined, stocked: undefined, ...(pace && !s.lastsManual ? { lastsDays: Math.max(1, Math.round(pace)) } : {}) }))),
         };
       });
       return rec.id;

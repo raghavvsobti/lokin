@@ -2,14 +2,14 @@ import { newId } from '@/lib/id';
 import { create, purgeTombstones, remove, touch, unremove } from '@/lib/record';
 import { dropSeedStep, persisted, type Migration } from '@/lib/store';
 import { addDays, dayKey, now, type Day, type Ms } from '@/lib/time';
-import { MAX_NAME, MAX_TOPIC, type PracticeLog, type Skill, type Topic } from './logic';
+import { MAX_NAME, MAX_TOPIC, type PracticeLog, type Skill, type SkillNudge, type Topic } from './logic';
 
 export type { PracticeLog, Skill, Topic } from './logic';
 
 type GrowData = { skills: Skill[]; logs: PracticeLog[]; topics: Topic[] };
 
 type GrowActions = {
-  addSkill: (name: string, targetHours: number) => string;
+  addSkill: (name: string, targetHours: number, extra?: { perWeek?: number; nudge?: SkillNudge | null }) => string;
   editSkill: (id: string, patch: { name?: string; targetHours?: number }) => void;
   removeSkill: (id: string) => void;
   restoreSkill: (id: string) => void;
@@ -50,7 +50,7 @@ export const seed = (at: Ms = now()): GrowData => {
     { slug: 'spanish', name: 'Spanish', target: 20, hours: 4 },
   ];
   return {
-    skills: skills.map((s) => mk<Skill>({ id: sid(s.slug), name: s.name, targetHours: s.target })),
+    skills: skills.map((s) => mk<Skill>({ id: sid(s.slug), name: s.name, targetHours: s.target, priorMinutes: 0 })),
     logs: skills.flatMap((s) =>
       Array.from({ length: s.hours }, (_, i) =>
         mk<PracticeLog>({ id: sid(`${s.slug}-log-${i}`), skillId: sid(s.slug), day: addDays(today, -(1 + i * 2)), minutes: 60, note: '' }),
@@ -70,7 +70,7 @@ export const seed = (at: Ms = now()): GrowData => {
 
 /* ---------- v1 (apk-141bb7b) ---------- */
 
-type V1 = { skills?: { id: string; name: string; hours: number; target: number }[]; topics?: { id: string; title: string; mins: number; doneOn?: string }[]; saidOn?: string };
+type V1 = { skills?: unknown[]; topics?: unknown[]; saidOn?: string };
 
 const v1Seed = () => ({
   skills: [
@@ -88,21 +88,28 @@ const v1Seed = () => ({
   saidOn: '',
 });
 
-const isV1 = (o: Record<string, unknown>) => 'saidOn' in o || (Array.isArray(o.skills) && (o.skills as { hours?: unknown }[]).some((s) => 'hours' in s));
+type V1Skill = { id: string; name: string; hours?: number; target?: number; targetHours?: number };
+type V1Topic = { id: string; title: string; mins: number; doneOn?: string };
 
-/** v1 to v2: untouched sample rows go, `saidOn` goes, hours become one practice log, `doneOn` becomes `learnedOn`. */
-export const toV2: Migration = (old, ctx) => {
-  if (!isV1(old)) return dropSeedStep(() => seed(ctx.now) as never, empty as never, ['createdAt', 'updatedAt', 'learnedAt', 'day'])(old, ctx);
-  const kept = dropSeedStep(v1Seed as never, (() => ({ skills: [], topics: [], saidOn: '' })) as never)(old, ctx) as V1;
-  const at = ctx.now;
-  const base = { createdAt: at, updatedAt: at, deletedAt: null };
-  const skills = (kept.skills ?? []).map((s) => ({ id: s.id, name: s.name, targetHours: Math.max(1, s.target || 1), ...base }));
-  const logs = (kept.skills ?? [])
-    .filter((s) => s.hours > 0)
-    .map((s) => ({ id: `${s.id}-hours`, skillId: s.id, day: dayKey(at), minutes: Math.round(s.hours * 60), note: 'Hours from before logging', ...base }));
-  const topics = (kept.topics ?? []).map((t, i) => ({
-    id: t.id, title: t.title, mins: t.mins, link: null, note: '', learnedOn: t.doneOn ?? null, learnedAt: null, sort: i, ...base,
+/**
+ * v1 to v2. The shared legacy step has already removed the first APK's sample rows, so everything
+ * left is the user's: keep every row and its id. Hours become `priorMinutes` on the skill (no made-up
+ * log), `doneOn` becomes `learnedOn`, `saidOn` goes. Rows already in v2 shape pass through.
+ */
+export const toV2: Migration = (raw, ctx) => {
+  const old = dropSeedStep(v1Seed as never, (() => ({ skills: [], topics: [], saidOn: '' })) as never)(raw, ctx) as V1;
+  const base = { createdAt: ctx.now, updatedAt: ctx.now, deletedAt: null };
+  const skills = ((old.skills ?? []) as (V1Skill & { priorMinutes?: number })[]).map(({ hours, target, targetHours, priorMinutes, ...rest }) => ({
+    ...base,
+    ...rest,
+    targetHours: Math.max(1, targetHours ?? target ?? 1),
+    priorMinutes: Math.max(0, (priorMinutes ?? 0) + Math.round((hours ?? 0) * 60)),
   }));
+  const logs = ((raw as { logs?: unknown[] }).logs ?? []) as PracticeLog[];
+  const topics = ((old.topics ?? []) as (V1Topic & Partial<Topic>)[]).map((t, i) => {
+    const { doneOn, ...rest } = t;
+    return { ...base, link: null, note: '', learnedAt: null, sort: i, ...rest, learnedOn: t.learnedOn ?? doneOn ?? null };
+  });
   return { skills, logs, topics } as never;
 };
 
@@ -114,8 +121,10 @@ export const useGrow = persisted('grow', {
   actions: (set, get): GrowActions => {
     const nextSort = () => Math.max(-1, ...get().topics.map((t) => t.sort)) + 1;
     return {
-      addSkill: (name, targetHours) => {
-        const s = create<Skill>({ name: name.trim().slice(0, MAX_NAME), targetHours });
+      addSkill: (name, targetHours, extra = {}) => {
+        const s = create<Skill>({
+          name: name.trim().slice(0, MAX_NAME), targetHours, priorMinutes: 0, perWeek: Math.max(0, Math.round(extra.perWeek ?? 0)), nudge: extra.nudge ?? null,
+        });
         set((d) => ({ skills: [...d.skills, s] }));
         return s.id;
       },

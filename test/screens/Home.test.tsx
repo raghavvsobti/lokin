@@ -6,9 +6,11 @@ import { empty as gadgetsEmpty, useGadgets, type Gadget } from '@/features/gadge
 import { empty, useHome, type Chore } from '@/features/home/store';
 import { create } from '@/lib/record';
 import { dayKey, type Day } from '@/lib/time';
-import { setLocale } from '../mocks';
+import { files, queueDocuments, queuePicked, setLocale, wallDate } from '../mocks';
+import { File, Paths } from 'expo-file-system';
+import { StyleSheet } from 'react-native';
 import { useTestClock } from '../clock';
-import { fireEvent, renderScreen, screen } from '../render';
+import { fireEvent, renderScreen, screen, waitFor } from '../render';
 
 const NOW = '2026-12-10T12:00:00Z';
 const day = (n: number): Day => dayKey(Date.parse(NOW) + n * 86_400_000);
@@ -134,14 +136,33 @@ describe('HomeAdd', () => {
     for (const t of ['PUC', 'Insurance', 'Service', 'Other']) expect(screen.getAllByText(t).length).toBeGreaterThan(0);
   });
 
-  it('STASH-HomeAdd-01 STASH-HomeAdd-05 picking 2 years sets 24 months and the next due shows a full date', async () => {
+  it('STASH-HomeAdd-01 picking 2 years sets 24 months and the row reads Every 2 years', async () => {
     await renderScreen(<HomeAdd />);
     await fireEvent.press(screen.getByText('Every 4 months'));
     await fireEvent.press(await screen.findByText('Every 2 years'));
+    expect(screen.getAllByText('Every 2 years').length).toBeGreaterThan(0);
     await fireEvent.changeText(screen.getByLabelText('What needs doing'), 'Roof check');
     await fireEvent.press(screen.getByText('Save'));
     expect(useHome.getState().chores[0].everyMonths).toBe(24);
     expect(useHome.getState().chores[0].name).toBe('Roof check');
+  });
+
+  it('STASH-HomeAdd-02 a custom 9 months saves everyMonths 9', async () => {
+    await renderScreen(<HomeAdd />);
+    await fireEvent.press(screen.getByText('Every 4 months'));
+    await fireEvent.changeText(await screen.findByLabelText('Or type your own'), '9');
+    await fireEvent.press(screen.getByText('Set'));
+    expect(screen.getByText('Every 9 months')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('What needs doing'), 'Gutters');
+    await fireEvent.press(screen.getByText('Save'));
+    expect(useHome.getState().chores[0].everyMonths).toBe(9);
+  });
+
+  it('STASH-HomeAdd-05 the next due row shows a full date with the day, not only the month', async () => {
+    await renderScreen(<HomeAdd />);
+    // Last done today, every 4 months: due 10 Apr 2027.
+    expect(screen.getByText('April 10, 2027')).toBeTruthy();
+    expect(screen.queryByText('April 2027')).toBeNull();
   });
 
   it('STASH-HomeAdd-10 For Gadget lists the gadgets and saves the gadget id', async () => {
@@ -154,6 +175,50 @@ describe('HomeAdd', () => {
     await fireEvent.press((await screen.findAllByText('Laptop')).slice(-1)[0]);
     await fireEvent.press(screen.getByText('Save'));
     expect(useHome.getState().chores[0].gadgetId).toBe(g.id);
+  });
+
+  it('STASH-HomeAdd-09 opened from the Car check PUC row, For starts on Car with the Type row', async () => {
+    params({ for: 'Car' });
+    await renderScreen(<HomeAdd />);
+    expect(screen.getByText('Type')).toBeTruthy();
+  });
+
+  it('STASH-HomeAdd-04 a Last done day in the future is rejected on save', async () => {
+    await renderScreen(<HomeAdd />);
+    await fireEvent.changeText(screen.getByLabelText('What needs doing'), 'AC cleaning');
+    queuePicked(wallDate(2026, 12, 12));
+    await fireEvent.press(screen.getByLabelText(/^Last done, /));
+    await fireEvent.press(screen.getByText('Save'));
+    expect(await screen.findByText('That date has not happened yet')).toBeTruthy();
+    expect(useHome.getState().chores).toEqual([]);
+  });
+
+  it('STASH-HomeAdd-08 a bill picked from the cache is copied into app storage on save', async () => {
+    const f = new File(Paths.cache, 'ac.pdf');
+    f.create({ intermediates: true });
+    f.write(new Uint8Array(50));
+    queueDocuments({ canceled: false, assets: [{ uri: f.uri, name: 'ac.pdf', size: 50, mimeType: 'application/pdf' }] });
+    await renderScreen(<HomeAdd />);
+    await fireEvent.changeText(screen.getByLabelText('What needs doing'), 'AC cleaning');
+    await fireEvent.press(screen.getByText('Bill or warranty'));
+    await fireEvent.press(await screen.findByText('Pick a file'));
+    expect(await screen.findByText('ac.pdf')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Save'));
+    await waitFor(() => expect(useHome.getState().chores).toHaveLength(1));
+    const bill = useHome.getState().chores[0].bill;
+    expect(bill?.path).toMatch(/^media\/home\//);
+    expect(Object.keys(files()).some((k) => k.endsWith(bill?.path ?? '#'))).toBe(true);
+  });
+
+  it('STASH-HomeAdd-18 the inputs carry their row titles as labels and are at least 44 high', async () => {
+    await renderScreen(<HomeAdd />);
+    for (const l of ['What needs doing', 'Note']) {
+      const n = screen.getByLabelText(l);
+      expect(StyleSheet.flatten(n.props.style).minHeight).toBeGreaterThanOrEqual(44);
+    }
+    expect(screen.getByLabelText(/^Last done, /)).toBeTruthy();
+    expect(screen.getByLabelText(/^Remind at, /)).toBeTruthy();
+    expect(screen.getByRole('switch', { name: 'Not done yet' })).toBeTruthy();
   });
 
   it('STASH-HomeAdd-15 a dirty form asks before leaving', async () => {

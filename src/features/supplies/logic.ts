@@ -53,16 +53,16 @@ export function level(s: Pick<Supply, 'lastsDays' | 'remindAt'>, buys: readonly 
 /** `About 4 days` or `Ran out`. */
 export const leftLine = (l: Level): string => (l.daysLeft > 0 ? `About ${span(l.daysLeft)}` : 'Ran out');
 
-/** `Bought 28 Nov. ₹180, 1 kg`, `Bought 28 Nov`, or `Not bought yet`. */
-export function buyLine(last: Purchase | undefined, today: Day): string {
-  if (!last) return 'Not bought yet';
+/** `Bought 28 Nov. ₹180, 1 kg`, `Bought 28 Nov`, `Not bought yet`, or `Have it. Level unknown` for an item kept with no buy date. */
+export function buyLine(last: Purchase | undefined, today: Day, stocked?: boolean): string {
+  if (!last) return stocked ? 'Have it. Level unknown' : 'Not bought yet';
   const what = [last.price ? formatMoney(last.price) : '', last.size ?? ''].filter(Boolean).join(', ');
   return `Bought ${shortDay(last.date, today)}${what ? `. ${what}` : ''}`;
 }
 
 /** The right side of a row: days only with one buy, percent and days with two or more. */
-export function levelLine(l: Level, buyCount: number): string {
-  if (!l.known) return 'Not bought yet';
+export function levelLine(l: Level, buyCount: number, stocked?: boolean): string {
+  if (!l.known) return stocked ? 'Level unknown' : 'Not bought yet';
   return buyCount >= 2 ? `${l.pct}% left. ${leftLine(l)}` : leftLine(l);
 }
 

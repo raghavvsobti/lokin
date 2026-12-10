@@ -11,7 +11,8 @@ export function RecapTimes({ open, onClose }: { open: boolean; onClose: () => vo
   const quiet = (m: number) => !!st.quietOn && inWindow(m, st.quietFromMin ?? 1320, st.quietToMin ?? 360);
   const endText = (st.quietToMin ?? 360) % 1440;
   const hh = Math.floor(endText / 60);
-  const end = `${hh % 12 || 12}:${String(endText % 60).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`;
+  const mm = endText % 60;
+  const end = `${hh % 12 || 12}${mm ? `:${String(mm).padStart(2, '0')}` : ''} ${hh < 12 ? 'am' : 'pm'}`;
   return (
     <Sheet open={open} onClose={onClose} title="Recap times">
       <TimeField label="Weekly, Sunday" value={prefs.weeklyMin} onChange={set.setWeeklyMin} />

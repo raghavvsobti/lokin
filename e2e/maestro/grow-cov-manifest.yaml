@@ -1,0 +1,47 @@
+# GROW-Manifest-23 GROW-ManifestPing-06 GROW-ManifestSession-19 GROW-ManifestAdd-24
+# Needs an emulator with notifications allowed, a microphone and the lokin debug APK.
+appId: app.lokin
+---
+- launchApp:
+    clearState: true
+# GROW-ManifestAdd-24: record 5 seconds, save, restart, and the recording plays from the document folder.
+- openLink: "lokin:///ManifestAdd"
+- tapOn: "I am"
+- inputText: "I am calm and ready"
+- tapOn: "Listen"
+- tapOn: "Start recording"
+- tapOn: "Allow"
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    text: "Stop recording.*"
+- assertVisible: "Your voice, 0:0.*"
+- tapOn: "Save"
+- stopApp
+- launchApp
+- openLink: "lokin:///Manifest"
+- tapOn: "Calm and ready.*"
+# GROW-ManifestSession-19: play the real recording to the end, then Done lights the day after a reload.
+- tapOn: "Play recording"
+- waitForAnimationToEnd:
+    timeout: 8000
+- assertVisible: "Heard"
+- tapOn: "Mark .* done"
+- stopApp
+- launchApp
+- openLink: "lokin:///Manifest"
+- assertVisible: "Lit today.*"
+# GROW-Manifest-23: a manifestation two minutes ahead rings, and tapping the notification opens that session.
+- openLink: "lokin:///ManifestAdd"
+- tapOn: "I am"
+- inputText: "I am on time"
+- tapOn: "Save"
+- openNotification
+- tapOn: "Manifest time"
+- assertVisible: "On time.*"
+- assertVisible: "Read it to finish"
+# GROW-ManifestPing-06: with the app killed, the tap on the delivered ping lands on the right session.
+- stopApp
+- openNotification
+- tapOn: "Manifest time"
+- assertVisible: "On time.*"

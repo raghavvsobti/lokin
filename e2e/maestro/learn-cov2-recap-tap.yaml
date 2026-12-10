@@ -1,0 +1,10 @@
+# LEARN-Report-47 (part 2): tapping the recap notification opens Report on that snapshot, and the tray entry goes.
+appId: app.lokin
+---
+- openNotification
+- extendedWaitUntil:
+    visible: "Your week just dropped"
+    timeout: 20000
+- tapOn: "Your week just dropped"
+- assertVisible: "The recap"
+- assertVisible: "Recap times"

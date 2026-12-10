@@ -136,6 +136,18 @@ describe('kids move out of the account store (Q-D19, D39)', () => {
     expect(useKids.getState().kids).toHaveLength(1);
   });
 
+  it('squad: adoptKids moves nothing while the stores have not loaded, so the account copy is never lost', async () => {
+    useAccount.setState({ kids: [mine] });
+    const spy = jest.spyOn(registry, 'whenHydrated').mockResolvedValue('timeout');
+    const { adoptKids } = require('@/features/account/kids') as typeof import('@/features/account/kids');
+    expect(await adoptKids()).toBe(0);
+    expect(useAccount.getState().kids).toEqual([mine]);
+    spy.mockResolvedValue('ok');
+    expect(await adoptKids()).toBe(1);
+    expect(useAccount.getState().kids).toEqual([]);
+    spy.mockRestore();
+  });
+
   it('the account v2 migration still drops the untouched sample kid', () => {
     const entry = registry.get('account')!;
     expect(entry.version).toBe(2);

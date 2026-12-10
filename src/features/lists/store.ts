@@ -155,7 +155,6 @@ export const useLists = persisted('lists', {
   version: 3,
   empty,
   seed,
-  local: ['seg'],
   media: (d): MediaRef[] => [...d.shop.flatMap((i) => (i.photo ? [i.photo] : [])), ...d.wish.flatMap((i) => (i.photo ? [i.photo] : []))],
   migrations: {
     2: dropSeedStep(legacySeed as never, (() => ({ seg: 'Shopping', shop: [], wish: [], trips: [], templates: [] })) as never),

@@ -3,7 +3,9 @@ import { act } from '@testing-library/react-native';
 import { AppState } from 'react-native';
 import { Text } from 'react-native';
 
-import { Gate } from '@/lib/gate';
+import { authenticate, Gate } from '@/lib/gate';
+import { LockEmergency } from '@/features/shell/LockEmergency';
+import { fireEvent } from '../render';
 import { isLocked } from '@/lib/lock';
 import { registry } from '@/lib/registry';
 import { empty, setSettings, useSettings } from '@/lib/settings';
@@ -45,7 +47,7 @@ describe('Gate', () => {
   });
 
   it('START-Gate-07 covers the first frame when app lock is on', async () => {
-    auth.authenticateAsync.mockImplementation(() => new Promise(() => undefined));
+    auth.authenticateAsync.mockImplementation(async () => ({ success: false, error: 'user_cancel' }));
     useSettings.setState({ appLock: true });
     await renderScreen(app());
     expect(await screen.findByText('Unlock')).toBeTruthy();
@@ -58,6 +60,46 @@ describe('Gate', () => {
     await renderScreen(app());
     expect(await screen.findByText('Set up a screen lock in your phone settings to use app lock.')).toBeTruthy();
     expect(isLocked()).toBe(true);
+  });
+
+  it('START-Gate-10 a prompt opened by Settings that sends the app to background does not re-lock or prompt again', async () => {
+    useSettings.setState({ appLock: true });
+    await renderScreen(app());
+    await waitFor(() => expect(screen.queryByText('Unlock')).toBeNull());
+    let finish: (v: { success: boolean }) => void = () => undefined;
+    auth.authenticateAsync.mockImplementation(() => new Promise((r) => { finish = r; }));
+    const pending = authenticate('Turn off app lock');
+    await waitFor(() => expect(auth.authenticateAsync).toHaveBeenCalledTimes(2));
+    await act(async () => { change('inactive'); });
+    await act(async () => { change('background'); });
+    await act(async () => finish({ success: true }));
+    await pending;
+    await act(async () => { change('active'); });
+    expect(screen.queryByText('Unlock')).toBeNull();
+    expect(auth.authenticateAsync).toHaveBeenCalledTimes(2);
+  });
+
+  it('START-Gate-07 shows the emergency card button under the lock only when the switch is on', async () => {
+    auth.authenticateAsync.mockImplementation(async () => ({ success: false, error: 'user_cancel' }));
+    useSettings.setState({ appLock: true, emergencyOnLock: false });
+    await renderScreen(<Gate lockExtra={<LockEmergency />}><Text>Today screen</Text></Gate>);
+    expect(await screen.findByText('Unlock')).toBeTruthy();
+    expect(screen.queryByText('Emergency card')).toBeNull();
+    await act(async () => { useSettings.setState({ emergencyOnLock: true }); });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Emergency card' }));
+    expect(await screen.findByText('No emergency card saved yet.')).toBeTruthy();
+  });
+
+  it('START-Gate-07 shows the saved emergency card read only under the lock', async () => {
+    const SecureStore = jest.requireMock('expo-secure-store') as { setItemAsync(k: string, v: string): Promise<void> };
+    await SecureStore.setItemAsync('lokin.emergency.card', JSON.stringify({ blood: 'O+', allergies: ['Peanuts'], conditions: [], otherMeds: '', meds: [], number: '112', contacts: { first: { name: 'Ma', phone: '+91 98200 00000' } } }));
+    auth.authenticateAsync.mockImplementation(async () => ({ success: false, error: 'user_cancel' }));
+    useSettings.setState({ appLock: true, emergencyOnLock: true });
+    await renderScreen(<Gate lockExtra={<LockEmergency />}><Text>Today screen</Text></Gate>);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Emergency card' }));
+    expect(await screen.findByText('Call 112')).toBeTruthy();
+    expect(screen.getByText('Call Ma')).toBeTruthy();
+    expect(screen.getByText(/Peanuts/)).toBeTruthy();
   });
 
   it('START-Gate-09 unlock removes the cover with one prompt', async () => {

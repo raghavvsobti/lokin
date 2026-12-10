@@ -1,5 +1,6 @@
 /* Registry tests over every feature store (F1 tests Registry-02 to 04) and the v1 to v2 seed drop (D6, D39). */
 import { deepEqual, isPlain } from '../deep';
+import { isPositional } from '../legacy-seeds';
 
 type Fs = { readdirSync(p: string): string[]; existsSync(p: string): boolean; readFileSync(p: string, enc: 'utf8'): string };
 type StoreModule = { empty: () => unknown; seed: (now: number) => unknown };
@@ -72,7 +73,7 @@ describe('every feature store', () => {
 
 describe('v1 to v2 migration', () => {
   /** Keys a store's v1 seed gets from the clock at the moment it is built, so they cannot match a later build. */
-  const CLOCK_KEYS: Record<string, string[]> = { account: ['syncedAt', 'exportTestedAt'], squad: ['share'] };
+  const CLOCK_KEYS: Record<string, string[]> = { account: ['syncedAt', 'exportTestedAt'], squad: ['share'], habits: ['settledThrough'], recap: ['firstRunAt'] /* device-only (`local`), not in snapshot */ };
 
   // The sample data the first APK (apk-141bb7b) saved, captured from that code at a fixed clock.
   // Stores born after it (kids) never had v1 data on a phone, so they have no fixture.
@@ -103,8 +104,14 @@ describe('v1 to v2 migration', () => {
         if (CLOCK_KEYS[d]?.includes(k)) continue;
         if (k === keep) {
           const rows = data[k] as { id?: string }[];
-          expect({ k, rows: rows.length }).toEqual({ k, rows: 1 });
-          expect(rows[0].id).toBe('user-row');
+          if (isPositional(d, k)) {
+            // One slot per weekday: a user edit keeps every slot, the user's slot included.
+            expect(rows.length).toBeGreaterThan(1);
+            expect(rows.some((r) => r.id === 'user-row')).toBe(true);
+          } else {
+            expect({ k, rows: rows.length }).toEqual({ k, rows: 1 });
+            expect(rows[0].id).toBe('user-row');
+          }
         } else expect({ k, v: data[k] }).toEqual({ k, v: empty[k] });
       }
     });

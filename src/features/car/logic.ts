@@ -160,3 +160,8 @@ export function historyHead(visits: readonly Visit[]): { visit: Visit; job: stri
   if (!v) return null;
   return { visit: v, job: full ? 'Full service' : v.jobs[0]?.label ?? v.jobs[0]?.job ?? 'visit' };
 }
+
+/** The odometer at which a part is next due after a change at `odometer`, or null for a part with no distance interval. */
+export function nextChangeAt(odometer: number, interval: Interval | undefined): number | null {
+  return interval?.distance && odometer > 0 ? odometer + interval.distance : null;
+}

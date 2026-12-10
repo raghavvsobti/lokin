@@ -7,7 +7,7 @@ import { LISTS, NUDGES, REPEATS, SNOOZES, STYLES, TRIGGERS, type Reminder, type 
 import { useSquad } from '@/features/squad/store';
 import { Lead } from '@/features/today/parts';
 import { formatDay, formatTime } from '@/lib/format';
-import { useNotifyStatus } from '@/lib/notify';
+import { openNotifySettings, reconcile, useNotifyStatus } from '@/lib/notify';
 import { pickPhotos, uriOf } from '@/lib/media';
 import { live } from '@/lib/record';
 import { back } from '@/lib/routes';
@@ -43,6 +43,7 @@ export default function RemindEdit() {
   const [extra, setExtra] = useState(false);
   const [asking, setAsking] = useState<'delete' | 'discard' | null>(null);
   const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
   const set = (p: Partial<Draft>) => { setDirty(true); setR((x) => ({ ...x, ...p })); };
 
   if (id && !stored) {
@@ -61,15 +62,20 @@ export default function RemindEdit() {
 
   const pickPhoto = async () => {
     const res = await pickPhotos({ feature: 'tasks' });
-    if (res.ok && res.value[0]) set({ photo: uriOf(res.value[0]) });
+    if (res.ok && res.value[0]) set({ photo: res.value[0], photoUri: undefined });
     else if (!res.ok && res.reason !== 'cancelled') toast('Could not add that photo.');
   };
-  const save = () => {
-    if (!ok) return;
+  const save = async () => {
+    if (!ok || saving) return;
+    setSaving(true);
     const person = people.find((p) => p.name === r.person);
+    // One write. Scheduling reads the saved record (spec 12).
     const rid = A.saveReminder({ ...r, title: r.title.trim(), time: r.trigger === 'Time' ? time : r.time, personId: person ? person.id : r.personId ?? null, id: stored?.id });
     if (todo) A.updateTodo(todo.id, { reminderId: rid });
-    if (wontRing) toast('Saved. It will not ring until you allow notifications.');
+    // Save awaits scheduling, then leaves. A failure never loses the reminder (spec 11).
+    const res = await reconcile('save');
+    if (res.dropped.some((k) => k.startsWith(`task:${rid}:`))) toast('Too many reminders scheduled. This one was saved without a notification.');
+    else if (res.problems.includes('permission') || res.problems.includes('schedule-failed') || wontRing) toast('Saved. This one will not ring until alerts are on.', { action: { label: 'Open settings', onPress: () => { void openNotifySettings(); } } });
     back('Tasks');
   };
   const del = () => {
@@ -86,14 +92,14 @@ export default function RemindEdit() {
   const names = live(people).map((p) => p.name);
 
   return (
-    <Screen tab="today" gap={14} header={<Header title={stored ? 'Edit reminder' : 'New reminder'} back={{ label: 'Reminders', to: 'Tasks' }} onBack={cancel} right={<NavBtn label="Save" onPress={ok ? save : undefined} />} />}>
+    <Screen tab="today" gap={14} header={<Header title={stored ? 'Edit reminder' : 'New reminder'} back={{ label: 'Reminders', to: 'Tasks' }} onBack={cancel} right={<NavBtn label="Save" onPress={ok ? () => { void save(); } : undefined} />} />}>
       <NameCard label="Remind me to" value={r.title} onChangeText={(v) => set({ title: v })} placeholder="Pick up laundry" bg={HERO.lime} size={28} />
       <Seg options={SHOWN} value={r.trigger} onChange={(v: Trigger) => set({ trigger: v })} />
       {r.trigger === 'Time' ? (
         <>
           <DateField label="Date" value={r.date} min={stored ? undefined : today} onChange={(d) => set({ date: d })} />
           <TimeField label="Time" value={time} onChange={(m) => set({ time: m })} minuteStep={5} />
-          {passed || pastDay ? <T size={14} lh={19} color="danger" style={{ marginHorizontal: 4 }}>{pastDay ? 'That day has passed. Pick today or later.' : `${formatTime(time)} has passed today. Pick a later time.`}</T> : null}
+          {passed || pastDay ? <T size={14} lh={19} color="danger" style={{ marginHorizontal: 4 }}>{pastDay ? 'That day has passed. Pick today or later.' : 'That time has passed. Pick a later time.'}</T> : null}
         </>
       ) : (
         <Group rows={[{ lead: <Lead name="call" />, title: r.person ? `Next time I open ${r.person}` : 'Pick a person', sub: r.person ? `Shows on ${r.person}’s Squad page` : 'Shows on their Squad page', onPress: () => setPick('person') }]} />
@@ -104,13 +110,13 @@ export default function RemindEdit() {
         { title: 'Style', trail: r.style, onPress: () => setPick('style') },
         { title: 'Snooze', trail: r.snooze, onPress: () => setPick('snooze') },
         { title: 'List', trail: r.list, onPress: () => setPick('list') },
-        { title: 'Note or photo', trail: r.note || r.photo ? [r.note ? 'Note' : '', r.photo ? 'Photo' : ''].filter(Boolean).join(' and ') : 'Add', onPress: () => setExtra((v) => !v) },
+        { title: 'Note or photo', trail: r.note || r.photo || r.photoUri ? [r.note ? 'Note' : '', r.photo || r.photoUri ? 'Photo' : ''].filter(Boolean).join(' and ') : 'Add', onPress: () => setExtra((v) => !v) },
       ]} />
       {extra ? (
         <Card style={{ gap: 12 }}>
           <Field value={r.note} onChangeText={(v) => set({ note: v })} placeholder="Add a note" multiline accessibilityLabel="Note" style={{ minHeight: 48 }} />
-          {r.photo ? <Image source={{ uri: r.photo }} style={{ width: '100%', height: 180, borderRadius: 16 }} contentFit="cover" accessibilityLabel="Attached photo" /> : null}
-          <Btn kind="s" label={r.photo ? 'Change photo' : 'Add photo'} onPress={pickPhoto} />
+          {r.photo || r.photoUri ? <Image source={{ uri: r.photo ? uriOf(r.photo) : r.photoUri }} style={{ width: '100%', height: 180, borderRadius: 16 }} contentFit="cover" accessibilityLabel="Attached photo" /> : null}
+          <Btn kind="s" label={r.photo || r.photoUri ? 'Change photo' : 'Add photo'} onPress={pickPhoto} />
         </Card>
       ) : null}
       {wontRing ? <T size={14} lh={19} color="sub" style={{ marginHorizontal: 4 }}>Notifications are off, so this will be saved but will not ring.</T> : null}

@@ -1,0 +1,32 @@
+# SQUAD-People-20
+# Android 14 emulator with the exact alarm permission denied for app.lokin (adb shell cmd appops set app.lokin SCHEDULE_EXACT_ALARM deny).
+# One person with a birthday exists, so a wish ping is planned and the note applies.
+appId: app.lokin
+---
+- launchApp:
+    clearState: true
+    permissions: { notifications: allow }
+- tapOn: "Start on this phone"
+- tapOn: "Name"
+- inputText: "Test"
+- tapOn: "Continue"
+- tapOn: "Skip"
+- tapOn: "Skip"
+- tapOn: "Skip"
+- tapOn: "Skip"
+- tapOn: "Skip"
+- tapOn: "Continue"
+- openLink: "lokin:///PersonAdd"
+- tapOn: "Name"
+- inputText: "Asha"
+- tapOn: "Birthday, none. Double tap to add."
+- tapOn: "OK"
+- tapOn: "Save"
+- openLink: "lokin:///squad"
+- assertVisible: "Exact alarms are off. Wishes may arrive a few minutes late."
+# It shows once: after Got it, leaving and coming back does not bring it back.
+- tapOn: "Got it"
+- assertNotVisible: "Exact alarms are off. Wishes may arrive a few minutes late."
+- openLink: "lokin:///Settings"
+- openLink: "lokin:///squad"
+- assertNotVisible: "Exact alarms are off. Wishes may arrive a few minutes late."

@@ -63,8 +63,10 @@ export function migrateTasksV1(old: Raw, ctx: MigrateCtx): Raw {
     doneAt: t.done ? at : null, reminderId: t.reminderId ?? null, noteId: null, order: i,
   }));
   const reminders: Reminder[] = (kept.reminders ?? []).map((r) => {
-    const { notifIds: _n, ...rest } = r as V1Reminder & { createdAt?: number };
-    return { ...rest, createdAt: at, updatedAt: at, deletedAt: null, source: rest.todoId ? 'task' : 'user' } as Reminder;
+    const { notifIds: _n, photo, ...rest } = r as V1Reminder & { createdAt?: number; photo?: unknown };
+    // A v1 photo was a picker cache path, not a stored file: keep the text, never pretend it is a MediaRef.
+    const photoUri = typeof photo === 'string' && photo ? { photoUri: photo } : {};
+    return { ...rest, ...photoUri, createdAt: at, updatedAt: at, deletedAt: null, source: rest.todoId ? 'task' : 'user' } as Reminder;
   });
   return { todos, reminders } as unknown as Raw;
 }

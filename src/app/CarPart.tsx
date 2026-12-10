@@ -16,7 +16,7 @@ import { live } from '@/lib/record';
 import { pickFile } from '@/lib/media';
 import { go } from '@/lib/routes';
 import { useDayKey } from '@/lib/time';
-import { Btn, ConfirmSheet, Group, Header, Hero, NavBtn, Screen, Section, Sheet, T, toast, Track } from '@/ui';
+import { Btn, Card, ConfirmSheet, Field, Group, Header, Hero, NavBtn, Screen, Section, Sheet, T, toast, Track } from '@/ui';
 
 /** Artboard: design/screens/CarPart.dc.html. With id 'Full service' or 'Wash' it lists every garage visit for it. */
 
@@ -28,7 +28,9 @@ export default function CarPart() {
   const vehicle = useVehicle();
   const readings = useCar((s) => s.readings);
   const visits = useCar((s) => s.visits);
-  const [intervals, setIntervals] = useState<'dist' | 'months' | null>(null);
+  const [intervals, setIntervals] = useState<'menu' | 'dist' | 'months' | null>(null);
+  const [spec, setSpec] = useState<string | null>(null);
+  const [dropping, setDropping] = useState<Visit | null>(null);
   const [off, setOff] = useState(false);
   const name = id ?? '';
   const back = { label: 'Car check', to: 'CarCheck' };
@@ -99,7 +101,7 @@ export default function CarPart() {
 
   return (
     <Screen tab="stuff" gap={12}
-      header={<Header title={part} sub={everyText(iv, unit)} back={back} right={<NavBtn label="Intervals" onPress={() => setIntervals(iv.distance ? 'dist' : 'months')} />} />}>
+      header={<Header title={part} sub={everyText(iv, unit)} back={back} right={<NavBtn label="Intervals" onPress={() => setIntervals('menu')} />} />}>
       <Hero bg={CAR_BLUE} pad={20}>
         <T size={15} lh={20}>Left</T>
         <T size={44} lh={48} w={800} title em={-0.03}>{s.last ? s.big : 'Not logged'}</T>
@@ -124,11 +126,22 @@ export default function CarPart() {
         })} />
       ) : null}
       <Group rows={[
-        { title: 'Spec', sub: note || 'Add a note such as the oil grade', trail: 'Edit', onPress: () => go('CarCheck') },
+        { title: 'Spec', sub: note || 'Add a note such as the oil grade', trail: 'Edit', onPress: () => setSpec(note ?? '') },
         bill(history[0]),
       ]} />
-      {history[0] ? <Btn label="Delete the latest visit" kind="s" onPress={() => onDelete(history[0])} /> : null}
-      <Sheet open={intervals !== null} onClose={() => setIntervals(null)} title={`${part} intervals`}>
+      {history[0] ? <Btn label="Delete the latest visit" kind="s" onPress={() => setDropping(history[0])} /> : null}
+      <ConfirmSheet open={!!dropping} title="Delete this visit?" body="It leaves the history." confirmLabel="Delete" danger
+        onConfirm={() => { if (dropping) onDelete(dropping); setDropping(null); }} onCancel={() => setDropping(null)} />
+      <Sheet open={spec !== null} onClose={() => setSpec(null)} title={`${part} spec`}>
+        <Card padH={16} padV={8}><Field value={spec ?? ''} onChangeText={setSpec} placeholder="For example 5W-30" accessibilityLabel={`Spec for ${part}`} style={{ minHeight: 44 }} /></Card>
+        <Btn label="Save" onPress={() => {
+          const t = (spec ?? '').trim();
+          const { [part]: _old, ...rest } = vehicle.notes;
+          useCar.getState().updateVehicle(vehicle.id, { notes: t ? { ...rest, [part]: t } : rest });
+          setSpec(null);
+        }} />
+      </Sheet>
+      <Sheet open={intervals === 'menu'} onClose={() => setIntervals(null)} title={`${part} intervals`}>
         <Group rows={[
           ...(iv.distance !== undefined || !iv.months ? [{ title: 'Distance', trail: iv.distance ? formatDistance(iv.distance, unit) : 'Add', onPress: () => setIntervals('dist') }] : []),
           { title: 'Months', trail: iv.months ? plural(iv.months, 'month') : 'Add', onPress: () => setIntervals('months') },

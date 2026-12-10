@@ -22,12 +22,12 @@ export default function Words() {
   const known = useWords((s) => s.known);
   const prefs = useWords((s) => s.prefs);
   const ready = useStat('words.due') ?? 0;
-  const { ensureDrop, toggleSave, handle, undoHandle, resetKnown, setPrefs, restoreSave } = useWords.getState();
+  const { planAhead, toggleSave, handle, undoHandle, resetKnown, setPrefs, restoreSave } = useWords.getState();
   const [review, setReview] = useState<number | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
   const [denied, setDenied] = useState(false);
 
-  useEffect(() => { ensureDrop(day); }, [ensureDrop, day]);
+  useEffect(() => { planAhead(day); }, [planAhead, day]);
 
   const drop = live(drops).find((d) => d.day === day);
   const list = drop?.words ?? [];
@@ -64,7 +64,7 @@ export default function Words() {
 
   return (
     <Screen tab="learn" header={
-      <Header title="Word drop" sub={`${prefs.perDay} new ${plural(prefs.perDay, 'word')} a day`} back={{ label: 'Brain', to: 'Cards' }}
+      <Header title="Word drop" sub={`${plural(prefs.perDay, 'new word')} a day`} back={{ label: 'Brain', to: 'Cards' }}
         right={<IconBtn icon="learn" label="Word bank" to="Dictionary" />} />
     }>
       {!prefs.askedPing ? (
@@ -101,7 +101,7 @@ export default function Words() {
       ) : done ? (
         <Hero bg={HERO.lime} pad={22}>
           <T size={26} lh={32} w={700} title>That is today’s drop</T>
-          <T lh={22} color="sub" style={{ marginTop: 6, marginBottom: 14 }}>{ready ? `Memory check has ${ready} ${plural(ready, 'word')} ready` : 'Nothing due. Back tomorrow.'}</T>
+          <T lh={22} color="sub" style={{ marginTop: 6, marginBottom: 14 }}>{ready ? `Memory check has ${plural(ready, 'word')} ready` : 'Nothing due. Back tomorrow.'}</T>
           <Btn label="Review again" kind="s" onPress={() => setReview(0)} />
         </Hero>
       ) : exhausted ? (
@@ -123,7 +123,7 @@ export default function Words() {
         </View>
       ) : null}
       <Group rows={[{
-        lead: <Icon name="grow" size={22} />, title: 'Memory check', sub: ready ? `${ready} ${plural(ready, 'word')} ready` : 'Nothing due',
+        lead: <Icon name="grow" size={22} />, title: 'Memory check', sub: ready ? `${plural(ready, 'word')} ready` : 'Nothing due',
         trail: <Strong>Start</Strong>, to: 'WordCheck',
       }]} />
       <ConfirmSheet open={resetOpen} title="Reset known words?" body="Words you said you knew can drop again." confirmLabel="Reset" danger

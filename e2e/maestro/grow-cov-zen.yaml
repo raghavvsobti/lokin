@@ -1,0 +1,56 @@
+# GROW-Meditate-21 GROW-MeditatePlay-19 GROW-MeditatePlay-20 GROW-MeditatePlay-21 GROW-MeditateAdd-19 GROW-Audio-11 GROW-Audio-12
+# Needs an Android 14 emulator with notifications allowed, a real mp3 named calm.mp3 in Downloads, and the lokin debug APK.
+appId: app.lokin
+---
+- launchApp:
+    clearState: true
+# GROW-MeditateAdd-19: pick a file, save, restart the app, and the session plays from the document folder.
+- openLink: "lokin:///MeditateAdd"
+- tapOn: "Pick audio file"
+- tapOn: "calm.mp3"
+- assertVisible: "Calm"
+- tapOn: "Save"
+- stopApp
+- launchApp
+- openLink: "lokin:///Meditate"
+- assertVisible: "Calm"
+- tapOn: "Calm.*"
+- assertVisible: "Breathe in"
+- assertNotVisible: "Cannot play.*"
+# GROW-Audio-11 and GROW-MeditatePlay-19: lock the screen and the audio keeps going with a service notification.
+- pressKey: lock
+- waitForAnimationToEnd:
+    timeout: 60000
+- openNotification
+- assertVisible: "Calm"
+- assertVisible: "Pause"
+- pressKey: back
+- assertVisible: "Pause"
+# GROW-MeditatePlay-20: a call pauses the audio and it stays paused after the call.
+# The CI job runs `adb emu gsm call 5551234` while this wait runs.
+- waitForAnimationToEnd:
+    timeout: 8000
+- assertVisible: "Paused. Another app took over"
+# The CI job runs `adb emu gsm cancel 5551234` while this wait runs.
+- waitForAnimationToEnd:
+    timeout: 8000
+- assertVisible: "Play"
+# GROW-MeditatePlay-21 and GROW-Audio-12: another media app starting takes over and Zen pauses.
+- tapOn: "Play"
+- launchApp:
+    appId: com.google.android.youtube
+- waitForAnimationToEnd
+- launchApp:
+    appId: app.lokin
+- assertVisible: "Paused. Another app took over"
+# GROW-Meditate-21: a reminder set two minutes ahead arrives and opens Zen mode.
+- openLink: "lokin:///Meditate"
+- tapOn: "Reminder"
+- tapOn: "Reminder time.*"
+- tapOn: "OK"
+- tapOn: "Done"
+- waitForAnimationToEnd:
+    timeout: 120000
+- openNotification
+- tapOn: "Time to breathe"
+- assertVisible: "Zen mode"

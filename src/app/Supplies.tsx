@@ -27,7 +27,7 @@ function Row({ s, today, first, onMenu }: { s: Supply; today: Day; first: boolea
   const buys = buysOf(purchases, s.id);
   const l = level(s, buys, today);
   const onList = useOnListSupply(s.id);
-  const label = l.known && l.last ? `${s.name}, ${l.daysLeft > 0 ? `about ${span(l.daysLeft)} left` : 'ran out'}, bought ${fullDay(l.last.date, 'long')}` : `${s.name}, not bought yet`;
+  const label = l.known && l.last ? `${s.name}, ${l.daysLeft > 0 ? `about ${span(l.daysLeft)} left` : 'ran out'}, bought ${fullDay(l.last.date, 'long')}` : `${s.name}, ${s.stocked ? 'have it, level unknown' : 'not bought yet'}`;
   const act = async (name: string) => {
     if (name === 'bought') go('SupplyItem', { id: s.id, buy: '1' });
     else if (name === 'remind') { const r = await remindMe(s.id); explainGate(r.gate, 'refill'); }
@@ -42,7 +42,7 @@ function Row({ s, today, first, onMenu }: { s: Supply; today: Day; first: boolea
           accessibilityActions={[{ name: 'bought', label: 'Bought it' }, { name: 'remind', label: 'Remind me' }, { name: 'edit', label: 'Edit' }, { name: 'delete', label: 'Delete' }]}
           onAccessibilityAction={(e) => void act(e.nativeEvent.actionName)} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
           <T w={600} lh={22}>{s.name}</T>
-          <T size={14} lh={19} color="sub">{buyLine(l.last, today)}</T>
+          <T size={14} lh={19} color="sub">{buyLine(l.last, today, s.stocked)}</T>
         </Pressable>
         <Pressable onPress={() => { if (onList) go('Lists'); else { addToList(s.id); toast(`${s.name} is on your list`); } }} accessibilityRole="button" accessibilityLabel={`${pill}, ${s.name}`}
           style={({ pressed }) => ({ minHeight: 44, paddingVertical: 4, paddingHorizontal: 14, borderRadius: 22, backgroundColor: onList ? c.fill : c.ink, justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>

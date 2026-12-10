@@ -1,10 +1,15 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 
 import DocAdd from '@/app/DocAdd';
 import Vault from '@/app/Vault';
+import { saveDoc } from '@/features/vault/actions';
+import { usePickedDoc } from '@/features/calendar/actions';
 import { useVaultDocs } from '@/features/vault/docs';
-import { lockVault, resetVaultLock, useVaultLock } from '@/features/vault/lock';
+import { lockVault, resetVaultLock, unlockVault, useVaultLock, vaultKey } from '@/features/vault/lock';
+import { useVault } from '@/features/vault/store';
 import { registry } from '@/lib/registry';
+import { storage } from '@/lib/storage';
+import { BLOB_KEY } from '@/features/vault/secure';
 import { act, fireEvent, renderScreen, screen } from '../render';
 import { useTestClock } from '../clock';
 import { setAuth } from '../mocks';
@@ -16,7 +21,8 @@ jest.mock('expo-screen-capture', () => ({
 }));
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn(async () => undefined), isAvailableAsync: jest.fn(async () => true) }));
 
-beforeEach(() => {
+beforeEach(async () => {
+  await storage.remove(BLOB_KEY);
   useTestClock('2026-12-10T12:00:00');
   registry.resetAll();
   resetVaultLock();
@@ -59,5 +65,56 @@ describe('Vault screens', () => {
     await act(async () => {});
     expect(useVaultDocs.getState().docs.map((d) => d.name)).toEqual(['Licence']);
     lockVault();
+  });
+
+  const addDoc = async (name: string) => {
+    expect((await unlockVault()).ok).toBe(true);
+    expect((await saveDoc({ name, type: 'ID', expires: '2031-03-15', time: null, remind: '6m', car: false, route: null }, vaultKey())).ok).toBe(true);
+    lockVault();
+  };
+
+  it('DRIP-Vault-02 locked shows the lock card and no document names', async () => {
+    await addDoc('Secret passport');
+    setAuth({ result: { success: false, error: 'user_cancel' } });
+    await renderScreen(<Vault />);
+    await act(async () => {});
+    expect(screen.getByText('The vault is locked')).toBeTruthy();
+    expect(screen.queryByText(/Secret passport/)).toBeNull();
+  });
+
+  it('DRIP-Vault-03 never exported reads Never, and the card says phone backups leave the vault out', async () => {
+    await renderScreen(<Vault />);
+    await act(async () => {});
+    expect(screen.getByText('Never')).toBeTruthy();
+    expect(screen.getByText(/Phone backups leave them out, so a new or reset phone starts with an empty vault\./)).toBeTruthy();
+  });
+
+  it('a vault whose key is gone offers a confirmed fresh start instead of a dead end', async () => {
+    await addDoc('Lost');
+    (jest.requireMock('expo-secure-store') as { __reset: () => void }).__reset();
+    await renderScreen(<Vault />);
+    await act(async () => {});
+    expect(screen.getByText("The vault can't be opened on this phone.")).toBeTruthy();
+    await fireEvent.press(screen.getByText('Start a new vault'));
+    expect(screen.getByText('Start a new vault?')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Start new'));
+    await act(async () => {});
+    expect(useVault.getState().docs).toEqual([]);
+    expect(screen.getByText('Nothing in the vault.')).toBeTruthy();
+  });
+
+  it('pick mode hands the tapped document to EventAdd and goes back', async () => {
+    await addDoc('Boarding pass');
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ pick: '1' });
+    try {
+      await renderScreen(<Vault />);
+      await act(async () => {});
+      await fireEvent.press(screen.getByText('Boarding pass'));
+      expect(usePickedDoc.getState().picked?.name).toBe('Boarding pass');
+      expect(router.back).toHaveBeenCalled();
+    } finally {
+      (useLocalSearchParams as jest.Mock).mockReturnValue({});
+      lockVault();
+    }
   });
 });

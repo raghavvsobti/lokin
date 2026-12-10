@@ -56,7 +56,8 @@ test('GROW-VisionBoard-26 a picture added through the file input is there after 
 });
 
 test('GROW-MeditateAdd-20 a session added from a file is in the list after a reload', async ({ app }) => {
-  await app.goto('/MeditateAdd');
+  await app.goto('/Meditate');
+  await app.getByText('Add a session', { exact: true }).first().click();
   const chooser = app.waitForEvent('filechooser');
   await app.getByText('Pick', { exact: true }).click();
   await (await chooser).setFiles({ name: 'morning-calm.wav', mimeType: 'audio/wav', buffer: wav(12) });
@@ -64,6 +65,7 @@ test('GROW-MeditateAdd-20 a session added from a file is in the list after a rel
   await expect(app.getByText(/^0:12/)).toBeVisible({ timeout: 15_000 });
   await app.getByText('Save', { exact: true }).click();
   await expect(app.getByText('Morning calm')).toBeVisible();
+  await expect(app).toHaveURL(/\/Meditate$/);
   await app.reload();
   await expect(app.getByText('Morning calm')).toBeVisible();
   await expect(app.getByText('0 days')).toBeVisible();

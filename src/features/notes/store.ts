@@ -270,6 +270,8 @@ export function fromV1(old: Partial<V1Data> & Record<string, unknown>, at: Ms, o
     const blocks: Block[] = [];
     for (const b of n.blocks ?? []) {
       if (b.type === 'file' || b.type === 'image' || b.type === 'audio') {
+        // A v1 file block with no uri had no file behind it (a sample placeholder). Only sample data keeps it.
+        if (!sample && !b.uri) continue;
         const id = idOf('att', b.id);
         const base = { id, createdAt: n.createdAt, updatedAt: n.updatedAt, deletedAt: null, noteId, media: null };
         if (b.type === 'file') attachments.push({ ...base, kind: 'file', legacyUri: b.uri || undefined, name: b.name, info: b.info, caption: '' });

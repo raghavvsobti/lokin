@@ -1,5 +1,5 @@
 /** What the v1 and v2 builds of Refill radar saved, for the migration to v3. */
-import { dropShifted } from '@/features/care/legacy';
+import { dropShifted, sampleChildren } from '@/features/care/legacy';
 
 type V1Buy = { id?: string; date: string; price?: number; size?: string; store?: string };
 type V1Supply = { id: string; name: string; kind: string; seg?: string; buys?: V1Buy[]; lastsDays: number; remindAt?: number; reminder?: boolean };
@@ -47,9 +47,12 @@ export function migrateV3(old: { items?: V1Supply[] }, at: number) {
       seg: kind === 'Pooja' ? 'Pooja kit' : kind === 'Perfume' || kind === 'Deo' ? 'Smell good' : 'Groceries',
       lastsDays: Math.max(1, Math.round(s.lastsDays || 30)), lastsManual: false, remindAt: s.remindAt ?? 25, reminder: !!s.reminder,
     });
-    (s.buys ?? []).forEach((b, i) => {
+    // A sample item the user renamed keeps going, without the sample buys it was born with.
+    // Kind and pace must match the sample too, so a user item that happens to share a buy keeps it.
+    const buys = sampleChildren(s.buys, V1_SEED.filter((x) => x.kind === s.kind && x.lastsDays === s.lastsDays).map((x) => x.buys)) ? [] : (s.buys ?? []);
+    buys.forEach((b, i) => {
       purchases.push({
-        id: `${s.id}:buy:${i}`, createdAt: at, updatedAt: at, deletedAt: null, supplyId: s.id, date: b.date,
+        id: b.id || `${s.id}:buy:${i}`, createdAt: at, updatedAt: at, deletedAt: null, supplyId: s.id, date: b.date,
         ...(minor(b.price) ? { price: minor(b.price) } : {}), ...(b.size ? { size: b.size } : {}), ...(b.store ? { store: b.store } : {}),
       });
     });

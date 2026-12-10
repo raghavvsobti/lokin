@@ -12,6 +12,10 @@ import { Checks, ConfirmSheet, DateField, Group, Header, Note, Screen, Sheet } f
 
 const endText = (end: ModeEnd, until: string) => (end === 'Pick a date' && until ? formatDay(until, 'short') : end);
 
+/** How long, inside the confirm line: "Pause 3 habits for a week?" */
+const SPAN: Record<Exclude<ModeEnd, 'Pick a date'>, string> = { Tonight: 'today', 'Tomorrow night': 'two days', 'In 3 days': '3 days', 'In a week': 'a week' };
+const spanText = (end: ModeEnd, until: string) => (end === 'Pick a date' ? `until ${until ? formatDay(until, 'short') : 'tonight'}` : `for ${SPAN[end]}`);
+
 export default function Modes() {
   const mode = useMode();
   const end = useToday((s) => s.modeEnd);
@@ -46,7 +50,7 @@ export default function Modes() {
       </Sheet>
       <ConfirmSheet
         open={asking !== null}
-        title={asking ? `Pause ${plural(pausing(asking), 'habit')} for ${endText(end, until).toLowerCase()}?` : ''}
+        title={asking ? `Pause ${plural(pausing(asking), 'habit')} ${spanText(end, until)}?` : ''}
         body={asking ? `${MODE_CHIP[asking]}. Streaks pause. They never die.` : undefined}
         confirmLabel="Pause"
         onConfirm={() => { if (asking) { haptic.tap(); setMode(asking); } setAsking(null); }}

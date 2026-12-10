@@ -1,0 +1,15 @@
+# TODAY-Alarms-39 TODAY-Alarms-40
+# Phase 1 of two. The CI wrapper e2e/maestro/today-tasks-alarms-os.sh runs this flow, then drives the phone with adb
+# (Maestro cannot run adb itself): TODAY-Alarms-39 `adb reboot`, wait, then `adb shell dumpsys alarm` must still list
+# the lokin alarms; TODAY-Alarms-40 `adb shell am force-stop app.lokin`, launch, and the list must be back.
+appId: app.lokin
+---
+- launchApp:
+    clearState: true
+    permissions: { notifications: allow }
+- openLink: "lokin:///AlarmEdit"
+- tapOn: "Alarm"
+- inputText: "Stand up"
+- hideKeyboard
+- tapOn: "Save"
+- assertVisible: "Stand up"

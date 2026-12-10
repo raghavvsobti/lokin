@@ -1,5 +1,5 @@
 import { create } from '@/lib/record';
-import { dropSeedStep, persisted } from '@/lib/store';
+import { dropSeedStep, persisted, type Migration } from '@/lib/store';
 import { dayKey, type Day } from '@/lib/time';
 import type { BaseRecord } from '@/lib/record';
 import type { Mode } from '@/features/habits/types';
@@ -42,13 +42,29 @@ export const empty = (): TodayData => ({ mode: 'Normal', modeEnd: 'Tonight', mod
 /** The Main artboard: a normal day that ends tonight. */
 export const seed = (): TodayData => ({ mode: 'Normal', modeEnd: 'Tonight', modeUntil: todayKey(), modeDays: {}, briefLogs: [] });
 
+const dropSample = dropSeedStep(seed, empty);
+
+/**
+ * v1 to v2. The central step removes `modeUntil` when it is a date (every date looks like the
+ * sample's), which would end a Sick or Travel mode set in v1. Rebuild it from the mode's days.
+ */
+export const migrateTodayV1: Migration = (old, ctx) => {
+  const out = dropSample(old, ctx);
+  const mode = out.mode as Mode | undefined;
+  if (mode && mode !== 'Normal' && typeof out.modeUntil !== 'string') {
+    const days = Object.entries((out.modeDays ?? {}) as Record<string, Mode>).filter(([, m]) => m === mode).map(([k]) => k).sort();
+    if (days.length) out.modeUntil = days[days.length - 1];
+  }
+  return out;
+};
+
 export const useToday = persisted('today', {
   version: 2,
   empty,
   seed,
-  migrations: { 2: dropSeedStep(seed, empty) },
+  migrations: { 2: migrateTodayV1 },
   actions: (set): TodayActions => ({
-    setMode: (mode) => set((s) => ({ mode, ...spread(mode, s.modeEnd, s.modeDays) })),
+    setMode: (mode) => set((s) => ({ mode, ...spread(mode, s.modeEnd, s.modeDays, s.modeUntil) })),
     setModeEnd: (modeEnd) => set((s) => ({ modeEnd, ...spread(s.mode, modeEnd, s.modeDays, s.modeUntil) })),
     setModeUntil: (day) => set((s) => ({ modeEnd: 'Pick a date' as const, ...spread(s.mode, 'Pick a date', s.modeDays, day) })),
     logBrief: (part, day = dayKey()) =>

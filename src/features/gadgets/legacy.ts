@@ -1,5 +1,5 @@
 /** What the v1 build of Tech flex saved, and its sample gadgets, for the migration to v3. */
-import { dropShifted } from '@/features/care/legacy';
+import { dropShifted, sampleChildren } from '@/features/care/legacy';
 import { addMonths, dayKey } from '@/lib/time';
 
 /** The four v1 sample gadgets as the first build wrote them (dates are the artboard days, moved at install). */
@@ -44,7 +44,9 @@ export function migrateV3(old: { items?: V1Gadget[] }, at: number) {
       ...(g.warrantyUntil ? { warrantyUntil: g.warrantyUntil } : {}), warrantyRemind: !!g.warrantyRemind && !!g.warrantyUntil,
       ...(g.warrantyRemind && g.warrantyUntil && addMonths(g.warrantyUntil, -1) > dayKey(at) ? { remindDay: addMonths(g.warrantyUntil, -1) } : {}),
     });
-    for (const s of g.services ?? []) {
+    // A sample gadget the user renamed (same type and serial) keeps going, without the sample service it was born with.
+    const own = sampleChildren(g.services, V1_SEED.filter((x) => x.type === g.type && x.serial === g.serial).map((x) => x.services)) ? [] : (g.services ?? []);
+    for (const s of own) {
       services.push({ id: `${g.id}:service:${services.length}`, createdAt: at, updatedAt: at, deletedAt: null, gadgetId: g.id, date: s.date, what: s.what, ...(minor(s.price) ? { price: minor(s.price) } : {}) });
     }
   }

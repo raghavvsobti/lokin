@@ -7,6 +7,7 @@ import '@/features/recap/selectors';
 import '@/features/zen/selectors';
 import '@/features/manifest/selectors';
 import '@/features/grow/selectors';
+import '@/features/screentime/selectors';
 
 import { useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
@@ -16,6 +17,7 @@ import { plural } from '@/lib/format';
 import { uriOf } from '@/lib/media';
 import { live } from '@/lib/record';
 import { go } from '@/lib/routes';
+import { skillsLine } from '@/features/grow/logic';
 import { useStat } from '@/lib/stats';
 import { diffDays, useDayKey } from '@/lib/time';
 import { AllCardsSheet } from '@/features/cards/AllCardsSheet';
@@ -23,6 +25,7 @@ import { GradeBtn, Strong } from '@/features/cards/parts';
 import { useCardSession } from '@/features/cards/session';
 import { dueText, GRADE_LABEL, GRADES, inLabel, nextInterval, type Grade } from '@/features/cards/srs';
 import { dueCards, useCards, type FlashCard } from '@/features/cards/store';
+import { hm } from '@/features/screentime/store';
 import { HERO } from '@/theme';
 import { Btn, Group, Hero, Icon, IconBtn, Pills, Screen, Sheet, T, TabHeader, toast, type IconName } from '@/ui';
 
@@ -31,8 +34,9 @@ import { Btn, Group, Hero, Icon, IconBtn, Pills, Screen, Sheet, T, TabHeader, to
 const lead = (n: IconName) => <Icon name={n} size={22} />;
 const ALL = 'All decks';
 
-function FlashHero({ today }: { today: string }) {
-  const cards = useCards((s) => s.cards);
+function FlashHero({ today, hidden }: { today: string; hidden: readonly string[] }) {
+  const allCards = useCards((s) => s.cards);
+  const cards = useMemo(() => (hidden.length ? allCards.filter((c) => !hidden.includes(c.deckId)) : allCards), [allCards, hidden]);
   const decks = useCards((s) => s.decks);
   const reviews = useCards((s) => s.reviews);
   const filterId = useCards((s) => s.filterDeckId);
@@ -44,7 +48,7 @@ function FlashHero({ today }: { today: string }) {
 
   useEffect(() => useCardSession.getState().open(today), [today]);
 
-  const deckId = filterId && decks.some((d) => d.id === filterId && d.deletedAt === null) ? filterId : null;
+  const deckId = filterId && !hidden.includes(filterId) && decks.some((d) => d.id === filterId && d.deletedAt === null) ? filterId : null;
   const { card, due, doneCount } = useMemo(() => {
     const dueNow = dueCards(cards, today, deckId);
     const byId = new Map(cards.map((c) => [c.id, c]));
@@ -130,10 +134,13 @@ function FlashHero({ today }: { today: string }) {
   );
 }
 
+const NONE: readonly string[] = [];
+
 export default function Brain() {
   const today = useDayKey();
   const allDecks = useCards((s) => s.decks);
-  const decks = live(allDecks);
+  const hidden = useStat('cards.hiddenDecks') ?? NONE;
+  const decks = live(allDecks).filter((d) => !hidden.includes(d.id));
   const filterId = useCards((s) => s.filterDeckId);
   const setFilter = useCards.getState().setFilter;
   const first = useStat('words.firstToday');
@@ -145,6 +152,7 @@ export default function Brain() {
   const skills = useStat('grow.skillCount');
   const isNew = useStat('recap.hasNew');
   const range = useStat('recap.latestRange');
+  const screen = useStat('screentime.today');
 
   const picked = decks.find((d) => d.id === filterId)?.name ?? ALL;
 
@@ -153,7 +161,7 @@ export default function Brain() {
       {decks.length > 1 ? (
         <Pills wrap options={[ALL, ...decks.map((d) => d.name)]} value={picked} onChange={(v) => setFilter(decks.find((d) => d.name === v)?.id ?? null)} />
       ) : null}
-      <FlashHero today={today} />
+      <FlashHero today={today} hidden={hidden} />
       <Group rows={[
         { lead: lead('learn'), title: 'Word drop', trail: <Strong color={first ? 'ink' : 'sub'}>{first ?? 'Set up'}</Strong>, to: 'Words' },
         { lead: lead('pen'), title: 'Brain dump', trail: streak == null ? 'Start' : plural(streak, 'day'), to: 'Journal' },
@@ -161,8 +169,8 @@ export default function Brain() {
         { lead: lead('learn'), title: 'Reading era', trail: page ? `Page ${page.page}` : 'Pick a book', to: 'Reading' },
         { lead: lead('moon'), title: 'Zen mode', trail: zen == null ? 'Start' : plural(zen, 'day'), to: 'Meditate' },
         { lead: lead('flag'), title: 'Manifest it', trail: said == null ? 'Start' : `Said ${plural(said, 'day')}`, to: 'Manifest' },
-        { lead: lead('grow'), title: 'Level up', trail: skills == null ? 'Add one' : plural(skills, 'skill'), to: 'Grow' },
-        { lead: lead('clock'), title: 'Screen time', trail: 'Soon', to: 'ScreenTime' },
+        { lead: lead('grow'), title: 'Level up', trail: skillsLine(skills ?? 0), to: 'Grow' },
+        { lead: lead('clock'), title: 'Screen time', trail: screen == null ? 'Soon' : hm(screen), to: 'ScreenTime' },
         { lead: lead('chart'), title: 'The recap', trail: isNew ? 'New' : range ?? 'Soon', to: 'Report' },
       ]} />
     </Screen>

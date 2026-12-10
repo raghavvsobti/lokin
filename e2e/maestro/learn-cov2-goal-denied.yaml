@@ -1,0 +1,22 @@
+# LEARN-GoalAdd-09
+# Notification permission denied: the goal still saves, and a toast offers Open settings.
+appId: app.lokin
+---
+- launchApp:
+    clearState: true
+    permissions: { notifications: deny }
+- tapOn: "Start on this phone"
+- tapOn: "Name"
+- inputText: "Test"
+- tapOn: "Continue"
+- openLink: "lokin:///GoalAdd"
+- tapOn: "Run 10 km"
+- inputText: "Run 10 km"
+- tapOn: "Target, empty"
+- inputText: "10"
+- hideKeyboard
+- tapOn: "Nudge me"
+- tapOn: "Save"
+- assertVisible: "Nudges are off in phone settings"
+- assertVisible: "Open settings"
+- assertVisible: "Run 10 km"

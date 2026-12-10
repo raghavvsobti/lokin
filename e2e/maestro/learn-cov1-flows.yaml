@@ -1,0 +1,16 @@
+# LEARN-CardAdd-12 LEARN-Journal-20
+# Needs an emulator where the photo picker permission was denied for lokin ("Don't allow" and "Don't ask again").
+appId: app.lokin
+---
+- launchApp:
+    clearState: true
+- openLink: "lokin:///CardAdd"
+- tapOn: "Picture"
+# LEARN-CardAdd-12: a denied photo permission shows the note and the settings button.
+- assertVisible: "Photos are off for lokin"
+- assertVisible: "Open settings"
+- openLink: "lokin:///Journal"
+- tapOn: "Add photo"
+# LEARN-Journal-20: the same prompt on the Brain dump page.
+- assertVisible: "Photos are off for lokin"
+- assertVisible: "Open settings"

@@ -40,7 +40,7 @@ function WaterCard() {
   return (
     <Card padH={16} padV={10}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <Pressable onPress={() => go('Water')} accessibilityRole="link" accessibilityLabel={`Open water, ${litres(ml)} of ${litres(goal)}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Pressable onPress={() => go('Water')} accessibilityRole="link" accessibilityLabel={`Open water, ${litres(ml).replace(/\s?L$/, ' litres')} of ${litres(goal).replace(/\s?L$/, '')}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <Bottle pct={p} w={38} h={82} label={`Water bottle, ${Math.round(p * 100)}% full`} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <T w={600}>Water</T>
@@ -69,8 +69,14 @@ function MealCard() {
   useEffect(() => { setFood(meal?.food ?? ''); setPlace(meal?.place ?? 'Eating in'); }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const write = (p: { place?: MealPlace; food?: string }) => useGlow.getState().setMeal(slot, p, day);
-  const saveFood = (text: string) => { clearTimeout(timer.current); if (text.trim() || meal) write({ food: text.trim() }); };
-  useEffect(() => () => clearTimeout(timer.current), []);
+  // Text waiting for the 800 ms save. Leaving the screen saves it instead of dropping it.
+  const pending = useRef<(() => void) | null>(null);
+  const saveFood = (text: string) => {
+    clearTimeout(timer.current);
+    pending.current = null;
+    if (text.trim() || meal) write({ food: text.trim() });
+  };
+  useEffect(() => () => { clearTimeout(timer.current); pending.current?.(); }, []);
 
   return (
     <Card>
@@ -79,7 +85,7 @@ function MealCard() {
         <Seg options={MEAL_PLACES} value={place} onChange={(v) => { setPlace(v); write({ place: v, food: food.trim() }); }} />
       </View>
       <T size={14} lh={19} color="sub">What you ate</T>
-      <Field value={food} onChangeText={(t) => { setFood(t); clearTimeout(timer.current); timer.current = setTimeout(() => saveFood(t), 800); }} onBlur={() => saveFood(food)}
+      <Field value={food} onChangeText={(t) => { setFood(t); clearTimeout(timer.current); pending.current = () => saveFood(t); timer.current = setTimeout(() => saveFood(t), 800); }} onBlur={() => saveFood(food)}
         placeholder="Type what you ate" multiline accessibilityLabel="What you ate" />
     </Card>
   );

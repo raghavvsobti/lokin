@@ -19,11 +19,13 @@ function read<T>(get: () => T | null): T | null {
   }
 }
 
-export type BriefSources = { habits: HabitsData; tasks: TasksData; today: TodayData; people: { id: string; name: string }[] };
+export type BriefSources = { habits: HabitsData; tasks: TasksData; today: TodayData };
+
+type Pronoun = 'them' | 'her' | 'him';
 
 /** The Brief's input from the stores' data and the other groups' stats. Pure apart from the stat reads. */
 export function makeBriefInput(src: BriefSources, at: Ms): BriefInput {
-  const { habits: data, tasks, today, people } = src;
+  const { habits: data, tasks, today } = src;
   {
     const day = dayKey(at);
     const tomorrow = addDays(day, 1);
@@ -45,8 +47,9 @@ export function makeBriefInput(src: BriefSources, at: Ms): BriefInput {
     const events = read(() => stat('calendar.eventsOn', day, at) as unknown as { title: string; time: number | null }[] | null) ?? [];
     const tomorrowEvents = read(() => stat('calendar.eventsOn', tomorrow, at) as unknown as { title: string; time: number | null }[] | null) ?? [];
     const overdue = read(() => stat('squad.overdueCalls', undefined, at)) ?? [];
-    const top = [...overdue].sort((a, b) => b.daysLate - a.daysLate)[0];
-    const topName = top ? people.find((p) => p.id === top.personId)?.name.trim().split(/\s+/)[0] : undefined;
+    // Squad's stat carries the first name and pronoun; without a name there is no line (never "Someone").
+    const top = [...overdue].sort((a, b) => b.daysLate - a.daysLate)[0] as { daysLate: number; name?: string; pronoun?: Pronoun | null } | undefined;
+    const topName = top?.name?.trim().split(/\s+/)[0];
     const birthdayToday = read(() => stat('squad.birthdaysOn', day, at))?.[0] ?? null;
     const birthdayTomorrow = read(() => stat('squad.tonightBirthdays', undefined, at))?.[0] ?? null;
     return {
@@ -62,7 +65,7 @@ export function makeBriefInput(src: BriefSources, at: Ms): BriefInput {
       remindersDue: live(tasks.reminders).filter((r) => !isDoneNow(r, day) && dueDate(r, day) === day).length,
       medicine: nextDose,
       dosesOpen: doses ? doses.reduce((n, d) => n + Math.max(0, d.planned - d.taken), 0) : null,
-      call: topName ? { name: topName, pronoun: null } : null,
+      call: topName ? { name: topName, pronoun: top?.pronoun ?? null } : null,
       birthdayToday, birthdayTomorrow, water,
       habitCount: data.habits.length,
     };

@@ -5,8 +5,8 @@ import { atMin, dayKey } from '@/lib/time';
 import { create } from '@/lib/record';
 import { useTestClock } from '../../../../test/clock';
 import { countLine, headsUp, plusYear, totals } from '../logic';
-import { gadgetTitle, seed, warrantyPingDay, type Gadget } from '../store';
-import { migrateV3, dropV1Seed } from '../legacy';
+import { empty, gadgetTitle, seed, useGadgets, warrantyPingDay, type Gadget } from '../store';
+import { migrateV3, dropV1Seed, V1_SEED } from '../legacy';
 import { planGadgets } from '../planners';
 
 const NOW = '2026-12-10T12:00:00Z';
@@ -65,11 +65,18 @@ describe('gadgets logic', () => {
     expect(plusYear('2026-01-31')).toBe('2027-01-31');
   });
 
-  it('STASH-GadgetAdd-04 STASH-GadgetAdd-05 STASH-GadgetAdd-06 money parses per locale and currency', () => {
+  it('STASH-GadgetAdd-04 en-US parses 12.50 dollars to 1250 cents', () => {
     loc('en-US', 'US', 'USD');
     expect(parseMoney('12.50', 'USD')).toEqual({ minor: 1250, currency: 'USD' });
+  });
+
+  it('STASH-GadgetAdd-05 de-DE parses 1.299,50 euros with a comma decimal', () => {
     loc('de-DE', 'DE', 'EUR');
     expect(parseMoney('1.299,50', 'EUR')).toEqual({ minor: 129950, currency: 'EUR' });
+    expect(parseMoney('1.299,50', 'EUR')).not.toEqual({ minor: 130, currency: 'EUR' });
+  });
+
+  it('STASH-GadgetAdd-06 JPY has no minor units, 1500 yen is 1500', () => {
     loc('en-US', 'US', 'USD');
     expect(parseMoney('1500', 'JPY')).toEqual({ minor: 1500, currency: 'JPY' });
   });
@@ -106,13 +113,38 @@ describe('gadget warranty pings', () => {
     expect(plan[0].when).toEqual({ type: 'once', at: atMin(day, 540) });
   });
 
-  it('STASH-GadgetAdd-13 STASH-GadgetItem-12 a gadget with no warranty, or a switch off, or deleted, plans nothing', () => {
+  it('STASH-GadgetAdd-13 clearing the warranty of a gadget with a ping turns the switch off and plans nothing', () => {
+    const at = useTestClock(NOW);
+    useGadgets.setState(empty());
+    const until = dayKey(at + 100 * 86_400_000);
+    const id = useGadgets.getState().add({ name: 'Phone', type: 'Phone', photos: [], boughtOn: '2026-01-01', warrantyUntil: until, warrantyRemind: false });
+    expect(useGadgets.getState().setRemind(id, true)).not.toBeNull();
+    expect(planGadgets(useGadgets.getState().items, at)).toHaveLength(1);
+    useGadgets.getState().update(id, { warrantyUntil: undefined });
+    const gd = useGadgets.getState().items[0];
+    expect(gd.warrantyRemind).toBe(false);
+    expect(gd.remindDay).toBeUndefined();
+    expect(planGadgets(useGadgets.getState().items, at)).toEqual([]);
+  });
+
+  it('STASH-GadgetAdd-13 a gadget with no warranty or with the switch off plans nothing', () => {
     const at = useTestClock(NOW);
     const until = dayKey(at + 100 * 86_400_000);
     const day = warrantyPingDay(until, at) as string;
     expect(planGadgets([g({ warrantyRemind: true, remindDay: day })], at)).toEqual([]);
     expect(planGadgets([g({ warrantyUntil: until, warrantyRemind: false, remindDay: day })], at)).toEqual([]);
-    expect(planGadgets([g({ warrantyUntil: until, warrantyRemind: true, remindDay: day, deletedAt: at })], at)).toEqual([]);
+  });
+
+  it('STASH-GadgetItem-12 deleting a gadget drops its warranty ping, and undo brings it back', () => {
+    const at = useTestClock(NOW);
+    useGadgets.setState(empty());
+    const id = useGadgets.getState().add({ name: 'Phone', type: 'Phone', photos: [], boughtOn: '2026-01-01', warrantyUntil: dayKey(at + 100 * 86_400_000), warrantyRemind: false });
+    useGadgets.getState().setRemind(id, true);
+    expect(planGadgets(useGadgets.getState().items, at)).toHaveLength(1);
+    useGadgets.getState().remove(id);
+    expect(planGadgets(useGadgets.getState().items, at)).toEqual([]);
+    useGadgets.getState().restore(id);
+    expect(planGadgets(useGadgets.getState().items, at)).toHaveLength(1);
   });
 
   it('STASH-GadgetItem-18 the ping day depends on the warranty day, not the zone', () => {
@@ -139,6 +171,16 @@ describe('gadgets store', () => {
     expect(out.services).toHaveLength(1);
     expect(out.services[0]).toMatchObject({ gadgetId: 'a', what: 'Clean' });
     expect(out.services[0]).not.toHaveProperty('price');
+  });
+
+  it('STASH-GadgetAdd-23 an edited sample gadget keeps the gadget but not the sample service it was born with', () => {
+    const at = Date.parse(NOW);
+    const edited = { ...V1_SEED[0], id: 'mine', name: 'My laptop', photos: [], services: [...V1_SEED[0].services] };
+    const own = { id: 'cam', name: 'Camera', type: 'Other', boughtOn: '2025-01-01', services: [{ date: '2025-09-20', what: 'Keyboard cleaning', price: 0 }, { date: '2025-10-01', what: 'Sensor clean' }] };
+    const out = migrateV3({ items: [edited, own] as never }, at);
+    expect(out.items.map((x) => x.id)).toEqual(['mine', 'cam']);
+    expect(out.services.map((x) => x.what)).toEqual(['Keyboard cleaning', 'Sensor clean']);
+    expect(out.services.every((x) => x.gadgetId === 'cam')).toBe(true);
   });
 
   it('STASH-GadgetAdd-23 untouched v1 sample gadgets are dropped, edited ones stay', () => {

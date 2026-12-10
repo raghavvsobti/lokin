@@ -69,6 +69,7 @@ export const notificationsMock = {
     return { remove: jest.fn() };
   }),
   getLastNotificationResponseAsync: jest.fn(async () => os.lastResponse),
+  setBadgeCountAsync: jest.fn(async (_n: number) => true),
   getPresentedNotificationsAsync: jest.fn(async () => os.presented),
   DEFAULT_ACTION_IDENTIFIER: 'expo.modules.notifications.actions.DEFAULT',
   SchedulableTriggerInputTypes: { DAILY: 'daily', WEEKLY: 'weekly', MONTHLY: 'monthly', YEARLY: 'yearly', DATE: 'date', TIME_INTERVAL: 'timeInterval', CALENDAR: 'calendar' },

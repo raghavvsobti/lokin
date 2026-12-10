@@ -16,18 +16,28 @@ export type RecapSnapshot = BaseRecord & Computed & {
   /** Line keys already turned into tasks: key -> task id. */
   plans: Record<string, string>;
 };
-export type RecapPrefs = { weeklyMin: Min; monthlyMin: Min; hideNamesInCopy: boolean | null; firstRunAt: Ms | null };
-export type RecapData = { snapshots: RecapSnapshot[]; prefs: RecapPrefs };
+export type RecapPrefs = { weeklyMin: Min; monthlyMin: Min; hideNamesInCopy: boolean | null };
+/** `firstRunAt` is boot bookkeeping (no recap for days before install). It is a local key, so it never counts as user data. */
+export type RecapData = { snapshots: RecapSnapshot[]; prefs: RecapPrefs; firstRunAt: Ms | null };
 
 declare module '@/lib/store' {
   interface StoreDataMap { recap: RecapData }
 }
 
-export const DEFAULT_PREFS: RecapPrefs = { weeklyMin: 1200, monthlyMin: 540, hideNamesInCopy: null, firstRunAt: null };
-export const empty = (): RecapData => ({ snapshots: [], prefs: { ...DEFAULT_PREFS } });
+export const DEFAULT_PREFS: RecapPrefs = { weeklyMin: 1200, monthlyMin: 540, hideNamesInCopy: null };
+export const empty = (): RecapData => ({ snapshots: [], prefs: { ...DEFAULT_PREFS }, firstRunAt: null });
+
+/** v3 to v4: `prefs.firstRunAt` moves to the top-level local key `firstRunAt`. */
+export function migrateRecapV4(old: Record<string, unknown>): Record<string, unknown> {
+  const prefs = { ...((old.prefs ?? {}) as Record<string, unknown>) };
+  const firstRunAt = typeof prefs.firstRunAt === 'number' ? prefs.firstRunAt : typeof old.firstRunAt === 'number' ? old.firstRunAt : null;
+  delete prefs.firstRunAt;
+  return { ...old, prefs: { ...DEFAULT_PREFS, ...prefs }, firstRunAt };
+}
 /** The artboard's week recap, so day one looks like the design. Later recaps are computed from the user's own data. */
 export const seed = (at: Ms = 0): RecapData => ({
   prefs: { ...DEFAULT_PREFS },
+  firstRunAt: null,
   snapshots: [{
     id: seedId('recap', 'week'), createdAt: at, updatedAt: at, deletedAt: null,
     period: 'Week', startDay: '2026-11-30' as Day, endDay: '2026-12-06' as Day, scheduledFor: at, deliveredAt: at, seenAt: null, interstitialShownAt: null, plans: {},
@@ -54,10 +64,11 @@ type Actions = {
 };
 
 export const useRecap = persisted('recap', {
-  version: 3,
+  version: 4,
   empty,
   seed,
-  migrations: { 2: dropSeedStep(() => seed(now()), empty, ['createdAt', 'updatedAt', 'scheduledFor', 'deliveredAt']), 3: (old) => (Array.isArray((old as { snapshots?: unknown }).snapshots) ? old : empty()) as never },
+  local: ['firstRunAt'],
+  migrations: { 2: dropSeedStep(() => seed(now()), empty, ['createdAt', 'updatedAt', 'scheduledFor', 'deliveredAt']), 3: (old) => (Array.isArray((old as { snapshots?: unknown }).snapshots) ? old : empty()) as never, 4: (old) => migrateRecapV4(old) as never },
   actions: (set, get): Actions => ({
     add: (c, w, scheduledFor, at) => {
       if (get().snapshots.some((s) => s.period === w.period && s.endDay === w.endDay && s.deletedAt === null)) return null;
@@ -78,7 +89,7 @@ export const useRecap = persisted('recap', {
     setWeeklyMin: (m) => set((d) => ({ prefs: { ...d.prefs, weeklyMin: m } })),
     setMonthlyMin: (m) => set((d) => ({ prefs: { ...d.prefs, monthlyMin: m } })),
     setHideNames: (v) => set((d) => ({ prefs: { ...d.prefs, hideNamesInCopy: v } })),
-    setFirstRun: (at) => set((d) => ({ prefs: { ...d.prefs, firstRunAt: d.prefs.firstRunAt ?? at } })),
+    setFirstRun: (at) => set((d) => ({ firstRunAt: d.firstRunAt ?? at })),
     prune: () => set((d) => {
       const keep = (p: Period, n: number) => d.snapshots.filter((s) => s.period === p).sort((a, b) => b.endDay.localeCompare(a.endDay)).slice(0, n).map((s) => s.id);
       const ids = new Set([...keep('Week', 26), ...keep('Month', 12)]);

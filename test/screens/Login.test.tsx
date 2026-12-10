@@ -53,6 +53,14 @@ describe('Login', () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/Onboard'));
   });
 
+  it('START-Login-09 unlock with the saved step at permissions goes back to Setup', async () => {
+    const { freshOnboarding } = require('@/features/shell/start') as typeof import('@/features/shell/start');
+    setSettings({ createdAt: 1, name: 'Sam', onboarding: { ...freshOnboarding(), step: 'perms' } });
+    await renderScreen(<Login />);
+    await fireEvent.press(screen.getByText('Unlock with fingerprint'));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/Setup'));
+  });
+
   it('START-Login-08 unlock for a finished account opens Today', async () => {
     setSettings({ createdAt: 1, name: 'Sam', onboarded: true });
     await renderScreen(<Login />);

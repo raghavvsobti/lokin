@@ -1,0 +1,31 @@
+# SQUAD-Midnight-12 SQUAD-Midnight-13
+# Needs a debug build with the test seed: person "Asha" with a birthday today, her 12 am wish ping due one minute from launch
+# (the debug clock sets "now" to 23:59 the day before). Notifications are allowed.
+appId: app.lokin
+---
+- launchApp:
+    clearState: true
+    permissions: { notifications: allow }
+- openLink: "lokin:///debug?clock=23:59&person=Asha"
+- stopApp
+# SQUAD-Midnight-12: tap the delivered notification and Midnight opens for that person.
+- waitForAnimationToEnd:
+    timeout: 90000
+- openNotifications
+- assertVisible: "It’s Asha’s birthday"
+- tapOn: "It’s Asha’s birthday"
+- assertVisible: "It’s Asha’s birthday"
+- assertVisible: "Open WhatsApp"
+# SQUAD-Midnight-13: with the app lock on and the phone locked, the gate shows first.
+- openLink: "lokin:///debug?clock=23:59&person=Asha&lock=on"
+- stopApp
+- waitForAnimationToEnd:
+    timeout: 90000
+- pressKey: Lock
+- openNotifications
+- tapOn: "It’s Asha’s birthday"
+- assertVisible: "Unlock lokin"
+- assertNotVisible: "Open WhatsApp"
+- tapOn: "Unlock lokin"
+- assertVisible: "It’s Asha’s birthday"
+- assertVisible: "Open WhatsApp"

@@ -4,6 +4,10 @@ import { setLocale } from '../../../../test/mocks';
 import { useTestClock } from '../../../../test/clock';
 import { buyLine, derivedTrips, learnedPace, level, levelLine, pingDay } from '../logic';
 import { planSupplies } from '../planners';
+import { addToList, boughtFromList } from '../actions';
+import { useLists, empty as listsEmpty } from '../../lists/store';
+import { live } from '@/lib/record';
+import { span } from '@/features/care/util';
 import { dropV1Seed, migrateV3, V1_SEED } from '../legacy';
 import { empty, seed, useSupplies, type Purchase, type Supply } from '../store';
 
@@ -12,7 +16,7 @@ const day = (n: number): Day => dayKey(Date.parse(NOW) + n * 86_400_000);
 const buy = (p: Partial<Purchase> & { date: Day }): Purchase => ({ ...create<Purchase>({ supplyId: 's1' } as never), ...p });
 const item = (p: Partial<Supply> = {}): Supply => ({ ...create<Supply>({ name: 'Tea', kind: 'Groceries', lastsDays: 20, lastsManual: false, remindAt: 25, reminder: false } as never), id: 's1', ...p });
 
-beforeEach(() => { useTestClock(NOW); setLocale({ languageTag: 'en-US', regionCode: 'US', currencyCode: 'USD' }); useSupplies.setState(empty()); });
+beforeEach(() => { useTestClock(NOW); setLocale({ languageTag: 'en-US', regionCode: 'US', currencyCode: 'USD' }); useSupplies.setState(empty()); useLists.setState(listsEmpty()); });
 
 describe('supplies logic', () => {
   it('STASH-Supplies-05 one purchase shows days only, no percent', () => {
@@ -47,7 +51,7 @@ describe('supplies logic', () => {
     expect(levelLine(l, 0)).toBe('Not bought yet');
   });
 
-  it('STASH-Supplies-16 STASH-Home-17 days left drops by one across midnight', () => {
+  it('STASH-Supplies-16 days left drops by one across midnight', () => {
     const s = { lastsDays: 20, remindAt: 25 };
     const b = [buy({ date: '2026-12-05' })];
     useTestClock('2026-12-10T23:59:00');
@@ -122,13 +126,37 @@ describe('supplies store', () => {
     expect(useSupplies.getState().purchases.map((p) => p.id)).toEqual(ids);
   });
 
-  it('STASH-SupplyAdd-03 STASH-SupplyAdd-04 STASH-SupplyAdd-13 an item with no purchase has no level and no ping', () => {
-    const s = useSupplies.getState();
-    s.add({ name: 'Milk', kind: 'Groceries', lastsDays: 7, lastsManual: false, remindAt: 25 });
+  it('STASH-SupplyAdd-03 a new item not bought yet makes no purchase and one open list item with its source', () => {
+    const id = useSupplies.getState().add({ name: 'Milk', kind: 'Groceries' });
+    expect(addToList(id)).toBe('added');
+    expect(addToList(id)).toBe('exists');
+    expect(useSupplies.getState().purchases).toHaveLength(0);
+    const open = live(useLists.getState().shop).filter((i) => i.sourceId === id && !i.done);
+    expect(open).toHaveLength(1);
+    expect(open[0]).toMatchObject({ name: 'Milk', source: 'supply' });
+  });
+
+  it('STASH-SupplyAdd-04 have it, not sure when: no purchase and the level reads unknown, not "not bought yet"', () => {
+    const id = useSupplies.getState().add({ name: 'Ghee', kind: 'Pooja', stocked: true });
+    const s = useSupplies.getState().items.find((x) => x.id === id) as Supply;
+    expect(useSupplies.getState().purchases).toHaveLength(0);
+    const l = level(s, [], day(0));
+    expect(l.known).toBe(false);
+    expect(buyLine(undefined, day(0), s.stocked)).toBe('Have it. Level unknown');
+    expect(levelLine(l, 0, s.stocked)).toBe('Level unknown');
+    expect(buyLine(undefined, day(0))).toBe('Not bought yet');
+  });
+
+  it('STASH-SupplyAdd-04 the first buy ends the unknown state', () => {
+    const id = useSupplies.getState().add({ name: 'Ghee', kind: 'Pooja', stocked: true });
+    useSupplies.getState().addPurchase(id, { date: day(0) });
+    expect(useSupplies.getState().items[0].stocked).toBeFalsy();
+  });
+
+  it('STASH-SupplyAdd-13 an item with no purchase plans no ping', () => {
+    useSupplies.getState().add({ name: 'Milk', kind: 'Groceries', lastsDays: 7, lastsManual: false, remindAt: 25 });
     const st = useSupplies.getState();
-    expect(st.purchases).toHaveLength(0);
     expect(planSupplies(st.items, st.purchases, Date.parse(NOW))).toEqual([]);
-    expect(level(st.items[0], [], day(0)).known).toBe(false);
   });
 
   it('STASH-Supplies-14 a deleted item leaves the list and comes back with undo', () => {
@@ -146,6 +174,22 @@ describe('supplies store', () => {
   });
 });
 
+describe('supplies from the shopping list', () => {
+  it('STASH-SupplyItem-06 Log it from Lists logs a buy with last size and store, no price, and clears the list item and reminder', () => {
+    const id = useSupplies.getState().add({ name: 'Atta', kind: 'Groceries' });
+    useSupplies.getState().addPurchase(id, { date: day(-20), size: '5 kg', store: 'Lulu', price: { minor: 320, currency: 'USD' } });
+    useSupplies.getState().update(id, { reminder: true, remindDay: day(1) });
+    addToList(id);
+    const pid = boughtFromList(id) as string;
+    const p = useSupplies.getState().purchases.find((x) => x.id === pid) as Purchase;
+    expect(p).toMatchObject({ date: day(0), size: '5 kg', store: 'Lulu' });
+    expect(p.price).toBeUndefined();
+    expect(live(useLists.getState().shop).filter((i) => i.sourceId === id && !i.done)).toEqual([]);
+    expect(useSupplies.getState().items[0]).toMatchObject({ reminder: false });
+    expect(boughtFromList('gone')).toBeNull();
+  });
+});
+
 describe('supply pings', () => {
   const at = () => Date.parse(NOW);
 
@@ -158,6 +202,25 @@ describe('supply pings', () => {
     expect(plan.every((p) => p.kind === 'refill' && p.to === 'SupplyItem' && (p.params as { id: string }).id === 's1')).toBe(true);
     useTestClock(`${dayKey(atMin(base, 0) + 5 * 86_400_000)}T12:00:00Z`);
     expect(planSupplies([s], b, Date.now())).toEqual([]);
+  });
+
+  it('STASH-SupplyItem-13 the ping body tells the level on the day it rings, not the day it was planned', () => {
+    // Lasts 100 days, bought today: the low ping rings at 25% left, in 75 days, with about 25 days left.
+    const plan = planSupplies([item({ lastsDays: 100 })], [buy({ date: day(0) })], at());
+    expect(plan[0].when).toEqual({ type: 'once', at: atMin(day(75), 540) });
+    expect(plan[0].body.startsWith(`About ${span(25)} left.`)).toBe(true);
+    expect(plan[2].body.startsWith(`About ${span(21)} left.`)).toBe(true);
+    expect(plan[0].body).not.toContain('3 months');
+  });
+
+  it('STASH-SupplyItem-12 five quick remind level changes leave one ping set, for the last level', () => {
+    const id = useSupplies.getState().add({ name: 'Tea', kind: 'Groceries', lastsDays: 100 });
+    useSupplies.getState().addPurchase(id, { date: day(0) });
+    for (const p of [10, 25, 50, 40, 30]) useSupplies.getState().update(id, { remindAt: p });
+    const st = useSupplies.getState();
+    const plan = planSupplies(st.items, st.purchases, at());
+    expect(plan.map((p) => p.key)).toEqual([`refill:${id}:0`, `refill:${id}:2`, `refill:${id}:4`]);
+    expect(plan[0].when).toEqual({ type: 'once', at: atMin(day(70), 540) });
   });
 
   it('STASH-SupplyItem-14 each ping carries the id of its own item', () => {
@@ -188,6 +251,18 @@ describe('supplies migration', () => {
     expect(out.purchases[0]).toMatchObject({ supplyId: 'x', price: { minor: 45000, currency: 'INR' }, size: '1 g', store: 'Karama' });
     expect(out.purchases[1]).not.toHaveProperty('price');
     expect(out.items[0]).not.toHaveProperty('buys');
+  });
+
+  it('STASH-SupplyAdd-19 a legacy buy keeps its id', () => {
+    const out = migrateV3({ items: [{ id: 'x', name: 'Milk', kind: 'Other', lastsDays: 5, buys: [{ id: 'b1', date: '2025-10-02', price: 60 }] }] }, 1);
+    expect(out.purchases.map((b) => b.id)).toEqual(['b1']);
+  });
+
+  it('STASH-SupplyAdd-19 an edited sample item keeps the item but not the sample buys it was born with', () => {
+    const edited = { ...V1_SEED[9], id: 'k', name: 'My kesar' };
+    const out = migrateV3({ items: [edited, { id: 'm', name: 'Milk', kind: 'Other', lastsDays: 5, buys: [{ date: '2025-10-02', price: 180, size: '1 kg', store: 'Lulu' }] }] }, 1);
+    expect(out.items.map((x) => x.id)).toEqual(['k', 'm']);
+    expect(out.purchases.map((b) => b.supplyId)).toEqual(['m']);
   });
 
   it('STASH-SupplyAdd-19 the Other kind becomes Groceries', () => {

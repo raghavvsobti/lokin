@@ -50,6 +50,8 @@ export type AlarmsData = {
   alarms: Alarm[];
   /** The old birthday alarm's switch, waiting to move to the Squad switch. Null when there is nothing to move. */
   legacyWish: boolean | null;
+  /** The v1 weekly recap alarm's time, waiting for the boot step to hand it to the recap. */
+  legacyRecapMin: Min | null;
 };
 
 export type NewAlarm = Omit<Alarm, keyof BaseRecord> & { id?: string };
@@ -65,13 +67,14 @@ export const newAlarm = (p: Partial<NewAlarm> = {}): NewAlarm => ({
 });
 
 /** A fresh install: no alarms. A habit gets none until the user adds one. */
-export const empty = (): AlarmsData => ({ alarms: [], legacyWish: null });
+export const empty = (): AlarmsData => ({ alarms: [], legacyWish: null, legacyRecapMin: null });
 
 /** Sample alarms from the Alarms artboard. */
 export function seed(at: Ms): AlarmsData {
   const mk = (slug: string, o: Partial<NewAlarm> & Pick<NewAlarm, 'label'>): Alarm => ({ ...create<Alarm>({ ...newAlarm(), ...o }, at), id: seedId('alarms', slug) });
   return {
     legacyWish: null,
+    legacyRecapMin: null,
     alarms: [
       mk('wake', { label: 'Wake up', timeMin: 360, style: 'Alarm', ping: 'habit', habitId: seedId('habits', 'wake'), snooze: { gapMin: 5, times: 3 }, ringUntilTicked: true }),
       mk('gym', { label: 'Gym', timeMin: 410, days: MON_SAT, ping: 'habit', habitId: seedId('habits', 'gym') }),
@@ -90,6 +93,7 @@ type AlarmsActions = {
   remove: (id: string) => void;
   restore: (id: string) => void;
   clearLegacyWish: () => void;
+  clearLegacyRecap: () => void;
 };
 
 declare module '@/lib/store' {
@@ -120,6 +124,7 @@ export const useAlarms = persisted('alarms', {
     remove: (id) => set((s) => ({ alarms: s.alarms.map((a) => (a.id === id ? remove(a) : a)) })),
     restore: (id) => set((s) => ({ alarms: s.alarms.map((a) => (a.id === id ? unremove(a) : a)) })),
     clearLegacyWish: () => set({ legacyWish: null }),
+    clearLegacyRecap: () => set({ legacyRecapMin: null }),
   }),
 });
 
@@ -146,11 +151,21 @@ const dayNames = (days: readonly boolean[]) => {
   return `${on} days a week`;
 };
 
+/** Alarms list order: on alarms by time, then off ones by time. */
+export const sortAlarms = (list: readonly Alarm[]): Alarm[] =>
+  [...list].sort((a, b) => Number(!a.on) - Number(!b.on) || a.timeMin - b.timeMin || a.label.localeCompare(b.label));
+
 export const alarmTitle = (a: Pick<Alarm, 'label'>) => a.label || 'Alarm';
 
-/** Second line of an Alarms row, from the artboard: days and style, or the interval, or the saver rule. */
-export function alarmSub(a: Alarm): string {
-  if (a.kind === 'interval') return `Every ${a.gapMin ?? 90} min`;
-  if (a.kind === 'saver') return 'Only if today is not lit';
-  return `${dayNames(a.days)}. ${a.style}`;
+/** First line of an Alarms row (artboard): the time, or the gap for an interval alarm. */
+export function alarmHead(a: Alarm, fmt: (m: number) => string): string {
+  return a.kind === 'interval' ? `Every ${a.gapMin ?? 90} min` : fmt(a.timeMin);
+}
+
+/** Second line of an Alarms row, from the artboard: "Wake up. Every day. Alarm", "Water. 9 am to 8 pm. Silent". */
+export function alarmSub(a: Alarm, fmt?: (m: number) => string): string {
+  const label = alarmTitle(a);
+  if (a.kind === 'interval') return `${label}. ${fmt ? `${fmt(a.timeMin)} to ${fmt(a.endMin ?? 1200)}. ` : ''}${a.style}`;
+  if (a.kind === 'saver') return `${label}. Only if today is not lit`;
+  return `${label}. ${dayNames(a.days)}. ${a.style}`;
 }

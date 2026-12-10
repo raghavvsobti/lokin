@@ -12,7 +12,7 @@ import { PictureFill } from '@/features/manifest/parts';
 import { useManifest } from '@/features/manifest/store';
 import { undoable } from '@/features/manifest/undo';
 import { newId } from '@/lib/id';
-import { commitDraft, discardDraft, pickPhotos, removeMedia, type MediaFail, type MediaRef } from '@/lib/media';
+import { commitDraft, discardDraft, pickPhotosSome, removeMedia, type MediaFail, type MediaRef } from '@/lib/media';
 import { create } from '@/lib/record';
 import { Btn, Card, ConfirmSheet, EmptyState, Field, Header, IconBtn, Pills, Screen, Sheet, T, toast } from '@/ui';
 
@@ -24,9 +24,11 @@ const SLIDE_MS = 4000;
 const MAX_PICK = 20;
 const MAX_TITLE = 60;
 
-function Tile({ p, i, n, onOpen }: { p: Picture; i: number; n: number; onOpen: () => void }) {
+function Tile({ p, i, n, onOpen, onRemove }: { p: Picture; i: number; n: number; onOpen: () => void; onRemove: () => void }) {
   return (
     <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${p.title}, ${p.area}, picture ${i + 1} of ${n}`} accessibilityHint="Opens details"
+      accessibilityActions={[{ name: 'activate', label: 'Edit' }, { name: 'remove', label: 'Remove' }]}
+      onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'remove') onRemove(); else onOpen(); }}
       style={{ minHeight: 44, height: tileHeight(p.width, p.height), borderRadius: 22, backgroundColor: p.bg, overflow: 'hidden' }}>
       <PictureFill p={p} art={130} showTitle={false} />
       <View style={{ position: 'absolute', left: 10, right: 10, bottom: 10, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 12, backgroundColor: 'rgba(255,255,255,.85)' }}>
@@ -127,10 +129,11 @@ export default function VisionBoard() {
     setBusy(true);
     setOff(false);
     const id = `vision-${newId()}`;
-    const res = await pickPhotos({ feature: 'vision', draftId: id, max: MAX_PICK });
+    const res = await pickPhotosSome({ feature: 'vision', draftId: id, max: MAX_PICK });
     setBusy(false);
     if (res.ok) {
       setDraft({ id, refs: res.value, title: '', area: filter === 'All' ? 'Body' : filter });
+      if (res.failed > 0) toast(`${res.failed} of ${res.picked} could not be added`);
       return;
     }
     const why: MediaFail = res.reason;
@@ -217,8 +220,8 @@ export default function VisionBoard() {
 
       {shown.length ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 1, gap: 10 }}>{left.map((p) => <Tile key={p.id} p={p} i={shown.indexOf(p)} n={shown.length} onOpen={() => openTile(p)} />)}</View>
-          <View style={{ flex: 1, gap: 10 }}>{right.map((p) => <Tile key={p.id} p={p} i={shown.indexOf(p)} n={shown.length} onOpen={() => openTile(p)} />)}</View>
+          <View style={{ flex: 1, gap: 10 }}>{left.map((p) => <Tile key={p.id} p={p} i={shown.indexOf(p)} n={shown.length} onOpen={() => openTile(p)} onRemove={() => setConfirm(p.id)} />)}</View>
+          <View style={{ flex: 1, gap: 10 }}>{right.map((p) => <Tile key={p.id} p={p} i={shown.indexOf(p)} n={shown.length} onOpen={() => openTile(p)} onRemove={() => setConfirm(p.id)} />)}</View>
         </View>
       ) : total === 0 ? (
         <Card><EmptyState title="No pictures yet" body="Add photos of what you are working towards." action={{ label: 'Add pictures', onPress: () => void pick() }} /></Card>

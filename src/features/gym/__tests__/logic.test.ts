@@ -165,3 +165,28 @@ describe('gym migration', () => {
     expect(out.defaultRestSec).toBe(60);
   });
 });
+
+describe('one active session at a time', () => {
+  it('a tick on another day never lands in an open session of a different day; the open one is finished and kept', () => {
+    const g = useGym.getState();
+    g.savePlan({ split: 'PPL', days: planFrom(TEMPLATE.PPL), defaultRestSec: 90, units: 'kg', alarmId: null });
+    useGym.getState().tickSet(0, 'bench-press', 0, { reps: 8, weightKg: 50 }, 90, '');
+    const first = activeOf(useGym.getState().sessions)!;
+    expect(first.dayIndex).toBe(0);
+    useGym.getState().tickSet(3, 'bench-press', 0, { reps: 8, weightKg: 52.5 }, 90, '');
+    const s = useGym.getState().sessions;
+    expect(s.find((x) => x.id === first.id)).toMatchObject({ status: 'done', sets: [expect.objectContaining({ weightKg: 50 })] });
+    expect(activeOf(s, 3)?.sets).toEqual([expect.objectContaining({ weightKg: 52.5 })]);
+    expect(s.filter((x) => x.status === 'active')).toHaveLength(1);
+  });
+
+  it('an open session with nothing ticked is dropped, not logged, when another day starts', () => {
+    useGym.getState().savePlan({ split: 'PPL', days: planFrom(TEMPLATE.PPL), defaultRestSec: 90, units: 'kg', alarmId: null });
+    useGym.getState().tickSet(0, 'bench-press', 0, { reps: 8, weightKg: 50 }, 90, '');
+    useGym.getState().tickSet(0, 'bench-press', 0, { reps: 8, weightKg: 50 }, 90, ''); // untick
+    useGym.getState().tickSet(1, 'lat-pulldown', 0, { reps: 12, weightKg: 45 }, 90, '');
+    const s = useGym.getState().sessions;
+    expect(s.filter((x) => x.status === 'done')).toHaveLength(0);
+    expect(s.filter((x) => x.status === 'active').map((x) => x.dayIndex)).toEqual([1]);
+  });
+});

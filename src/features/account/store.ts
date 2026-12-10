@@ -52,14 +52,3 @@ export const useAccount = persisted('account', {
     set: (p) => set(p),
   }),
 });
-
-/** '2 min ago', '6 days ago'. */
-export function ago(t: number, now = Date.now()) {
-  const m = Math.max(0, Math.round((now - t) / MIN));
-  if (m < 1) return 'just now';
-  if (m < 60) return `${m} min ago`;
-  const h = Math.round(m / 60);
-  if (h < 24) return `${h} ${h === 1 ? 'hour' : 'hours'} ago`;
-  const d = Math.round(h / 24);
-  return `${d} ${d === 1 ? 'day' : 'days'} ago`;
-}

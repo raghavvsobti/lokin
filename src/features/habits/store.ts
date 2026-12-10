@@ -94,6 +94,8 @@ export const useHabits = persisted('habits', {
   version: 2,
   empty,
   seed,
+  // Day-closing bookkeeping written at launch. Not user data, so a fresh phone still counts as empty (D7).
+  local: ['settledThrough'],
   migrations: { 2: migrateHabitsV1 },
   actions: (set, get): HabitsActions => {
     /** Close every finished day before anything is edited, so the edit starts from today. */

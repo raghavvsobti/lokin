@@ -10,7 +10,7 @@ import { files, queueImages } from '../mocks';
 import { act, fireEvent, renderScreen, screen, waitFor } from '../render';
 
 jest.mock('expo-keep-awake', () => ({ activateKeepAwakeAsync: jest.fn(async () => undefined), deactivateKeepAwake: jest.fn(async () => undefined) }));
-jest.mock('react-native-reanimated', () => ({ __esModule: true, useReducedMotion: () => false, default: {} }));
+jest.mock('react-native-reanimated', () => ({ ...require('../reanimated-stub'), __esModule: true, useReducedMotion: () => false, default: require('../reanimated-stub').default }));
 
 const DOC = 'file:///document/';
 const cacheFile = (name: string, bytes = 1000): string => {

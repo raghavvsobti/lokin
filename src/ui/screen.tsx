@@ -1,14 +1,19 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Keyboard, Pressable, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { keyboardBehavior } from './keyboard';
+import * as Router from 'expo-router';
+import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 
 import { back as goBack, go, TABS, type TabKey } from '@/lib/routes';
 import { initialOf } from '@/lib/format';
+import { haptic } from '@/lib/haptics';
 import { selectUnread, useInbox } from '@/lib/inbox';
 import { useSettings } from '@/lib/settings';
 import * as stats from '@/lib/stats';
 import { BADGE, HERO, useTheme } from '@/theme';
+import { DockGlow } from './dock-glow';
 import { Icon } from './icon';
 import { T } from './text';
 
@@ -129,30 +134,97 @@ function useKeyboardOpen(): boolean {
   return open;
 }
 
-/** Floating pill tab bar: 14 from the sides, 20 from the bottom, radius 32, at most 520 wide. Active tab gets a lime pill. */
-export function TabBar({ active }: { active: TabKey }) {
+/** The tab the dock showed last, so the next screen's highlight slides from there. */
+let lastIndex = 0;
+export function lastDockIndex(): number {
+  return lastIndex;
+}
+
+/** Runs while the route is focused. Falls back to mount where there is no navigator (tests, parts rendered alone). */
+const useWhileFocused: (cb: () => void | (() => void)) => void =
+  (Router as unknown as { useFocusEffect?: (cb: () => void | (() => void)) => void }).useFocusEffect
+  ?? ((cb) => useEffect(cb, [])); // eslint-disable-line react-hooks/rules-of-hooks, react-hooks/exhaustive-deps
+
+/** The leading edge springs fast, the trailing edge lags, so the highlight stretches and snaps back. */
+const LEAD = { damping: 18, stiffness: 340, mass: 0.6 } as const;
+const TAIL = { damping: 20, stiffness: 150, mass: 0.8 } as const;
+const BAR_H = 66;
+const PRESS = { damping: 15, stiffness: 420 } as const;
+const PAD = 5;
+
+function DockTab({ t, i, on, dot, onPress }: { t: (typeof TABS)[number]; i: number; on: boolean; dot: boolean; onPress: () => void }) {
   const { c } = useTheme();
+  const reduce = useReducedMotion();
+  const scale = useSharedValue(1);
+  const lift = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  return (
+    <Pressable onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: on }} aria-selected={on}
+      accessibilityLabel={`${t.label}, tab ${i + 1} of ${TABS.length}${dot ? ', has updates' : ''}`}
+      onPressIn={() => { if (!reduce) scale.value = withSpring(0.86, PRESS); }}
+      onPressOut={() => { scale.value = reduce ? 1 : withSpring(1, PRESS); }}
+      style={{ flex: 1, height: 56, alignItems: 'center', justifyContent: 'center' }}>
+      <Animated.View style={[{ alignItems: 'center', gap: 2 }, lift]}>
+        <View>
+          <Icon name={t.icon} size={24} color={on ? '#1d1d1f' : c.sub} sw={on ? 2.1 : 1.7} />
+          {dot ? <View style={{ position: 'absolute', top: -1, right: -5, width: 9, height: 9, borderRadius: 5, backgroundColor: BADGE, borderWidth: 1.5, borderColor: on ? HERO.lime : c.bar }} /> : null}
+        </View>
+        <T size={12} lh={15} w={on ? 700 : 500} color={on ? '#1d1d1f' : 'sub'} maxFontSizeMultiplier={1.3}>{t.label}</T>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+/**
+ * Floating dock: 14 from the sides, 20 from the bottom, at most 520 wide.
+ * A lime highlight slides from the last tab to this one with a spring; each
+ * tab sinks a little while pressed and gives a light buzz. Reduce motion
+ * turns the slide and the press into instant changes.
+ */
+export function TabBar({ active }: { active: TabKey }) {
+  const { c, dark } = useTheme();
   const insets = useSafeAreaInsets();
   const dots = useTabDots();
   const keyboard = useKeyboardOpen();
+  const reduce = useReducedMotion();
+  const index = Math.max(0, TABS.findIndex((t) => t.key === active));
+  const [width, setWidth] = useState(0);
+  const lead = useSharedValue(lastIndex);
+  const tail = useSharedValue(lastIndex);
+
+  const slide = useCallback(() => {
+    const from = lastIndex;
+    lastIndex = index;
+    if (reduce || from === index) {
+      lead.value = index;
+      tail.value = index;
+    } else {
+      lead.value = from;
+      tail.value = from;
+      lead.value = withSpring(index, LEAD);
+      tail.value = withSpring(index, TAIL);
+    }
+  }, [index, reduce, lead, tail]);
+  useWhileFocused(slide);
+
+  const cell = width > 0 ? (width - PAD * 2) / TABS.length : 0;
+
   if (keyboard) return null;
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: 14, right: 14, bottom: 20 + Math.max(0, insets.bottom - 12), alignItems: 'center' }}>
-      <View testID="tabbar" accessibilityRole="tablist" style={{ width: '100%', maxWidth: 520, flexDirection: 'row', padding: 4, borderRadius: 32, backgroundColor: c.bar, borderWidth: 1, borderColor: c.line, shadowColor: '#140a32', shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 12 }, elevation: 10 }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 14, right: 14, bottom: 16 + Math.max(0, insets.bottom - 8), alignItems: 'center' }}>
+      <View testID="tabbar" accessibilityRole="tablist" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        style={{ width: '100%', maxWidth: 520, flexDirection: 'row', padding: PAD, borderRadius: 34, backgroundColor: c.bar,
+          borderWidth: StyleSheet.hairlineWidth, borderColor: dark ? 'rgba(255,255,255,0.10)' : 'rgba(20,10,50,0.08)',
+          shadowColor: '#140a32', shadowOpacity: dark ? 0.5 : 0.16, shadowRadius: 24, shadowOffset: { width: 0, height: 14 }, elevation: 14 }}>
+        <DockGlow lead={lead} tail={tail} cell={cell} pad={PAD} height={BAR_H} />
         {TABS.map((t, i) => {
-          const on = t.key === active;
           const dotKey = DOT_OF[t.key];
-          const dot = Boolean(dotKey && dots?.[dotKey]);
           return (
-            <Pressable key={t.key} onPress={() => go(t.root)} accessibilityRole="tab" accessibilityState={{ selected: on }} aria-selected={on}
-              accessibilityLabel={`${t.label}, tab ${i + 1} of ${TABS.length}${dot ? ', has updates' : ''}`}
-              style={({ pressed }) => ({ flex: 1, height: 52, alignItems: 'center', justifyContent: 'center', gap: 3, opacity: pressed ? 0.7 : 1 })}>
-              <View style={on ? { backgroundColor: HERO.lime, borderRadius: 15, paddingVertical: 2, paddingHorizontal: 13 } : undefined}>
-                <Icon name={t.icon} size={25} color={on ? '#1d1d1f' : c.sub} sw={on ? 2 : 1.6} />
-                {dot ? <View style={{ position: 'absolute', top: 0, right: on ? 6 : -4, width: 8, height: 8, borderRadius: 4, backgroundColor: BADGE }} /> : null}
-              </View>
-              <T size={12} lh={15} w={on ? 600 : 500} color={on ? 'ink' : 'sub'} maxFontSizeMultiplier={1.3}>{t.label}</T>
-            </Pressable>
+            <DockTab key={t.key} t={t} i={i} on={i === index} dot={Boolean(dotKey && dots?.[dotKey])}
+              onPress={() => {
+                if (i === index) return;
+                haptic.tap();
+                go(t.root);
+              }} />
           );
         })}
       </View>
@@ -173,7 +245,7 @@ export function Screen({ header, children, gap = 16, tab, scroll = true, bg, sty
   const insets = useSafeAreaInsets();
   const pad = { paddingTop: 4, paddingHorizontal: 16, paddingBottom: (tab ? 112 : 12) + insets.bottom, gap };
   return (
-    <View style={{ flex: 1, backgroundColor: bg ?? c.paper, paddingTop: insets.top }}>
+    <KeyboardAvoidingView behavior={keyboardBehavior()} style={{ flex: 1, backgroundColor: bg ?? c.paper, paddingTop: insets.top }}>
       {header}
       {scroll ? (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={[pad, style]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -184,6 +256,6 @@ export function Screen({ header, children, gap = 16, tab, scroll = true, bg, sty
       )}
       {footer}
       {tab ? <TabBar active={tab} /> : null}
-    </View>
+    </KeyboardAvoidingView>
   );
 }

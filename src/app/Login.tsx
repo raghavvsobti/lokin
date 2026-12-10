@@ -1,7 +1,7 @@
 import * as LocalAuthentication from 'expo-local-authentication';
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigBtn } from '@/features/auth/parts';
@@ -10,6 +10,7 @@ import { decideRoute } from '@/lib/routes';
 import { setSettings, useSettings } from '@/lib/settings';
 import { useTheme } from '@/theme';
 import { Art, Card, Field, Icon, T, TextBtn } from '@/ui';
+import { keyboardBehavior } from '@/ui/keyboard';
 
 /** Artboard: design/screens/Login.dc.html */
 
@@ -60,9 +61,16 @@ export default function Login() {
     }
   };
 
+  // Keep the name field and Continue in view when the keyboard opens.
+  const scroll = useRef<ScrollViewInstance>(null);
+  useEffect(() => {
+    const sub = Keyboard.addListener('keyboardDidShow', () => scroll.current?.scrollToEnd({ animated: true }));
+    return () => sub.remove();
+  }, []);
+
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.paper }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + (step === 'start' ? 176 : 48), paddingHorizontal: 28, paddingBottom: insets.bottom + 48 }} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.paper }} behavior={keyboardBehavior()}>
+      <ScrollView ref={scroll} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + (step === 'start' ? 176 : 48), paddingHorizontal: 28, paddingBottom: insets.bottom + 48 }} keyboardShouldPersistTaps="handled">
         <View accessible accessibilityRole="image" accessibilityLabel="lokin">
           <Art xml={MARK} size={112} viewBox="0 0 96 96" />
         </View>

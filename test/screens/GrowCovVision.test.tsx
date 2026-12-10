@@ -14,7 +14,7 @@ import { act, fireEvent, renderScreen, screen, waitFor } from '../render';
 
 jest.mock('expo-keep-awake', () => ({ activateKeepAwakeAsync: jest.fn(async () => undefined), deactivateKeepAwake: jest.fn(async () => undefined) }));
 const mockMotion = { reduce: false };
-jest.mock('react-native-reanimated', () => ({ __esModule: true, useReducedMotion: () => mockMotion.reduce, default: {} }));
+jest.mock('react-native-reanimated', () => ({ ...require('../reanimated-stub'), __esModule: true, useReducedMotion: () => mockMotion.reduce, default: require('../reanimated-stub').default }));
 
 const pic = (p: Partial<Picture> = {}): Picture =>
   create<Picture>({ title: 'Lisbon', area: 'Travel', media: null, legacyUri: null, missing: false, art: 'shoe', bg: '#ffd6e7', width: 300, height: 400, manifestationIds: [], sort: 0, ...p } as never);

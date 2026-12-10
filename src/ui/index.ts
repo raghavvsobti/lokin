@@ -5,3 +5,4 @@ export { T } from './text';
 export * from './pickers';
 export * from './feedback';
 export { Sheet } from './sheet';
+export * from './keyboard';

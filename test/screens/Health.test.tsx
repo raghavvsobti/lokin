@@ -4,6 +4,7 @@ jest.mock('react-native-reanimated', () => {
   const RN = require('react-native');
   const id = <T,>(to: T): T => to;
   return {
+    ...require('../reanimated-stub'),
     __esModule: true,
     default: { View: RN.View, Text: RN.Text, createAnimatedComponent: <C,>(c: C): C => c },
     Easing: { linear: 0, ease: 0, inOut: () => 0, out: () => 0, in: () => 0, quad: 0, sin: 0 },

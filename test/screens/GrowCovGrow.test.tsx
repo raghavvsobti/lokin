@@ -15,7 +15,7 @@ import { ToastHost } from '@/ui';
 import { advance, useTestClock } from '../clock';
 import { act, fireEvent, renderScreen, screen, waitFor, within } from '../render';
 
-jest.mock('react-native-reanimated', () => ({ __esModule: true, useReducedMotion: () => false, default: {} }));
+jest.mock('react-native-reanimated', () => ({ ...require('../reanimated-stub'), __esModule: true, useReducedMotion: () => false, default: require('../reanimated-stub').default }));
 
 const NOW = '2026-12-10T12:00';
 const item = (p: Partial<Manifestation> = {}): Manifestation =>

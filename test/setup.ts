@@ -289,3 +289,18 @@ jest.mock('expo-notifications', () => {
     __reset: () => { scheduled = []; presented = []; lastResponse = null; counter = 0; received.clear(); responses.clear(); },
   };
 });
+
+// The worklets native module is missing in jest, so reanimated cannot load (F12).
+// Every screen draws the dock, so stub it here. A test file that mocks reanimated
+// itself spreads this stub first (require('../reanimated-stub')).
+jest.mock('react-native-reanimated', () => require('./reanimated-stub'));
+
+// Skia draws on a native canvas jest does not have. Its parts render nothing here.
+jest.mock('@shopify/react-native-skia', () => {
+  const { View } = require('react-native');
+  const none = () => null;
+  return {
+    Canvas: View, Group: none, RoundedRect: none, BlurMask: none, LinearGradient: none, Rect: none, Circle: none, Path: none,
+    vec: (x: number, y: number) => ({ x, y }),
+  };
+});

@@ -19,7 +19,8 @@ jobs:
         id: run
         env:
           MSG: ${{ github.event.head_commit.message }}
-        run: echo "id=$(printf '%s' "$MSG" | grep -o 'republish:[0-9]*' | head -1 | cut -d: -f2)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "id=$(printf '%s' "$MSG" | grep -o 'republish:[0-9]*' | head -1 | cut -d: -f2)" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
           name: apk

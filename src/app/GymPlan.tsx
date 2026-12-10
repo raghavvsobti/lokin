@@ -1,10 +1,13 @@
 import { Pressable, View } from 'react-native';
 
-import { DAY_LETTERS, DAY_NAMES, weekday } from '@/features/glow/dates';
 import { GLOW_ICONS, Stats } from '@/features/glow/parts';
 import { LIBRARY } from '@/features/gym/library';
-import { dayTitle, exList, FOCUS, splitText, tileLabel, useGym, weekStats, weight, planDay } from '@/features/gym/store';
+import { dayTitle, DAY_LETTERS, DAY_NAMES, exList, gymBest, gymStreak, nameOf, plannedDays, splitText, tileWord, typicalMinutes, weekStats, weight } from '@/features/gym/logic';
+import { FOCUS, planDay, useGym } from '@/features/gym/store';
+import { useMode, useToday } from '@/features/today/store';
+import { AccessibilityInfo } from 'react-native';
 import { go } from '@/lib/routes';
+import { addDays, dayKey, startOfWeek, useNow, weekday, type Day } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
 import { Btn, Card, Group, Header, Hero, Icon, NavBtn, Screen, Section, T, type RowSpec } from '@/ui';
 
@@ -12,33 +15,59 @@ import { Btn, Card, Group, Header, Hero, Icon, NavBtn, Screen, Section, T, type 
 
 export default function GymPlan() {
   const { c } = useTheme();
+  const at = useNow();
+  const today: Day = dayKey(at);
+  const wd = weekday(today);
   const g = useGym();
-  const today = weekday();
-  const plan = planDay(g.days, today);
-  const st = weekStats(g.log, g.days);
+  const mode = useMode();
+  const modeDays = useToday((s) => s.modeDays);
+  const hasPlan = g.days.length > 0;
+  const plan = planDay(g.days, wd);
   const rest = plan.type === 'Rest';
-  const minutes = Math.round((plan.ex.length * 3 * 3) / 5) * 5;
+  const sick = mode === 'Sick';
+  const monday = startOfWeek(today);
+  const doneOn = (i: number) => g.sessions.some((s) => s.deletedAt === null && s.status === 'done' && s.date === addDays(monday, i));
+  const wk = weekStats(g.sessions, g.days, today);
+  const streak = gymStreak(g.sessions, g.days, today, (d) => modeDays[d] === 'Sick' || modeDays[d] === 'Travel');
+  const best = gymBest(g.sessions);
+  const minutes = typicalMinutes(g.sessions, plan.type);
 
   const upcoming: RowSpec[] = [];
   for (let i = 1; i < 7 && upcoming.length < 2; i++) {
-    const idx = (today + i) % 7;
+    const idx = (wd + i) % 7;
     const d = planDay(g.days, idx);
     if (d.type === 'Rest') continue;
-    upcoming.push({ key: String(idx), title: `${DAY_NAMES[idx]}, ${d.type.toLowerCase()}`, sub: exList(d.ex), trail: String(d.ex.length), to: 'GymDay', onPress: () => go('GymDay', { day: String(idx) }) });
+    upcoming.push({ key: String(idx), title: `${DAY_NAMES[idx]}, ${d.type.toLowerCase()}`, sub: exList(d.exercises), trail: String(d.exercises.length), onPress: () => go('GymDay', { day: String(idx) }) });
+  }
+  const library: RowSpec = { lead: <Icon d={GLOW_ICONS.book} size={22} />, title: 'Exercise library', sub: 'Videos and form tips', trail: String(LIBRARY.length), to: 'ExercisePick' };
+
+  if (!hasPlan) {
+    return (
+      <Screen tab="health" gap={12} header={<Header title="Gym era" back={{ label: 'Glow', to: 'Health' }} right={<NavBtn label="Edit" to="GymPlanEdit" />} />}>
+        <Hero bg={HERO.lime} pad={20}>
+          <T size={32} lh={38} w={800} title em={-0.02}>No plan yet</T>
+          <T style={{ marginTop: 2, marginBottom: 16 }}>Pick a split to start.</T>
+          <Btn label="Pick a split" onPress={() => go('GymPlanEdit')} />
+        </Hero>
+        <Group rows={[library]} />
+      </Screen>
+    );
   }
 
   return (
     <Screen tab="health" gap={12}
-      header={<Header title="Gym era" sub={splitText(g.split, g.days)} back={{ label: 'Glow', to: 'Health' }} right={<NavBtn label="Edit" to="GymPlanEdit" />} />}>
+      header={<Header title="Gym era" sub={splitText(g.days)} back={{ label: 'Glow', to: 'Health' }} right={<NavBtn label="Edit" to="GymPlanEdit" />} />}>
       <View style={{ flexDirection: 'row', gap: 6 }}>
         {g.days.map((d, i) => {
-          const on = i === today;
-          const done = st.doneThisWeek(i) && i <= today;
+          const on = i === wd;
+          const done = doneOn(i);
+          const isRest = d.type === 'Rest';
           return (
-            <Pressable key={i} onPress={() => go('GymPlanEdit')} accessibilityRole="button" accessibilityLabel={`${DAY_NAMES[i]}, ${d.type}${done ? ', done' : ''}`}
-              style={{ flex: 1, minWidth: 0, borderRadius: 16, paddingVertical: 8, alignItems: 'center', backgroundColor: on ? c.ink : c.card }}>
+            <Pressable key={i} onPress={() => (isRest ? AccessibilityInfo.announceForAccessibility('Rest day') : go('GymDay', { day: String(i) }))} onLongPress={() => go('GymPlanEdit', { day: String(i) })}
+              accessibilityRole="button" accessibilityLabel={`${DAY_NAMES[i]}, ${d.type}${done ? ', done' : ''}`}
+              style={{ flex: 1, minWidth: 44, minHeight: 64, borderRadius: 16, paddingVertical: 8, alignItems: 'center', backgroundColor: on ? c.ink : c.card }}>
               <T size={13} lh={18} color={on ? c.onink : c.ink} style={{ opacity: 0.7 }}>{DAY_LETTERS[i]}</T>
-              <T size={13} lh={18} w={600} color={on ? c.onink : c.ink} center>{tileLabel(d.type)}</T>
+              <T size={13} lh={18} w={600} color={on ? c.onink : c.ink} center>{tileWord(d.type)}</T>
               <View style={{ height: 18, marginTop: 2 }}>{done ? <Icon d={GLOW_ICONS.tick} size={18} color="tint" sw={2.4} /> : null}</View>
             </Pressable>
           );
@@ -47,22 +76,31 @@ export default function GymPlan() {
       <Hero bg={HERO.lime} pad={20}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <T size={15} lh={20}>Today</T>
-          {!rest ? <T size={15} lh={20}>About {minutes} min</T> : null}
+          {!rest && !sick && minutes ? <T size={15} lh={20}>About {minutes} min</T> : null}
         </View>
-        <T size={32} lh={38} w={800} title em={-0.02} style={{ marginTop: 4, marginBottom: 2 }}>{dayTitle(plan.type)}</T>
-        <T style={{ marginBottom: rest ? 0 : 16 }}>{rest ? FOCUS.Rest : `${plan.ex.length} exercises. ${FOCUS[plan.type]}`}</T>
-        {!rest ? <Btn label="Start workout" onPress={() => go('GymDay', { day: String(today) })} /> : null}
+        {sick ? (
+          <>
+            <T size={32} lh={38} w={800} title em={-0.02} style={{ marginTop: 4, marginBottom: 2 }}>Sick mode is on. Rest up.</T>
+            {!rest ? <Btn label="Start anyway" onPress={() => go('GymDay', { day: String(wd) })} style={{ marginTop: 14 }} /> : null}
+          </>
+        ) : (
+          <>
+            <T size={32} lh={38} w={800} title em={-0.02} style={{ marginTop: 4, marginBottom: 2 }}>{dayTitle(plan.type)}</T>
+            <T style={{ marginBottom: rest ? 0 : 16 }}>{rest ? FOCUS.Rest : `${plan.exercises.length} exercises. ${FOCUS[plan.type]}`}</T>
+            {!rest ? <Btn label="Start workout" onPress={() => go('GymDay', { day: String(wd) })} /> : null}
+          </>
+        )}
       </Hero>
       <Card>
         <Stats items={[
-          { value: `${st.thisWeek} of ${st.planned}`, label: 'this week' },
-          { value: String(st.streak), label: 'day streak' },
-          st.best ? { value: `+${weight(st.best.gain, g.units)}`, label: st.best.name.toLowerCase() } : { value: '0', label: 'new records' },
+          { value: `${wk.done} of ${wk.planned || plannedDays(g.days)}`, label: 'this week' },
+          { value: String(streak), label: 'day streak' },
+          best ? { value: `+${weight(best.gainKg, g.units)}`, label: nameOf(best.exerciseId).toLowerCase() } : { value: '–', label: 'No records yet' },
         ]} />
       </Card>
       {upcoming.length ? <Section title="Coming up" /> : null}
       {upcoming.length ? <Group rows={upcoming} /> : null}
-      <Group rows={[{ lead: <Icon d={GLOW_ICONS.book} size={22} />, title: 'Exercise library', sub: 'Videos and form tips', trail: String(LIBRARY.length), to: 'ExercisePick' }]} />
+      <Group rows={[library]} />
     </Screen>
   );
 }

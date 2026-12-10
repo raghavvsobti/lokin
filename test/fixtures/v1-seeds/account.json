@@ -1,0 +1,28 @@
+{
+ "travelTime": true,
+ "briefTime": "7:00 am",
+ "syncedAt": 1796795880000,
+ "exportTestedAt": 1796277600000,
+ "kids": [
+  {
+   "id": "mira",
+   "name": "Mira",
+   "flashCards": true,
+   "routine": true,
+   "decks": [
+    {
+     "id": "space",
+     "name": "Space",
+     "cards": 4,
+     "stars": 12
+    },
+    {
+     "id": "times",
+     "name": "Times tables",
+     "cards": 40,
+     "stars": 31
+    }
+   ]
+  }
+ ]
+}

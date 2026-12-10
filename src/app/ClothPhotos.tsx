@@ -1,73 +1,101 @@
 import { Image } from 'expo-image';
-import { useState } from 'react';
-import { Pressable } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
 
-import { go } from '@/lib/routes';
-import { BtnRow, PickTile, pickPhotos, takePhoto, tick } from '@/features/stash/parts';
-import { ClothArt } from '@/features/wardrobe/art';
-import { useWardrobe, type ClothCat, type DraftPhoto } from '@/features/wardrobe/store';
+import { newId } from '@/lib/id';
+import { discardDraft, pickPhotos, takePhoto, uriOf, type MediaRef } from '@/lib/media';
+import { back, go } from '@/lib/routes';
+import { formatDay } from '@/lib/format';
+import { dayKey } from '@/lib/time';
+import { BtnRow, HeadBtn, PickTile, cameraOff, photoProblem, tick, useDiscard } from '@/features/stash/parts';
+import { useClothDraft } from '@/features/wardrobe/draft';
 import { TINT, useTheme } from '@/theme';
-import { Btn, Grid, Header, Icon, NavBtn, Note, Screen, Section, T } from '@/ui';
+import { Btn, Grid, Header, Icon, Note, Screen, Section, T } from '@/ui';
+import { Pressable } from 'react-native';
 
 /** Artboard: design/screens/ClothPhotos.dc.html */
 
 const MAX = 4;
-const SAMPLE_CATS: ClothCat[] = ['Jacket', 'Shoes', 'Jeans', 'Shirt', 'Shirt', 'Jacket', 'Shoes', 'Jeans', 'Shirt'];
-
-type Tile = { key: string; photo?: string; cat?: ClothCat; tint: string };
-
-const samples: Tile[] = SAMPLE_CATS.map((cat, i) => ({ key: `s${i}`, cat, tint: TINT[i % TINT.length] }));
 
 export default function ClothPhotos() {
   const { c } = useTheme();
-  const setDraft = useWardrobe((s) => s.setDraft);
-  const [mine, setMine] = useState<Tile[]>([]);
-  const [on, setOn] = useState<string[]>(['s0', 's5']);
+  const draftId = useRef(newId()).current;
+  const handedOff = useRef(false);
+  const [tiles, setTiles] = useState<MediaRef[]>([]);
+  const [on, setOn] = useState<string[]>([]);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const tiles = [...mine, ...samples];
+  useEffect(() => () => {
+    if (!handedOff.current) void discardDraft(draftId);
+  }, [draftId]);
+  useEffect(() => {
+    if (!msg) return undefined;
+    const t = setTimeout(() => setMsg(null), 2000);
+    return () => clearTimeout(t);
+  }, [msg]);
 
-  const toggle = (k: string) => {
+  const leave = () => {
+    void discardDraft(draftId);
+    back('Wardrobe');
+  };
+  const { ask, node } = useDiscard(tiles.length > 0, 'Discard these photos?', leave);
+
+  const toggle = (id: string) => {
     tick();
-    setOn((o) => (o.includes(k) ? o.filter((x) => x !== k) : o.length >= MAX ? [...o.slice(1), k] : [...o, k]));
+    if (on.includes(id)) return setOn(on.filter((x) => x !== id));
+    if (on.length >= MAX) return setMsg('4 is the max');
+    setOn([...on, id]);
   };
 
-  /** New photos join the grid at the front, already picked. */
-  const addPhotos = (uris: string[]) => {
-    if (!uris.length) return;
-    const added = uris.map((u, i) => ({ key: `p${Date.now()}${i}`, photo: u, tint: TINT[(mine.length + i) % TINT.length] }));
-    setMine((m) => [...added, ...m]);
-    setOn((o) => [...added.map((a) => a.key), ...o.filter((k) => !k.startsWith('s'))].slice(0, MAX));
+  const add = (refs: MediaRef[]) => {
+    setTiles((t) => [...refs, ...t]);
+    setOn((o) => [...refs.map((r) => r.id), ...o].slice(0, MAX));
+  };
+
+  const camera = async () => {
+    setError(null);
+    const r = await takePhoto({ feature: 'wardrobe', draftId });
+    if (r.ok) return add([r.value]);
+    if (r.reason === 'denied' || r.reason === 'blocked') return cameraOff();
+    if (r.reason !== 'cancelled') setError(photoProblem(r.reason));
+  };
+  const files = async () => {
+    setError(null);
+    const r = await pickPhotos({ feature: 'wardrobe', draftId, max: MAX });
+    if (r.ok) return add(r.value);
+    if (r.reason !== 'cancelled') setError(photoProblem(r.reason));
   };
 
   const next = () => {
-    const picked: DraftPhoto[] = on
-      .map((k) => tiles.find((t) => t.key === k))
-      .filter((t): t is Tile => !!t)
-      .map((t) => (t.photo ? { uri: t.photo } : { sample: { cat: t.cat!, tint: t.tint } }));
+    const picked = on.map((id) => tiles.find((t) => t.id === id)).filter((t): t is MediaRef => !!t);
     if (!picked.length) return;
-    setDraft(picked);
+    handedOff.current = true;
+    useClothDraft.getState().set(draftId, picked);
     go('ClothAdd');
   };
 
+  const sub = `Step 1 of 2. ${on.length ? `${on.length} selected` : 'Pick a photo'}`;
   return (
-    <Screen gap={14} header={<Header title="Add to the drip" sub={`Step 1 of 2. ${on.length ? `${on.length} selected` : 'Pick photos'}`} back={{ label: 'Cancel', to: 'Wardrobe' }} right={<NavBtn label="Next" onPress={next} />} />}>
+    <Screen gap={14} header={<Header title="Add to the drip" sub={msg ?? sub} back={{ label: 'Cancel', to: 'Wardrobe' }} onBack={ask} right={<HeadBtn label="Next" onPress={next} disabled={!on.length} />} />}>
       <BtnRow>
-        <Pressable onPress={async () => { const u = await takePhoto(); if (u) addPhotos([u]); }} accessibilityRole="button"
+        <Pressable onPress={camera} accessibilityRole="button" accessibilityLabel="Take photo"
           style={({ pressed }) => ({ flex: 1, minHeight: 48, paddingVertical: 8, paddingHorizontal: 20, borderRadius: 24, backgroundColor: c.ink, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, opacity: pressed ? 0.75 : 1 })}>
           <Icon name="plus" size={20} color={c.onink} />
           <T w={600} lh={20} color={c.onink}>Take photo</T>
         </Pressable>
-        <Btn label="Files" kind="s" onPress={async () => addPhotos(await pickPhotos(MAX))} style={{ flex: 1 }} />
+        <Btn label="Files" kind="s" onPress={files} style={{ flex: 1 }} />
       </BtnRow>
-      <Section title="Recent photos" />
+      {error ? <T size={14} lh={19} color="danger" accessibilityRole="alert">{error}</T> : null}
+      {tiles.length ? <Section title="Your photos" /> : null}
       <Grid cols={3} gap={8}>
         {tiles.map((t, i) => (
-          <PickTile key={t.key} on={on.includes(t.key)} onPress={() => toggle(t.key)} label={`Photo ${i + 1}`} bg={t.tint}>
-            {t.photo ? <Image source={{ uri: t.photo }} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : <ClothArt cat={t.cat!} size={80} />}
+          <PickTile key={t.id} on={on.includes(t.id)} order={on.indexOf(t.id) + 1} of={MAX} onPress={() => toggle(t.id)} label={`Photo ${i + 1}, ${formatDay(dayKey(t.createdAt), 'short')}`} bg={TINT[i % TINT.length]}>
+            <Image source={{ uri: uriOf(t) }} style={{ width: '100%', height: '100%' }} contentFit="cover" accessibilityLabel="" />
           </PickTile>
         ))}
       </Grid>
-      <Note>Pick up to 4 photos of one piece. Plain wall, good light. lokin cuts out the background. Sample photos.</Note>
+      <Note>Pick up to 4 photos of one piece. Plain wall, good light.</Note>
+      {node}
     </Screen>
   );
 }

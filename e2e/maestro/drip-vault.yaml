@@ -1,0 +1,21 @@
+# DRIP-Vault-23 DRIP-Vault-24 DRIP-Vault-74 DRIP-Vault-75 DRIP-DocAdd-31
+# Needs an emulator with a screen lock set and the biometric prompt enrolled.
+appId: app.lokin
+---
+- launchApp:
+    clearState: true
+- openLink: "lokin:///Vault"
+- assertVisible: "Nothing in the vault."
+# DocAdd-31: add a document with a name, it appears in the list after unlock.
+- openLink: "lokin:///DocAdd"
+- inputText: "Licence"
+- tapOn: "Save"
+- assertVisible: "Licence"
+# Vault-23: the app switcher shows a blank card (FLAG_SECURE), checked by hand in the recents screen.
+- pressKey: home
+- launchApp
+# Vault-24: coming back after the lock time asks again.
+- assertVisible: "Locked"
+# Vault-74 and 75: back to the list after unlocking.
+- tapOn: "Unlock"
+- assertVisible: "Licence"

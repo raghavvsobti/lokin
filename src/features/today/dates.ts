@@ -1,3 +1,4 @@
+import { now } from '@/lib/time';
 /** Date helpers shared by the Today stack. Days are local 'YYYY-MM-DD' keys. */
 
 export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
@@ -7,7 +8,7 @@ export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', '
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-export function dayKey(d: Date = new Date()): string {
+export function dayKey(d: Date = new Date(now())): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
@@ -87,7 +88,7 @@ export function fmtClock(m: number): string {
 }
 
 export const nowMinutes = () => {
-  const d = new Date();
+  const d = new Date(now());
   return d.getHours() * 60 + d.getMinutes();
 };
 

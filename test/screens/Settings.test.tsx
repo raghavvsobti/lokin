@@ -1,0 +1,193 @@
+import '@/features/alarms/store';
+import '@/features/alarms/selectors';
+import '@/features/shell/selectors';
+import '@/features/kids/selectors';
+import '@/features/kids/store';
+import '@/features/pending-stats';
+import { router } from 'expo-router';
+import { act } from '@testing-library/react-native';
+
+import Settings from '@/app/Settings';
+import { buildExport } from '@/features/shell/export';
+import { useHabits } from '@/features/habits/store';
+import { useNotes } from '@/features/notes/store';
+import { registry } from '@/lib/registry';
+import { empty, setSettings, useSettings } from '@/lib/settings';
+import { useInbox } from '@/lib/inbox';
+import { storage } from '@/lib/storage';
+import { eraseThisPhone } from '@/lib/erase';
+import { queuePicked, setAuth, wallDate } from '../mocks';
+import { fireEvent, renderScreen, screen, waitFor } from '../render';
+
+jest.mock('expo-sharing', () => ({ shareAsync: jest.fn(async () => undefined), isAvailableAsync: async () => true }));
+const share = (jest.requireMock('expo-sharing') as { shareAsync: jest.Mock }).shareAsync;
+
+const auth = jest.requireMock('expo-local-authentication') as { authenticateAsync: jest.Mock };
+
+beforeEach(async () => {
+  await registry.whenHydrated();
+  registry.resetAll();
+  useSettings.setState({ ...empty(), mode: 'local', onboarded: true, name: 'Sam' });
+  jest.clearAllMocks();
+});
+
+describe('Settings', () => {
+  it('START-Settings-03 shows nobody else on a fresh phone and no sync time', async () => {
+    useSettings.setState({ ...empty(), mode: 'local', onboarded: true });
+    await renderScreen(<Settings />);
+    const text = JSON.stringify(screen.toJSON());
+    expect(text).not.toMatch(/Raghhav|Mira|Synced|Encrypted|recovery/i);
+  });
+
+  it('START-Settings-04 renames and shows the first character', async () => {
+    await renderScreen(<Settings />);
+    await fireEvent.press(screen.getByText('Sam'));
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Sam 🙂');
+    await fireEvent.press(screen.getByText('Save'));
+    expect(useSettings.getState().name).toBe('Sam 🙂');
+    expect(screen.getByText('S')).toBeTruthy();
+  });
+
+  it('START-Settings-05 shows a person glyph for an empty name', async () => {
+    useSettings.setState({ name: '' });
+    await renderScreen(<Settings />);
+    expect(screen.getByText('Add your name')).toBeTruthy();
+  });
+
+  it('START-Settings-06 asks once when turning app lock on', async () => {
+    await renderScreen(<Settings />);
+    await fireEvent.press(screen.getByText('App lock'));
+    await waitFor(() => expect(useSettings.getState().appLock).toBe(true));
+    expect(auth.authenticateAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('START-Settings-07 says what to do when the phone has no lock', async () => {
+    setAuth({ enrolled: false });
+    await renderScreen(<Settings />);
+    await fireEvent.press(screen.getByText('App lock'));
+    expect(await screen.findByText('Set up a fingerprint or PIN in your phone settings first.')).toBeTruthy();
+    expect(useSettings.getState().appLock).toBe(false);
+  });
+
+  it('START-Settings-08 asks before signing out, and cancel changes nothing', async () => {
+    await renderScreen(<Settings />);
+    await fireEvent.press(screen.getByText('Sign out'));
+    expect(screen.getByText('Sign out of lokin?')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Cancel'));
+    expect(useSettings.getState().mode).toBe('local');
+  });
+
+  it('START-Settings-09 signing out keeps the data and opens Login', async () => {
+    useHabits.getState().add({ name: 'Read', short: 'Read', time: 480, days: Array(7).fill(true), pauseIn: [], counts: true, icon: 'Book' });
+    await renderScreen(<Settings />);
+    await fireEvent.press(screen.getByText('Sign out'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
+    expect(useSettings.getState().mode).toBe('none');
+    expect(useHabits.getState().habits).toHaveLength(1);
+    expect(router.replace).toHaveBeenCalledWith('/Login');
+  });
+
+  it('START-Settings-10 erase empties every store and removes every lokin key', async () => {
+    useHabits.getState().add({ name: 'Read', short: 'Read', time: 480, days: Array(7).fill(true), pauseIn: [], counts: true, icon: 'Book' });
+    await eraseThisPhone();
+    expect(registry.list().every((e) => e.name === 'settings' || e.isEmpty())).toBe(true);
+    expect(await storage.keys('lokin.')).toEqual([]);
+  });
+
+  it('START-Settings-11 arms Delete only for the typed word', async () => {
+    await renderScreen(<Settings />);
+    await fireEvent.press(screen.getByText('Erase this phone'));
+    const field = screen.getByLabelText('Type delete to confirm');
+    await fireEvent.changeText(field, 'delet');
+    expect(screen.getByRole('button', { name: 'Delete everything' }).props.accessibilityState.disabled).toBe(true);
+    await fireEvent.changeText(field, ' Delete ');
+    expect(screen.getByRole('button', { name: 'Delete everything' }).props.accessibilityState.disabled).toBeFalsy();
+  });
+
+  it('START-Settings-12 disarms Delete after 60 seconds', async () => {
+    jest.useFakeTimers();
+    try {
+      await renderScreen(<Settings />);
+      await fireEvent.press(screen.getByText('Erase this phone'));
+      expect(screen.getByLabelText('Type delete to confirm')).toBeTruthy();
+      await act(async () => { jest.advanceTimersByTime(60_001); });
+      expect(screen.queryByLabelText('Type delete to confirm')).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('START-Settings-13 and START-Demo-10 remove sample data after the right question', async () => {
+    registry.seedAll(Date.now());
+    setSettings({ demo: true });
+    await renderScreen(<Settings />);
+    expect(screen.getAllByText('Sample data').length).toBe(2);
+    await fireEvent.press(screen.getAllByText('Sample data').slice(-1)[0]);
+    expect(screen.getByText('Anything you added while trying it goes too.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove sample data' }));
+    await waitFor(() => expect(useSettings.getState().demo).toBe(false));
+    expect(useHabits.getState().habits).toHaveLength(0);
+  });
+
+  it('START-Settings-14 disables sample data while the phone holds data', async () => {
+    useNotes.getState().create(null);
+    await renderScreen(<Settings />);
+    expect(screen.getByText('Clear your data first.')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Sample data'));
+    expect(useSettings.getState().demo).toBe(false);
+  });
+
+  it('START-Settings-15 saves quiet hours from the pickers', async () => {
+    await renderScreen(<Settings />);
+    await fireEvent.press(screen.getByText('Quiet hours'));
+    queuePicked(wallDate(2026, 12, 10, 1380));
+    await fireEvent.press(screen.getByLabelText(/^From/));
+    queuePicked(wallDate(2026, 12, 10, 420));
+    await fireEvent.press(screen.getByLabelText(/^To/));
+    await waitFor(() => expect(useSettings.getState()).toMatchObject({ quietFromMin: 1380, quietToMin: 420 }));
+  });
+
+  it('START-Settings-16 shows quiet hours in 24 hour time', async () => {
+    useSettings.setState({ timeFormat: '24h' });
+    await renderScreen(<Settings />);
+    expect(screen.getByText('22:00 to 06:00')).toBeTruthy();
+  });
+
+  it('START-Settings-17 has no tab bar and goes back to Today', async () => {
+    await renderScreen(<Settings />);
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.getByLabelText('Back to Today')).toBeTruthy();
+  });
+
+  it('START-Settings-20 says data is on this phone, with no sync time', async () => {
+    await renderScreen(<Settings />);
+    expect(screen.getByText('Only on this phone. Not syncing yet.')).toBeTruthy();
+    expect(JSON.stringify(screen.toJSON())).not.toMatch(/ago|Synced/);
+  });
+
+  it('START-Settings-23 exports one file with the schema and every store, then shows the time', async () => {
+    useHabits.getState().add({ name: 'Read', short: 'Read', time: 480, days: Array(7).fill(true), pauseIn: [], counts: true, icon: 'Book' });
+    const file = buildExport(1000);
+    expect(Object.keys(file.data).sort()).toEqual(registry.list().map((e) => e.name).sort());
+    expect(Object.keys(file.manifest.schema).sort()).toEqual(registry.list().map((e) => e.name).sort());
+    expect(JSON.stringify(file)).not.toContain('"demo"');
+    await renderScreen(<Settings />);
+    await fireEvent.press(screen.getByText('Export everything'));
+    await fireEvent.press(screen.getAllByText('Export everything').slice(-1)[0]);
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByText('Last export just now')).toBeTruthy());
+    expect(useInbox.getState().items).toEqual([]);
+  });
+
+  it('START-Settings-25 app lock row says its state', async () => {
+    useSettings.setState({ appLock: true });
+    await renderScreen(<Settings />);
+    expect(screen.getAllByText('On').length).toBeGreaterThan(0);
+  });
+
+  it('START-Widget-01 opens the widget preview from Settings', async () => {
+    await renderScreen(<Settings />);
+    await fireEvent.press(screen.getByText('Home screen widget'));
+    expect(router.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/Widget' }));
+  });
+});

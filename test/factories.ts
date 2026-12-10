@@ -40,3 +40,23 @@ export type Thing = BaseRecord & { title: string };
 
 /** `makeThing({ title: 'Pens' })` */
 export const makeThing = factory<Thing>((n) => ({ title: `Thing ${n}` }));
+
+/* ---------- GLOW (water, medicine, sips, salon, gym) ---------- */
+import type { DoseLog, Med } from '../src/features/medicine/store';
+import { blankMed } from '../src/features/medicine/store';
+
+/** A medicine with a name and no dose, gap or maximum (HS-1). */
+export const makeMed = factory<Med>((n) => ({ ...blankMed(), name: `Med ${n}` }));
+export const makeDose = factory<DoseLog>((n) => ({ medId: `m${n}`, medName: `Med ${n}`, at: 0 }));
+
+/* ---------- SQUAD notes ---------- */
+import type { Attachment, Folder, Note, Sketch } from '../src/features/notes/store';
+
+/** A live note with one empty paragraph. */
+export const makeNote = factory<Note>((n) => ({
+  title: `Note ${n}`, folderId: null, tags: [], pinned: false, locked: false, sharedWith: [],
+  blocks: [{ id: `b${n}`, type: 'text', text: '', style: 'Body', marks: [] }], doneToBottom: false, binnedAt: null, taskId: null,
+}));
+export const makeFolder = factory<Folder>((n) => ({ name: `Folder ${n}`, color: 'lime', parentId: null }));
+export const makeAttachment = factory<Attachment>((n) => ({ noteId: `n${n}`, kind: 'file', media: null, name: `File ${n}`, info: '', caption: '' }));
+export const makeSketch = factory<Sketch>((n) => ({ noteId: `n${n}`, strokes: [] }));

@@ -1,4 +1,6 @@
+import { isLocked } from '../lock';
 import { registry } from '../registry';
+import { isRoute } from '../routes';
 import type { StoreName } from '../store';
 import { isSignedIn, useSettings } from '../settings';
 import { activeTz, deviceTz, now, type Ms } from '../time';
@@ -8,8 +10,7 @@ import type { QuietCfg, Snap } from './types';
  * Everything the engine reads from the rest of the app, behind one seam so the engine can be
  * tested with a fixed clock. The defaults read the real modules.
  *
- * `isLocked` and `isRoute` default to "unlocked" and "every name is a route" until the Gate
- * exposes its lock state and `src/lib/routes.ts` lists `ROUTES`. Wire them with `configureNotify`.
+ * `isLocked` reads the Gate's lock state (`lib/lock.ts`) and `isRoute` the `ROUTES` list in `lib/routes.ts`.
  */
 export type NotifyEnv = {
   now: () => Ms;
@@ -38,9 +39,9 @@ const defaults: NotifyEnv = {
     return { on: s.quietOn, from: s.quietFromMin, to: s.quietToMin };
   },
   demo: () => useSettings.getState().demo,
-  isLocked: () => false,
+  isLocked,
   isSignedIn: () => isSignedIn(useSettings.getState()),
-  isRoute: () => true,
+  isRoute,
   snapshot: (needs) => {
     const all = registry.snapshotAll();
     return Object.fromEntries(needs.filter((n) => n in all).map((n) => [n, all[n]]));

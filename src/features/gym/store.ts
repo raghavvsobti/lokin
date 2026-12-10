@@ -1,6 +1,10 @@
-import { addDays, dayKey, fromKey, weekday } from '@/features/glow/dates';
-import { dropSeedStep, persisted } from '@/lib/store';
-import { byName } from './library';
+import { isPlain, type Raw } from '@/lib/deep';
+import { newId } from '@/lib/id';
+import { create, touch, type BaseRecord } from '@/lib/record';
+import { persisted } from '@/lib/store';
+import { addDays, atMin, dayKey, now, weekday, type Day, type Ms } from '@/lib/time';
+
+import { byId, byName, slugOf } from './library';
 
 export type DayType = 'Push' | 'Pull' | 'Legs' | 'Upper' | 'Lower' | 'Full body' | 'Rest';
 export const DAY_TYPES: DayType[] = ['Push', 'Pull', 'Legs', 'Upper', 'Lower', 'Full body', 'Rest'];
@@ -8,71 +12,54 @@ export type Split = 'PPL' | 'Upper lower' | 'Full body' | 'Custom';
 export const SPLITS: Split[] = ['PPL', 'Upper lower', 'Full body', 'Custom'];
 export type Units = 'kg' | 'lb';
 
-export type PlanDay = { type: DayType; ex: string[] };
-export type Cfg = { sets: number; reps: number; kg: number; rest?: number };
-export type Workout = { date: string; day: number; type: DayType; minutes: number; lifts: Record<string, { kg: number; sets: number }> };
-export type Session = { key: string; done: Record<string, boolean>; started: number };
+/** One weekday of the plan. `exercises` holds library ids. */
+export type PlanDay = { type: DayType; exercises: string[] };
+/** Per exercise settings. `restSec` null means the plan's default rest. */
+export type ExerciseCfg = { sets: number; reps: number; weightKg: number; restSec: number | null };
+export type SetLog = { exerciseId: string; index: number; reps: number; weightKg: number; doneAt: Ms };
 
-const TEMPLATE: Record<Exclude<Split, 'Custom'>, DayType[]> = {
-  PPL: ['Push', 'Pull', 'Legs', 'Push', 'Pull', 'Legs', 'Rest'],
-  'Upper lower': ['Upper', 'Lower', 'Rest', 'Upper', 'Lower', 'Rest', 'Rest'],
-  'Full body': ['Full body', 'Rest', 'Full body', 'Rest', 'Full body', 'Rest', 'Rest'],
+/** One workout. Dated by the day it started, so a session across midnight keeps its date. */
+export type GymSession = BaseRecord & {
+  date: Day;
+  dayIndex: number;
+  type: DayType;
+  startedAt: Ms;
+  endedAt: Ms | null;
+  status: 'active' | 'done' | 'discarded';
+  sets: SetLog[];
+  restEndsAt: Ms | null;
+  /** What the rest notification says. */
+  restNext: string;
 };
 
-export const DEFAULT_EX: Record<DayType, string[]> = {
-  Push: ['Bench press', 'Shoulder press', 'Incline press', 'Cable fly', 'Lateral raise', 'Tricep pushdown'],
-  Pull: ['Lat pulldown', 'Seated row', 'Deadlift', 'Face pull', 'Bicep curl', 'Hammer curl'],
-  Legs: ['Squat', 'Lunges', 'Calf raise', 'Leg press', 'Romanian deadlift', 'Leg curl'],
-  Upper: ['Bench press', 'Lat pulldown', 'Shoulder press', 'Seated row', 'Bicep curl', 'Tricep pushdown'],
-  Lower: ['Squat', 'Romanian deadlift', 'Leg press', 'Lunges', 'Calf raise', 'Plank'],
-  'Full body': ['Squat', 'Bench press', 'Seated row', 'Shoulder press', 'Romanian deadlift', 'Plank'],
-  Rest: [],
-};
-
-export const FOCUS: Record<DayType, string> = {
-  Push: 'Chest, shoulders and triceps', Pull: 'Back and biceps', Legs: 'Legs and glutes', Upper: 'Upper body', Lower: 'Lower body', 'Full body': 'Whole body', Rest: 'Recover. Walk, stretch, sleep well',
-};
-
-const SPLIT_TEXT: Record<Split, string> = { PPL: 'Push, pull, legs', 'Upper lower': 'Upper, lower', 'Full body': 'Full body', Custom: 'Custom split' };
-
-const SEED_CFG: Record<string, Cfg> = {
-  'Lat pulldown': { sets: 3, reps: 12, kg: 45 }, 'Seated row': { sets: 3, reps: 10, kg: 50 }, Deadlift: { sets: 3, reps: 5, kg: 80 },
-  'Face pull': { sets: 3, reps: 15, kg: 15 }, 'Bicep curl': { sets: 3, reps: 12, kg: 12 }, 'Hammer curl': { sets: 3, reps: 12, kg: 10 },
-  'Bench press': { sets: 3, reps: 8, kg: 50 }, 'Shoulder press': { sets: 3, reps: 10, kg: 14 }, 'Incline press': { sets: 3, reps: 10, kg: 16 },
-  'Cable fly': { sets: 3, reps: 12, kg: 10 }, 'Lateral raise': { sets: 3, reps: 15, kg: 6 }, 'Tricep pushdown': { sets: 3, reps: 12, kg: 20 },
-  Squat: { sets: 3, reps: 8, kg: 70 }, Lunges: { sets: 3, reps: 10, kg: 12 }, 'Calf raise': { sets: 3, reps: 15, kg: 40 },
-  'Leg press': { sets: 3, reps: 10, kg: 100 }, 'Romanian deadlift': { sets: 3, reps: 10, kg: 60 }, 'Leg curl': { sets: 3, reps: 12, kg: 30 },
-};
-
-export const cfgOf = (cfg: Record<string, Cfg>, name: string): Cfg => cfg[name] ?? { sets: 3, reps: byName(name)?.gear === 'Body weight' ? 12 : 10, kg: byName(name)?.gear === 'Body weight' ? 0 : 10 };
-
-/** The plan for one weekday (0 Monday). A plan with no day there reads as rest. */
-const REST_DAY: PlanDay = Object.freeze({ type: 'Rest', ex: [] }) as PlanDay;
-export const planDay = (days: PlanDay[], i: number): PlanDay => days[i] ?? REST_DAY;
-
-const planFrom = (types: DayType[]): PlanDay[] => types.map((type) => ({ type, ex: [...DEFAULT_EX[type]] }));
-
-type GymData = {
+export type GymData = {
   split: Split;
+  /** Seven days, Monday first. Empty means no plan yet. */
   days: PlanDay[];
-  cfg: Record<string, Cfg>;
-  rest: number;
+  cfg: Record<string, ExerciseCfg>;
+  defaultRestSec: number;
   units: Units;
-  alarm: string;
-  session: Session | null;
-  log: Workout[];
+  alarmId: string | null;
+  sessions: GymSession[];
 };
-type GymActions = {
-  setSplit: (s: Split) => void;
-  setDays: (d: PlanDay[], split: Split) => void;
-  cycleType: (day: number) => void;
-  toggleEx: (day: number, name: string) => void;
-  swapEx: (day: number, from: string, to: string) => void;
-  setCfg: (name: string, p: Partial<Cfg>) => void;
-  setRest: (s: number) => void;
+
+export type PlanDraft = Pick<GymData, 'split' | 'days' | 'defaultRestSec' | 'units' | 'alarmId'>;
+
+export type GymActions = {
+  savePlan: (p: PlanDraft) => void;
+  setCfg: (exerciseId: string, p: Partial<ExerciseCfg>) => void;
   setUnits: (u: Units) => void;
-  tick: (day: number, setKey: string) => void;
-  finish: (day: number) => boolean;
+  toggleEx: (day: number, id: string) => void;
+  swapEx: (day: number, from: string, to: string) => void;
+  setDayType: (day: number, type: DayType) => void;
+  /** Ticks (or unticks) one set, starting the session if there is none. */
+  tickSet: (day: number, exerciseId: string, index: number, planned: { reps: number; weightKg: number }, restSec: number, next: string) => void;
+  editSet: (sessionId: string, exerciseId: string, index: number, p: { reps: number; weightKg: number }) => void;
+  startRest: (sessionId: string, sec: number, next: string) => void;
+  skipRest: (sessionId: string) => void;
+  finish: (sessionId: string) => GymSession | null;
+  reopen: (sessionId: string) => void;
+  discard: (sessionId: string) => void;
 };
 
 declare module '@/lib/store' {
@@ -81,128 +68,169 @@ declare module '@/lib/store' {
   }
 }
 
-/** A fresh install: no plan, no workouts. */
-export const empty = (): GymData => ({ split: 'PPL', days: [], cfg: {}, rest: 90, units: 'kg', alarm: '6:50 am', session: null, log: [] });
-
-/** The Gym artboards: a push, pull, legs plan and the last 13 days of workouts, a little lighter the further back. */
-export const seed = (): GymData => {
-  const days = planFrom(TEMPLATE.PPL);
-  const log = Array.from({ length: 13 }, (_, i) => 13 - i)
-    .map((ago): Workout | null => {
-      const d = addDays(new Date(), -ago);
-      const day = weekday(d);
-      const p = planDay(days, day);
-      if (p.type === 'Rest') return null;
-      const lifts = Object.fromEntries(p.ex.map((n) => { const c = cfgOf(SEED_CFG, n); return [n, { kg: Math.max(0, c.kg - (ago > 7 ? 5 : 2.5)), sets: c.sets }]; }));
-      return { date: dayKey(d), day, type: p.type, minutes: ago === 1 ? 52 : 48 + (ago % 9), lifts };
-    })
-    .filter((w): w is Workout => !!w);
-  return { split: 'PPL', days, cfg: SEED_CFG, rest: 90, units: 'kg', alarm: '6:50 am', session: null, log };
+export const TEMPLATE: Record<Exclude<Split, 'Custom'>, DayType[]> = {
+  PPL: ['Push', 'Pull', 'Legs', 'Push', 'Pull', 'Legs', 'Rest'],
+  'Upper lower': ['Upper', 'Lower', 'Rest', 'Upper', 'Lower', 'Rest', 'Rest'],
+  'Full body': ['Full body', 'Rest', 'Full body', 'Rest', 'Full body', 'Rest', 'Rest'],
 };
 
-export const sessionKey = (day: number) => `${dayKey()}:${day}`;
+const ids = (names: string[]): string[] => names.map(slugOf);
+export const DEFAULT_EX: Record<DayType, string[]> = {
+  Push: ids(['Bench press', 'Shoulder press', 'Incline press', 'Cable fly', 'Lateral raise', 'Tricep pushdown']),
+  Pull: ids(['Lat pulldown', 'Seated row', 'Deadlift', 'Face pull', 'Bicep curl', 'Hammer curl']),
+  Legs: ids(['Squat', 'Lunges', 'Calf raise', 'Leg press', 'Romanian deadlift', 'Leg curl']),
+  Upper: ids(['Bench press', 'Lat pulldown', 'Shoulder press', 'Seated row', 'Bicep curl', 'Tricep pushdown']),
+  Lower: ids(['Squat', 'Romanian deadlift', 'Leg press', 'Lunges', 'Calf raise', 'Plank']),
+  'Full body': ids(['Squat', 'Bench press', 'Seated row', 'Shoulder press', 'Romanian deadlift', 'Plank']),
+  Rest: [],
+};
+
+export const FOCUS: Record<DayType, string> = {
+  Push: 'Chest, shoulders and triceps', Pull: 'Back and biceps', Legs: 'Legs and glutes', Upper: 'Upper body', Lower: 'Lower body', 'Full body': 'Whole body', Rest: 'Recover. Walk, stretch, sleep well',
+};
+
+export const planFrom = (types: DayType[]): PlanDay[] => types.map((type) => ({ type, exercises: [...DEFAULT_EX[type]] }));
+
+const REST_DAY: PlanDay = Object.freeze({ type: 'Rest', exercises: [] }) as PlanDay;
+/** The plan for one weekday (0 Monday). A plan with no day there reads as rest. */
+export const planDay = (days: readonly PlanDay[], i: number): PlanDay => days[i] ?? REST_DAY;
+
+/** The settings of an exercise, or its default. */
+export function cfgOf(cfg: Record<string, ExerciseCfg>, id: string): ExerciseCfg {
+  const bodyOnly = byId(id)?.gear === 'Body weight';
+  return cfg[id] ?? { sets: 3, reps: bodyOnly ? 12 : 10, weightKg: bodyOnly ? 0 : 10, restSec: null };
+}
+
+/** A fresh install: no plan, no sessions. */
+export const empty = (): GymData => ({ split: 'PPL', days: [], cfg: {}, defaultRestSec: 90, units: 'kg', alarmId: null, sessions: [] });
+
+const SEED_CFG: Record<string, [number, number, number]> = {
+  'Lat pulldown': [3, 12, 45], 'Seated row': [3, 10, 50], Deadlift: [3, 5, 80], 'Face pull': [3, 15, 15], 'Bicep curl': [3, 12, 12], 'Hammer curl': [3, 12, 10],
+  'Bench press': [3, 8, 50], 'Shoulder press': [3, 10, 14], 'Incline press': [3, 10, 16], 'Cable fly': [3, 12, 10], 'Lateral raise': [3, 15, 6], 'Tricep pushdown': [3, 12, 20],
+  Squat: [3, 8, 70], Lunges: [3, 10, 12], 'Calf raise': [3, 15, 40], 'Leg press': [3, 10, 100], 'Romanian deadlift': [3, 10, 60], 'Leg curl': [3, 12, 30],
+};
+const seedCfg = (): Record<string, ExerciseCfg> => Object.fromEntries(Object.entries(SEED_CFG).map(([n, [sets, reps, weightKg]]) => [slugOf(n), { sets, reps, weightKg, restSec: null }]));
+
+/** The Gym artboards: a push, pull, legs plan and the last 13 days of workouts, a little lighter the further back. */
+export const seed = (at: Ms): GymData => {
+  const today = dayKey(at);
+  const days = planFrom(TEMPLATE.PPL);
+  const cfg = seedCfg();
+  const sessions: GymSession[] = [];
+  for (let ago = 13; ago >= 1; ago--) {
+    const date = addDays(today, -ago);
+    const idx = weekday(date);
+    const p = planDay(days, idx);
+    if (p.type === 'Rest') continue;
+    const start = atMin(date, 7 * 60);
+    const minutes = ago === 1 ? 52 : 48 + (ago % 9);
+    sessions.push({
+      id: `seed:gym:${date}`, createdAt: at, updatedAt: at, deletedAt: null, date, dayIndex: idx, type: p.type, startedAt: start, endedAt: start + minutes * 60_000, status: 'done',
+      sets: p.exercises.flatMap((id) => {
+        const c = cfgOf(cfg, id);
+        return Array.from({ length: c.sets }, (_, i): SetLog => ({ exerciseId: id, index: i, reps: c.reps, weightKg: Math.max(0, c.weightKg - (ago > 7 ? 5 : 2.5)), doneAt: start + (i + 1) * 60_000 }));
+      }),
+      restEndsAt: null, restNext: '',
+    });
+  }
+  return { split: 'PPL', days, cfg, defaultRestSec: 90, units: 'kg', alarmId: null, sessions };
+};
+
+/* ---------- v1 -> v2 ---------- */
+
+type V1Day = { type: DayType; ex: string[] };
+const toIds = (names: unknown): string[] => (Array.isArray(names) ? names.filter((n): n is string => typeof n === 'string').map((n) => byName(n)?.id ?? slugOf(n)) : []);
+
+/**
+ * v1 to v2: the plan keeps its picks as library ids, workouts become done sessions with the weight
+ * the old log kept. The 13 seeded days (ids absent, content generated) go when the plan is the sample PPL.
+ */
+export const migrate2 = (old: Raw, ctx: { now: Ms }): Raw => {
+  const at = ctx.now;
+  const log = (Array.isArray(old.log) ? old.log.filter(isPlain) : []) as Raw[];
+  const cfgOld = isPlain(old.cfg) ? old.cfg : {};
+  // The sample log is 13 days, ending yesterday, of an untouched push, pull, legs plan with the sample alarm.
+  const sample = log.length > 0 && log.length <= 13 && old.alarm === '6:50 am' && Object.keys(cfgOld).length === Object.keys(SEED_CFG).length && JSON.stringify(cfgOld) === JSON.stringify(Object.fromEntries(Object.entries(SEED_CFG).map(([n, [sets, reps, kg]]) => [n, { sets, reps, kg }])));
+  const days = (Array.isArray(old.days) ? old.days.filter(isPlain) : []) as unknown as V1Day[];
+  const sessions = (sample ? [] : log).map((w): GymSession => {
+    const date = String(w.date);
+    const start = atMin(date, 7 * 60);
+    const lifts = isPlain(w.lifts) ? w.lifts : {};
+    const minutes = typeof w.minutes === 'number' ? w.minutes : 45;
+    return {
+      id: newId(), createdAt: at, updatedAt: at, deletedAt: null, date, dayIndex: typeof w.day === 'number' ? w.day : weekday(date),
+      type: (DAY_TYPES as string[]).includes(String(w.type)) ? (w.type as DayType) : 'Full body', startedAt: start, endedAt: start + minutes * 60_000, status: 'done',
+      sets: Object.entries(lifts).flatMap(([name, l]) => {
+        const lift = isPlain(l) ? l : {};
+        const sets = typeof lift.sets === 'number' ? lift.sets : 0;
+        const cfg = isPlain(cfgOld[name]) ? (cfgOld[name] as Raw) : {};
+        return Array.from({ length: sets }, (_, i): SetLog => ({ exerciseId: byName(name)?.id ?? slugOf(name), index: i, reps: typeof cfg.reps === 'number' ? cfg.reps : 10, weightKg: typeof lift.kg === 'number' ? lift.kg : 0, doneAt: start + (i + 1) * 60_000 }));
+      }),
+      restEndsAt: null, restNext: '',
+    };
+  });
+  const cfg = Object.fromEntries(Object.entries(cfgOld).filter(([, v]) => isPlain(v)).map(([n, v]) => {
+    const c = v as Raw;
+    return [byName(n)?.id ?? slugOf(n), { sets: Number(c.sets) || 3, reps: Number(c.reps) || 10, weightKg: Number(c.kg) || 0, restSec: typeof c.rest === 'number' ? c.rest : null }];
+  }));
+  if (sample) return empty() as unknown as Raw;
+  return {
+    split: SPLITS.includes(old.split as Split) ? old.split : 'PPL',
+    days: days.map((d) => ({ type: d.type, exercises: toIds(d.ex) })),
+    cfg,
+    defaultRestSec: typeof old.rest === 'number' ? old.rest : 90,
+    units: old.units === 'lb' ? 'lb' : 'kg',
+    alarmId: null,
+    sessions,
+  } as unknown as Raw;
+};
+
+const activeOf = (list: readonly GymSession[], dayIndex?: number): GymSession | undefined =>
+  list.find((s) => s.deletedAt === null && s.status === 'active' && (dayIndex === undefined || s.dayIndex === dayIndex));
+
+export { activeOf };
 
 export const useGym = persisted('gym', {
   version: 2,
   empty,
   seed,
-  migrations: { 2: dropSeedStep(seed, empty) },
-  actions: (set, get): GymActions => ({
-  setSplit: (split) => set((s) => (split === 'Custom' ? { split } : { split, days: planFrom(TEMPLATE[split]) })),
-  setDays: (days, split) => set({ days, split }),
-  cycleType: (day) => set((s) => ({
-    split: 'Custom',
-    days: s.days.map((d, i) => {
-      if (i !== day) return d;
-      const type = DAY_TYPES[(DAY_TYPES.indexOf(d.type) + 1) % DAY_TYPES.length];
-      return { type, ex: [...DEFAULT_EX[type]] };
-    }),
-  })),
-  toggleEx: (day, name) => set((s) => ({ days: s.days.map((d, i) => (i !== day ? d : { ...d, ex: d.ex.includes(name) ? d.ex.filter((x) => x !== name) : [...d.ex, name] })) })),
-  swapEx: (day, from, to) => set((s) => ({ days: s.days.map((d, i) => (i !== day ? d : { ...d, ex: d.ex.includes(to) ? d.ex.filter((x) => x !== from) : d.ex.map((x) => (x === from ? to : x)) })) })),
-  setCfg: (name, p) => set((s) => ({ cfg: { ...s.cfg, [name]: { ...cfgOf(s.cfg, name), ...p } } })),
-  setRest: (rest) => set({ rest }),
-  setUnits: (units) => set({ units }),
-  tick: (day, k) => set((s) => {
-    const key = sessionKey(day);
-    const cur = s.session?.key === key ? s.session : { key, done: {}, started: Date.now() };
-    return { session: { ...cur, done: { ...cur.done, [k]: !cur.done[k] } } };
-  }),
-  finish: (day) => {
-    const s = get();
-    const sess = s.session?.key === sessionKey(day) ? s.session : null;
-    const p = planDay(s.days, day);
-    if (!sess || !p) return false;
-    const lifts: Workout['lifts'] = {};
-    p.ex.forEach((n, i) => {
-      const sets = Object.keys(sess.done).filter((k) => sess.done[k] && k.startsWith(`${i}-`)).length;
-      if (sets) lifts[n] = { kg: cfgOf(s.cfg, n).kg, sets };
-    });
-    set({ session: null });
-    if (!Object.keys(lifts).length) return false;
-    const minutes = Math.max(1, Math.round((Date.now() - sess.started) / 60000));
-    set((x) => ({ log: [...x.log.filter((w) => w.date > dayKey(addDays(new Date(), -365))), { date: dayKey(), day, type: p.type, minutes, lifts }] }));
-    return true;
+  migrations: { 2: migrate2 },
+  actions: (set, get): GymActions => {
+    const patchSession = (id: string, fn: (s: GymSession) => GymSession) => set((d) => ({ sessions: d.sessions.map((s) => (s.id === id ? fn(s) : s)) }));
+    return {
+      savePlan: (p) => set(() => ({ split: p.split, days: p.days, defaultRestSec: p.defaultRestSec, units: p.units, alarmId: p.alarmId })),
+      setCfg: (id, p) => set((s) => ({ cfg: { ...s.cfg, [id]: { ...cfgOf(s.cfg, id), ...p } } })),
+      setUnits: (units) => set({ units }),
+      toggleEx: (day, id) => set((s) => ({ days: s.days.map((d, i) => (i !== day ? d : { ...d, exercises: d.exercises.includes(id) ? d.exercises.filter((x) => x !== id) : [...d.exercises, id] })) })),
+      swapEx: (day, from, to) => set((s) => ({ days: s.days.map((d, i) => (i !== day || d.exercises.includes(to) ? d : { ...d, exercises: d.exercises.map((x) => (x === from ? to : x)) })) })),
+      setDayType: (day, type) => set((s) => ({ split: 'Custom', days: s.days.map((d, i) => (i === day ? { type, exercises: [...DEFAULT_EX[type]] } : d)) })),
+      tickSet: (day, exerciseId, index, planned, restSec, next) => {
+        const at = now();
+        const open = activeOf(get().sessions, day) ?? activeOf(get().sessions);
+        const session = open ?? create<GymSession>({
+          date: dayKey(at), dayIndex: day, type: planDay(get().days, day).type, startedAt: at, endedAt: null, status: 'active', sets: [], restEndsAt: null, restNext: '',
+        }, at);
+        const has = session.sets.some((x) => x.exerciseId === exerciseId && x.index === index);
+        const sets = has
+          ? session.sets.filter((x) => !(x.exerciseId === exerciseId && x.index === index))
+          : [...session.sets, { exerciseId, index, reps: planned.reps, weightKg: planned.weightKg, doneAt: at }];
+        const next2 = touch(session, { sets, restEndsAt: has ? session.restEndsAt : at + restSec * 1000, restNext: has ? session.restNext : next }, at);
+        set((s) => ({ sessions: open ? s.sessions.map((x) => (x.id === open.id ? next2 : x)) : [...s.sessions, next2] }));
+      },
+      editSet: (sid, exerciseId, index, p) => patchSession(sid, (s) => touch(s, { sets: s.sets.map((x) => (x.exerciseId === exerciseId && x.index === index ? { ...x, ...p } : x)) })),
+      startRest: (sid, sec, next) => patchSession(sid, (s) => touch(s, { restEndsAt: now() + sec * 1000, restNext: next })),
+      skipRest: (sid) => patchSession(sid, (s) => touch(s, { restEndsAt: null, restNext: '' })),
+      finish: (sid) => {
+        const s = get().sessions.find((x) => x.id === sid);
+        if (!s) return null;
+        const last = s.sets.length ? Math.max(...s.sets.map((x) => x.doneAt)) : now();
+        const endedAt = now() - s.startedAt > 12 * 3_600_000 ? last : now();
+        const done = touch(s, { status: 'done', endedAt, restEndsAt: null, restNext: '' });
+        patchSession(sid, () => done);
+        return done;
+      },
+      reopen: (sid) => patchSession(sid, (s) => touch(s, { status: 'active', endedAt: null })),
+      discard: (sid) => patchSession(sid, (s) => ({ ...touch(s, { status: 'discarded', restEndsAt: null }), deletedAt: now() })),
+    };
   },
-  }),
 });
-
-/* ---------- derived ---------- */
-
-export const splitText = (split: Split, days: PlanDay[]) => `${SPLIT_TEXT[split]}. ${days.filter((d) => d.type !== 'Rest').length} days a week`;
-export const dayTitle = (t: DayType) => (t === 'Rest' ? 'Rest day' : `${t} day`);
-export const tileLabel = (t: DayType) => (t === 'Full body' ? 'Full' : t);
-
-/** 'Squat, lunges, calf raise and 3 more' */
-export function exList(ex: string[]) {
-  const head = ex.slice(0, 3).map((x, i) => (i ? x.toLowerCase() : x)).join(', ');
-  return ex.length > 3 ? `${head} and ${ex.length - 3} more` : head;
-}
-
-/** Weight in the chosen unit, e.g. '45 kg', '99 lb'. */
-export function weight(kg: number, u: Units) {
-  const v = u === 'kg' ? kg : Math.round(kg * 2.20462 * 2) / 2;
-  return `${v} ${u}`;
-}
-export const toKg = (v: number, u: Units) => (u === 'kg' ? v : Math.round((v / 2.20462) * 4) / 4);
-export const fromKg = (kg: number, u: Units) => (u === 'kg' ? kg : Math.round(kg * 2.20462 * 2) / 2);
-
-/** '3 × 12 at 45 kg' */
-export const setsText = (c: Cfg, u: Units) => `${c.sets} × ${c.reps}${c.kg ? ` at ${weight(c.kg, u)}` : ''}`;
-
-export const lastTime = (log: Workout[], name: string, before = dayKey()) =>
-  [...log].reverse().find((w) => w.date < before && w.lifts[name])?.lifts[name] ?? null;
-
-/** Week stats for the Gym era screen. */
-export function weekStats(log: Workout[], days: PlanDay[]) {
-  const today = new Date();
-  const monday = dayKey(addDays(today, -weekday(today)));
-  const doneDates = new Set(log.map((w) => w.date));
-  const thisWeek = log.filter((w) => w.date >= monday).length;
-  const planned = days.filter((d) => d.type !== 'Rest').length;
-
-  let streak = doneDates.has(dayKey(today)) ? 1 : 0;
-  for (let i = 1; i < 400; i++) {
-    const d = addDays(today, -i);
-    if (doneDates.has(dayKey(d))) streak++;
-    else if (planDay(days, weekday(d)).type === 'Rest') streak++;
-    else break;
-  }
-
-  // Biggest jump between the last two sessions of any lift (heavier lift wins ties).
-  let best: { name: string; gain: number; kg: number } | null = null;
-  const names = new Set(log.flatMap((w) => Object.keys(w.lifts)));
-  names.forEach((n) => {
-    const hits = log.filter((w) => w.lifts[n]).sort((a, b) => a.date.localeCompare(b.date));
-    if (hits.length < 2) return;
-    const a = hits[hits.length - 2].lifts[n].kg;
-    const b = hits[hits.length - 1].lifts[n].kg;
-    if (b - a > 0 && (!best || b - a > best.gain || (b - a === best.gain && b > best.kg))) best = { name: n, gain: b - a, kg: b };
-  });
-
-  const doneThisWeek = (dayIdx: number) => {
-    const d = dayKey(addDays(fromKey(monday), dayIdx));
-    return doneDates.has(d);
-  };
-  return { thisWeek, planned, streak, best: best as { name: string; gain: number; kg: number } | null, doneThisWeek };
-}

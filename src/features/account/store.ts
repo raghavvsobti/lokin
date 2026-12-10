@@ -1,8 +1,7 @@
+import { v1SeedKid, type AccountKid } from '@/features/kids/migrate';
 import { dropSeedStep, persisted } from '@/lib/store';
 import { now as clockNow, type Ms } from '@/lib/time';
 
-export type KidDeck = { id: string; name: string; cards: number; stars: number };
-export type Kid = { id: string; name: string; flashCards: boolean; routine: boolean; decks: KidDeck[] };
 
 type AccountData = {
   /** Habits follow local time when you travel. */
@@ -13,11 +12,11 @@ type AccountData = {
   syncedAt: number;
   /** Last time an export was restored as a test. */
   exportTestedAt: number;
-  kids: Kid[];
+  /** Kids from build apk-141bb7b. They move to the kids store at launch (`adoptKids`), then this is empty. */
+  kids: AccountKid[];
 };
 type AccountActions = {
   set: (p: Partial<Pick<AccountData, 'travelTime' | 'briefTime' | 'syncedAt' | 'exportTestedAt'>>) => void;
-  updateKid: (id: string, patch: Partial<Omit<Kid, 'id'>>) => void;
 };
 
 declare module '@/lib/store' {
@@ -38,25 +37,19 @@ export const seed = (now: Ms = clockNow()): AccountData => ({
   briefTime: '7:00 am',
   syncedAt: now - 2 * MIN,
   exportTestedAt: now - 6 * DAY,
-  kids: [
-    {
-      id: 'mira', name: 'Mira', flashCards: true, routine: true,
-      decks: [
-        { id: 'space', name: 'Space', cards: 4, stars: 12 },
-        { id: 'times', name: 'Times tables', cards: 40, stars: 31 },
-      ],
-    },
-  ],
+  kids: [],
 });
+
+/** The first build's sample data, used to drop rows the user never changed (D6). Not for new code. */
+const v1Seed = (now: Ms = clockNow()): AccountData => ({ ...seed(now), kids: [v1SeedKid()] });
 
 export const useAccount = persisted('account', {
   version: 2,
   empty,
   seed,
-  migrations: { 2: dropSeedStep(seed, empty) },
+  migrations: { 2: dropSeedStep(v1Seed, empty) },
   actions: (set): AccountActions => ({
     set: (p) => set(p),
-    updateKid: (id, patch) => set((s) => ({ kids: s.kids.map((k) => (k.id === id ? { ...k, ...patch } : k)) })),
   }),
 });
 

@@ -1,0 +1,44 @@
+{
+ "cards": [
+  {
+   "id": "space0",
+   "front": "Which planet is the largest?",
+   "back": "Jupiter",
+   "deck": "Space",
+   "readAloud": true,
+   "interval": 0,
+   "due": 1796774400000,
+   "created": 1796774400000
+  },
+  {
+   "id": "space1",
+   "front": "Which planet is closest to the Sun?",
+   "back": "Mercury",
+   "deck": "Space",
+   "readAloud": true,
+   "interval": 0,
+   "due": 1796774400000,
+   "created": 1796774400001
+  },
+  {
+   "id": "space2",
+   "front": "What do we call a named pattern of stars?",
+   "back": "A constellation",
+   "deck": "Space",
+   "readAloud": true,
+   "interval": 0,
+   "due": 1796774400000,
+   "created": 1796774400002
+  },
+  {
+   "id": "space3",
+   "front": "How long does sunlight take to reach Earth?",
+   "back": "About 8 minutes",
+   "deck": "Space",
+   "readAloud": true,
+   "interval": 0,
+   "due": 1796774400000,
+   "created": 1796774400003
+  }
+ ]
+}

@@ -1,15 +1,18 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
+import { formatDay, plural } from '@/lib/format';
+import { uriOf } from '@/lib/media';
 import { back, go } from '@/lib/routes';
-import { dayMonShort } from '@/features/stash/dates';
-import { BtnRow, RowsCard, ValueRow, tick } from '@/features/stash/parts';
+import { addDays, dayKey, useDayKey } from '@/lib/time';
+import { RowsCard, ValueRow, tick } from '@/features/stash/parts';
 import { ClothArt } from '@/features/wardrobe/art';
-import { CAT_PLURAL, colorName, inWash, useWardrobe, wornWith } from '@/features/wardrobe/store';
-import { TINT } from '@/theme';
-import { Btn, Card, Grid, Header, NavBtn, Note, Screen, T } from '@/ui';
+import { laundryValue, wornWith } from '@/features/wardrobe/logic';
+import { CAT_PLURAL, WASH_DAYS, clothStats, colorName, inWash, useWardrobe } from '@/features/wardrobe/store';
+import { TINT, useTheme } from '@/theme';
+import { Btn, Card, ConfirmSheet, DateField, EmptyState, Grid, Header, NavBtn, Screen, Sheet, T, toast } from '@/ui';
 
 /** Artboard: design/screens/ClothItem.dc.html */
 
@@ -23,61 +26,89 @@ function Stat({ n, label }: { n: string; label: string }) {
 }
 
 export default function ClothItem() {
+  const { c } = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const items = useWardrobe((s) => s.items);
+  const wears = useWardrobe((s) => s.wears);
   const fits = useWardrobe((s) => s.fits);
-  const setWash = useWardrobe((s) => s.setWash);
-  const remove = useWardrobe((s) => s.remove);
-  const [sure, setSure] = useState(false);
+  const { setWash, remove, restore, wore } = useWardrobe.getState();
+  const today = useDayKey();
+  const { width } = useWindowDimensions();
   const [w, setW] = useState(0);
+  const [page, setPage] = useState(0);
+  const [laundry, setLaundry] = useState(false);
+  const [sure, setSure] = useState(false);
+  const [until, setUntil] = useState(() => addDays(dayKey(), WASH_DAYS));
 
-  // Opened without an id (from a ping or the canvas link): show the newest piece.
-  const item = items.find((i) => i.id === id) ?? (id ? undefined : [...items].sort((a, b) => (a.addedAt < b.addedAt ? 1 : -1))[0]);
-
+  const item = id ? items.find((i) => i.id === id && i.deletedAt === null) : undefined;
   if (!item) {
     return (
-      <Screen tab="stuff" header={<Header title="Gone" back={{ label: 'The drip', to: 'Wardrobe' }} />}>
-        <Note>This piece is no longer in your drip.</Note>
+      <Screen tab="stuff" header={<Header title="The drip" back={{ label: 'The drip', to: 'Wardrobe' }} />}>
+        <EmptyState icon="shirt" title="This isn't here anymore." body="This piece is no longer in your drip." action={{ label: 'Back', onPress: () => back('Wardrobe') }} />
       </Screen>
     );
   }
 
-  const washing = inWash(item);
+  const st = clothStats(item.id, wears, fits);
+  const wornToday = wears.some((x) => x.clothId === item.id && x.deletedAt === null && dayKey(x.at) === today);
+  const washing = inWash(item, today);
   const withText = wornWith(item.id, fits, items);
+  const inFits = fits.filter((f) => f.deletedAt === null && f.clothIds.includes(item.id)).length;
+  const boxW = w || Math.max(width - 32, 200);
+  const statLabel = `${plural(st.wears, 'wear')}, last worn ${st.lastWorn ? formatDay(dayKey(st.lastWorn), 'short') : 'never'}, ${plural(st.fitChecks, 'fit check')}`;
+
   const del = () => {
-    if (!sure) return setSure(true);
-    tick();
     remove(item.id);
+    setSure(false);
+    tick();
+    toast(`Deleted ${item.name}.`, { action: { label: 'Undo', onPress: () => restore(item.id) }, ms: 10_000 });
     back('Wardrobe');
   };
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => setPage(Math.round(e.nativeEvent.contentOffset.x / boxW));
 
   return (
     <Screen tab="stuff" gap={12} header={<Header title={item.name} sub={CAT_PLURAL[item.cat]} back={{ label: 'The drip', to: 'Wardrobe' }} right={<NavBtn label="Edit" onPress={() => go('ClothAdd', { id: item.id })} />} />}>
       <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ backgroundColor: TINT[0], borderRadius: 28, height: 250, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-        {item.photos.length && w ? (
-          <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ width: w, height: 250 }}>
-            {item.photos.map((p) => <Image key={p} source={{ uri: p }} style={{ width: w, height: 250 }} contentFit="cover" accessibilityLabel={item.name} />)}
+        {item.photos.length ? (
+          <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={onScroll} style={{ width: boxW, height: 250 }}>
+            {item.photos.map((p, i) => <Image key={p.id} source={{ uri: uriOf(p) }} style={{ width: boxW, height: 250 }} contentFit="cover" accessibilityLabel={`${item.name}, photo ${i + 1} of ${item.photos.length}`} />)}
           </ScrollView>
         ) : (
-          <ClothArt cat={item.cat} color={item.color} size={220} />
+          <ClothArt cat={item.cat} color={item.color || undefined} size={220} />
         )}
+        {item.photos.length > 1 ? (
+          <View style={{ position: 'absolute', bottom: 10, flexDirection: 'row', gap: 6 }} accessibilityLabel={`Photo ${page + 1} of ${item.photos.length}`} accessible>
+            {item.photos.map((p, i) => <View key={p.id} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: i === page ? c.ink : c.line }} />)}
+          </View>
+        ) : null}
       </View>
       <Card>
-        <Grid cols={3} gap={16}>
-          <Stat n={String(item.wears)} label={item.wears === 1 ? 'wear' : 'wears'} />
-          <Stat n={item.lastWorn ? dayMonShort(item.lastWorn) : 'Never'} label="last worn" />
-          <Stat n={String(item.fitChecks)} label={item.fitChecks === 1 ? 'fit check' : 'fit checks'} />
-        </Grid>
+        <View accessible accessibilityLabel={statLabel}>
+          <Grid cols={3} gap={16}>
+            <Stat n={String(st.wears)} label={plural(st.wears, 'wear')} />
+            <Stat n={st.lastWorn ? formatDay(dayKey(st.lastWorn), 'short') : 'Never'} label="last worn" />
+            <Stat n={String(st.fitChecks)} label={plural(st.fitChecks, 'fit check')} />
+          </Grid>
+        </View>
       </Card>
       <RowsCard>
-        <ValueRow first title="Size and color" value={[item.size, colorName(item.color)].filter(Boolean).join(', ')} />
-        <ValueRow title="In the laundry" value={washing ? 'Yes' : 'No'} onPress={() => { tick(); setWash(item.id, !washing); }} />
-        <ValueRow title="Worn with" value={withText || 'Nothing yet'} onPress={() => go('Outfit')} chevron />
+        <ValueRow first title="Size and color" value={[item.size, colorName(item.color)].filter(Boolean).join(', ') || 'Not set'} />
+        <ValueRow title="In the laundry" value={laundryValue(item, today)} onPress={() => { setUntil(item.washUntil && washing ? item.washUntil : addDays(today, item.washDays ?? WASH_DAYS)); setLaundry(true); }} chevron />
+        <ValueRow title="Worn with" value={withText || 'Nothing yet'} onPress={() => go('Outfit', { piece: item.id })} chevron />
       </RowsCard>
-      <BtnRow>
+      <Btn label="Wore it today" kind="s" disabled={wornToday} onPress={() => { tick(); wore(item.id); }} style={{ minHeight: 64 }} />
+      <View style={{ flexDirection: 'row', gap: 12 }}>
         <Btn label="Fit check with it" onPress={() => go('FitAdd', { pre: item.id })} style={{ flex: 1, minHeight: 64 }} />
-        <Btn label={sure ? 'Tap to delete' : 'Delete'} kind="s" onPress={del} style={{ minHeight: 64 }} />
-      </BtnRow>
+        <Btn label="Delete" kind="s" onPress={() => (inFits >= 3 ? setSure(true) : del())} style={{ minHeight: 64 }} />
+      </View>
+      <Sheet open={laundry} onClose={() => setLaundry(false)} title="In the laundry">
+        <View style={{ gap: 10 }}>
+          <DateField label="Back on" value={until} onChange={setUntil} min={today} />
+          <Btn label={washing ? 'Update' : 'Put in the laundry'} onPress={() => { setWash(item.id, until); setLaundry(false); }} />
+          {washing ? <Btn label="Mark clean" kind="s" onPress={() => { setWash(item.id, null); setLaundry(false); }} /> : null}
+        </View>
+      </Sheet>
+      <ConfirmSheet open={sure} title={`This piece is in ${inFits} fits. Delete anyway?`} confirmLabel="Delete" danger onConfirm={del} onCancel={() => setSure(false)} />
     </Screen>
   );
 }

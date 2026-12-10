@@ -1,5 +1,9 @@
-import { dropSeedStep, persisted, uid } from '@/lib/store';
-import { addDays, dayMonShort, nextWeekday } from '@/features/stash/dates';
+import { newId, seedId } from '@/lib/id';
+import type { MediaRef } from '@/lib/media';
+import { create, live, purgeTombstones, remove as tombstone, touch, unremove, type BaseRecord } from '@/lib/record';
+import { dropSeedStep, persisted } from '@/lib/store';
+import { addDays, atMin, dayKey, now, type Day, type Ms } from '@/lib/time';
+import { legacySeed, type LegacyCloth, type LegacyFit } from './legacy';
 
 export const CATS = ['Jacket', 'Shirt', 'Jeans', 'Shoes', 'Other'] as const;
 export type ClothCat = (typeof CATS)[number];
@@ -9,6 +13,7 @@ export const CAT_PLURAL: Record<ClothCat, string> = { Jacket: 'Jackets', Shirt: 
 /** Tile order on the Wardrobe grid. */
 export const TILE_ORDER: ClothCat[] = ['Jacket', 'Shoes', 'Jeans', 'Shirt', 'Other'];
 
+/** The seven swatches on the artboard, then more named colors behind "More". */
 export const COLORS = [
   { hex: '#34435a', name: 'navy' },
   { hex: '#1d1d1f', name: 'black' },
@@ -19,59 +24,68 @@ export const COLORS = [
   { hex: '#c8371e', name: 'red' },
 ] as const;
 
-export const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'] as const;
-export const SHOE_SIZES = ['6', '7', '8', '9', '10', '11'] as const;
+export const MORE_COLORS = [
+  { hex: '#ffffff', name: 'white' }, { hex: '#e9dcc3', name: 'beige' }, { hex: '#d9c28f', name: 'sand' }, { hex: '#8a6a3f', name: 'tan' },
+  { hex: '#5b3a29', name: 'chocolate' }, { hex: '#556b2f', name: 'olive' }, { hex: '#2f5d3a', name: 'green' }, { hex: '#7fb069', name: 'mint' },
+  { hex: '#1e3a8a', name: 'blue' }, { hex: '#8fa6c4', name: 'sky' }, { hex: '#4b3b6b', name: 'purple' }, { hex: '#c9a7d6', name: 'lilac' },
+  { hex: '#d6336c', name: 'pink' }, { hex: '#f08a8a', name: 'blush' }, { hex: '#e8590c', name: 'orange' }, { hex: '#f2c94c', name: 'yellow' },
+  { hex: '#6b1d2a', name: 'maroon' }, { hex: '#0f766e', name: 'teal' }, { hex: '#b8b8bd', name: 'silver' }, { hex: '#d4af37', name: 'gold' },
+  { hex: '#3a3a3c', name: 'charcoal' }, { hex: '#9a4d1a', name: 'rust' }, { hex: '#a3b18a', name: 'sage' }, { hex: '#f4e1d2', name: 'peach' },
+] as const;
+
 export const SEASONS = ['Winter', 'Summer', 'Monsoon', 'All year'] as const;
+export type Season = (typeof SEASONS)[number];
 export const OCCASIONS = ['Office', 'Going out', 'Home', 'Event'] as const;
 export const RATINGS = ['Fire', 'Solid', 'Mid'] as const;
+export type Rating = (typeof RATINGS)[number];
 
-export type Cloth = {
-  id: string;
+/** Days a worn piece stays in the wash unless it sets its own. */
+export const WASH_DAYS = 3;
+
+export type Cloth = BaseRecord & {
   name: string;
   cat: ClothCat;
   color: string;
   size: string;
   count: number;
-  season: string;
+  season: Season;
   brand: string;
-  photos: string[];
-  /** In the wash until this date. */
-  washUntil?: string;
-  wears: number;
-  lastWorn?: string;
-  fitChecks: number;
-  addedAt: string;
+  photos: MediaRef[];
+  /** In the wash until this day, counting the day itself. */
+  washUntil: Day | null;
+  washDays: number | null;
+  boughtOn: Day | null;
+  note: string;
+};
+export type Wear = BaseRecord & { clothId: string; at: Ms; fitId: string | null };
+export type Fit = BaseRecord & {
+  at: Ms;
+  occasion: string;
+  clothIds: string[];
+  photo: MediaRef | null;
+  rating: Rating | null;
+  sentToWash: boolean;
+  eventId: string | null;
 };
 
-export type Fit = {
-  id: string;
-  date: string;
-  place: string;
-  items: string[];
-  photo?: string;
-  rating: string;
-  /** How many times this exact set of pieces has been logged. */
-  times: number;
-  /** Fixed label for the history row. Without it the label is built from the pieces. */
-  label?: string;
-};
+type WardrobeData = { items: Cloth[]; wears: Wear[]; fits: Fit[] };
 
-/** A photo picked on ClothPhotos: a real uri, or one of the sample drawings. */
-export type DraftPhoto = { uri?: string; sample?: { cat: ClothCat; tint: string } };
+export type FitInput = { at: Ms; occasion: string; clothIds: string[]; photo: MediaRef | null; rating: Rating | null; washIds: string[]; eventId?: string | null };
+export type ClothInput = Omit<Cloth, keyof BaseRecord | 'washUntil' | 'washDays' | 'boughtOn' | 'note'> & Partial<Pick<Cloth, 'washDays' | 'boughtOn' | 'note'>>;
 
-type WardrobeData = {
-  items: Cloth[];
-  fits: Fit[];
-  /** Photos carried from ClothPhotos (step 1) to ClothAdd (step 2). */
-  draft: DraftPhoto[];
-};
 type WardrobeActions = {
-  setDraft: (d: DraftPhoto[]) => void;
-  add: (c: Omit<Cloth, 'id' | 'wears' | 'fitChecks' | 'addedAt'>) => string;
-  update: (id: string, p: Partial<Cloth>) => void;
+  add: (c: ClothInput) => string;
+  update: (id: string, p: Partial<Omit<Cloth, keyof BaseRecord>>) => void;
   remove: (id: string) => void;
-  setWash: (id: string, on: boolean) => void;
-  logFit: (f: { place: string; items: string[]; photo?: string; rating: string; wash: boolean }) => void;
+  restore: (id: string) => void;
+  setWash: (id: string, until: Day | null) => void;
+  wore: (id: string, at?: Ms) => void;
+  logFit: (f: FitInput) => string;
+  editFit: (id: string, f: FitInput) => void;
+  removeFit: (id: string) => void;
+  restoreFit: (id: string) => void;
+  /** Drop records deleted over 30 days ago. Returns the photos whose pieces went. */
+  purge: (at: Ms) => MediaRef[];
 };
 
 declare module '@/lib/store' {
@@ -80,126 +94,169 @@ declare module '@/lib/store' {
   }
 }
 
-export const WASH_DAYS = 3;
+/** A fresh install: an empty wardrobe. */
+export const empty = (): WardrobeData => ({ items: [], wears: [], fits: [] });
 
-const piece = (id: string, name: string, cat: ClothCat, color: string, size: string, count: number, extra: Partial<Cloth> = {}): Cloth => ({
-  id, name, cat, color, size, count, season: 'All year', brand: '', photos: [], wears: 0, fitChecks: 0, addedAt: '2026-10-01T10:00:00.000Z', ...extra,
-});
+const wearsFor = (fitId: string, at: Ms, ids: string[], stamp: Ms): Wear[] => ids.map((clothId) => create<Wear>({ clothId, at, fitId }, stamp));
 
-const seedItems = (): Cloth[] => {
-  const back = nextWeekday(4);
-  return [
-    piece('bomber', 'Navy bomber', 'Jacket', '#34435a', 'M', 1, { season: 'Winter', wears: 7, lastWorn: '2026-11-28T19:00:00.000Z', fitChecks: 3, addedAt: '2026-12-07T10:00:00.000Z' }),
-    piece('leather', 'Black leather jacket', 'Jacket', '#1d1d1f', 'M', 1, { season: 'Winter', wears: 4 }),
-    piece('denimjk', 'Denim jacket', 'Jacket', '#51688a', 'M', 1, { wears: 9 }),
-    piece('hoodie', 'Grey hoodie', 'Jacket', '#8a8a90', 'L', 1, { season: 'Winter', wears: 12 }),
-    piece('sneakers', 'White sneakers', 'Shoes', '#fafafa', '9', 1, { wears: 30, fitChecks: 3 }),
-    piece('loafers', 'Brown loafers', 'Shoes', '#b9773f', '9', 1, { wears: 6 }),
-    piece('runners', 'Running shoes', 'Shoes', '#8a8a90', '9', 1, { wears: 20 }),
-    piece('boots', 'Black boots', 'Shoes', '#1d1d1f', '9', 1, { season: 'Winter', wears: 3 }),
-    piece('sandals', 'Sandals', 'Shoes', '#b9773f', '9', 1, { season: 'Summer', wears: 15 }),
-    piece('formal', 'Formal shoes', 'Shoes', '#1d1d1f', '9', 1, { wears: 2 }),
-    piece('greyshirt', 'Grey shirt', 'Shirt', '#8a8a90', 'M', 2, { wears: 10, washUntil: back }),
-    piece('jeans', 'Jeans', 'Jeans', '#51688a', '32', 2, { wears: 25, fitChecks: 4, lastWorn: '2026-11-28T19:00:00.000Z' }),
-    piece('blackjeans', 'Black jeans', 'Jeans', '#1d1d1f', '32', 2, { wears: 14, washUntil: back }),
-    piece('lightjeans', 'Light jeans', 'Jeans', '#8fa6c4', '32', 1, { season: 'Summer', wears: 5 }),
-    piece('whiteshirt', 'White shirt', 'Shirt', '#f4efe6', 'M', 3, { wears: 22, fitChecks: 4, lastWorn: '2026-11-28T19:00:00.000Z' }),
-    piece('linen', 'Linen shirt', 'Shirt', '#e9dcc3', 'M', 2, { season: 'Summer', wears: 6 }),
-    piece('check', 'Check shirt', 'Shirt', '#c8371e', 'M', 2, { wears: 8 }),
-    piece('tee', 'Black tee', 'Shirt', '#1d1d1f', 'M', 2, { wears: 18 }),
+/** Sample pieces and logged fits from the Wardrobe artboards. Dates are relative to `at`. */
+export const seed = (at: Ms): WardrobeData => {
+  const today = dayKey(at);
+  const mk = (slug: string, name: string, cat: ClothCat, color: string, size: string, count: number, extra: Partial<Cloth> = {}): Cloth => ({
+    ...create<Cloth>({ id: seedId('wardrobe', slug), name, cat, color, size, count, season: 'All year', brand: '', photos: [], washUntil: null, washDays: null, boughtOn: null, note: '', ...extra }, at - 30 * 864e5),
+  });
+  const back = addDays(today, 2);
+  const items = [
+    mk('bomber', 'Navy bomber', 'Jacket', '#34435a', 'M', 1, { season: 'Winter' }),
+    mk('leather', 'Black leather jacket', 'Jacket', '#1d1d1f', 'M', 1, { season: 'Winter' }),
+    mk('denimjk', 'Denim jacket', 'Jacket', '#51688a', 'M', 1),
+    mk('hoodie', 'Grey hoodie', 'Jacket', '#8a8a90', 'L', 1, { season: 'Winter' }),
+    mk('sneakers', 'White sneakers', 'Shoes', '#fafafa', 'UK 9', 1),
+    mk('loafers', 'Brown loafers', 'Shoes', '#b9773f', 'UK 9', 1),
+    mk('runners', 'Running shoes', 'Shoes', '#8a8a90', 'UK 9', 1),
+    mk('boots', 'Black boots', 'Shoes', '#1d1d1f', 'UK 9', 1, { season: 'Winter' }),
+    mk('sandals', 'Sandals', 'Shoes', '#b9773f', 'UK 9', 1, { season: 'Summer' }),
+    mk('formal', 'Formal shoes', 'Shoes', '#1d1d1f', 'UK 9', 1),
+    mk('greyshirt', 'Grey shirt', 'Shirt', '#8a8a90', 'M', 2, { washUntil: back }),
+    mk('jeans', 'Jeans', 'Jeans', '#51688a', '32', 2),
+    mk('blackjeans', 'Black jeans', 'Jeans', '#1d1d1f', '32', 2, { washUntil: back }),
+    mk('lightjeans', 'Light jeans', 'Jeans', '#8fa6c4', '32', 1, { season: 'Summer' }),
+    mk('whiteshirt', 'White shirt', 'Shirt', '#f4efe6', 'M', 3),
+    mk('linen', 'Linen shirt', 'Shirt', '#e9dcc3', 'M', 2, { season: 'Summer' }),
+    mk('check', 'Check shirt', 'Shirt', '#c8371e', 'M', 2),
+    mk('tee', 'Black tee', 'Shirt', '#1d1d1f', 'M', 2),
   ];
+  const id = (s: string) => seedId('wardrobe', s);
+  const fit = (slug: string, when: Ms, occasion: string, ids: string[], rating: Rating): Fit => ({
+    ...create<Fit>({ id: id(slug), at: when, occasion, clothIds: ids.map(id), photo: null, rating, sentToWash: false, eventId: null }, when),
+  });
+  const fits = [
+    fit('f3', at, 'Office', ['whiteshirt', 'jeans', 'sneakers'], 'Fire'),
+    fit('f2', at - 12 * 864e5, 'Asha’s dinner', ['bomber', 'whiteshirt', 'jeans'], 'Fire'),
+    fit('f1', at - 14 * 864e5, 'Office', ['whiteshirt', 'jeans'], 'Solid'),
+  ];
+  const wears = fits.flatMap((f) => f.clothIds.map((clothId) => ({ ...create<Wear>({ id: `${f.id}:${clothId}`, clothId, at: f.at, fitId: f.id }, f.at) })));
+  return { items, wears, fits };
 };
 
-const seedFits = (): Fit[] => [
-  { id: 'f3', date: new Date().toISOString(), place: 'Office', items: ['whiteshirt', 'jeans', 'sneakers'], rating: 'Fire', times: 3 },
-  { id: 'f2', date: '2026-11-28T19:00:00.000Z', place: 'Asha’s dinner', items: ['bomber', 'whiteshirt', 'jeans'], rating: 'Fire', times: 1, label: 'Navy jacket' },
-  { id: 'f1', date: '2026-11-26T09:00:00.000Z', place: 'Office', items: ['whiteshirt', 'jeans'], rating: 'Solid', times: 2, label: 'White shirt, jeans' },
-];
+const dayOf = (iso?: string): Day | null => (iso ? iso.slice(0, 10) : null);
+const msOf = (iso?: string): Ms => Date.parse(iso ?? '') || 0;
+const asCat = (c: string): ClothCat => ((CATS as readonly string[]).includes(c) ? (c as ClothCat) : 'Other');
+const asSeason = (s: string): Season => ((SEASONS as readonly string[]).includes(s) ? (s as Season) : 'All year');
+const asRating = (r: string): Rating | null => ((RATINGS as readonly string[]).includes(r) ? (r as Rating) : null);
 
-const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
-
-/** A fresh install: an empty wardrobe. */
-export const empty = (): WardrobeData => ({ items: [], fits: [], draft: [] });
-
-/** Sample pieces and logged fits from the Wardrobe artboards. */
-export const seed = (): WardrobeData => ({ items: seedItems(), fits: seedFits(), draft: [] });
+/** Version 2 kept counts on each piece and uri strings for photos. Version 3 derives counts from wears and keeps photos as media refs. */
+export function migrateV3(old: Record<string, unknown>): Record<string, unknown> {
+  const oldItems = ((old.items as LegacyCloth[] | undefined) ?? []).filter((i) => i && typeof i.id === 'string');
+  const oldFits = ((old.fits as LegacyFit[] | undefined) ?? []).filter((f) => f && typeof f.id === 'string');
+  const items: Cloth[] = oldItems.map((i) => {
+    const at = msOf(i.addedAt);
+    return {
+      id: i.id, createdAt: at, updatedAt: at, deletedAt: null, name: i.name, cat: asCat(i.cat), color: i.color, size: i.size ?? '', count: Math.max(1, i.count || 1),
+      season: asSeason(i.season), brand: i.brand ?? '', photos: [], washUntil: dayOf(i.washUntil), washDays: null, boughtOn: null, note: '',
+    };
+  });
+  const fits: Fit[] = oldFits.map((f) => {
+    const at = msOf(f.date);
+    return { id: f.id, createdAt: at, updatedAt: at, deletedAt: null, at, occasion: f.place, clothIds: f.items, photo: null, rating: asRating(f.rating), sentToWash: false, eventId: null };
+  });
+  const wears: Wear[] = fits.flatMap((f) => f.clothIds.map((clothId) => ({ id: `${f.id}:${clothId}`, clothId, at: f.at, fitId: f.id, createdAt: f.at, updatedAt: f.at, deletedAt: null })));
+  for (const i of oldItems) {
+    if (i.lastWorn && !wears.some((w) => w.clothId === i.id)) {
+      const at = msOf(i.lastWorn);
+      wears.push({ id: `legacy:${i.id}`, clothId: i.id, at, fitId: null, createdAt: at, updatedAt: at, deletedAt: null });
+    }
+  }
+  return { items, wears, fits };
+}
 
 export const useWardrobe = persisted('wardrobe', {
-  version: 2,
+  version: 3,
   empty,
   seed,
-  // The v1 seed dated the newest fit and the wash from install day.
-  migrations: { 2: dropSeedStep(seed, empty, ['date', 'washUntil']) },
-  actions: (set): WardrobeActions => ({
-    setDraft: (draft) => set({ draft }),
+  media: (d): MediaRef[] => [...d.items.flatMap((i) => i.photos), ...d.fits.flatMap((f) => (f.photo ? [f.photo] : []))],
+  migrations: {
+    2: dropSeedStep(legacySeed as never, (() => ({ items: [], fits: [], draft: [] })) as never, ['date', 'washUntil']),
+    3: (old) => migrateV3(old),
+  },
+  actions: (set, get): WardrobeActions => ({
     add: (c) => {
-      const id = uid();
-      set((s) => ({ items: [{ ...c, id, wears: 0, fitChecks: 0, addedAt: new Date().toISOString() }, ...s.items] }));
-      return id;
+      const rec = create<Cloth>({ washUntil: null, washDays: null, boughtOn: null, note: '', ...c });
+      set((s) => ({ items: [rec, ...s.items] }));
+      return rec.id;
     },
-    update: (id, p) => set((s) => ({ items: s.items.map((i) => (i.id === id ? { ...i, ...p } : i)) })),
-    remove: (id) => set((s) => ({ items: s.items.filter((i) => i.id !== id), fits: s.fits.map((f) => ({ ...f, items: f.items.filter((x) => x !== id) })).filter((f) => f.items.length) })),
-    setWash: (id, on) => set((s) => ({ items: s.items.map((i) => (i.id === id ? { ...i, washUntil: on ? addDays(new Date(), WASH_DAYS) : undefined } : i)) })),
-    logFit: ({ place, items, photo, rating, wash }) =>
-      set((s) => {
-        const now = new Date().toISOString();
-        const before = s.fits.filter((f) => sameSet(f.items, items)).length;
-        const fit: Fit = { id: uid(), date: now, place, items, photo, rating, times: before + 1 };
-        return {
-          fits: [fit, ...s.fits],
-          items: s.items.map((i) =>
-            items.includes(i.id) ? { ...i, wears: i.wears + 1, fitChecks: i.fitChecks + 1, lastWorn: now, washUntil: wash && i.cat !== 'Shoes' ? addDays(now, WASH_DAYS) : i.washUntil } : i,
-          ),
-        };
-      }),
+    update: (id, p) => set((s) => ({ items: s.items.map((i) => (i.id === id ? touch(i, p) : i)) })),
+    remove: (id) => set((s) => ({ items: s.items.map((i) => (i.id === id ? tombstone(i) : i)) })),
+    restore: (id) => set((s) => ({ items: s.items.map((i) => (i.id === id ? unremove(i) : i)) })),
+    setWash: (id, until) => set((s) => ({ items: s.items.map((i) => (i.id === id ? touch(i, { washUntil: until }) : i)) })),
+    wore: (id, at = now()) => set((s) => ({ wears: [...s.wears, create<Wear>({ clothId: id, at, fitId: null })] })),
+    logFit: (f) => {
+      const stamp = now();
+      const fit = create<Fit>({ at: f.at, occasion: f.occasion, clothIds: f.clothIds, photo: f.photo, rating: f.rating, sentToWash: f.washIds.length > 0, eventId: f.eventId ?? null }, stamp);
+      const day = dayKey(f.at);
+      set((s) => ({
+        fits: [fit, ...s.fits],
+        wears: [...s.wears, ...wearsFor(fit.id, f.at, f.clothIds, stamp)],
+        items: s.items.map((i) => (f.washIds.includes(i.id) ? touch(i, { washUntil: addDays(day, i.washDays ?? WASH_DAYS) }, stamp) : i)),
+      }));
+      return fit.id;
+    },
+    editFit: (id, f) => {
+      const stamp = now();
+      const day = dayKey(f.at);
+      set((s) => ({
+        fits: s.fits.map((x) => (x.id === id ? touch(x, { at: f.at, occasion: f.occasion, clothIds: f.clothIds, photo: f.photo, rating: f.rating, sentToWash: f.washIds.length > 0 }, stamp) : x)),
+        wears: [...s.wears.filter((w) => w.fitId !== id), ...wearsFor(id, f.at, f.clothIds, stamp)],
+        items: s.items.map((i) => (f.washIds.includes(i.id) ? touch(i, { washUntil: addDays(day, i.washDays ?? WASH_DAYS) }, stamp) : i)),
+      }));
+    },
+    removeFit: (id) => {
+      const stamp = now();
+      set((s) => ({ fits: s.fits.map((f) => (f.id === id ? tombstone(f, stamp) : f)), wears: s.wears.map((w) => (w.fitId === id && w.deletedAt === null ? tombstone(w, stamp) : w)) }));
+    },
+    restoreFit: (id) => {
+      const fit = get().fits.find((f) => f.id === id);
+      const stamp = now();
+      set((s) => ({ fits: s.fits.map((f) => (f.id === id ? unremove(f, stamp) : f)), wears: s.wears.map((w) => (w.fitId === id && fit && w.deletedAt === fit.deletedAt ? unremove(w, stamp) : w)) }));
+    },
+    purge: (at) => {
+      const s = get();
+      const kept = purgeTombstones(s.items, at);
+      const gone = s.items.filter((i) => !kept.includes(i)).flatMap((i) => i.photos);
+      set({ items: kept, wears: purgeTombstones(s.wears, at), fits: purgeTombstones(s.fits, at) });
+      return gone;
+    },
   }),
 });
 
-/* ---------- selectors ---------- */
+/* ---------- derived values ---------- */
 
-export const inWash = (c: Cloth, now = new Date()) => !!c.washUntil && new Date(c.washUntil) > now;
+export const liveItems = (items: readonly Cloth[]): Cloth[] => live(items);
 
-export const pieces = (items: Cloth[]) => items.reduce((n, i) => n + i.count, 0);
+/** True while the piece is in the wash. The back day itself still counts. */
+export const inWash = (c: Pick<Cloth, 'washUntil'>, today: Day = dayKey()): boolean => c.washUntil !== null && c.washUntil >= today;
 
-export const colorName = (hex: string) => COLORS.find((c) => c.hex.toLowerCase() === hex.toLowerCase())?.name ?? '';
+/** Total pieces: the sum of each piece's count. */
+export const pieces = (items: readonly Cloth[]): number => live(items).reduce((n, i) => n + i.count, 0);
 
-/** 'White shirt, jeans': first name as is, the rest lower case. Shoes left out unless that is all there is. */
-export function joinNames(names: string[]) {
-  return names.map((n, i) => (i ? n.charAt(0).toLowerCase() + n.slice(1) : n)).join(', ');
+export const colorName = (hex: string): string => [...COLORS, ...MORE_COLORS].find((c) => c.hex.toLowerCase() === hex.toLowerCase())?.name ?? '';
+
+export type ClothStats = { wears: number; lastWorn: Ms | null; fitChecks: number };
+
+/** Wears, last worn and fit checks for one piece, all from the logs. */
+export function clothStats(id: string, wears: readonly Wear[], fits: readonly Fit[]): ClothStats {
+  const mine = live(wears).filter((w) => w.clothId === id);
+  return { wears: mine.length, lastWorn: mine.length ? Math.max(...mine.map((w) => w.at)) : null, fitChecks: live(fits).filter((f) => f.clothIds.includes(id)).length };
 }
 
-export function fitLabel(f: Fit, items: Cloth[]) {
-  if (f.label) return f.label;
-  const ps = f.items.map((id) => items.find((i) => i.id === id)).filter((x): x is Cloth => !!x);
-  const main = ps.filter((p) => p.cat !== 'Shoes');
-  return joinNames((main.length ? main : ps).map((p) => p.name));
+const setKey = (ids: readonly string[]): string => [...ids].sort().join('|');
+
+/** How many logged fits used exactly this set of pieces. */
+export function timesWorn(fit: Pick<Fit, 'clothIds'>, fits: readonly Fit[]): number {
+  const key = setKey(fit.clothIds);
+  return live(fits).filter((f) => setKey(f.clothIds) === key).length;
 }
 
-/** Pieces worn together with this one in logged fits, most recent first. */
-export function wornWith(id: string, fits: Fit[], items: Cloth[]) {
-  const ids: string[] = [];
-  fits.filter((f) => f.items.includes(id)).forEach((f) => f.items.forEach((x) => { if (x !== id && !ids.includes(x)) ids.push(x); }));
-  const ps = ids.map((x) => items.find((i) => i.id === x)).filter((x): x is Cloth => !!x && x.cat !== 'Shoes');
-  return joinNames(ps.map((p) => p.name));
-}
+export const sortedFits = (fits: readonly Fit[]): Fit[] => [...live(fits)].sort((a, b) => b.at - a.at);
 
-/** Text export used by Copy for AI and Export. */
-export function wardrobeText(items: Cloth[], fits: Fit[]) {
-  const lines: string[] = [];
-  lines.push(`My wardrobe (${pieces(items)} pieces). Help me plan outfits from what I own.`);
-  for (const cat of TILE_ORDER) {
-    const list = items.filter((i) => i.cat === cat);
-    if (!list.length) continue;
-    lines.push('', `${CAT_PLURAL[cat]}:`);
-    for (const i of list) {
-      const bits = [colorName(i.color), i.size && `size ${i.size}`, i.count > 1 && `x${i.count}`, i.season !== 'All year' && i.season.toLowerCase(), i.brand, inWash(i) && 'in the wash', i.lastWorn && `last worn ${dayMonShort(i.lastWorn)}`].filter(Boolean);
-      lines.push(`- ${i.name}${bits.length ? ` (${bits.join(', ')})` : ''}`);
-    }
-  }
-  const recent = fits.slice(0, 5);
-  if (recent.length) {
-    lines.push('', 'Recent fits:');
-    recent.forEach((f) => lines.push(`- ${dayMonShort(f.date)}, ${f.place}: ${fitLabel({ ...f, label: undefined }, items)} (${f.rating.toLowerCase()})`));
-  }
-  return lines.join('\n');
-}
+export { purgeTombstones, newId };

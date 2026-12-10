@@ -1,0 +1,69 @@
+{
+ "sessions": [
+  {
+   "id": "z1",
+   "name": "Morning calm",
+   "kind": "Morning",
+   "secs": 724,
+   "fade": true,
+   "file": {
+    "uri": null,
+    "name": "morning-calm.mp3",
+    "size": 11534336,
+    "place": "Downloads folder"
+   }
+  },
+  {
+   "id": "z2",
+   "name": "Sleep body scan",
+   "kind": "Sleep",
+   "secs": 1200,
+   "fade": true,
+   "file": {
+    "uri": null,
+    "name": "body-scan.m4a",
+    "size": 0,
+    "place": "Downloads folder"
+   }
+  },
+  {
+   "id": "z3",
+   "name": "Box breathing",
+   "kind": "Breathing",
+   "secs": 300,
+   "fade": true,
+   "file": {
+    "uri": null,
+    "name": "box-breath.mp3",
+    "size": 0,
+    "place": "Downloads folder"
+   }
+  },
+  {
+   "id": "z4",
+   "name": "Before a big day",
+   "kind": "Focus",
+   "secs": 480,
+   "fade": true,
+   "file": {
+    "uri": null,
+    "name": "focus.mp3",
+    "size": 0,
+    "place": "Downloads folder"
+   }
+  }
+ ],
+ "log": {
+  "2026-12-08": 600,
+  "2026-12-07": 697,
+  "2026-12-06": 794,
+  "2026-12-05": 891,
+  "2026-12-04": 688,
+  "2026-12-03": 785,
+  "2026-12-02": 882,
+  "2026-12-01": 679,
+  "2026-11-30": 776
+ },
+ "goalMin": 10,
+ "reminder": "6:30 am"
+}

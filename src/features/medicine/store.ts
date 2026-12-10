@@ -1,45 +1,64 @@
-import { addDays, clock, dayKey, daysBetween, fromKey, monYear } from '@/features/glow/dates';
-import { dropSeedStep, persisted, uid } from '@/lib/store';
+import { isPlain, type Raw } from '@/lib/deep';
+import { newId } from '@/lib/id';
+import type { MediaRef } from '@/lib/media';
+import { create, touch, type BaseRecord } from '@/lib/record';
+import { dropSeedStep, persisted } from '@/lib/store';
+import { addDays, dayKey, daysInMonth, now, parseClock, type Day, type Min, type Ms } from '@/lib/time';
 
 export type Food = 'Either' | 'With food' | 'Empty stomach';
 export const FOODS: Food[] = ['Either', 'With food', 'Empty stomach'];
+/** Only these two symptoms ever match a medicine (GLOW Sick R6). */
+export type MedSymptom = 'Fever' | 'Acidity';
+export const UNITS = ['tablets', 'capsules', 'sachets', 'ml', 'drops', 'patches', 'other'] as const;
 
 /**
- * One medicine, copied from its label or prescription. The app never fills in
- * or works out a dose: dose, gap and daily maximum are the user's own text.
+ * One medicine, copied from its label or prescription. The app never fills in, suggests or works
+ * out a dose (HS-1): dose, gap and daily maximum are the user's own entries.
  */
-export type Med = {
-  id: string;
+export type Med = BaseRecord & {
   name: string;
   /** 'Fever and pain' */
   purpose: string;
+  symptoms: MedSymptom[];
+  /** Lower case, as printed on the label. */
+  ingredients: string[];
   dose: string;
-  gap: string;
-  maxDay: string;
+  gapHours: number | null;
+  /** Legacy v1 free text. */
+  gapText: string;
+  maxDoses: number | null;
+  maxDayText: string;
   food: Food;
-  /** 'YYYY-MM-DD' or '' when unknown. */
-  expiry: string;
-  left: number | null;
+  warnings: string;
+  expiry: Day | null;
+  expiryPrecision: 'month' | 'day';
+  stock: number | null;
   unit: string;
-  /** Prescription only: shown in suggestions only while prescribed. */
+  lowMark: number;
   prescribed: boolean;
+  course: { startsOn: Day; endsOn: Day } | null;
   /** When you take it, e.g. 'After dinner'. */
   when: string;
-  /** Daily reminder time, e.g. '9:30 pm', or ''. */
-  remind: string;
-  notifId: string | null;
-  /** Times a dose was logged (ms). */
-  taken: number[];
-  /** Photo of the label. */
-  label: string | null;
+  remindTimes: Min[];
+  labelPhoto: MediaRef | null;
 };
 
-type MedicineData = { meds: Med[] };
-type MedicineActions = {
-  save: (m: Med) => void;
+/** One dose the user logged. Undo is a tombstone. The name stays after the medicine is deleted. */
+export type DoseLog = BaseRecord & { medId: string; medName: string; at: Ms };
+
+export type MedicineData = { meds: Med[]; doses: DoseLog[] };
+
+export type MedDraft = Omit<Med, keyof BaseRecord>;
+
+export type MedicineActions = {
+  save: (m: MedDraft & { id?: string }) => Med;
   remove: (id: string) => void;
-  /** Log a dose today, or undo today's dose. Stock follows. */
-  toggleTaken: (id: string) => void;
+  restore: (id: string) => void;
+  /** Log one dose now (or at `at`). Never touches stock. */
+  logDose: (medId: string, at?: Ms) => DoseLog | null;
+  /** Take back a dose (soft delete). */
+  undoDose: (doseId: string) => void;
+  restoreDose: (doseId: string) => void;
 };
 
 declare module '@/lib/store' {
@@ -48,71 +67,103 @@ declare module '@/lib/store' {
   }
 }
 
-const blank: Omit<Med, 'id' | 'name' | 'purpose'> = { dose: '', gap: '', maxDay: '', food: 'Either', expiry: '', left: null, unit: 'tablets', prescribed: false, when: '', remind: '', notifId: null, taken: [], label: null };
-
-export const newMed = (): Med => ({ ...blank, id: uid(), name: '', purpose: '' });
-
-const seedMeds = (): Med[] => [
-  { ...blank, id: 'vitd', name: 'Vitamin D', purpose: 'Vitamin D', prescribed: true, when: 'After dinner', expiry: '2027-05-31', left: 8, unit: 'capsules', remind: '9:30 pm' },
-  { ...blank, id: 'antacid', name: 'Antacid', purpose: 'Acidity', expiry: dayKey(addDays(new Date(), 12)), left: 4 },
-  { ...blank, id: 'para', name: 'Paracetamol', purpose: 'Fever and pain', expiry: '2027-08-31', left: 10 },
-  { ...blank, id: 'ors', name: 'ORS sachets', purpose: 'Dehydration', expiry: '2028-01-31', left: 6, unit: 'sachets' },
-];
+/** A blank medicine. No dose, gap or maximum is ever filled in (HS-1). */
+export const blankMed = (): MedDraft => ({
+  name: '', purpose: '', symptoms: [], ingredients: [], dose: '', gapHours: null, gapText: '', maxDoses: null, maxDayText: '',
+  food: 'Either', warnings: '', expiry: null, expiryPrecision: 'month', stock: null, unit: 'tablets', lowMark: 3,
+  prescribed: false, course: null, when: '', remindTimes: [], labelPhoto: null,
+});
 
 /** A fresh install: an empty cabinet. */
-export const empty = (): MedicineData => ({ meds: [] });
+export const empty = (): MedicineData => ({ meds: [], doses: [] });
 
-/** Sample medicines from the Medicine artboards. */
-export const seed = (): MedicineData => ({ meds: seedMeds() });
+/** The last day of a month as a Day. */
+export const monthEnd = (y: number, m: number): Day => `${y}-${String(m).padStart(2, '0')}-${String(daysInMonth(y, m)).padStart(2, '0')}`;
+
+/** Sample medicines from the Medicine artboards. The dose fields stay blank on purpose (HS-1). */
+export const seed = (at: Ms): MedicineData => {
+  const today = dayKey(at);
+  const row = (slug: string, p: Partial<MedDraft>): Med => ({ ...create<Med>({ ...blankMed(), ...p }, at), id: `seed:medicine:${slug}` });
+  return {
+    meds: [
+      row('vitd', { name: 'Vitamin D', purpose: 'Vitamin D', prescribed: false, when: 'After dinner', expiry: '2027-05-31', stock: 8, unit: 'capsules', remindTimes: [1290] }),
+      row('antacid', { name: 'Antacid', purpose: 'Acidity', symptoms: ['Acidity'], expiry: addDays(today, 12), expiryPrecision: 'day', stock: 4 }),
+      row('para', { name: 'Paracetamol', purpose: 'Fever and pain', symptoms: ['Fever'], ingredients: ['paracetamol'], expiry: '2027-08-31', stock: 10 }),
+      row('ors', { name: 'ORS sachets', purpose: 'Dehydration', expiry: '2028-01-31', stock: 6, unit: 'sachets' }),
+    ],
+    doses: [],
+  };
+};
+
+/* ---------- v1 -> v2 ---------- */
+
+const v1Empty = (): Raw => ({ meds: [] });
+const v1Seed = (): Raw => {
+  const base = { dose: '', gap: '', maxDay: '', food: 'Either', expiry: '', left: null as number | null, unit: 'tablets', prescribed: false, when: '', remind: '', notifId: null, taken: [] as number[], label: null };
+  return {
+    meds: [
+      { ...base, id: 'vitd', name: 'Vitamin D', purpose: 'Vitamin D', prescribed: true, when: 'After dinner', expiry: '2027-05-31', left: 8, unit: 'capsules', remind: '9:30 pm' },
+      { ...base, id: 'antacid', name: 'Antacid', purpose: 'Acidity', expiry: '', left: 4 },
+      { ...base, id: 'para', name: 'Paracetamol', purpose: 'Fever and pain', expiry: '2027-08-31', left: 10 },
+      { ...base, id: 'ors', name: 'ORS sachets', purpose: 'Dehydration', expiry: '2028-01-31', left: 6, unit: 'sachets' },
+    ],
+  };
+};
+
+const text = (v: unknown): string => (typeof v === 'string' ? v : '');
+const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+/** v1 to v2: sample medicines the user never changed go, `taken[]` becomes `DoseLog` rows (GLOW MedAdd R12). */
+export const migrate2 = (old: Raw, ctx: Parameters<ReturnType<typeof dropSeedStep>>[1]): Raw => {
+  // The v1 Antacid expiry was twelve days after install, so match it on everything else.
+  const kept = dropSeedStep(v1Seed as () => Raw, v1Empty as () => Raw, ['expiry'])(old, ctx);
+  const at = ctx.now;
+  const meds: Med[] = [];
+  const doses: DoseLog[] = [];
+  for (const m of Array.isArray(kept.meds) ? kept.meds.filter(isPlain) : []) {
+    const id = typeof m.id === 'string' ? m.id : newId();
+    const remind = text(m.remind).trim() ? parseClock(text(m.remind)) : null;
+    const exp = /^\d{4}-\d{2}-\d{2}$/.test(text(m.expiry)) ? text(m.expiry) : null;
+    meds.push({
+      ...blankMed(), id, createdAt: at, updatedAt: at, deletedAt: null,
+      name: text(m.name), purpose: text(m.purpose), dose: text(m.dose), gapText: text(m.gap), maxDayText: text(m.maxDay),
+      food: (FOODS as string[]).includes(text(m.food)) ? (m.food as Food) : 'Either',
+      expiry: exp, expiryPrecision: exp && exp === monthEnd(+exp.slice(0, 4), +exp.slice(5, 7)) ? 'month' : 'day',
+      stock: num(m.left), unit: text(m.unit) || 'tablets', prescribed: m.prescribed === true, when: text(m.when),
+      remindTimes: remind === null ? [] : [remind], labelPhoto: null,
+    });
+    for (const t of Array.isArray(m.taken) ? m.taken : []) {
+      if (typeof t === 'number') doses.push({ id: newId(), createdAt: t, updatedAt: t, deletedAt: null, medId: id, medName: text(m.name), at: t });
+    }
+  }
+  return { meds, doses } as unknown as Raw;
+};
 
 export const useMedicine = persisted('medicine', {
   version: 2,
   empty,
   seed,
-  migrations: { 2: dropSeedStep(seed, empty) },
-  actions: (set): MedicineActions => ({
-    save: (m) => set((s) => ({ meds: s.meds.some((x) => x.id === m.id) ? s.meds.map((x) => (x.id === m.id ? m : x)) : [...s.meds, m] })),
-    remove: (id) => set((s) => ({ meds: s.meds.filter((m) => m.id !== id) })),
-    toggleTaken: (id) => set((s) => ({
-      meds: s.meds.map((m) => {
-        if (m.id !== id) return m;
-        const today = dayKey();
-        const was = m.taken.filter((t) => dayKey(new Date(t)) === today).length;
-        if (was) return { ...m, taken: m.taken.filter((t) => dayKey(new Date(t)) !== today), left: m.left == null ? null : m.left + was };
-        return { ...m, taken: [...m.taken.slice(-60), Date.now()], left: m.left == null ? null : Math.max(0, m.left - 1) };
-      }),
-    })),
+  migrations: { 2: migrate2 },
+  media: (d) => d.meds.flatMap((m) => (m.labelPhoto ? [m.labelPhoto] : [])),
+  actions: (set, get): MedicineActions => ({
+    save: (draft) => {
+      const at = now();
+      const found = draft.id ? get().meds.find((m) => m.id === draft.id) : undefined;
+      const { id: _id, ...fields } = draft;
+      const rec = found ? touch(found, fields, at) : create<Med>(fields, at);
+      set((s) => ({ meds: found ? s.meds.map((m) => (m.id === rec.id ? rec : m)) : [...s.meds, rec] }));
+      return rec;
+    },
+    remove: (id) => set((s) => ({ meds: s.meds.map((m) => (m.id === id ? { ...m, deletedAt: now(), updatedAt: now() } : m)) })),
+    restore: (id) => set((s) => ({ meds: s.meds.map((m) => (m.id === id ? { ...m, deletedAt: null, updatedAt: now() } : m)) })),
+    logDose: (medId, at = now()) => {
+      const med = get().meds.find((m) => m.id === medId && m.deletedAt === null);
+      if (!med) return null;
+      const rec = create<DoseLog>({ medId, medName: med.name, at }, at);
+      set((s) => ({ doses: [...s.doses, rec] }));
+      return rec;
+    },
+    undoDose: (doseId) => set((s) => ({ doses: s.doses.map((d) => (d.id === doseId ? { ...d, deletedAt: now(), updatedAt: now() } : d)) })),
+    restoreDose: (doseId) => set((s) => ({ doses: s.doses.map((d) => (d.id === doseId ? { ...d, deletedAt: null, updatedAt: now() } : d)) })),
   }),
 });
-
-/* ---------- derived ---------- */
-
-/** Days until expiry (negative when expired), or null. */
-export const daysLeft = (m: Med) => (m.expiry ? daysBetween(new Date(), fromKey(m.expiry)) : null);
-export const expired = (m: Med) => { const d = daysLeft(m); return d != null && d < 0; };
-/** Expired or expiring within 30 days. */
-export const soon = (m: Med) => { const d = daysLeft(m); return d != null && d <= 30; };
-export const expiryText = (m: Med) => (m.expiry ? monYear(fromKey(m.expiry)) : 'No date');
-export const takenToday = (m: Med) => m.taken.some((t) => dayKey(new Date(t)) === dayKey());
-export const lastDoseToday = (m: Med) => {
-  const t = m.taken.filter((x) => dayKey(new Date(x)) === dayKey()).pop();
-  return t ? clock(new Date(t)) : null;
-};
-/** Medicines you take on a schedule (they get a Take button). */
-export const scheduled = (m: Med) => !!(m.remind || m.when);
-
-/** Symptoms on the Sick screen, matched against each medicine's purpose. */
-export const SYMPTOM_WORDS: Record<string, string[]> = {
-  Fever: ['fever', 'pain', 'headache'],
-  Acidity: ['acid', 'heartburn', 'gas'],
-};
-
-/**
- * Cabinet medicines that match a symptom. Hides expired stock and
- * prescription medicines (no active prescription is tracked here), as SCOPE asks.
- */
-export function matches(meds: Med[], symptom: string) {
-  const words = SYMPTOM_WORDS[symptom] ?? [];
-  if (!words.length) return [];
-  return meds.filter((m) => !expired(m) && !m.prescribed && (m.left == null || m.left > 0) && words.some((w) => m.purpose.toLowerCase().includes(w)));
-}

@@ -1,31 +1,29 @@
-import { cancel, scheduleDaily } from '@/lib/notify';
+import { isV3 } from '@/features/learn-shape';
+import { seedId } from '@/lib/id';
+import { create, live, remove, touch, unremove, type BaseRecord } from '@/lib/record';
 import { dropSeedStep, persisted } from '@/lib/store';
-import { DAY, dayKey, dueIn, isDue, nextInterval, startOfDay, type Grade } from '@/features/cards/srs';
-import { WORDS, type Level } from './list';
+import { now, addDays, dayKey, type Day, type Min, type Ms } from '@/lib/time';
+import { dueIn, nextInterval, type Grade } from '@/features/cards/srs';
+import { lookup, WORDS, type Level, type Word } from './list';
+import { migrateWordsV3 } from './migrate';
+
+export type Handled = null | 'knew' | 'new' | 'saved';
 
 /** A saved word in the Word bank. It doubles as a Memory check card. */
-export type Saved = { word: string; saved: number; interval: number; due: number };
+export type WordSave = BaseRecord & {
+  word: string;
+  interval: number;
+  dueDay: Day;
+  source: 'drop' | 'search' | 'custom';
+  /** The user's own word. `mean` is theirs. */
+  custom?: { mean: string };
+};
+export type WordKnown = BaseRecord & { word: string };
+export type WordDrop = BaseRecord & { day: Day; words: { word: string; handled: Handled }[] };
+export type WordReview = BaseRecord & { word: string; day: Day; grade: Grade; intervalBefore: number; intervalAfter: number; dueBefore: Day };
+export type WordPrefs = { level: Level; perDay: number; dropMin: Min; /** Answered "Get a daily word ping?". */ askedPing: boolean; /** Told that the drop time moved for quiet hours. */ quietNoted: boolean };
 
-type WordsData = {
-  bank: Saved[];
-  /** Words you said you already knew. They never drop again. */
-  known: string[];
-  /** The daily drop, by day key. */
-  drops: Record<string, string[]>;
-  level: Level;
-  perDay: number;
-  dropTime: string;
-  notifId: string | null;
-};
-type WordsActions = {
-  ensureDrop: () => void;
-  toggleSave: (word: string) => void;
-  markKnown: (word: string) => void;
-  rate: (word: string, grade: Grade) => void;
-  setLevel: (l: Level) => void;
-  setPerDay: (n: number) => void;
-  scheduleDrop: () => Promise<void>;
-};
+export type WordsData = { bank: WordSave[]; known: WordKnown[]; drops: WordDrop[]; reviews: WordReview[]; prefs: WordPrefs };
 
 declare module '@/lib/store' {
   interface StoreDataMap {
@@ -35,75 +33,190 @@ declare module '@/lib/store' {
 
 const FIRST = ['Laconic', 'Ebullient', 'Equanimity'];
 
-/** First-run bank from the artboard: 46 saved, 29 locked in, 8 due now. */
-function seedBank(): Saved[] {
-  const today = startOfDay();
+/** A fresh install: no saved words, Medium level, three a day at 8 am. */
+export const empty = (): WordsData => ({
+  bank: [], known: [], drops: [], reviews: [],
+  prefs: { level: 'Medium', perDay: 3, dropMin: 480, askedPing: false, quietNoted: false },
+});
+
+/** The artboard's bank (46 saved, 29 locked in, 8 due now) and today's three-word drop. */
+export const seed = (at: Ms): WordsData => {
+  const today = dayKey(at);
   const rest = WORDS.map((w) => w.word).filter((w) => !FIRST.includes(w)).slice(0, 43);
-  const out: Saved[] = [
-    { word: 'Laconic', saved: today + 3, interval: 0, due: today },
-    { word: 'Ebullient', saved: today + 2, interval: 3, due: today + 2 * DAY },
-    { word: 'Equanimity', saved: today + 1, interval: 7, due: today + 6 * DAY },
+  const row = (word: string, i: number, interval: number, dueDay: Day): WordSave =>
+    create<WordSave>({ id: seedId('words', word.toLowerCase()), word, interval, dueDay, source: 'search' }, at - i);
+  const bank: WordSave[] = [
+    row('Laconic', 0, 0, today),
+    row('Ebullient', 1, 3, addDays(today, 2)),
+    row('Equanimity', 2, 7, addDays(today, 6)),
+    ...rest.map((word, i) => {
+      if (i < 7) return row(word, i + 3, i % 2 ? 3 : 1, addDays(today, -1));
+      if (i < 14) return row(word, i + 3, i % 2 ? 7 : 3, addDays(today, (i % 3) + 1));
+      return row(word, i + 3, i % 3 ? 14 : 30, addDays(today, (i % 10) + 2));
+    }),
   ];
-  rest.forEach((word, i) => {
-    const saved = today - (i + 1) * DAY;
-    if (i < 7) out.push({ word, saved, interval: i % 2 ? 3 : 1, due: today - DAY });
-    else if (i < 14) out.push({ word, saved, interval: i % 2 ? 7 : 3, due: today + ((i % 3) + 1) * DAY });
-    else out.push({ word, saved, interval: i % 3 ? 14 : 30, due: today + ((i % 10) + 2) * DAY });
-  });
+  const drop = create<WordDrop>({ id: seedId('words', `drop-${today}`), day: today, words: FIRST.map((word) => ({ word, handled: null })) }, at);
+  return { ...empty(), bank, drops: [drop], prefs: { ...empty().prefs, level: 'Advanced', askedPing: true } };
+};
+
+export const lockedIn = (s: WordSave) => s.interval >= 14;
+
+/** Words that may drop: not saved, not known, not in an earlier drop (a word you knew can come back after Reset known words). */
+export function usedWords(d: WordsData): Set<string> {
+  return new Set([
+    ...live(d.bank).map((b) => b.word),
+    ...live(d.known).map((k) => k.word),
+    ...live(d.drops).flatMap((x) => x.words.filter((w) => w.handled !== 'knew').map((w) => w.word)),
+  ]);
+}
+
+/** Pick `n` fresh words: the level first, then the others. */
+export function pickWords(used: ReadonlySet<string>, level: Level, n: number): string[] {
+  const fresh = WORDS.filter((w) => !used.has(w.word));
+  return [...fresh.filter((w) => w.level === level), ...fresh.filter((w) => w.level !== level)].slice(0, n).map((w) => w.word);
+}
+
+/** What the next `n` days will drop, starting with `from`. A day that already has a drop keeps it. Pure. */
+export function planDrops(d: WordsData, from: Day, n: number): { day: Day; words: { word: string; handled: Handled }[] }[] {
+  const used = usedWords(d);
+  const out: { day: Day; words: { word: string; handled: Handled }[] }[] = [];
+  for (let i = 0; i < n; i++) {
+    const day = addDays(from, i);
+    const have = live(d.drops).find((x) => x.day === day);
+    if (have) { out.push({ day, words: have.words }); continue; }
+    const words = pickWords(used, d.prefs.level, d.prefs.perDay);
+    words.forEach((w) => used.add(w));
+    if (words.length) out.push({ day, words: words.map((word) => ({ word, handled: null })) });
+  }
   return out;
 }
 
-export const lockedIn = (s: Saved) => s.interval >= 14;
+/** The bundled entry for a word, or the user's own entry for it. */
+export function wordInfo(word: string, bank: readonly WordSave[]): Word | undefined {
+  const bundled = lookup(word);
+  if (bundled) return bundled;
+  const own = live(bank).find((b) => b.word.toLowerCase() === word.toLowerCase() && b.custom);
+  return own?.custom ? { word: own.word, say: '', kind: '', mean: own.custom.mean, ex: '', level: 'Medium' } : undefined;
+}
 
-/** A fresh install: no saved words, advanced level, three a day at 8 am. */
-export const empty = (): WordsData => ({ bank: [], known: [], drops: {}, level: 'Advanced', perDay: 3, dropTime: '8:00 am', notifId: null });
+/** What `handle` changed, so Undo can put it back. */
+export type HandleToken = { knownId?: string; saveId?: string; before: Handled };
 
-/** The artboard's bank (46 saved) and today's three-word drop. */
-export const seed = (): WordsData => ({ bank: seedBank(), known: [], drops: { [dayKey()]: FIRST }, level: 'Advanced', perDay: 3, dropTime: '8:00 am', notifId: null });
+export type WordsActions = {
+  ensureDrop: (day?: Day) => void;
+  toggleSave: (word: string, source?: WordSave['source']) => { added: boolean; id: string } | null;
+  restoreSave: (id: string) => void;
+  addCustom: (word: string, mean: string) => WordSave | null;
+  handle: (day: Day, word: string, h: Exclude<Handled, null>) => HandleToken;
+  undoHandle: (day: Day, word: string, token: HandleToken) => void;
+  resetKnown: () => void;
+  grade: (word: string, grade: Grade) => WordReview | null;
+  undoGrade: (reviewId: string) => void;
+  setLevel: (l: Level) => void;
+  setPerDay: (n: number) => void;
+  setDropMin: (m: Min) => void;
+  setPrefs: (p: Partial<WordPrefs>) => void;
+};
 
 export const useWords = persisted('words', {
-  version: 2,
+  version: 3,
   empty,
   seed,
-  // The v1 seed dated every word from install day.
-  migrations: { 2: dropSeedStep(seed, empty, ['saved', 'due']) },
+  migrations: { 2: dropSeedStep(() => seed(now()), empty, ['createdAt', 'updatedAt']), 3: (old, ctx) => (isV3(old) ? old : migrateWordsV3(old, ctx.now)) as never },
   actions: (set, get): WordsActions => ({
-    ensureDrop: () => {
-      const key = dayKey();
-      const s = get();
-      if (s.drops[key]?.length) return;
-      const used = new Set([...s.bank.map((b) => b.word), ...s.known, ...Object.values(s.drops).flat()]);
-      const fresh = WORDS.filter((w) => !used.has(w.word));
-      const pick = [...fresh.filter((w) => w.level === s.level), ...fresh.filter((w) => w.level !== s.level)].slice(0, s.perDay).map((w) => w.word);
-      set({ drops: { ...s.drops, [key]: pick } });
+    ensureDrop: (day = dayKey()) => {
+      const d = get();
+      if (live(d.drops).some((x) => x.day === day)) return;
+      const words = pickWords(usedWords(d), d.prefs.level, d.prefs.perDay);
+      if (!words.length) return;
+      set((s) => ({ drops: [...s.drops, create<WordDrop>({ day, words: words.map((word) => ({ word, handled: null })) })] }));
     },
-    toggleSave: (word) =>
-      set((s) =>
-        s.bank.some((b) => b.word === word)
-          ? { bank: s.bank.filter((b) => b.word !== word) }
-          : { bank: [{ word, saved: Date.now(), interval: 0, due: startOfDay() }, ...s.bank], known: s.known.filter((k) => k !== word) },
-      ),
-    markKnown: (word) => set((s) => ({ known: s.known.includes(word) ? s.known : [...s.known, word] })),
-    rate: (word, grade) =>
+    toggleSave: (word, source = 'search') => {
+      const have = live(get().bank).find((b) => b.word === word);
+      if (have) {
+        set((s) => ({ bank: s.bank.map((b) => (b.id === have.id ? remove(b) : b)) }));
+        return { added: false, id: have.id };
+      }
+      const row = create<WordSave>({ word, interval: 0, dueDay: dayKey(), source });
+      set((s) => ({ bank: [row, ...s.bank], known: s.known.map((k) => (k.word === word && k.deletedAt === null ? remove(k) : k)) }));
+      return { added: true, id: row.id };
+    },
+    restoreSave: (id) => set((s) => ({ bank: s.bank.map((b) => (b.id === id ? unremove(b) : b)) })),
+    addCustom: (word, mean) => {
+      const w = word.trim();
+      const m = mean.trim();
+      if (!w || !m || live(get().bank).some((b) => b.word.toLowerCase() === w.toLowerCase())) return null;
+      const row = create<WordSave>({ word: w, interval: 0, dueDay: dayKey(), source: 'custom', custom: { mean: m } });
+      set((s) => ({ bank: [row, ...s.bank] }));
+      return row;
+    },
+    handle: (day, word, h) => {
+      const d = get();
+      const drop = live(d.drops).find((x) => x.day === day);
+      const before = drop?.words.find((w) => w.word === word)?.handled ?? null;
+      const token: HandleToken = { before };
+      let bank = d.bank;
+      let known = d.known;
+      const saved = live(bank).some((b) => b.word === word);
+      if (h === 'knew' && !saved) {
+        const k = create<WordKnown>({ word });
+        known = [...known, k];
+        token.knownId = k.id;
+      }
+      if (h === 'new' && !saved) {
+        const s = create<WordSave>({ word, interval: 0, dueDay: dayKey(), source: 'drop' });
+        bank = [s, ...bank];
+        token.saveId = s.id;
+      }
       set((s) => ({
-        bank: s.bank.map((b) => {
-          if (b.word !== word) return b;
-          const interval = nextInterval(b.interval, grade);
-          return { ...b, interval, due: dueIn(interval) };
-        }),
+        bank, known,
+        drops: s.drops.map((x) => (x.id === drop?.id ? touch(x, { words: x.words.map((w) => (w.word === word ? { ...w, handled: h } : w)) }) : x)),
+      }));
+      return token;
+    },
+    undoHandle: (day, word, token) =>
+      set((s) => ({
+        known: s.known.map((k) => (k.id === token.knownId ? remove(k) : k)),
+        bank: s.bank.map((b) => (b.id === token.saveId ? remove(b) : b)),
+        drops: s.drops.map((x) => (x.day === day && x.deletedAt === null ? touch(x, { words: x.words.map((w) => (w.word === word ? { ...w, handled: token.before } : w)) }) : x)),
       })),
-    setLevel: (level) => {
-      // A new level applies from the next drop. Today's drop stays as it is.
-      set({ level });
+    resetKnown: () => set((s) => ({ known: s.known.map((k) => (k.deletedAt === null ? remove(k) : k)) })),
+    grade: (word, grade) => {
+      const row = live(get().bank).find((b) => b.word === word);
+      if (!row) return null;
+      const today = dayKey();
+      const interval = nextInterval(row.interval, grade);
+      const review = create<WordReview>({ word, day: today, grade, intervalBefore: row.interval, intervalAfter: interval, dueBefore: row.dueDay });
+      set((s) => ({
+        reviews: [...s.reviews, review],
+        bank: s.bank.map((b) => (b.id === row.id ? touch(b, { interval, dueDay: dueIn(interval, today) }) : b)),
+      }));
+      return review;
     },
-    setPerDay: (perDay) => set({ perDay }),
-    scheduleDrop: async () => {
-      const s = get();
-      await cancel(s.notifId);
-      const id = await scheduleDaily('cards', 'Word drop', `${s.perDay} new words are here.`, s.dropTime, 'Words');
-      set({ notifId: id });
+    undoGrade: (reviewId) => {
+      const r = get().reviews.find((x) => x.id === reviewId);
+      if (!r) return;
+      set((s) => ({
+        reviews: s.reviews.map((x) => (x.id === reviewId ? remove(x) : x)),
+        bank: s.bank.map((b) => (b.word === r.word && b.deletedAt === null ? touch(b, { interval: r.intervalBefore, dueDay: r.dueBefore }) : b)),
+      }));
     },
+    setLevel: (level) => set((s) => ({ prefs: { ...s.prefs, level } })),
+    setPerDay: (n) => {
+      const perDay = Math.min(5, Math.max(1, Math.round(n)));
+      const d = get();
+      const today = dayKey();
+      const drop = live(d.drops).find((x) => x.day === today);
+      set((s) => ({ prefs: { ...s.prefs, perDay } }));
+      if (drop && perDay > drop.words.length) {
+        const more = pickWords(usedWords(get()), d.prefs.level, perDay - drop.words.length);
+        if (more.length) set((s) => ({ drops: s.drops.map((x) => (x.id === drop.id ? touch(x, { words: [...x.words, ...more.map((word) => ({ word, handled: null as Handled }))] }) : x)) }));
+      }
+    },
+    setDropMin: (dropMin) => set((s) => ({ prefs: { ...s.prefs, dropMin } })),
+    setPrefs: (p) => set((s) => ({ prefs: { ...s.prefs, ...p } })),
   }),
 });
 
-export const dueWords = (bank: Saved[]) => bank.filter((b) => isDue(b.due));
+export const dueWords = (bank: readonly WordSave[], today: Day = dayKey()): WordSave[] =>
+  live(bank).filter((b) => b.dueDay <= today).sort((a, b) => (a.dueDay < b.dueDay ? -1 : a.dueDay > b.dueDay ? 1 : a.createdAt - b.createdAt));

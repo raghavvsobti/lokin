@@ -1,81 +1,93 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
-import { weekday } from '@/features/glow/dates';
-import { EditRow, RowsCard, TileTag } from '@/features/glow/parts';
-import { byName, TARGETS, videoUrl } from '@/features/gym/library';
-import { cfgOf, dayTitle, fromKg, lastTime, toKg, useGym, weight, planDay } from '@/features/gym/store';
-import { go } from '@/lib/routes';
-import { Art, Btn, Card, Header, NavBtn, Screen, Section, T } from '@/ui';
+import { EditRow, RowsCard } from '@/features/glow/parts';
+import { byId, TARGETS, videoLink } from '@/features/gym/library';
+import { checkRest, checkWeightKg, dayTitle, fromKg, lastTime, lastTimeText, parseSetsReps, toKg, checkSets, checkReps } from '@/features/gym/logic';
+import { cfgOf, planDay, useGym } from '@/features/gym/store';
+import { back, go } from '@/lib/routes';
+import { EmptyState, Btn, Card, Header, NavBtn, Screen, Section, T, toast } from '@/ui';
 
-/** Artboard: design/screens/Exercise.dc.html. Params: `name` (exercise), `day` (0..6). */
-
-const DEMO = '<g stroke="#ffffff" stroke-width="7" stroke-linecap="round" fill="none"><path d="M70 30h160" stroke="#c6ff3d" stroke-width="8"/><path d="M150 30v14"/><path d="M110 40l18 40M190 40l-18 40"/><path d="M128 80l22 6 22-6"/><path d="M150 86v50M150 136l-34 10v28M150 136l34 10v28"/><path d="M96 150h108" stroke="#8a8a90" stroke-width="10"/></g><circle cx="150" cy="64" r="14" fill="#ffffff"/>';
-
-/** The demo figure moves gently up and down on a loop; still when reduce motion is on. */
-function Demo({ gear }: { gear: string }) {
-  const reduce = useReducedMotion();
-  const y = useSharedValue(0);
-  useEffect(() => {
-    y.value = reduce ? 0 : withRepeat(withTiming(10, { duration: 1300, easing: Easing.inOut(Easing.quad) }), -1, true);
-  }, [reduce, y]);
-  const st = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
-  return (
-    <View style={{ height: 210, borderRadius: 24, backgroundColor: '#17161d', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }} accessibilityRole="image" accessibilityLabel="Looping demo">
-      <Animated.View style={st}><Art xml={DEMO} w={300} h={190} viewBox="0 0 300 190" /></Animated.View>
-      <TileTag label="Looping demo" inset={12} />
-      <TileTag label={gear} side="right" inset={12} />
-    </View>
-  );
-}
+/** Artboard: design/screens/Exercise.dc.html. Params: `id` (exercise), `day` (0..6). */
 
 export default function Exercise() {
-  const p = useLocalSearchParams<{ name?: string; day?: string }>();
+  const p = useLocalSearchParams<{ id?: string; day?: string }>();
   const g = useGym();
-  const day = p.day != null && !Number.isNaN(+p.day) ? +p.day : null;
-  const fallback = planDay(g.days, weekday()).ex[0] ?? 'Lat pulldown';
-  const name = p.name && byName(p.name) ? p.name : fallback;
-  const ex = byName(name)!;
-  const cfg = cfgOf(g.cfg, name);
-  const last = lastTime(g.log, name);
+  const ex = p.id ? byId(p.id) : undefined;
+  const day = p.day != null && /^[0-6]$/.test(p.day) ? +p.day : null;
+  const id = ex?.id ?? '';
+  const cfg = cfgOf(g.cfg, id);
+  const last = lastTime(g.sessions, id);
 
-  const [sr, setSr] = useState(`${cfg.sets} × ${cfg.reps}`);
-  const [kg, setKg] = useState(cfg.kg ? String(fromKg(cfg.kg, g.units)) : '');
-  const [rest, setRest] = useState(String(cfg.rest ?? g.rest));
-  useEffect(() => { setSr(`${cfg.sets} × ${cfg.reps}`); setKg(cfg.kg ? String(fromKg(cfg.kg, g.units)) : ''); setRest(String(cfg.rest ?? g.rest)); }, [name, cfg.sets, cfg.reps, cfg.kg, cfg.rest, g.rest, g.units]);
+  const sync = () => ({ sr: `${cfg.sets} × ${cfg.reps}`, kg: cfg.weightKg ? String(fromKg(cfg.weightKg, g.units)) : '', rest: String(cfg.restSec ?? g.defaultRestSec) });
+  const [f, setF] = useState(sync);
+  const [err, setErr] = useState<{ sr?: string; kg?: string; rest?: string }>({});
+  useEffect(() => { setF(sync()); setErr({}); }, [id, cfg.sets, cfg.reps, cfg.weightKg, cfg.restSec, g.defaultRestSec, g.units]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!ex) {
+    return (
+      <Screen tab="health" gap={12} header={<Header title="Exercise" back={{ label: 'Gym era', to: 'GymPlan' }} />}>
+        <EmptyState title="This isn't here anymore." body="That exercise is not in the library." action={{ label: 'Back', onPress: () => back('GymPlan') }} />
+      </Screen>
+    );
+  }
 
   const saveSr = () => {
-    const m = sr.match(/(\d+)\s*[x×*]\s*(\d+)/i);
-    if (m) g.setCfg(name, { sets: Math.max(1, Math.min(10, +m[1])), reps: Math.max(1, Math.min(100, +m[2])) });
-    else setSr(`${cfg.sets} × ${cfg.reps}`);
+    const m = parseSetsReps(f.sr);
+    if (!m) return setErr((e) => ({ ...e, sr: 'Sets: pick 1 to 10.' }));
+    const a = checkSets(m.sets);
+    const b = checkReps(m.reps);
+    if (!a.ok) return setErr((e) => ({ ...e, sr: a.error }));
+    if (!b.ok) return setErr((e) => ({ ...e, sr: b.error }));
+    setErr((e) => ({ ...e, sr: undefined }));
+    g.setCfg(id, { sets: m.sets, reps: m.reps });
   };
-  const saveKg = () => { const v = parseFloat(kg.replace(',', '.')); g.setCfg(name, { kg: Number.isFinite(v) && v > 0 ? toKg(v, g.units) : 0 }); };
-  const saveRest = () => { const v = parseInt(rest, 10); g.setCfg(name, { rest: Number.isFinite(v) && v > 0 ? Math.min(600, v) : undefined }); };
+  const saveKg = () => {
+    const v = f.kg.trim() === '' ? 0 : parseFloat(f.kg.replace(',', '.'));
+    const kg = toKg(v, g.units);
+    const c = checkWeightKg(kg);
+    if (!c.ok) return setErr((e) => ({ ...e, kg: c.error }));
+    setErr((e) => ({ ...e, kg: undefined }));
+    g.setCfg(id, { weightKg: kg });
+  };
+  const saveRest = () => {
+    const v = Number(f.rest);
+    const c = checkRest(v);
+    if (!c.ok) return setErr((e) => ({ ...e, rest: c.error }));
+    setErr((e) => ({ ...e, rest: undefined }));
+    g.setCfg(id, { restSec: v });
+  };
 
+  const video = videoLink(ex);
+  const open = () => Linking.openURL(video.url).catch(() => toast('Could not open YouTube.'));
+  const inDay = day !== null && planDay(g.days, day).exercises.includes(id);
   const backTo = day != null ? { label: dayTitle(planDay(g.days, day).type), to: 'GymDay' } : { label: 'Gym era', to: 'GymPlan' };
-  const swapDay = day ?? weekday();
+  const danger = (t?: string) => (t ? <T size={14} lh={19} color="danger" style={{ marginHorizontal: 4 }}>{t}</T> : null);
 
   return (
     <Screen tab="health" gap={12}
-      header={<Header title={name} sub={TARGETS[ex.muscle]} back={backTo} right={<NavBtn label="Swap" onPress={() => go('ExercisePick', { day: String(swapDay), swap: name })} />} />}>
-      <Demo gear={ex.gear} />
-      <Btn label="Watch full video on YouTube" kind="s" onPress={() => Linking.openURL(videoUrl(name)).catch(() => {})} />
+      header={<Header title={ex.name} sub={TARGETS[ex.muscle]} back={backTo} right={inDay ? <NavBtn label="Swap" onPress={() => go('ExercisePick', { day: String(day), swap: id })} /> : undefined} />}>
+      <Card padH={16} padV={10}><T size={14} lh={19} color="sub">{ex.gear}</T></Card>
+      <Btn label={video.label} kind="s" onPress={open} />
       <RowsCard>
-        <EditRow first title="Sets and reps" value={sr} onChangeText={setSr} onBlur={saveSr} placeholder="3 × 12" />
-        <EditRow title="Weight" sub={last ? `Last time ${last.kg ? weight(last.kg, g.units) : 'body weight'}` : 'First time'} value={kg} onChangeText={(s) => setKg(s.replace(/[^0-9.,]/g, ''))} onBlur={saveKg} suffix={` ${g.units}`} placeholder="Body weight" keyboardType="decimal-pad" />
-        <EditRow title="Rest" value={rest} onChangeText={(s) => setRest(s.replace(/[^0-9]/g, ''))} onBlur={saveRest} suffix=" s" placeholder={String(g.rest)} keyboardType="number-pad" />
+        <EditRow first title="Sets and reps" value={f.sr} onChangeText={(s) => setF({ ...f, sr: s })} onBlur={saveSr} placeholder="3 × 12" />
+        <EditRow title="Weight" sub={lastTimeText(last, g.units)} value={f.kg} onChangeText={(s) => setF({ ...f, kg: s.replace(/[^0-9.,]/g, '') })} onBlur={saveKg} suffix={` ${g.units}`} placeholder="Body weight" keyboardType="decimal-pad" />
+        <EditRow title="Rest" value={f.rest} onChangeText={(s) => setF({ ...f, rest: s.replace(/[^0-9]/g, '') })} onBlur={saveRest} suffix=" s" placeholder={String(g.defaultRestSec)} keyboardType="number-pad" />
       </RowsCard>
-      <Section title="Form tips" />
-      <Card>
-        {ex.tips.map((t, i) => (
-          <View key={t} style={{ flexDirection: 'row', gap: 6 }}>
-            <T lh={24} style={{ width: 20 }}>{`${i + 1}.`}</T>
-            <T lh={24} style={{ flex: 1 }}>{t}</T>
-          </View>
-        ))}
-      </Card>
+      {danger(err.sr)}{danger(err.kg)}{danger(err.rest)}
+      {ex.tips.length ? <Section title="Form tips" /> : null}
+      {ex.tips.length ? (
+        <Card>
+          {ex.tips.map((t, i) => (
+            <View key={t} style={{ flexDirection: 'row', gap: 6 }}>
+              <T lh={24} style={{ width: 20 }}>{`${i + 1}.`}</T>
+              <T lh={24} style={{ flex: 1 }}>{t}</T>
+            </View>
+          ))}
+          <T size={14} lh={19} color="sub" style={{ marginTop: 8 }}>Stop if something hurts.</T>
+        </Card>
+      ) : null}
     </Screen>
   );
 }

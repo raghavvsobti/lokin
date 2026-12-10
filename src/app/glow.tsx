@@ -1,15 +1,25 @@
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { dayKey, group, plural, weekday } from '@/features/glow/dates';
-import { GLOW_ICONS, SoftBtn, tapHaptic } from '@/features/glow/parts';
-import { MEAL_PLACES, slotNow, useGlow } from '@/features/glow/store';
-import { dayTitle, useGym, planDay } from '@/features/gym/store';
-import { daysLeft, scheduled, soon, takenToday, useMedicine } from '@/features/medicine/store';
-import { nextVisit, useSalon } from '@/features/salon/store';
-import { cupsOn, useSips } from '@/features/sips/store';
+import '@/features/glow/selectors';
+import '@/features/gym/selectors';
+import '@/features/salon/selectors';
+import '@/features/sips/selectors';
+import { MEAL_PLACES, useGlow, type MealPlace } from '@/features/glow/store';
+import { slotNow } from '@/features/glow/meals';
+import { GLOW_ICONS } from '@/features/glow/parts';
+import { ExpiryRow, DoseRow } from '@/features/medicine/MedRow';
+import { daysLeft, live, onGlowList } from '@/features/medicine/logic';
+import { useMedicine } from '@/features/medicine/store';
 import { Bottle } from '@/features/water/Bottle';
-import { litres, sizeOf, useWater, useWaterToday } from '@/features/water/store';
+import { goalOr, waterStep, fill } from '@/features/water/logic';
+import { addWater } from '@/features/water/actions';
+import { useWater, useWaterToday } from '@/features/water/store';
+import { useMode } from '@/features/today/store';
+import { litres, plural } from '@/lib/format';
 import { go } from '@/lib/routes';
+import { useStat } from '@/lib/stats';
+import { useDayKey, useNow } from '@/lib/time';
 import { useTheme } from '@/theme';
 import { Card, Field, Group, H2, Icon, Screen, Section, Seg, T, TabHeader, type RowSpec } from '@/ui';
 
@@ -17,25 +27,30 @@ import { Card, Field, Group, H2, Icon, Screen, Section, Seg, T, TabHeader, type 
 
 function WaterCard() {
   const { c } = useTheme();
-  const w = useWater();
+  const mode = useWater((s) => s.mode);
+  const bottle = useWater((s) => s.bottle);
+  const glass = useWater((s) => s.glass);
+  const history = useWater((s) => s.goalHistory);
+  const prefs = { mode, bottle, glass, history };
+  const day = useDayKey();
   const ml = useWaterToday();
-  const p = Math.min(1, ml / w.goal);
-  const bottle = w.mode === 'Bottle';
-  const amount = bottle ? sizeOf(w) * 0.25 : sizeOf(w);
+  const goal = goalOr(prefs.history, day);
+  const step = waterStep(prefs);
+  const p = fill(goal, ml);
   return (
     <Card padH={16} padV={10}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <Pressable onPress={() => go('Water')} accessibilityRole="link" accessibilityLabel={`Open water, ${litres(ml)} of ${litres(w.goal)}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Pressable onPress={() => go('Water')} accessibilityRole="link" accessibilityLabel={`Open water, ${litres(ml)} of ${litres(goal)}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <Bottle pct={p} w={38} h={82} label={`Water bottle, ${Math.round(p * 100)}% full`} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <T w={600}>Water</T>
             <T size={26} lh={32} w={700} title em={-0.02}>{litres(ml)}</T>
-            <T size={14} lh={19} color="sub">of {litres(w.goal)}</T>
+            <T size={14} lh={19} color="sub">of {litres(goal)}</T>
           </View>
         </Pressable>
-        <Pressable onPress={() => { tapHaptic(); w.add(amount); }} accessibilityRole="button"
-          style={({ pressed }) => ({ minHeight: 48, paddingHorizontal: 18, borderRadius: 24, backgroundColor: c.water, justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
-          <T w={600} color={c.onwater}>{bottle ? '¼ bottle' : '1 glass'}</T>
+        <Pressable onPress={() => addWater(step.ml)} accessibilityRole="button" accessibilityLabel={`Add ${step.label}`}
+          style={({ pressed }) => ({ minHeight: 48, minWidth: 48, paddingHorizontal: 18, borderRadius: 24, backgroundColor: c.water, justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
+          <T w={600} color={c.onwater}>{step.label}</T>
         </Pressable>
       </View>
     </Card>
@@ -43,62 +58,97 @@ function WaterCard() {
 }
 
 function MealCard() {
-  const { slot, time } = slotNow();
-  const meal = useGlow((s) => s.meals.find((m) => m.day === dayKey() && m.slot === slot));
-  const setMeal = useGlow((s) => s.setMeal);
+  const now = useNow();
+  const { slot, day, time } = slotNow(now);
+  const meal = useGlow((s) => s.meals.find((m) => m.deletedAt === null && m.day === day && m.slot === slot));
+  const [food, setFood] = useState(meal?.food ?? '');
+  const [place, setPlace] = useState<MealPlace>(meal?.place ?? 'Eating in');
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const key = `${day}:${slot}`;
+  // A new slot starts clean from what is stored for it.
+  useEffect(() => { setFood(meal?.food ?? ''); setPlace(meal?.place ?? 'Eating in'); }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const write = (p: { place?: MealPlace; food?: string }) => useGlow.getState().setMeal(slot, p, day);
+  const saveFood = (text: string) => { clearTimeout(timer.current); if (text.trim() || meal) write({ food: text.trim() }); };
+  useEffect(() => () => clearTimeout(timer.current), []);
+
   return (
     <Card>
       <H2 title={slot} right={time} />
       <View style={{ marginVertical: 12 }}>
-        <Seg options={MEAL_PLACES} value={meal?.place ?? 'Eating in'} onChange={(place) => setMeal(slot, { place })} />
+        <Seg options={MEAL_PLACES} value={place} onChange={(v) => { setPlace(v); write({ place: v, food: food.trim() }); }} />
       </View>
-      <T size={13} lh={18} color="sub">What you ate</T>
-      <Field value={meal?.food ?? ''} onChangeText={(food) => setMeal(slot, { food })} placeholder="Type what you ate" multiline accessibilityLabel="What you ate" />
+      <T size={14} lh={19} color="sub">What you ate</T>
+      <Field value={food} onChangeText={(t) => { setFood(t); clearTimeout(timer.current); timer.current = setTimeout(() => saveFood(t), 800); }} onBlur={() => saveFood(food)}
+        placeholder="Type what you ate" multiline accessibilityLabel="What you ate" />
     </Card>
   );
 }
 
 export default function Glow() {
+  const day = useDayKey();
+  const at = useNow();
   const meds = useMedicine((s) => s.meds);
-  const toggleTaken = useMedicine((s) => s.toggleTaken);
-  const cups = useSips((s) => cupsOn(s.cups, new Date()).length);
-  const visits = useSalon((s) => s.visits);
-  const gymDay = useGym((s) => planDay(s.days, weekday()));
-  const steps = useGlow((s) => s.body.find((b) => b.day === dayKey())?.steps);
-  const next = nextVisit(visits);
+  const doses = useMedicine((s) => s.doses);
+  const cups = useStat('sips.todayCups');
+  const salon = useStat('salon.next');
+  const gymToday = useStat('gym.today');
+  const sick = useStat('sick.active');
+  const sickDays = useStat('sick.days');
+  const steps = useStat('glow.stepsToday');
+  const mode = useMode();
   const pill = <Icon d={GLOW_ICONS.pill} size={22} />;
 
-  const medRows: RowSpec[] = [
-    ...meds.filter(scheduled).map((m): RowSpec => ({
-      key: m.id, lead: pill, title: m.name,
-      sub: [m.when, m.prescribed ? 'as prescribed' : ''].filter(Boolean).join(', ') || 'Daily',
-      trail: <SoftBtn label={takenToday(m) ? 'Taken' : 'Take'} a11y={`${takenToday(m) ? 'Taken' : 'Take'} ${m.name}`} onPress={() => { tapHaptic(); toggleTaken(m.id); }} />,
-    })),
-    ...meds.filter((m) => !scheduled(m) && soon(m)).map((m): RowSpec => {
-      const d = daysLeft(m) ?? 0;
-      return {
-        key: m.id, lead: pill, title: m.name, sub: m.left != null ? `${m.left} ${m.unit} left` : m.purpose,
-        trail: <T size={15} lh={20} w={600} style={{ textAlign: 'right' }}>{d < 0 ? 'Expired' : `Expires in ${plural(d, 'day')}`}</T>,
-      };
-    }),
-  ];
+  const cabinet = live(meds);
+  const taking = cabinet.filter((m) => onGlowList(m, doses, at));
+  const expiring = cabinet.filter((m) => !taking.includes(m) && (daysLeft(m, day) ?? 99) <= 30);
 
-  const salonSub = !next ? 'Log your first visit' : next.inDays > 0 ? `Next haircut in ${plural(next.inDays, 'day')}` : next.inDays === 0 ? 'Next haircut today' : `Haircut due ${plural(-next.inDays, 'day')} ago`;
+  const salonSub = !salon ? 'Log your first visit' : salon.inDays > 0 ? `Next haircut in ${plural(salon.inDays, 'day')}` : salon.inDays === 0 ? 'Next haircut today' : `Haircut due ${plural(-salon.inDays, 'day')} ago`;
+  const gymSub = sick && mode === 'Sick' ? 'Rest while sick' : !gymToday ? 'Pick a split' : gymToday.type === 'Rest' ? 'Today: rest day' : `Today: ${gymToday.type.toLowerCase()} day`;
+  const sickSub = sick ? `Day ${sickDays ?? 1}. ${sick.symptom}` : undefined;
+
+  const rows: RowSpec[] = [
+    { lead: <Icon d={GLOW_ICONS.cup} size={22} />, title: 'Sip check', sub: cups ? `Coffee and tea. ${plural(cups, 'cup')} today` : 'No cups yet today', to: 'Sips' },
+    { lead: <Icon d={GLOW_ICONS.scissors} size={22} />, title: 'Fresh cuts', sub: salonSub, to: 'Salon' },
+    { lead: <Icon d={GLOW_ICONS.dumbbell} size={22} />, title: 'Gym era', sub: gymSub, to: 'GymPlan' },
+    { lead: <Icon d={GLOW_ICONS.pulse} size={22} />, title: 'Recharge', trail: steps != null ? `${litresFree(steps)} steps` : 'Not connected', to: 'Body' },
+    { lead: <Icon d={GLOW_ICONS.thermo} size={22} />, title: 'I feel sick', sub: sickSub, to: 'Sick' },
+    { lead: <Icon d={GLOW_ICONS.cross} size={22} />, title: 'Emergency card', to: 'Emergency' },
+  ];
 
   return (
     <Screen tab="health" gap={14} header={<TabHeader title="Glow" />}>
       <WaterCard />
       <MealCard />
       <Section title="Medicine" right="See all" onRight={() => go('Medicine')} />
-      {medRows.length ? <Group rows={medRows} /> : <Group rows={[{ lead: pill, title: 'Nothing due today', to: 'Medicine' }]} />}
-      <Group rows={[
-        { lead: <Icon d={GLOW_ICONS.cup} size={22} />, title: 'Sip check', sub: `Coffee and tea. ${plural(cups, 'cup')} today`, to: 'Sips' },
-        { lead: <Icon d={GLOW_ICONS.scissors} size={22} />, title: 'Fresh cuts', sub: salonSub, to: 'Salon' },
-        { lead: <Icon d={GLOW_ICONS.dumbbell} size={22} />, title: 'Gym era', sub: `Today: ${dayTitle(gymDay.type).toLowerCase()}`, to: 'GymPlan' },
-        { lead: <Icon d={GLOW_ICONS.pulse} size={22} />, title: 'Recharge', trail: steps != null ? `${group(steps)} steps` : '', to: 'Body' },
-        { lead: <Icon d={GLOW_ICONS.thermo} size={22} />, title: 'I feel sick', to: 'Sick' },
-        { lead: <Icon d={GLOW_ICONS.cross} size={22} />, title: 'Emergency card', to: 'Emergency' },
-      ]} />
+      <View style={{ backgroundColor: 'transparent' }}>
+        <MedList taking={taking} expiring={expiring} empty={cabinet.length === 0} day={day} pill={pill} />
+      </View>
+      <Group rows={rows} />
     </Screen>
   );
 }
+
+const litresFree = (n: number): string => new Intl.NumberFormat().format(n);
+
+function MedList({ taking, expiring, empty, day, pill }: { taking: ReturnType<typeof live<import('@/features/medicine/store').Med>>; expiring: typeof taking; empty: boolean; day: string; pill: React.ReactNode }) {
+  const { c } = useTheme();
+  const total = taking.length + expiring.length;
+  return (
+    <View style={{ backgroundColor: c.card, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 2 }}>
+      {taking.map((m, i) => <DoseRow key={m.id} med={m} today={day} first={i === 0} />)}
+      {expiring.map((m, i) => <ExpiryRow key={m.id} med={m} today={day} first={taking.length + i === 0} />)}
+      {total === 0 ? (
+        <Pressable onPress={() => go(empty ? 'MedAdd' : 'Medicine')} accessibilityRole="button" accessibilityLabel={empty ? 'Add your first medicine' : 'Nothing due today'}
+          style={{ minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          {pill}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T lh={22}>{empty ? 'Add your first medicine' : 'Nothing due today'}</T>
+            {empty ? <T size={14} lh={19} color="sub">No medicine added yet.</T> : null}
+          </View>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+

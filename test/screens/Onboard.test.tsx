@@ -1,0 +1,116 @@
+import { router } from 'expo-router';
+
+import Onboard from '@/app/Onboard';
+import { registry } from '@/lib/registry';
+import { empty, setSettings, useSettings, type OnboardingStep } from '@/lib/settings';
+import { freshOnboarding } from '@/features/shell/start';
+import { queuePicked, setAuth, wallDate } from '../mocks';
+import { fireEvent, renderScreen, screen, waitFor } from '../render';
+
+const at = (step: OnboardingStep, answers: Partial<ReturnType<typeof freshOnboarding>['answers']> = {}) => {
+  const o = freshOnboarding();
+  setSettings({ mode: 'local', createdAt: 1, onboarding: { ...o, step, answers: { ...o.answers, ...answers } } });
+};
+const answers = () => useSettings.getState().onboarding!.answers;
+
+beforeEach(async () => {
+  await registry.whenHydrated();
+  registry.resetAll();
+  useSettings.setState(empty());
+  jest.clearAllMocks();
+});
+
+describe('Onboard', () => {
+  it('START-Onb-01 starts at wake with progress', async () => {
+    at('wake');
+    await renderScreen(<Onboard />);
+    expect(screen.getByText(/1 of 5/)).toBeTruthy();
+    expect(screen.getByText('When do you wake up?')).toBeTruthy();
+  });
+
+  it('START-Onb-02 saves 7:15 and moves to habits', async () => {
+    at('wake');
+    await renderScreen(<Onboard />);
+    queuePicked(wallDate(2026, 12, 10, 435));
+    await fireEvent.press(screen.getByLabelText(/Wake up/));
+    await waitFor(() => expect(answers().wakeMin).toBe(435));
+    await fireEvent.press(screen.getByText('Next'));
+    expect(useSettings.getState().onboarding?.step).toBe('habits');
+  });
+
+  it('START-Onb-03 disables a fourth habit', async () => {
+    at('habits', { habitKeys: ['wake', 'gym', 'read'] });
+    await renderScreen(<Onboard />);
+    expect(screen.getByText('Three is plenty for now.')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Water'));
+    expect(answers().habitKeys).toHaveLength(3);
+  });
+
+  it('START-Onb-04 adds a custom habit as selected', async () => {
+    at('habits');
+    await renderScreen(<Onboard />);
+    await fireEvent.changeText(screen.getByLabelText('Add your own habit'), 'Stretch');
+    await fireEvent.press(screen.getByText('Add'));
+    expect(answers().customHabits).toEqual(['Stretch']);
+    expect(screen.getByRole('checkbox', { name: 'Stretch', checked: true })).toBeTruthy();
+  });
+
+  it('START-Onb-05 stops the water goal at 4 L', async () => {
+    at('water', { waterGoalMl: 3750 });
+    await renderScreen(<Onboard />);
+    await fireEvent.press(screen.getByLabelText('More water'));
+    await fireEvent.press(screen.getByLabelText('More water'));
+    expect(answers().waterGoalMl).toBe(4000);
+    expect(screen.getByText('4 L')).toBeTruthy();
+  });
+
+  it('START-Onb-06 keeps earlier answers when going back and forward', async () => {
+    at('habits', { wakeMin: 435, habitKeys: ['gym'] });
+    await renderScreen(<Onboard />);
+    await fireEvent.press(screen.getByLabelText('Back to Previous'));
+    expect(useSettings.getState().onboarding?.step).toBe('wake');
+    await fireEvent.press(screen.getByText('Next'));
+    expect(answers()).toMatchObject({ wakeMin: 435, habitKeys: ['gym'] });
+  });
+
+  it('START-Onb-12 reopens at the saved step with its answers', async () => {
+    at('water', { waterGoalMl: 3000 });
+    await renderScreen(<Onboard />);
+    expect(screen.getByText('How much water a day?')).toBeTruthy();
+    expect(screen.getByText('3 L')).toBeTruthy();
+  });
+
+  it('START-Onb-13 turns app lock on after one prompt', async () => {
+    at('lock');
+    await renderScreen(<Onboard />);
+    await fireEvent.press(screen.getByRole('switch'));
+    await waitFor(() => expect(useSettings.getState().appLock).toBe(true));
+    const auth = jest.requireMock('expo-local-authentication') as { authenticateAsync: jest.Mock };
+    expect(auth.authenticateAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('START-Onb-14 explains when the phone has no lock and still lets you go on', async () => {
+    setAuth({ enrolled: false });
+    at('lock');
+    await renderScreen(<Onboard />);
+    await fireEvent.press(screen.getByRole('switch'));
+    expect(await screen.findByText(/Set up a fingerprint or PIN/)).toBeTruthy();
+    expect(useSettings.getState().appLock).toBe(false);
+    await fireEvent.press(screen.getByText('Next'));
+    expect(router.replace).toHaveBeenCalledWith('/Setup');
+  });
+
+  it('START-Onb-15 warns about a very early wake time and lets you go on', async () => {
+    at('wake', { wakeMin: 120 });
+    await renderScreen(<Onboard />);
+    expect(screen.getByText('That is very early.')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Next'));
+    expect(useSettings.getState().onboarding?.step).toBe('habits');
+  });
+
+  it('START-Passphrase-01 has no recovery phrase step', async () => {
+    at('lock');
+    await renderScreen(<Onboard />);
+    expect(JSON.stringify(screen.toJSON())).not.toMatch(/phrase/i);
+  });
+});

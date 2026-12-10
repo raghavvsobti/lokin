@@ -1,0 +1,292 @@
+{
+ "bank": [
+  {
+   "word": "Laconic",
+   "saved": 1796774400003,
+   "interval": 0,
+   "due": 1796774400000
+  },
+  {
+   "word": "Ebullient",
+   "saved": 1796774400002,
+   "interval": 3,
+   "due": 1796947200000
+  },
+  {
+   "word": "Equanimity",
+   "saved": 1796774400001,
+   "interval": 7,
+   "due": 1797292800000
+  },
+  {
+   "word": "Ephemeral",
+   "saved": 1796688000000,
+   "interval": 1,
+   "due": 1796688000000
+  },
+  {
+   "word": "Ubiquitous",
+   "saved": 1796601600000,
+   "interval": 3,
+   "due": 1796688000000
+  },
+  {
+   "word": "Serendipity",
+   "saved": 1796515200000,
+   "interval": 1,
+   "due": 1796688000000
+  },
+  {
+   "word": "Pragmatic",
+   "saved": 1796428800000,
+   "interval": 3,
+   "due": 1796688000000
+  },
+  {
+   "word": "Resilient",
+   "saved": 1796342400000,
+   "interval": 1,
+   "due": 1796688000000
+  },
+  {
+   "word": "Meticulous",
+   "saved": 1796256000000,
+   "interval": 3,
+   "due": 1796688000000
+  },
+  {
+   "word": "Candid",
+   "saved": 1796169600000,
+   "interval": 1,
+   "due": 1796688000000
+  },
+  {
+   "word": "Eloquent",
+   "saved": 1796083200000,
+   "interval": 7,
+   "due": 1796947200000
+  },
+  {
+   "word": "Tenacious",
+   "saved": 1795996800000,
+   "interval": 3,
+   "due": 1797033600000
+  },
+  {
+   "word": "Benevolent",
+   "saved": 1795910400000,
+   "interval": 7,
+   "due": 1796860800000
+  },
+  {
+   "word": "Cacophony",
+   "saved": 1795824000000,
+   "interval": 3,
+   "due": 1796947200000
+  },
+  {
+   "word": "Quixotic",
+   "saved": 1795737600000,
+   "interval": 7,
+   "due": 1797033600000
+  },
+  {
+   "word": "Sanguine",
+   "saved": 1795651200000,
+   "interval": 3,
+   "due": 1796860800000
+  },
+  {
+   "word": "Obfuscate",
+   "saved": 1795564800000,
+   "interval": 7,
+   "due": 1796947200000
+  },
+  {
+   "word": "Perfunctory",
+   "saved": 1795478400000,
+   "interval": 14,
+   "due": 1797292800000
+  },
+  {
+   "word": "Magnanimous",
+   "saved": 1795392000000,
+   "interval": 30,
+   "due": 1797379200000
+  },
+  {
+   "word": "Ineffable",
+   "saved": 1795305600000,
+   "interval": 14,
+   "due": 1797465600000
+  },
+  {
+   "word": "Petrichor",
+   "saved": 1795219200000,
+   "interval": 14,
+   "due": 1797552000000
+  },
+  {
+   "word": "Halcyon",
+   "saved": 1795132800000,
+   "interval": 30,
+   "due": 1797638400000
+  },
+  {
+   "word": "Lucid",
+   "saved": 1795046400000,
+   "interval": 14,
+   "due": 1797724800000
+  },
+  {
+   "word": "Mellifluous",
+   "saved": 1794960000000,
+   "interval": 14,
+   "due": 1796947200000
+  },
+  {
+   "word": "Nonchalant",
+   "saved": 1794873600000,
+   "interval": 30,
+   "due": 1797033600000
+  },
+  {
+   "word": "Ostentatious",
+   "saved": 1794787200000,
+   "interval": 14,
+   "due": 1797120000000
+  },
+  {
+   "word": "Paradigm",
+   "saved": 1794700800000,
+   "interval": 14,
+   "due": 1797206400000
+  },
+  {
+   "word": "Reticent",
+   "saved": 1794614400000,
+   "interval": 30,
+   "due": 1797292800000
+  },
+  {
+   "word": "Stoic",
+   "saved": 1794528000000,
+   "interval": 14,
+   "due": 1797379200000
+  },
+  {
+   "word": "Taciturn",
+   "saved": 1794441600000,
+   "interval": 14,
+   "due": 1797465600000
+  },
+  {
+   "word": "Vicarious",
+   "saved": 1794355200000,
+   "interval": 30,
+   "due": 1797552000000
+  },
+  {
+   "word": "Wistful",
+   "saved": 1794268800000,
+   "interval": 14,
+   "due": 1797638400000
+  },
+  {
+   "word": "Zealous",
+   "saved": 1794182400000,
+   "interval": 14,
+   "due": 1797724800000
+  },
+  {
+   "word": "Alacrity",
+   "saved": 1794096000000,
+   "interval": 30,
+   "due": 1796947200000
+  },
+  {
+   "word": "Brevity",
+   "saved": 1794009600000,
+   "interval": 14,
+   "due": 1797033600000
+  },
+  {
+   "word": "Cogent",
+   "saved": 1793923200000,
+   "interval": 14,
+   "due": 1797120000000
+  },
+  {
+   "word": "Diligent",
+   "saved": 1793836800000,
+   "interval": 30,
+   "due": 1797206400000
+  },
+  {
+   "word": "Empathy",
+   "saved": 1793750400000,
+   "interval": 14,
+   "due": 1797292800000
+  },
+  {
+   "word": "Frugal",
+   "saved": 1793664000000,
+   "interval": 14,
+   "due": 1797379200000
+  },
+  {
+   "word": "Gregarious",
+   "saved": 1793577600000,
+   "interval": 30,
+   "due": 1797465600000
+  },
+  {
+   "word": "Hubris",
+   "saved": 1793491200000,
+   "interval": 14,
+   "due": 1797552000000
+  },
+  {
+   "word": "Impeccable",
+   "saved": 1793404800000,
+   "interval": 14,
+   "due": 1797638400000
+  },
+  {
+   "word": "Jubilant",
+   "saved": 1793318400000,
+   "interval": 30,
+   "due": 1797724800000
+  },
+  {
+   "word": "Kindred",
+   "saved": 1793232000000,
+   "interval": 14,
+   "due": 1796947200000
+  },
+  {
+   "word": "Languid",
+   "saved": 1793145600000,
+   "interval": 14,
+   "due": 1797033600000
+  },
+  {
+   "word": "Mundane",
+   "saved": 1793059200000,
+   "interval": 30,
+   "due": 1797120000000
+  }
+ ],
+ "known": [],
+ "drops": {
+  "2026-12-09": [
+   "Laconic",
+   "Ebullient",
+   "Equanimity"
+  ]
+ },
+ "level": "Advanced",
+ "perDay": 3,
+ "dropTime": "8:00 am",
+ "notifId": null
+}

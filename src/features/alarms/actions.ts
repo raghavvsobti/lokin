@@ -1,33 +1,63 @@
-import { useHabits } from '@/features/habits/store';
-import { dayState } from '@/features/habits/streak';
-import { today as todayKey } from '@/features/today/dates';
-import { useToday } from '@/features/today/store';
-import { cancelAll, scheduleAlarm } from './schedule';
-import { useAlarms, type Alarm } from './store';
+import { reconcile } from '@/lib/notify';
+import { now } from '@/lib/time';
+import { useAlarms, newAlarm, type Alarm, type NewAlarm } from './store';
 
-const litToday = () => dayState(useHabits.getState(), todayKey(), useToday.getState().modeDays) === 'lit';
+/** Every change to an alarm ends with the engine making the phone match the store. */
+const sync = () => reconcile();
 
-/** Turn an alarm on or off and keep its notifications in step. */
-export async function setAlarmOn(a: Alarm, on: boolean) {
-  const { patch } = useAlarms.getState();
-  patch(a.id, { on });
-  if (!on) { await cancelAll(a.notifIds); patch(a.id, { notifIds: [] }); return; }
-  const ids = await scheduleAlarm({ ...a, on: true }, litToday());
-  patch(a.id, { notifIds: ids });
+export async function setAlarmOn(id: string, on: boolean) {
+  useAlarms.getState().patch(id, { on });
+  await sync();
 }
 
-/** Save an alarm and (re)schedule it. Returns its id. */
-export async function saveAlarm(a: Omit<Alarm, 'id'> & { id?: string }) {
-  const { save, patch, alarms } = useAlarms.getState();
-  const old = alarms.find((x) => x.id === a.id);
-  if (old) await cancelAll(old.notifIds);
-  const id = save({ ...a, notifIds: [] });
-  const ids = await scheduleAlarm({ ...a, id, notifIds: [] }, litToday());
-  patch(id, { notifIds: ids });
+/** Save an alarm and make the phone match. Returns its id. */
+export async function saveAlarm(a: NewAlarm): Promise<string> {
+  const id = useAlarms.getState().save(a);
+  await sync();
   return id;
 }
 
-export async function deleteAlarm(a: Alarm) {
-  await cancelAll(a.notifIds);
-  useAlarms.getState().remove(a.id);
+/** Soft delete. The caller offers Undo with `restoreAlarm`. */
+export async function deleteAlarm(id: string) {
+  useAlarms.getState().remove(id);
+  await sync();
+}
+
+export async function restoreAlarm(id: string) {
+  useAlarms.getState().restore(id);
+  await sync();
+}
+
+/** An archived habit keeps no alarms: they are switched off, not lost. */
+export async function pauseAlarmsOfHabit(habitId: string) {
+  const { alarms, patch } = useAlarms.getState();
+  let any = false;
+  for (const a of alarms) if (a.habitId === habitId && a.deletedAt === null && a.on) { patch(a.id, { on: false }); any = true; }
+  if (any) await sync();
+}
+
+/** The test ring: a one-off about ten seconds from now, under its own key. */
+export const TEST_AFTER_MS = 10_000;
+export function testRequest(a: Pick<Alarm, 'label' | 'style' | 'vibrate' | 'to'>, at = now()) {
+  return {
+    key: 'alarm:test:once', kind: 'alarm' as const, ownerId: 'test', when: { type: 'once' as const, at: at + TEST_AFTER_MS }, title: a.label || 'Alarm', body: 'Test alarm',
+    to: a.to || 'Main', channel: a.style === 'Silent' ? ('silent' as const) : a.style === 'Alarm' ? (a.vibrate ? ('alarm' as const) : ('alarm_novib' as const)) : ('reminder' as const), exact: a.style === 'Alarm',
+  };
+}
+export { newAlarm };
+
+let pendingTest: ReturnType<typeof testRequest> | null = null;
+/** Ring a test of this alarm in ten seconds. */
+export async function testAlarm(a: Pick<Alarm, 'label' | 'style' | 'vibrate' | 'to'>) {
+  pendingTest = testRequest(a);
+  return reconcile('test-alarm');
+}
+/** For the planner: the test request while it is still ahead. */
+export const currentTest = (at: number) => (pendingTest && pendingTest.when.at > at ? pendingTest : null);
+
+/** The old birthday alarm's switch, once, for the boot step to hand to Pings. */
+export function takeLegacyWish(): boolean | null {
+  const v = useAlarms.getState().legacyWish;
+  if (v !== null) useAlarms.getState().clearLegacyWish();
+  return v;
 }

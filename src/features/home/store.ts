@@ -1,46 +1,43 @@
-import { addDays, addMonths, daysFromNow, fmtMonth, seedDay, type ISODay } from './dates';
-import { cancel, scheduleOn, type FileRef } from './device';
-import { dropSeedStep, persisted, uid } from '@/lib/store';
+import type { Money } from '@/lib/format';
+import type { Id } from '@/lib/id';
+import type { MediaRef } from '@/lib/media';
+import { create, remove, touch, unremove, type BaseRecord, type New } from '@/lib/record';
+import { persisted } from '@/lib/store';
+import { addDays, dayKey, type Day, type Min, type Ms } from '@/lib/time';
+import { dropV1Seed, migrateV3 } from './legacy';
+import { pingDayFor } from './logic';
 
 export const FOR = ['Home', 'Car', 'Gadget'] as const;
 export type For = (typeof FOR)[number];
+export const KINDS = ['puc', 'insurance', 'service', 'other'] as const;
+export type ChoreKind = (typeof KINDS)[number];
+export const KIND_LABEL: Record<ChoreKind, string> = { puc: 'PUC', insurance: 'Insurance', service: 'Service', other: 'Other' };
 
 /** A repeating grown-up chore: PUC, car service, AC cleaning. */
-export type Chore = {
-  id: string;
+export type Chore = BaseRecord & {
   name: string;
   for: For;
+  /** For Car chores. The Car check screen finds PUC, insurance and service by this, not by name. */
+  kind: ChoreKind;
+  gadgetId?: Id;
   everyMonths: number;
-  lastDone: ISODay;
-  /** Days before the due day to ping. */
+  lastDone?: Day;
+  /** When it was never done: the first due day. */
+  firstDue?: Day;
+  /** Days before it is due to ping. 0 is the day itself. */
   remindDays: number;
+  /** Time of day of the ping. */
+  remindMin: Min;
+  /** The day the ping rings, worked out on save so it never lands in the past. */
+  pingDay?: Day;
   note?: string;
-  bill?: FileRef;
-  remindId?: string | null;
+  bill?: MediaRef;
 };
 
-export type Warranty = { id: string; name: string; until: ISODay; note: string };
+export type ChoreLog = BaseRecord & { choreId: Id; doneOn: Day; price?: Money; note?: string };
+export type Warranty = BaseRecord & { name: string; until: Day; note?: string; gadgetId?: Id };
 
-export const nextDue = (c: Chore) => addMonths(c.lastDone, c.everyMonths);
-
-export const everyLine = (n: number) => (n === 1 ? 'Every month' : n === 12 ? 'Every year' : `Every ${n} months`);
-
-/** '18 days' when within a month, else the month name. Bold when close. */
-export function dueLabel(day: ISODay): { text: string; soon: boolean } {
-  const d = daysFromNow(day);
-  if (d < 0) return { text: 'Overdue', soon: true };
-  if (d === 0) return { text: 'Today', soon: true };
-  if (d <= 30) return { text: d === 1 ? '1 day' : `${d} days`, soon: true };
-  return { text: fmtMonth(day), soon: false };
-}
-
-type HomeData = { chores: Chore[]; warranties: Warranty[] };
-type HomeActions = {
-  save: (c: Omit<Chore, 'id' | 'remindId'>, id?: string) => Promise<string>;
-  /** Mark a chore done on a day, e.g. when the car log has a full service. */
-  markDone: (name: string, day: ISODay) => void;
-  remove: (id: string) => void;
-};
+type HomeData = { chores: Chore[]; logs: ChoreLog[]; warranties: Warranty[] };
 
 declare module '@/lib/store' {
   interface StoreDataMap {
@@ -48,46 +45,80 @@ declare module '@/lib/store' {
   }
 }
 
+export type ChoreInput = Omit<Chore, keyof BaseRecord | 'pingDay'>;
+
+type Actions = {
+  add: (c: ChoreInput) => Id;
+  update: (id: Id, c: Partial<ChoreInput>) => void;
+  /** Mark a chore done on a day: sets `lastDone`, moves the ping and writes a log entry. */
+  markDone: (id: Id, day: Day) => void;
+  remove: (id: Id) => void;
+  restore: (id: Id) => void;
+  addWarranty: (w: New<Warranty>) => Id;
+  removeWarranty: (id: Id) => void;
+};
+
 /** A fresh install: no chores, no warranties. */
-export const empty = (): HomeData => ({ chores: [], warranties: [] });
+export const empty = (): HomeData => ({ chores: [], logs: [], warranties: [] });
 
-/** Sample chores and the washing machine warranty from the Home artboards. */
-export const seed = (): HomeData => ({
-  chores: [
-    { id: 'puc', name: 'Car PUC', for: 'Car', everyMonths: 12, lastDone: seedDay('2024-12-27'), remindDays: 14, note: 'Renew at any test centre' },
-    { id: 'service', name: 'Car service', for: 'Car', everyMonths: 6, lastDone: seedDay('2025-07-15'), remindDays: 14 },
-    { id: 'ac', name: 'AC cleaning', for: 'Home', everyMonths: 4, lastDone: seedDay('2025-11-10'), remindDays: 14 },
-  ],
-  warranties: [{ id: 'wm', name: 'Washing machine', until: seedDay('2028-04-30'), note: 'Bill in your vault' }],
-});
+/** The sample chores and warranty from the Adulting artboards, dated relative to `at`. */
+export const seed = (at: Ms): HomeData => {
+  const t = dayKey(at);
+  const chore = (slug: string, c: Omit<ChoreInput, 'remindMin' | 'kind' | 'remindDays'> & { kind?: ChoreKind }): Chore => {
+    const base: Chore = { id: `seed:home:${slug}`, createdAt: at, updatedAt: at, deletedAt: null, kind: 'other', remindDays: 14, remindMin: 540, ...c };
+    return { ...base, pingDay: pingDayFor(base, at) ?? undefined };
+  };
+  return {
+    chores: [
+      chore('puc', { name: 'Car PUC', for: 'Car', kind: 'puc', everyMonths: 12, lastDone: addDays(t, -347), note: 'Renew at any test centre' }),
+      chore('service', { name: 'Car service', for: 'Car', kind: 'service', everyMonths: 6, lastDone: addDays(t, -147) }),
+      chore('ac', { name: 'AC cleaning', for: 'Home', everyMonths: 4, lastDone: addDays(t, -29) }),
+    ],
+    logs: [],
+    warranties: [{ id: 'seed:home:wm', createdAt: at, updatedAt: at, deletedAt: null, name: 'Washing machine', until: addDays(t, 873) }],
+  };
+};
 
-async function ping(c: Chore) {
-  return scheduleOn('refill', `${c.name} is due`, `${everyLine(c.everyMonths)}. Due ${fmtMonth(nextDue(c))}.`, addDays(nextDue(c), -c.remindDays), 'Home');
-}
+const withPing = (c: Chore): Chore => ({ ...c, pingDay: pingDayFor(c) ?? undefined });
 
 export const useHome = persisted('home', {
-  version: 2,
+  version: 3,
   empty,
   seed,
-  migrations: { 2: dropSeedStep(seed, empty) },
-  actions: (set, get): HomeActions => ({
-  save: async (c, id) => {
-    const old = get().chores.find((x) => x.id === id);
-    if (old) await cancel(old.remindId);
-    const cid = old?.id ?? uid();
-    const next: Chore = { ...c, id: cid, remindId: null };
-    set((s) => ({ chores: old ? s.chores.map((x) => (x.id === cid ? next : x)) : [...s.chores, next] }));
-    const remindId = await ping(next);
-    set((s) => ({ chores: s.chores.map((x) => (x.id === cid ? { ...x, remindId } : x)) }));
-    return cid;
+  migrations: {
+    2: (old) => dropV1Seed(old as never) as never,
+    3: (old, ctx) => migrateV3(old as never, ctx.now) as never,
   },
-  markDone: (name, day) => {
-    const c = get().chores.find((x) => x.name === name);
-    if (c && day > c.lastDone) get().save({ ...c, lastDone: day }, c.id);
-  },
-  remove: (id) => {
-    cancel(get().chores.find((x) => x.id === id)?.remindId);
-    set((s) => ({ chores: s.chores.filter((x) => x.id !== id) }));
-  },
+  media: (d) => d.chores.flatMap((c) => (c.bill ? [c.bill] : [])),
+  actions: (set, get): Actions => ({
+    add: (c) => {
+      const rec = withPing(create<Chore>(c));
+      set((s) => ({ chores: [...s.chores, rec] }));
+      return rec.id;
+    },
+    update: (id, c) => set((s) => ({ chores: s.chores.map((x) => (x.id === id ? withPing(touch(x, c)) : x)) })),
+    markDone: (id, day) => {
+      const c = get().chores.find((x) => x.id === id && x.deletedAt === null);
+      if (!c) return;
+      const log = create<ChoreLog>({ choreId: id, doneOn: day });
+      set((s) => ({
+        chores: s.chores.map((x) => (x.id === id ? withPing(touch(x, { lastDone: day, firstDue: undefined })) : x)),
+        logs: [...s.logs, log],
+      }));
+    },
+    remove: (id) => set((s) => ({ chores: s.chores.map((x) => (x.id === id ? remove(x) : x)) })),
+    restore: (id) => set((s) => ({ chores: s.chores.map((x) => (x.id === id ? withPing(unremove(x)) : x)) })),
+    addWarranty: (w) => {
+      const rec = create<Warranty>(w);
+      set((s) => ({ warranties: [...s.warranties, rec] }));
+      return rec.id;
+    },
+    removeWarranty: (id) => set((s) => ({ warranties: s.warranties.map((x) => (x.id === id ? remove(x) : x)) })),
   }),
 });
+
+/** One live chore, or undefined. */
+export function useChore(id: string | undefined): Chore | undefined {
+  return useHome((s) => s.chores.find((c) => c.id === id && c.deletedAt === null));
+}
+

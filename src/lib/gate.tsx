@@ -1,71 +1,141 @@
 import * as LocalAuthentication from 'expo-local-authentication';
 import { router, useSegments } from 'expo-router';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AppState, Platform, Pressable, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { AppState, Linking, Platform, Pressable, View } from 'react-native';
 
 import { HERO, useTheme } from '@/theme';
 import { T } from '@/ui/text';
-import { useSettings } from './settings';
+import { setLockedState } from './lock';
+import { runPendingOpen } from './notify/open';
+import { registry } from './registry';
+import { decideRoute } from './routes';
+import { isSignedIn, setSettings, useSettings } from './settings';
+import { now } from './time';
 
-/** Screens reachable before sign-in. */
-const OPEN = ['Login', 'Setup', 'Passphrase'];
+/** What a lock check found. */
+export type LockCheck = 'ok' | 'cancelled' | 'none';
 
 /**
- * Sends a signed-out user to Login, and asks for the fingerprint when App lock
- * is on: at launch and whenever the app comes back from the background.
+ * Ask the phone to unlock: fingerprint, face, or the phone's PIN or pattern.
+ * `none` means the phone has no screen lock at all, so there is nothing to ask.
+ */
+export async function authenticate(prompt = 'Unlock lokin'): Promise<LockCheck> {
+  const level = await LocalAuthentication.getEnrolledLevelAsync().catch(() => LocalAuthentication.SecurityLevel.NONE);
+  if (level === LocalAuthentication.SecurityLevel.NONE) return 'none';
+  const r = await LocalAuthentication.authenticateAsync({ promptMessage: prompt, disableDeviceFallback: false });
+  return r.success ? 'ok' : 'cancelled';
+}
+
+/**
+ * Waits for the saved settings, sends a person to the screen they belong on (Login, the unfinished
+ * onboarding step, Today) and covers the app until that is decided, so nothing flashes.
+ * With App lock on it also covers the app at launch, in the recents switcher, and after the
+ * grace time in `lockAfterSec`. It never opens when the phone has no screen lock.
  */
 export function Gate({ children }: { children: ReactNode }) {
   const { c } = useTheme();
-  const signedIn = useSettings((s) => s.signedIn);
-  const appLock = useSettings((s) => s.appLock);
-  const [hydrated, setHydrated] = useState(useSettings.persist.hasHydrated());
+  const settings = useSettings();
+  const [hydrated, setHydrated] = useState(false);
   const [locked, setLocked] = useState(Platform.OS !== 'web');
+  const [peek, setPeek] = useState(false);
+  const [noLock, setNoLock] = useState(false);
   const seg = useSegments();
   const busy = useRef(false);
-
-  useEffect(() => useSettings.persist.onFinishHydration(() => setHydrated(true)), []);
+  const left = useRef<number | null>(null);
+  const segment = seg[0] ?? 'index';
+  const lockOn = settings.appLock && isSignedIn(settings) && Platform.OS !== 'web';
 
   useEffect(() => {
-    if (!hydrated) return;
-    if (!signedIn && !OPEN.includes(seg[0] ?? '')) router.replace('/Login');
-  }, [hydrated, signedIn, seg]);
+    let live = true;
+    registry.whenHydrated(['settings'], 2000).then((r) => {
+      if (r === 'timeout') console.warn('GATE_HYDRATE_TIMEOUT');
+      if (live) setHydrated(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
-  const unlock = async () => {
+  const target = hydrated ? decideRoute(settings, segment) : null;
+  useEffect(() => {
+    if (target) router.replace(target as never);
+  }, [target]);
+
+  const unlock = useCallback(async () => {
     if (busy.current) return;
     busy.current = true;
     try {
-      const has = (await LocalAuthentication.hasHardwareAsync()) && (await LocalAuthentication.isEnrolledAsync());
-      if (!has) return setLocked(false);
-      const r = await LocalAuthentication.authenticateAsync({ promptMessage: 'Unlock lokin' });
-      if (r.success) setLocked(false);
+      const r = await authenticate();
+      if (r === 'ok') {
+        setNoLock(false);
+        setLocked(false);
+        runPendingOpen();
+      } else if (r === 'none') setNoLock(true);
     } finally {
       busy.current = false;
     }
-  };
+  }, []);
 
+  // At launch: lock on and signed in means ask once. Turning the switch on later never asks again here.
   useEffect(() => {
     if (!hydrated) return;
-    if (!appLock || !signedIn || Platform.OS === 'web') return setLocked(false);
-    unlock();
+    if (!lockOn) return setLocked(false);
+    void unlock();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated]);
+
+  useEffect(() => {
+    if (!hydrated || Platform.OS === 'web') return undefined;
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'background') setLocked(true);
-      if (s === 'active') unlock();
+      if (!useSettings.getState().appLock || !isSignedIn(useSettings.getState())) return;
+      if (s === 'inactive') {
+        if (!busy.current) setPeek(true);
+      } else if (s === 'background') {
+        if (!busy.current && left.current === null) left.current = now();
+      } else if (s === 'active') {
+        setPeek(false);
+        const at = left.current;
+        left.current = null;
+        if (at === null) return;
+        const grace = useSettings.getState().lockAfterSec * 1000;
+        if (now() - at >= grace) {
+          setLocked(true);
+          void unlock();
+        }
+      }
     });
     return () => sub.remove();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated, appLock, signedIn]);
+  }, [hydrated, unlock]);
 
-  if (!hydrated) return null;
+  const showLock = lockOn && locked;
+  useEffect(() => setLockedState(showLock), [showLock]);
+
+  const cover = !hydrated || target !== null;
   return (
-    <View style={{ flex: 1 }}>
-      {children}
-      {locked && appLock && signedIn ? (
-        <View style={{ position: 'absolute', inset: 0, backgroundColor: c.paper, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 32 }}>
-          <T size={38} lh={40} w={800} title>lokin</T>
-          <T color="sub" center>Locked. Use your fingerprint to open.</T>
-          <Pressable onPress={unlock} accessibilityRole="button" style={{ minHeight: 54, paddingHorizontal: 28, borderRadius: 27, backgroundColor: HERO.lime, justifyContent: 'center' }}>
-            <T w={600} color="#1d1d1f">Unlock</T>
-          </Pressable>
+    <View style={{ flex: 1, backgroundColor: c.paper }}>
+      {hydrated ? children : null}
+      {cover ? <View pointerEvents="auto" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: c.paper }} /> : null}
+      {showLock || (lockOn && peek) ? (
+        <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: c.paper, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 32 }}>
+          <T size={38} lh={40} w={800} title accessibilityRole="header">lokin</T>
+          {showLock && noLock ? (
+            <>
+              <T color="sub" center accessibilityLiveRegion="polite">Set up a screen lock in your phone settings to use app lock.</T>
+              <Pressable onPress={() => void Linking.openSettings()} accessibilityRole="button" style={{ minHeight: 54, paddingHorizontal: 28, borderRadius: 27, backgroundColor: HERO.lime, justifyContent: 'center' }}>
+                <T w={600} color="#1d1d1f">Open settings</T>
+              </Pressable>
+              <Pressable onPress={() => { setSettings({ appLock: false }); setLocked(false); setNoLock(false); }} accessibilityRole="button" style={{ minHeight: 54, paddingHorizontal: 28, justifyContent: 'center' }}>
+                <T w={600}>Turn off app lock</T>
+              </Pressable>
+            </>
+          ) : showLock ? (
+            <>
+              <T color="sub" center>Locked. Use your fingerprint or phone PIN to open.</T>
+              <Pressable onPress={unlock} accessibilityRole="button" accessibilityLabel="Unlock" style={{ minHeight: 54, paddingHorizontal: 28, borderRadius: 27, backgroundColor: HERO.lime, justifyContent: 'center' }}>
+                <T w={600} color="#1d1d1f">Unlock</T>
+              </Pressable>
+            </>
+          ) : null}
         </View>
       ) : null}
     </View>

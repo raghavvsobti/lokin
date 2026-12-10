@@ -1,13 +1,14 @@
 import * as LocalAuthentication from 'expo-local-authentication';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigBtn } from '@/features/auth/parts';
-import { useSettings } from '@/lib/settings';
+import { startOnThisPhone, startWithSample } from '@/features/shell/start';
+import { setSettings, useSettings } from '@/lib/settings';
 import { useTheme } from '@/theme';
-import { Art, Card, Field, Icon, T } from '@/ui';
+import { Art, Card, Field, Icon, T, TextBtn } from '@/ui';
 
 /** Artboard: design/screens/Login.dc.html */
 
@@ -16,35 +17,45 @@ const MARK = '<rect width="96" height="96" rx="28" fill="#c6ff3d"/><g transform=
 export default function Login() {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
-  const settings = useSettings();
-  const [step, setStep] = useState<'start' | 'account'>('start');
-  const [name, setName] = useState(settings.name);
-  const [email, setEmail] = useState(settings.email);
+  const hasAccount = useSettings((s) => s.createdAt !== null || s.onboarded);
+  const onboarded = useSettings((s) => s.onboarded);
+  const [step, setStep] = useState<'start' | 'name'>('start');
+  const [name, setName] = useState('');
   const [msg, setMsg] = useState<string>();
+  const busy = useRef(false);
 
-  /**
-   * "Continue with Google".
-   * Google sign-in (expo-auth-session + OAuth client IDs) is not wired yet. Until it is,
-   * this creates the account on this phone: name and email go to settings and the
-   * user is signed in. To wire Google later, replace this step with the OAuth flow
-   * and fill name/email from the Google profile, then keep the same navigation.
-   */
-  const google = () => {
-    if (step === 'start') return setStep('account');
-    if (!name.trim()) return setMsg('Add your name first.');
-    settings.set({ name: name.trim(), email: email.trim(), signedIn: true });
-    router.replace('/Setup');
+  const begin = () => {
+    if (busy.current) return;
+    const err = startOnThisPhone(name);
+    if (err) return setMsg(err);
+    busy.current = true;
+    router.replace('/Onboard');
+  };
+
+  const sample = () => {
+    const err = startWithSample();
+    if (err) return setMsg(err);
+    router.replace('/');
+  };
+
+  const enter = () => {
+    setSettings({ mode: 'local' });
+    router.replace(onboarded ? '/' : '/Onboard');
   };
 
   const unlock = async () => {
     setMsg(undefined);
-    if (Platform.OS === 'web' || !(await LocalAuthentication.hasHardwareAsync()) || !(await LocalAuthentication.isEnrolledAsync())) {
-      return setMsg('No fingerprint set up on this device. Continue with Google instead.');
-    }
-    const r = await LocalAuthentication.authenticateAsync({ promptMessage: 'Unlock lokin', cancelLabel: 'Cancel' });
-    if (r.success) {
-      settings.set({ signedIn: true });
-      router.replace('/');
+    if (busy.current) return;
+    if (Platform.OS === 'web') return enter();
+    busy.current = true;
+    try {
+      const level = await LocalAuthentication.getEnrolledLevelAsync();
+      if (level === LocalAuthentication.SecurityLevel.NONE) return setMsg('Set up a fingerprint or PIN in your phone settings first.');
+      const r = await LocalAuthentication.authenticateAsync({ promptMessage: 'Unlock lokin', cancelLabel: 'Cancel', disableDeviceFallback: false });
+      if (r.success) return enter();
+      if (r.error === 'lockout') setMsg('Too many tries. Try again in 30 seconds.');
+    } finally {
+      busy.current = false;
     }
   };
 
@@ -58,22 +69,25 @@ export default function Login() {
         <T size={22} lh={29} color="sub" style={{ marginTop: 8 }}>Your whole life. One app. Zero chaos.</T>
         <View style={{ flex: 1, minHeight: 32 }} />
         <View style={{ gap: 12 }}>
-          {step === 'account' ? (
-            <Card padH={20} padV={16} style={{ gap: 12 }}>
-              <View>
-                <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>Name</T>
-                <Field value={name} onChangeText={(s) => { setName(s); setMsg(undefined); }} placeholder="Raghhav" accessibilityLabel="Name" autoComplete="name" />
-              </View>
-              <View>
-                <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>Email</T>
-                <Field value={email} onChangeText={setEmail} placeholder="you@gmail.com" accessibilityLabel="Email" autoComplete="email" keyboardType="email-address" autoCapitalize="none" />
-              </View>
-            </Card>
-          ) : null}
-          <BigBtn label="Continue with Google" onPress={google} />
-          <BigBtn kind="s" label="Unlock with fingerprint" onPress={unlock} icon={<Icon name="finger" size={22} />} />
-          {msg ? <T size={13} lh={18} color="danger" center>{msg}</T> : null}
-          <T size={13} lh={18} color="sub" center style={{ marginTop: 8 }}>Encrypted on this phone before it syncs.</T>
+          {hasAccount ? (
+            <BigBtn label={Platform.OS === 'web' ? 'Open lokin' : 'Unlock with fingerprint'} onPress={unlock} icon={<Icon name="finger" size={22} color={c.onink} />} />
+          ) : step === 'name' ? (
+            <>
+              <Card padH={20} padV={16} style={{ gap: 6 }}>
+                <T size={15} lh={20} color="sub">Name</T>
+                <Field value={name} onChangeText={(s) => { setName(s); setMsg(undefined); }} accessibilityLabel="Name" autoComplete="name" textContentType="name" autoFocus
+                  returnKeyType="done" blurOnSubmit onSubmitEditing={begin} />
+              </Card>
+              <BigBtn label="Continue" onPress={begin} />
+            </>
+          ) : (
+            <>
+              <BigBtn label="Start on this phone" onPress={() => setStep('name')} />
+              <TextBtn label="Try with sample data" onPress={sample} />
+            </>
+          )}
+          {msg ? <T size={13} lh={18} color="danger" center accessibilityLiveRegion="polite">{msg}</T> : null}
+          <T size={13} lh={18} color="sub" center style={{ marginTop: 8 }}>Your data stays on this phone.</T>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { View } from 'react-native';
 
+import { uriOf, type MediaRef } from '@/lib/media';
 import { useTheme } from '@/theme';
 import { Art } from '@/ui';
 import type { ClothCat } from './store';
@@ -43,11 +44,11 @@ export function ClothArt({ cat, color, size }: { cat: ClothCat; color?: string; 
  * A piece as a picture: its photo when there is one, else the drawing.
  * `box` is the tile size, `art` the drawing size inside it.
  */
-export function ClothPic({ cat, color, photo, box, art, radius = 16, bg }: { cat: ClothCat; color?: string; photo?: string; box: number | '100%'; art: number; radius?: number; bg?: string }) {
+export function ClothPic({ cat, color, photo, box, art, radius = 16, bg }: { cat: ClothCat; color?: string; photo?: MediaRef | null; box: number | '100%'; art: number; radius?: number; bg?: string }) {
   const { c } = useTheme();
   return (
     <View style={{ width: box, height: box === '100%' ? undefined : box, aspectRatio: box === '100%' ? 1 : undefined, borderRadius: radius, overflow: 'hidden', backgroundColor: bg ?? c.fill, alignItems: 'center', justifyContent: 'center' }}>
-      {photo ? <Image source={{ uri: photo }} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : <ClothArt cat={cat} color={color} size={art} />}
+      {photo ? <Image source={{ uri: uriOf(photo) }} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : <ClothArt cat={cat} color={color} size={art} />}
     </View>
   );
 }

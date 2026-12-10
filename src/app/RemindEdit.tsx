@@ -1,102 +1,109 @@
-import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
 
-import { cancelAll, scheduleReminder } from '@/features/alarms/schedule';
-import {
-  LISTS, NUDGES, PLACES, REPEATS, SNOOZES, STYLES, TRIGGERS, useReminder, useTasks, useTodo,
-  type Reminder, type Trigger,
-} from '@/features/tasks/store';
-import { addDays, fmtTime, fromKey, longDate, shortDue, today as todayKey } from '@/features/today/dates';
-import { Lead, TimeCard } from '@/features/today/parts';
+import { useTasks, useReminder, useTodo } from '@/features/tasks/store';
+import { LISTS, NUDGES, REPEATS, SNOOZES, STYLES, TRIGGERS, type Reminder, type Trigger } from '@/features/tasks/types';
+import { useSquad } from '@/features/squad/store';
+import { Lead } from '@/features/today/parts';
+import { formatDay, formatTime } from '@/lib/format';
+import { useNotifyStatus } from '@/lib/notify';
+import { pickPhotos, uriOf } from '@/lib/media';
+import { live } from '@/lib/record';
 import { back } from '@/lib/routes';
+import { dayKey, minOf, now, useDayKey, type Day } from '@/lib/time';
 import { HERO } from '@/theme';
-import { Btn, Card, Chips, Field, Group, Header, NameCard, NavBtn, Screen, Seg, T } from '@/ui';
+import { Btn, Card, Checks, ConfirmSheet, DateField, EmptyState, Field, Group, Header, NameCard, NavBtn, Screen, Seg, Sheet, T, TimeField, toast } from '@/ui';
 
 /** Artboard: design/screens/RemindEdit.dc.html. New and edit reminder. */
 
-const cycle = <V,>(list: readonly V[], v: V) => list[(list.indexOf(v) + 1) % list.length];
-const NUDGE_MIN: Record<string, number> = { None: 0, '5 min before': 5, '10 min before': 10, '30 min before': 30, '1 hour before': 60 };
+const SHOWN: readonly Trigger[] = TRIGGERS.filter((t) => t !== 'Place');
+type Draft = Omit<Reminder, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>;
+type Pick = 'repeat' | 'nudge' | 'style' | 'snooze' | 'list' | 'person';
 
-type Draft = Omit<Reminder, 'id'>;
-
-function blank(): Draft {
-  const now = new Date();
-  const later = Math.min(23 * 60 + 45, Math.ceil((now.getHours() * 60 + now.getMinutes() + 60) / 15) * 15);
-  return { title: '', from: '', trigger: 'Time', date: todayKey(), time: later, place: PLACES[0], person: '', repeat: 'Never', nudge: '10 min before', style: 'Notification', snooze: '1 hour', list: 'Home', note: '', notifIds: [] };
+function blank(today: Day): Draft {
+  const later = Math.min(23 * 60 + 45, Math.ceil((minOf(now()) + 60) / 15) * 15);
+  return { title: '', from: '', trigger: 'Time', date: today, time: later, place: '', person: '', repeat: 'Never', nudge: 'None', style: 'Notification', snooze: '10 min', list: 'Home', note: '' };
 }
-
-const dayLabel = (k: string) => shortDue(k);
 
 export default function RemindEdit() {
   const { id, task } = useLocalSearchParams<{ id?: string; task?: string }>();
+  const today = useDayKey();
   const stored = useReminder(id);
   const todo = useTodo(task ?? stored?.todoId);
+  const people = useSquad((s) => s.people);
+  const notify = useNotifyStatus();
+  const A = useTasks.getState();
   const [r, setR] = useState<Draft>(() => {
-    if (stored) { const { id: _id, ...rest } = stored; return rest; }
-    const b = blank();
-    return todo ? { ...b, title: todo.title, from: todo.title, todoId: todo.id, date: todo.due && todo.due >= todayKey() ? todo.due : b.date } : b;
+    if (stored) { const { id: _i, createdAt: _c, updatedAt: _u, deletedAt: _d, ...rest } = stored; return rest; }
+    const b = blank(dayKey());
+    return todo ? { ...b, title: todo.title, from: todo.title, todoId: todo.id, date: todo.due && todo.due >= b.date ? todo.due : b.date } : b;
   });
-  const [open, setOpen] = useState(false);
+  const [pick, setPick] = useState<Pick | null>(null);
   const [extra, setExtra] = useState(false);
-  const set = (p: Partial<Draft>) => setR((x) => ({ ...x, ...p }));
+  const [asking, setAsking] = useState<'delete' | 'discard' | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const set = (p: Partial<Draft>) => { setDirty(true); setR((x) => ({ ...x, ...p })); };
+
+  if (id && !stored) {
+    return (
+      <Screen tab="today" header={<Header title="Reminder" back={{ label: 'Reminders', to: 'Tasks' }} />}>
+        <EmptyState title="This isn't here anymore." action={{ label: 'Back', onPress: () => back('Tasks') }} />
+      </Screen>
+    );
+  }
 
   const time = r.time ?? 19 * 60;
-  const what =
-    r.trigger === 'Time' ? `${shortDue(r.date)}, ${fmtTime(time)}` :
-    r.trigger === 'Place' ? r.place :
-    `Next time I open ${r.person || 'someone'}`;
-  const whatSub =
-    r.trigger === 'Time' ? longDate(r.date) :
-    r.trigger === 'Place' ? 'Needs location. Uses some battery' :
-    r.person ? `Shows on ${r.person}’s Squad page` : 'Shows on their Squad page';
+  const passed = r.trigger === 'Time' && r.repeat === 'Never' && !stored && r.date === today && time <= minOf(now());
+  const pastDay = r.trigger === 'Time' && !stored && r.date < today;
+  const ok = r.title.trim().length > 0 && !passed && !pastDay && (r.trigger !== 'Person' || r.person.trim().length > 0);
+  const wontRing = r.trigger === 'Time' && r.style !== 'Silent' && notify.permission !== 'granted';
 
   const pickPhoto = async () => {
-    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
-    if (!res.canceled && res.assets[0]) set({ photo: res.assets[0].uri });
+    const res = await pickPhotos({ feature: 'tasks' });
+    if (res.ok && res.value[0]) set({ photo: uriOf(res.value[0]) });
+    else if (!res.ok && res.reason !== 'cancelled') toast('Could not add that photo.');
   };
-
-  const save = async () => {
-    if (!r.title.trim()) return;
-    const tasks = useTasks.getState();
-    await cancelAll(stored?.notifIds ?? []);
-    const draft: Draft = { ...r, title: r.title.trim(), time: r.trigger === 'Time' ? time : r.time, notifIds: [] };
-    const rid = tasks.saveReminder({ ...draft, id: stored?.id });
-    if (todo) tasks.updateTodo(todo.id, { reminderId: rid });
+  const save = () => {
+    if (!ok) return;
+    const person = people.find((p) => p.name === r.person);
+    const rid = A.saveReminder({ ...r, title: r.title.trim(), time: r.trigger === 'Time' ? time : r.time, personId: person ? person.id : r.personId ?? null, id: stored?.id });
+    if (todo) A.updateTodo(todo.id, { reminderId: rid });
+    if (wontRing) toast('Saved. It will not ring until you allow notifications.');
     back('Tasks');
-    if (draft.trigger === 'Time' && draft.style !== 'Silent') {
-      const when = fromKey(draft.date);
-      when.setHours(Math.floor(time / 60), time % 60, 0, 0);
-      const ids = await scheduleReminder({ title: draft.title, body: draft.note || (draft.from ? draft.from : 'Reminder'), date: when, repeat: draft.repeat, style: draft.style, nudgeMin: NUDGE_MIN[draft.nudge] });
-      useTasks.getState().saveReminder({ ...draft, id: rid, notifIds: ids });
-    }
   };
+  const del = () => {
+    if (!stored) return;
+    A.removeReminder(stored.id);
+    setAsking(null);
+    toast('Reminder deleted.', { action: { label: 'Undo', onPress: () => A.restoreReminder(stored.id) } });
+    back('Tasks');
+  };
+  const cancel = () => (dirty && !stored ? setAsking('discard') : back('Tasks'));
 
-  const days = Array.from({ length: 7 }, (_, i) => addDays(todayKey(), i));
+  const OPTIONS: Record<Exclude<Pick, 'person'>, readonly string[]> = { repeat: REPEATS, nudge: NUDGES, style: STYLES, snooze: SNOOZES, list: LISTS };
+  const value = (k: Exclude<Pick, 'person'>) => r[k] as string;
+  const names = live(people).map((p) => p.name);
 
   return (
-    <Screen tab="today" gap={14} header={<Header title={stored ? 'Edit reminder' : 'New reminder'} back={{ label: 'Reminders', to: 'Tasks' }} right={<NavBtn label="Save" onPress={save} />} />}>
+    <Screen tab="today" gap={14} header={<Header title={stored ? 'Edit reminder' : 'New reminder'} back={{ label: 'Reminders', to: 'Tasks' }} onBack={cancel} right={<NavBtn label="Save" onPress={ok ? save : undefined} />} />}>
       <NameCard label="Remind me to" value={r.title} onChangeText={(v) => set({ title: v })} placeholder="Pick up laundry" bg={HERO.lime} size={28} />
-      <Seg options={TRIGGERS} value={r.trigger} onChange={(v: Trigger) => { set({ trigger: v }); setOpen(true); }} />
-      <Group rows={[{ lead: <Lead name="bell" />, title: what, sub: whatSub, trail: <Lead d='<path d="M10 7l5 5-5 5"/>' />, onPress: () => setOpen((v) => !v) }]} />
-      {open && r.trigger === 'Time' ? (
-        <View style={{ gap: 12 }}>
-          <Chips single options={days.map(dayLabel)} values={[dayLabel(r.date)]} onToggle={(l) => set({ date: days[days.map(dayLabel).indexOf(l)] })} />
-          <TimeCard minutes={time} onMinutes={(m) => set({ time: m })} step={15} />
-        </View>
-      ) : null}
-      {open && r.trigger === 'Place' ? <Chips single options={PLACES} values={[r.place as (typeof PLACES)[number]]} onToggle={(p) => set({ place: p })} /> : null}
-      {open && r.trigger === 'Person' ? (
-        <Card padV={14}><T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>Person</T><Field value={r.person} onChangeText={(v) => set({ person: v })} placeholder="Asha" accessibilityLabel="Person" /></Card>
-      ) : null}
+      <Seg options={SHOWN} value={r.trigger} onChange={(v: Trigger) => set({ trigger: v })} />
+      {r.trigger === 'Time' ? (
+        <>
+          <DateField label="Date" value={r.date} min={stored ? undefined : today} onChange={(d) => set({ date: d })} />
+          <TimeField label="Time" value={time} onChange={(m) => set({ time: m })} minuteStep={5} />
+          {passed || pastDay ? <T size={14} lh={19} color="danger" style={{ marginHorizontal: 4 }}>{pastDay ? 'That day has passed. Pick today or later.' : `${formatTime(time)} has passed today. Pick a later time.`}</T> : null}
+        </>
+      ) : (
+        <Group rows={[{ lead: <Lead name="call" />, title: r.person ? `Next time I open ${r.person}` : 'Pick a person', sub: r.person ? `Shows on ${r.person}’s Squad page` : 'Shows on their Squad page', onPress: () => setPick('person') }]} />
+      )}
       <Group rows={[
-        { title: 'Repeat', trail: r.repeat, onPress: () => set({ repeat: cycle(REPEATS, r.repeat) }) },
-        { title: 'Early nudge', trail: r.nudge, onPress: () => set({ nudge: cycle(NUDGES, r.nudge) }) },
-        { title: 'Style', trail: r.style, to: 'AlarmEdit', onPress: () => set({ style: cycle(STYLES, r.style) }) },
-        { title: 'Snooze', trail: r.snooze, onPress: () => set({ snooze: cycle(SNOOZES, r.snooze) }) },
-        { title: 'List', trail: r.list, onPress: () => set({ list: cycle(LISTS, r.list) }) },
+        { title: 'Repeat', trail: r.repeat, onPress: () => setPick('repeat') },
+        { title: 'Early nudge', trail: r.nudge, onPress: () => setPick('nudge') },
+        { title: 'Style', trail: r.style, onPress: () => setPick('style') },
+        { title: 'Snooze', trail: r.snooze, onPress: () => setPick('snooze') },
+        { title: 'List', trail: r.list, onPress: () => setPick('list') },
         { title: 'Note or photo', trail: r.note || r.photo ? [r.note ? 'Note' : '', r.photo ? 'Photo' : ''].filter(Boolean).join(' and ') : 'Add', onPress: () => setExtra((v) => !v) },
       ]} />
       {extra ? (
@@ -106,7 +113,20 @@ export default function RemindEdit() {
           <Btn kind="s" label={r.photo ? 'Change photo' : 'Add photo'} onPress={pickPhoto} />
         </Card>
       ) : null}
-      {stored ? <Btn kind="s" label="Delete reminder" color="danger" onPress={async () => { await cancelAll(stored.notifIds); useTasks.getState().removeReminder(stored.id); back('Tasks'); }} /> : null}
+      {wontRing ? <T size={14} lh={19} color="sub" style={{ marginHorizontal: 4 }}>Notifications are off, so this will be saved but will not ring.</T> : null}
+      {stored ? <Btn kind="s" label="Delete reminder" color="danger" onPress={() => setAsking('delete')} /> : null}
+
+      {(Object.keys(OPTIONS) as Exclude<Pick, 'person'>[]).map((k) => (
+        <Sheet key={k} open={pick === k} onClose={() => setPick(null)} title={k === 'nudge' ? 'Early nudge' : k.charAt(0).toUpperCase() + k.slice(1)}>
+          <Checks rows={OPTIONS[k].map((o) => ({ title: o, on: o === value(k), onChange: () => { set({ [k]: o } as Partial<Draft>); setPick(null); } }))} />
+        </Sheet>
+      ))}
+      <Sheet open={pick === 'person'} onClose={() => setPick(null)} title="Person">
+        {names.length ? <Checks rows={names.map((n) => ({ title: n, on: n === r.person, onChange: () => { set({ person: n }); setPick(null); } }))} /> : null}
+        <Field value={r.person} onChangeText={(v) => set({ person: v })} placeholder="Asha" accessibilityLabel="Person" style={{ minHeight: 44 }} />
+      </Sheet>
+      <ConfirmSheet open={asking === 'delete'} title="Delete this reminder?" body="You can undo for a few seconds." confirmLabel="Delete" danger onConfirm={del} onCancel={() => setAsking(null)} />
+      <ConfirmSheet open={asking === 'discard'} title="Discard this reminder?" confirmLabel="Discard" cancelLabel="Keep editing" danger onConfirm={() => { setAsking(null); back('Tasks'); }} onCancel={() => setAsking(null)} />
     </Screen>
   );
 }

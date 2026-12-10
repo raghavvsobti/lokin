@@ -1,17 +1,24 @@
-import { View } from 'react-native';
+import '@/features/shell/selectors';
+import '@/features/squad/selectors';
+import '@/features/habits/selectors';
+import { Pressable, View } from 'react-native';
 
 import { tickHabit } from '@/features/habits/actions';
 import { useHabits } from '@/features/habits/store';
-import { isDone, scheduledOn } from '@/features/habits/streak';
-import { fmtTime, today as todayKey } from '@/features/today/dates';
+import { dayState, isDone, scheduledOn } from '@/features/habits/streak';
+import { fmtTime } from '@/features/today/dates';
 import { useTonight } from '@/features/today/next';
 import { useToday } from '@/features/today/store';
+import { waterStep } from '@/features/water/logic';
 import { litres, useWater, useWaterToday } from '@/features/water/store';
+import { joinNames, possessive } from '@/lib/format';
 import { go } from '@/lib/routes';
+import { useStat } from '@/lib/stats';
+import { useDayKey } from '@/lib/time';
 import { useTheme } from '@/theme';
 import { Btn, Card, H2, Screen, T } from '@/ui';
 
-/** Artboard: design/screens/Widget.dc.html. Preview of the home screen widgets: tick habits and water without opening the app. */
+/** Artboard: design/screens/Widget.dc.html. A preview of the home screen widget. The real widget comes later. */
 
 export default function Widget() {
   const { c } = useTheme();
@@ -20,39 +27,46 @@ export default function Widget() {
   const ml = useWaterToday();
   const water = useWater();
   const tonight = useTonight();
-  const now = todayKey();
+  const day = useDayKey();
+  const doneStat = useStat('habits.doneToday');
+  const plannedStat = useStat('habits.plannedToday');
 
-  const planned = data.habits.filter((h) => scheduledOn(h, now, modeDays));
-  const done = planned.filter((h) => isDone(data, h.id, now)).length;
-  const next = planned.find((h) => !isDone(data, h.id, now));
-  const step = water.mode === 'Bottle' ? Math.round(water.bottle / 4) : water.glass;
-  const stepLabel = water.mode === 'Bottle' ? '¼ bottle' : '1 glass';
+  const planned = data.habits.filter((h) => scheduledOn(h, day, modeDays));
+  const next = planned.find((h) => !isDone(data, h.id, day));
+  const done = doneStat ?? planned.filter((h) => isDone(data, h.id, day)).length;
+  const total = plannedStat ?? planned.length;
+  const lit = dayState(data, day, modeDays) === 'lit';
+  const step = waterStep(water);
+
+  const names = tonight.map((t) => t.name);
+  const tonightLine = names.length ? (names.length === 1 ? `${possessive(names[0])} birthday` : `${possessive(names[0])} birthday and ${names.length - 1} more`) : null;
 
   return (
     <Screen bg={c.sea} gap={16} style={{ paddingTop: 72, paddingHorizontal: 20 }}>
-      <T size={22} lh={28} w={600} style={{ marginHorizontal: 4, marginBottom: 8 }} accessibilityRole="header">Home screen widgets</T>
+      <T size={22} lh={28} w={600} style={{ marginHorizontal: 4 }} accessibilityRole="header">Home screen widget</T>
+      <T size={14} lh={19} color="sub" style={{ marginHorizontal: 4, marginBottom: 8 }}>Preview. The real widget comes later.</T>
       <Card pad={20} style={{ borderRadius: 28 }}>
-        <H2 title="Next" right={`${done} of ${planned.length}`} />
-        <T size={30} lh={36} w={700} title em={-0.02} style={{ marginTop: 14, marginBottom: 2 }} onPress={() => go('Main')}>{next ? next.name : 'All done'}</T>
-        <T color="sub" style={{ marginBottom: 16 }}>{next ? fmtTime(next.time) : 'Day is lit. You ate.'}</T>
-        <Btn label="Done" disabled={!next} onPress={() => next && tickHabit(next.id, now, false)} />
+        <H2 title="Next" right={total > 0 ? `${done} of ${total}` : undefined} />
+        <Pressable onPress={() => go('Main')} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', marginTop: 8 }}>
+          <T size={30} lh={36} w={700} title em={-0.02} accessibilityRole="header">{next ? next.name : total === 0 ? 'Nothing planned' : 'All done'}</T>
+        </Pressable>
+        <T color="sub" style={{ marginBottom: 16 }}>{next ? fmtTime(next.time) : total === 0 ? 'Add a habit in Today' : lit ? 'Day is lit.' : 'All done for now'}</T>
+        {next ? <Btn label="Done" onPress={() => tickHabit(next.id, day, false)} /> : null}
       </Card>
       <View style={{ flexDirection: 'row', gap: 16 }}>
         <Card pad={18} style={{ flex: 1, borderRadius: 28 }}>
           <H2 title="Water" />
-          <T size={30} lh={36} w={700} style={{ marginTop: 10, marginBottom: 12 }} onPress={() => go('Water')}>{litres(ml)}</T>
-          <Btn kind="s" label={stepLabel} onPress={() => water.add(step)} style={{ paddingHorizontal: 8 }} />
+          <Pressable onPress={() => go('Water')} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', marginVertical: 6 }}>
+            <T size={30} lh={36} w={700} accessibilityRole="header">{litres(ml)}</T>
+          </Pressable>
+          <Btn kind="s" label={step.label} onPress={() => water.add(step.ml)} style={{ paddingHorizontal: 8 }} />
         </Card>
         <Card pad={18} style={{ flex: 1, borderRadius: 28 }}>
           <H2 title="Tonight" />
-          {tonight.length ? (
-            <>
-              <T size={20} lh={25} w={600} style={{ marginTop: 10, marginBottom: 2 }} onPress={() => go('Midnight')}>{`${tonight[0].name}’s birthday`}</T>
-              <T size={15} color="sub">12:00 am</T>
-            </>
-          ) : (
-            <T size={20} lh={25} w={600} style={{ marginTop: 10 }}>Nothing tonight</T>
-          )}
+          <Pressable onPress={() => go('Midnight')} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', marginTop: 6 }}>
+            <T size={20} lh={25} w={600} accessibilityRole="header">{tonightLine ?? 'Nothing tonight'}</T>
+          </Pressable>
+          {tonightLine ? <T size={15} color="sub">12:00 am</T> : null}
         </Card>
       </View>
     </Screen>

@@ -1,0 +1,44 @@
+{
+ "goals": [
+  {
+   "id": "run",
+   "kind": "Goal",
+   "name": "Run 10 km",
+   "area": "Body",
+   "done": 5,
+   "target": 10,
+   "unit": "km",
+   "by": "March",
+   "next": "6 km on Saturday",
+   "nudge": "Saturday, 7 am",
+   "notifId": null
+  },
+  {
+   "id": "paath",
+   "kind": "Goal",
+   "name": "Paath pooja, 60 days",
+   "area": "Soul",
+   "done": 42,
+   "target": 60,
+   "unit": "",
+   "by": "February",
+   "next": "tomorrow at 6:15 am",
+   "nudge": "Daily, 6:15 am",
+   "notifId": null
+  },
+  {
+   "id": "books",
+   "kind": "Goal",
+   "name": "Read 12 books",
+   "area": "Me",
+   "done": 9,
+   "target": 12,
+   "unit": "",
+   "by": "31 December",
+   "next": "finish chapter 5",
+   "nudge": "Daily, 9:30 pm",
+   "notifId": null,
+   "link": "books"
+  }
+ ]
+}

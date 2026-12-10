@@ -2,76 +2,125 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { Gone, MoneyTrail, NameInput, readMoney, InputTrail, useDiscard } from '@/features/care/form';
+import { failLine, useDraft } from '@/features/care/media';
+import { explainGate, pingGate } from '@/features/care/pings';
 import { GadgetTile } from '@/features/gadgets/art';
-import { GADGET_TYPES, useGadgets, type GadgetType } from '@/features/gadgets/store';
-import { addMonths, addYears, fmtFull, fmtMonthYear, group, num, today, type ISODay } from '@/features/home/dates';
-import { cancel, done, pickBill, pickPhoto, scheduleOn, type FileRef } from '@/features/home/device';
-import { DateSheet, InputTrail, NameInput } from '@/features/home/form';
-import { back } from '@/lib/routes';
-import { AddTile, Group, Header, Labeled, NavBtn, Pills, Screen } from '@/ui';
+import { fullDay } from '@/features/care/util';
+import { plusYear } from '@/features/gadgets/logic';
+import { GADGET_TYPES, warrantyPingDay, useGadgets, type GadgetType } from '@/features/gadgets/store';
+import { formatMoney, localePrefs } from '@/lib/format';
+import { haptic } from '@/lib/haptics';
+import { pickFile, pickPhotos, type MediaRef } from '@/lib/media';
+import { useDayKey, type Day } from '@/lib/time';
+import { AddTile, Btn, DateField, Group, Header, Labeled, NavBtn, Pills, Screen, T, toast } from '@/ui';
+import { refUri } from '@/features/care/media';
 
 /** Artboard: design/screens/GadgetAdd.dc.html */
 
 export default function GadgetAdd() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const old = useGadgets((s) => s.items.find((g) => g.id === id));
-  const add = useGadgets((s) => s.add);
-  const update = useGadgets((s) => s.update);
+  const today = useDayKey();
+  const old = useGadgets((s) => s.items.find((g) => g.id === id && g.deletedAt === null));
+  const draft = useDraft();
+  const missing = !!id && !old;
+  const currency = old?.price?.currency ?? localePrefs().currency;
 
-  const [name, setName] = useState(old?.name ?? '');
-  const [type, setType] = useState<GadgetType>(old?.type ?? 'Laptop');
-  const [photos, setPhotos] = useState<string[]>(old?.photos ?? []);
-  const [bill, setBill] = useState<FileRef | undefined>(old?.bill);
-  const [boughtOn, setBoughtOn] = useState<ISODay>(old?.boughtOn ?? today());
-  const [price, setPrice] = useState(old?.price ?? 0);
-  const [store, setStore] = useState(old?.store ?? '');
-  const [model, setModel] = useState(old?.model ?? '');
-  const [warranty, setWarranty] = useState<ISODay | undefined>(old?.warrantyUntil ?? addYears(today(), 1));
-  const [serial, setSerial] = useState(old?.serial ?? '');
-  const [sheet, setSheet] = useState<'bought' | 'warranty' | null>(null);
+  const initial = {
+    name: old?.name ?? '', type: old?.type ?? ('Laptop' as GadgetType), boughtOn: old?.boughtOn ?? today, warranty: old?.warrantyUntil ?? null,
+    paid: old?.price ? formatMoney(old.price) : '', store: old?.store ?? '', model: old?.model ?? '', serial: old?.serial ?? '',
+  };
+  const [name, setName] = useState(initial.name);
+  const [type, setType] = useState<GadgetType>(initial.type);
+  const [photos, setPhotos] = useState<MediaRef[]>(old?.photos ?? []);
+  const [bill, setBill] = useState<MediaRef | undefined>(old?.bill);
+  const [boughtOn, setBoughtOn] = useState<Day>(initial.boughtOn);
+  const [paid, setPaid] = useState(initial.paid);
+  const [store, setStore] = useState(initial.store);
+  const [model, setModel] = useState(initial.model);
+  const [warranty, setWarranty] = useState<Day | null>(initial.warranty);
+  const [serial, setSerial] = useState(initial.serial);
+  const [saving, setSaving] = useState(false);
+
+  const dirty = name !== initial.name || type !== initial.type || boughtOn !== initial.boughtOn || warranty !== initial.warranty || paid !== initial.paid
+    || store !== initial.store || model !== initial.model || serial !== initial.serial || photos.length !== (old?.photos.length ?? 0) || bill?.id !== old?.bill?.id;
+  const discard = useDiscard(dirty, 'Gadgets');
+
+  if (missing) return <Gone title="Edit gadget" line="This gadget is gone." back={{ label: 'Tech flex', to: 'Gadgets' }} />;
+
+  const money = readMoney(paid, currency);
+  const errors = {
+    bought: boughtOn > today ? 'That date has not happened yet' : '',
+    warranty: warranty && warranty < boughtOn ? 'The warranty cannot end before you got it' : '',
+    paid: money.state === 'bad' ? 'That is not an amount' : '',
+  };
+  const blocked = Object.values(errors).some(Boolean);
+
+  const addPhoto = async () => {
+    const r = await pickPhotos({ feature: 'gadgets', draftId: draft.draftId });
+    if (r.ok) setPhotos((x) => [...x, ...r.value]);
+    else if (failLine(r.reason)) toast(failLine(r.reason) as string);
+  };
+  const addBill = async () => {
+    const r = await pickFile({ feature: 'gadgets', draftId: draft.draftId, types: ['application/pdf', 'image/*'] });
+    if (r.ok) setBill(r.value);
+    else if (failLine(r.reason, 'file')) toast(failLine(r.reason, 'file') as string);
+  };
 
   const save = async () => {
-    const nm = name.trim() || type;
-    const p = { name: nm, type, photos, bill, boughtOn, price, store: store.trim(), model: model.trim(), serial: serial.trim(), warrantyUntil: warranty };
+    if (blocked || saving) return;
+    setSaving(true);
+    const kept = await draft.commit([...photos, ...(bill ? [bill] : [])]);
+    const files = { photos: kept.slice(0, photos.length), bill: bill ? kept[photos.length] : undefined };
+    const title = name.trim() || type;
+    const p = {
+      name: title, type, photos: files.photos, bill: files.bill, boughtOn,
+      price: money.state === 'ok' ? money.money : undefined, store: store.trim() || undefined, model: model.trim() || undefined, serial: serial.trim() || undefined,
+      warrantyUntil: warranty ?? undefined,
+    };
+    const live = warranty ? warrantyPingDay(warranty) : null;
+    const wasOn = old ? old.warrantyRemind : true;
+    let remind = !!live && wasOn;
+    if (remind && (!old || warranty !== old.warrantyUntil || !old.remindDay)) {
+      remind = explainGate(await pingGate('gadget'), 'gadget');
+    }
+    const next = { ...p, warrantyRemind: remind, remindDay: remind ? (old && old.warrantyUntil === warranty && old.remindDay ? old.remindDay : live ?? undefined) : undefined };
+    haptic.success();
     if (old) {
-      let remindId = old.remindId;
-      if (old.warrantyRemind && warranty !== old.warrantyUntil) {
-        await cancel(old.remindId);
-        remindId = warranty ? await scheduleOn('refill', `${nm} warranty ends soon`, `Ends ${fmtFull(warranty)}. Get anything fixed before then.`, addMonths(warranty, -1), 'GadgetItem') : null;
-      }
-      update(old.id, { ...p, remindId });
-      done();
-      back('Gadgets');
+      useGadgets.getState().update(old.id, next);
+      discard.leave();
     } else {
-      const remindId = warranty ? await scheduleOn('refill', `${nm} warranty ends soon`, `Ends ${fmtFull(warranty)}. Get anything fixed before then.`, addMonths(warranty, -1), 'GadgetItem') : null;
-      const nid = add({ ...p, warrantyRemind: !!warranty, remindId, services: [] });
-      done();
+      const nid = useGadgets.getState().add({ ...next });
       router.replace({ pathname: '/GadgetItem', params: { id: nid } } as never);
     }
   };
 
   return (
     <Screen gap={12}
-      header={<Header title={old ? 'Edit gadget' : 'New gadget'} back={{ label: 'Cancel', to: 'Gadgets' }} right={<NavBtn label="Save" onPress={save} />} />}>
+      header={<Header title={old ? 'Edit gadget' : 'New gadget'} back={{ label: 'Cancel', to: 'Gadgets' }} onBack={discard.onBack} right={<NavBtn label="Save" onPress={() => void save()} />} />}>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <View style={{ flex: 1, minWidth: 0 }}><GadgetTile type={type} photo={photos[0]} h={96} art={80} radius={16} /></View>
-        <AddTile label="Add photo" onPress={async () => { const u = await pickPhoto(); if (u) setPhotos((x) => [...x, u]); }} />
-        <AddTile label={bill ? 'Bill added' : 'Scan bill'} icon="doc" onPress={async () => { const b = await pickBill(); if (b) setBill(b); }} />
+        <View style={{ flex: 1, minWidth: 0 }}><GadgetTile type={type} photo={photos[0] ? refUri(photos[0]) : undefined} h={96} art={80} radius={16} /></View>
+        <AddTile label="Add photo" onPress={() => void addPhoto()} />
+        <AddTile label={bill ? 'Bill added' : 'Add bill'} icon="doc" onPress={() => void addBill()} />
       </View>
       <NameInput label="Name" value={name} onChangeText={setName} size={22} lh={32} placeholder={type} />
       <Labeled label="Type">
         <Pills options={GADGET_TYPES} value={type} onChange={setType} />
       </Labeled>
+      <DateField label="Got it on" value={boughtOn} onChange={setBoughtOn} max={today} />
+      {errors.bought ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite">{errors.bought}</T> : null}
       <Group rows={[
-        { title: 'Got it on', trail: fmtFull(boughtOn), onPress: () => setSheet('bought') },
-        { title: 'Paid', trail: <InputTrail label="Paid" value={price ? `₹${group(price)}` : ''} onChangeText={(s) => setPrice(num(s))} keyboardType="number-pad" /> },
+        { title: 'Paid', trail: <MoneyTrail label="Paid" value={paid} onChangeText={setPaid} currency={currency} /> },
         { title: 'Bought from', trail: <InputTrail label="Bought from" value={store} onChangeText={setStore} /> },
         { title: 'Model', trail: <InputTrail label="Model" value={model} onChangeText={setModel} /> },
-        { title: 'Warranty until', trail: warranty ? fmtMonthYear(warranty) : 'Add', onPress: () => setSheet('warranty') },
         { title: 'Serial number', trail: <InputTrail label="Serial number" value={serial} onChangeText={setSerial} /> },
       ]} />
-      <DateSheet open={sheet === 'bought'} title="Got it on" value={boughtOn} onClose={() => setSheet(null)} onPick={setBoughtOn} />
-      <DateSheet open={sheet === 'warranty'} title="Warranty until" monthOnly value={warranty ?? addYears(boughtOn, 1)} onClose={() => setSheet(null)} onPick={setWarranty} />
+      {errors.paid ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite">{errors.paid}</T> : null}
+      <DateField label="Warranty until" value={warranty} onChange={setWarranty} onClear={() => setWarranty(null)} min={boughtOn} placeholder="Add" />
+      {warranty ? <T size={14} lh={19} color="sub">{`Ends ${fullDay(warranty, 'long')}`}</T> : null}
+      {warranty === null ? <Btn label="Add 1 year warranty" kind="s" onPress={() => setWarranty(plusYear(boughtOn))} /> : null}
+      {errors.warranty ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite">{errors.warranty}</T> : null}
+      {discard.sheet}
     </Screen>
   );
 }

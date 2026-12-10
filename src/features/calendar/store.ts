@@ -1,142 +1,79 @@
-import { dropSeedStep, persisted, uid } from '@/lib/store';
-import { daysInMonth, fromIso, iso } from './dates';
-import { tithiOfDay, tithiOfEvening } from './lunar';
+import { seedId, type Id } from '@/lib/id';
+import { create, live, remove, touch, unremove, type BaseRecord } from '@/lib/record';
+import { persisted } from '@/lib/store';
+import { addDays, dayKey, now as clockNow, type Day, type Min, type Ms } from '@/lib/time';
 
 export type EventKind = 'Plan' | 'Flight' | 'Day off';
-export type Repeat = 'Never' | 'Every day' | 'Every week' | 'Every month' | 'Every year';
+export const REPEATS = ['Never', 'Every day', 'Every week', 'Every month', 'Every year'] as const;
+export type Repeat = (typeof REPEATS)[number];
+export const REMINDS = ['None', 'At the time', '1 hour before', 'Evening before', 'Morning of'] as const;
+export type Remind = (typeof REMINDS)[number];
 
-export type CalEvent = {
-  id: string;
+/** A plan, flight or day off. Repeating events are one record with `exdates` for the days left out. */
+export type CalEvent = BaseRecord & {
   kind: EventKind;
   title: string;
-  /** 'YYYY-MM-DD' */
-  date: string;
-  /** Minutes after midnight, or null for all day. */
-  time: number | null;
+  /** First day, in `tz` or the phone zone when `tz` is null. */
+  date: Day;
+  /** Minutes after local midnight, or null for all day. */
+  time: Min | null;
+  /** IANA zone the time was set in (flights). Null means floating: it follows the phone. */
+  tz: string | null;
   repeat: Repeat;
-  remind: string;
-  attach: 'None' | 'Ticket';
-  notifId?: string | null;
+  /** Days removed from a repeating series. */
+  exdates: Day[];
+  remind: Remind;
+  /** The vault document attached to a flight. */
+  vaultDocId: string | null;
+  note?: string;
 };
 
 export type Have = 'Fruit' | 'Water' | 'No water';
+export const HAVES: readonly Have[] = ['Fruit', 'Water', 'No water'];
 
 export type FastBasis =
   | { type: 'tithi'; tithis: number[]; at: 'sunrise' | 'evening' }
+  /** `day` 0 is Monday (D36). */
   | { type: 'weekday'; day: number }
-  | { type: 'date'; date: string };
+  | { type: 'date'; date: Day };
 
-export type FastRule = {
-  id: string;
+export type FastRule = BaseRecord & {
   name: string;
   basis: FastBasis;
-  /** Shown on the Repeats row, e.g. 'Every Ekadashi'. */
-  repeats: string;
   have: Have;
   /** Own food rule that replaces the one from `have`, e.g. 'One meal after moonrise'. */
   meal?: string;
-  remind: 'The evening before' | 'None';
-  /** Computed dates wait for the user to confirm them. */
-  needsConfirm: boolean;
-  /** Final dates the user confirmed. */
-  confirmed: string[];
-  /** Computed date -> date the user moved it to. */
-  moved: Record<string, string>;
-  notifIds: Record<string, string>;
+  /** Ping the evening before each of the next three fast days. */
+  remind: boolean;
 };
 
-/** A medicine you take with food or water, flagged on fasting days. */
-export type FoodMed = { name: string; when: string };
+/** One fast date the user touched. Computed dates nobody touched have no record. */
+export type FastDate = BaseRecord & { ruleId: Id; computed: Day; date: Day; confirmedAt: Ms | null };
 
-export const HAVE_LABEL: Record<Have, string> = { Fruit: 'Fruit and water', Water: 'Water only', 'No water': 'No food or water' };
+export type CalendarData = { events: CalEvent[]; fasts: FastRule[]; fastDates: FastDate[] };
 
-export function fastSub(r: FastRule) {
-  return r.meal ?? HAVE_LABEL[r.have];
-}
+export type EventInput = Partial<Pick<CalEvent, 'tz' | 'exdates' | 'remind' | 'vaultDocId' | 'note' | 'repeat' | 'time'>> & Pick<CalEvent, 'kind' | 'title' | 'date'>;
+export type FastInput = Pick<FastRule, 'name' | 'basis'> & Partial<Pick<FastRule, 'have' | 'meal' | 'remind'>>;
 
-/** Dates (computed) a rule falls on inside a month, before any user move. */
-function rawDatesInMonth(r: FastRule, y: number, m: number): string[] {
-  const b = r.basis;
-  if (b.type === 'date') {
-    const d = fromIso(b.date);
-    return d.getFullYear() === y && d.getMonth() === m ? [b.date] : [];
-  }
-  const out: string[] = [];
-  const n = daysInMonth(y, m);
-  for (let d = 1; d <= n; d++) {
-    if (b.type === 'weekday') {
-      if (new Date(y, m, d).getDay() === b.day) out.push(iso(new Date(y, m, d)));
-    } else {
-      const t = b.at === 'evening' ? tithiOfEvening(y, m, d) : tithiOfDay(y, m, d);
-      const prev = b.at === 'evening' ? tithiOfEvening(y, m, d - 1) : tithiOfDay(y, m, d - 1);
-      // A tithi can span two sunrises: keep only its first day.
-      if (b.tithis.includes(t) && prev !== t) out.push(iso(new Date(y, m, d)));
-    }
-  }
-  return out;
-}
+export const MAX_EXDATES = 500;
 
-export type FastDay = { rule: FastRule; raw: string; date: string; confirmed: boolean };
-
-/** Fast days in a month after the user's moves. */
-export function fastDaysInMonth(r: FastRule, y: number, m: number): FastDay[] {
-  const raws = [-1, 0, 1].flatMap((k) => {
-    const d = new Date(y, m + k, 1);
-    return rawDatesInMonth(r, d.getFullYear(), d.getMonth());
-  });
-  return raws
-    .map((raw) => {
-      const date = r.moved[raw] ?? raw;
-      return { rule: r, raw, date, confirmed: !r.needsConfirm || r.confirmed.includes(date) };
-    })
-    .filter((f) => {
-      const d = fromIso(f.date);
-      return d.getFullYear() === y && d.getMonth() === m;
-    });
-}
-
-/** Next fast day of a rule from a date on (looks 13 months ahead). */
-export function nextFastDay(r: FastRule, from: string): FastDay | null {
-  const start = fromIso(from);
-  for (let k = 0; k < 13; k++) {
-    const d = new Date(start.getFullYear(), start.getMonth() + k, 1);
-    const hit = fastDaysInMonth(r, d.getFullYear(), d.getMonth()).find((f) => f.date >= from);
-    if (hit) return hit;
-  }
-  return null;
-}
-
-/** Occurrences of an event inside a month, as 'YYYY-MM-DD'. */
-export function eventDaysInMonth(e: CalEvent, y: number, m: number): string[] {
-  const start = fromIso(e.date);
-  const n = daysInMonth(y, m);
-  const out: string[] = [];
-  for (let d = 1; d <= n; d++) {
-    const day = new Date(y, m, d);
-    if (day < start) continue;
-    const same = iso(day) === e.date;
-    const ok =
-      same ||
-      (e.repeat === 'Every day') ||
-      (e.repeat === 'Every week' && day.getDay() === start.getDay()) ||
-      (e.repeat === 'Every month' && d === start.getDate()) ||
-      (e.repeat === 'Every year' && d === start.getDate() && m === start.getMonth());
-    if (ok) out.push(iso(day));
-  }
-  return out;
-}
-
-type CalendarData = {
-  events: CalEvent[];
-  fasts: FastRule[];
-  meds: FoodMed[];
-};
 type CalendarActions = {
-  addEvent: (e: Omit<CalEvent, 'id'>) => string;
-  addFast: (f: Omit<FastRule, 'id' | 'confirmed' | 'moved' | 'notifIds'>) => string;
-  updateFast: (id: string, p: Partial<FastRule>) => void;
-  confirmFast: (id: string, date: string) => void;
-  moveFast: (id: string, raw: string, to: string) => void;
+  addEvent: (e: EventInput) => Id;
+  updateEvent: (id: Id, patch: Partial<Omit<CalEvent, keyof BaseRecord>>) => void;
+  /** Soft delete. Pings stop at the next reconcile. */
+  deleteEvent: (id: Id) => void;
+  restoreEvent: (id: Id) => void;
+  /** Leave one day out of a repeating event. */
+  skipDay: (id: Id, day: Day) => void;
+  unskipDay: (id: Id, day: Day) => void;
+  addFast: (f: FastInput) => Id;
+  updateFast: (id: Id, patch: Partial<Omit<FastRule, keyof BaseRecord>>) => void;
+  deleteFast: (id: Id) => void;
+  restoreFast: (id: Id) => void;
+  /** The user says this date is right. `date` is the final day, `raw` the computed one. */
+  confirmFast: (ruleId: Id, raw: Day, date?: Day) => void;
+  /** The user moved a computed date. It counts as confirmed. */
+  moveFast: (ruleId: Id, raw: Day, to: Day) => void;
 };
 
 declare module '@/lib/store' {
@@ -146,50 +83,154 @@ declare module '@/lib/store' {
 }
 
 /** A fresh install: no events, no fasts. */
-export const empty = (): CalendarData => ({ events: [], fasts: [], meds: [] });
+export const empty = (): CalendarData => ({ events: [], fasts: [], fastDates: [] });
 
-/** Sample events, fasts and food medicine from the Calendar artboards. */
-export const seed = (): CalendarData => {
-  const year = new Date().getFullYear();
+export const EKADASHI: FastBasis = { type: 'tithi', tithis: [11, 26], at: 'sunrise' };
+export const PURNIMA: FastBasis = { type: 'tithi', tithis: [15], at: 'evening' };
+export const AMAVASYA: FastBasis = { type: 'tithi', tithis: [30], at: 'sunrise' };
+
+/** Sample events and fasts from the Calendar artboards, with dates relative to `at`. */
+export const seed = (at: Ms = clockNow()): CalendarData => {
+  const today = dayKey(at);
+  const ev = (slug: string, d: Omit<CalEvent, keyof BaseRecord>): CalEvent => create<CalEvent>({ ...d, id: seedId('calendar', slug) }, at);
+  const fast = (slug: string, d: Omit<FastRule, keyof BaseRecord>): FastRule => create<FastRule>({ ...d, id: seedId('calendar', slug) }, at);
   return {
     events: [
-      { id: 'flight-mumbai', kind: 'Flight', title: 'Flight to Mumbai', date: `${year}-12-14`, time: 7 * 60 + 20, repeat: 'Never', remind: 'Evening before', attach: 'Ticket' },
-      { id: 'office-holiday', kind: 'Day off', title: 'Office holiday', date: `${year}-12-25`, time: null, repeat: 'Never', remind: 'None', attach: 'None' },
+      ev('flight-mumbai', { kind: 'Flight', title: 'Flight to Mumbai', date: addDays(today, 4), time: 440, tz: 'Asia/Kolkata', repeat: 'Never', exdates: [], remind: 'Evening before', vaultDocId: seedId('vault', 'ticket') }),
+      ev('office-holiday', { kind: 'Day off', title: 'Office holiday', date: addDays(today, 15), time: null, tz: null, repeat: 'Never', exdates: [], remind: 'None', vaultDocId: null }),
     ],
     fasts: [
-      { id: 'ekadashi', name: 'Ekadashi', basis: { type: 'tithi', tithis: [11, 26], at: 'sunrise' }, repeats: 'Every Ekadashi', have: 'Fruit', remind: 'The evening before', needsConfirm: true, confirmed: [], moved: {}, notifIds: {} },
-      { id: 'purnima', name: 'Purnima', basis: { type: 'tithi', tithis: [15], at: 'evening' }, repeats: 'Every Purnima', have: 'Fruit', meal: 'One meal after moonrise', remind: 'The evening before', needsConfirm: false, confirmed: [], moved: {}, notifIds: {} },
+      fast('ekadashi', { name: 'Ekadashi', basis: EKADASHI, have: 'Fruit', remind: true }),
+      fast('purnima', { name: 'Purnima', basis: PURNIMA, have: 'Fruit', meal: 'One meal after moonrise', remind: true }),
     ],
-    meds: [{ name: 'Vitamin D', when: 'after dinner' }],
+    fastDates: [],
   };
 };
+
+/* ---------- v1 (build apk-141bb7b) ---------- */
+
+type V1Event = { id: string; kind: string; title: string; date: string; time: number | null; repeat: string; remind: string; attach?: string; notifId?: string | null };
+type V1Fast = {
+  id: string; name: string; basis: FastBasis; repeats?: string; have: Have; meal?: string; remind: string; needsConfirm?: boolean;
+  confirmed?: string[]; moved?: Record<string, string>; notifIds?: Record<string, string>;
+};
+type V1Data = { events: V1Event[]; fasts: V1Fast[]; meds?: unknown[] };
+
+const SAMPLE_EVENTS: Record<string, { title: string; kind: string; time: number | null; tail: string; remind: string; attach: string }> = {
+  'flight-mumbai': { title: 'Flight to Mumbai', kind: 'Flight', time: 440, tail: '-12-14', remind: 'Evening before', attach: 'Ticket' },
+  'office-holiday': { title: 'Office holiday', kind: 'Day off', time: null, tail: '-12-25', remind: 'None', attach: 'None' },
+};
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** True for a v1 sample event the user never changed (the year in its date depended on the install day). */
+export const isV1SampleEvent = (e: V1Event): boolean => {
+  const s = SAMPLE_EVENTS[e.id];
+  return !!s && e.title === s.title && e.kind === s.kind && e.time === s.time && e.date.endsWith(s.tail) && e.repeat === 'Never' && e.remind === s.remind && (e.attach ?? 'None') === s.attach;
+};
+
+/** True for a v1 sample fast the user never confirmed, moved or changed. */
+export const isV1SampleFast = (f: V1Fast): boolean => {
+  const sample = f.id === 'ekadashi' ? { name: 'Ekadashi', basis: EKADASHI, meal: undefined } : f.id === 'purnima' ? { name: 'Purnima', basis: PURNIMA, meal: 'One meal after moonrise' } : null;
+  return !!sample && f.name === sample.name && same(f.basis, sample.basis) && f.have === 'Fruit' && f.meal === sample.meal && f.remind === 'The evening before' && !(f.confirmed ?? []).length && !Object.keys(f.moved ?? {}).length;
+};
+
+const asRemind = (r: string): Remind => ((REMINDS as readonly string[]).includes(r) ? (r as Remind) : 'None');
+const asRepeat = (r: string): Repeat => ((REPEATS as readonly string[]).includes(r) ? (r as Repeat) : 'Never');
+const asKind = (k: string): EventKind => (k === 'Flight' || k === 'Day off' ? k : 'Plan');
+
+/** Turn v1 data into the v2 shape. Keeps every event and fast the user made. Sample rows nobody changed go. */
+export function fromV1(old: Partial<V1Data> & Record<string, unknown>, at: Ms): CalendarData {
+  const events: CalEvent[] = [];
+  for (const e of old.events ?? []) {
+    if (!e || typeof e.id !== 'string' || isV1SampleEvent(e)) continue;
+    const kind = asKind(e.kind);
+    events.push({
+      ...create<CalEvent>({
+        kind, title: e.title, date: e.date, time: typeof e.time === 'number' ? e.time : null, tz: null,
+        repeat: asRepeat(e.repeat), exdates: [], remind: asRemind(e.remind), vaultDocId: null,
+      }, at),
+      id: e.id,
+    });
+  }
+  const fasts: FastRule[] = [];
+  const fastDates: FastDate[] = [];
+  for (const f of old.fasts ?? []) {
+    if (!f || typeof f.id !== 'string' || isV1SampleFast(f)) continue;
+    const basis: FastBasis = f.basis.type === 'weekday' ? { type: 'weekday', day: (f.basis.day + 6) % 7 } : f.basis;
+    fasts.push({ ...create<FastRule>({ name: f.name, basis, have: f.have, ...(f.meal ? { meal: f.meal } : {}), remind: f.remind !== 'None' }, at), id: f.id });
+    const moved = f.moved ?? {};
+    const done = new Set(f.confirmed ?? []);
+    const covered = new Set<string>();
+    for (const [raw, to] of Object.entries(moved)) {
+      fastDates.push(create<FastDate>({ ruleId: f.id, computed: raw, date: to, confirmedAt: done.has(to) ? at : null }, at));
+      covered.add(to);
+    }
+    for (const d of done) if (!covered.has(d)) fastDates.push(create<FastDate>({ ruleId: f.id, computed: d, date: d, confirmedAt: at }, at));
+  }
+  return { events, fasts, fastDates };
+}
+
+const keepRows = <R extends { id?: unknown }>(rows: unknown): R[] => (Array.isArray(rows) ? (rows as R[]) : []).filter((r) => typeof r?.id !== 'string' || !r.id.startsWith('seed:'));
+
+const patchOne = <T extends BaseRecord>(list: T[], id: Id, fn: (r: T) => T): T[] => list.map((r) => (r.id === id ? fn(r) : r));
 
 export const useCalendar = persisted('calendar', {
   version: 2,
   empty,
   seed,
-  migrations: { 2: dropSeedStep(seed, empty) },
-  actions: (set): CalendarActions => ({
+  migrations: {
+    2: (old, ctx) => {
+      // Rows already in the v2 shape pass through. Sample rows are dropped, the rest are converted.
+      const isNew = (r: { createdAt?: unknown }) => typeof r?.createdAt === 'number';
+      const events = keepRows<CalEvent>(old.events);
+      const fasts = keepRows<FastRule>(old.fasts);
+      const converted = fromV1({ events: events.filter((e) => !isNew(e)) as never, fasts: fasts.filter((f) => !isNew(f)) as never }, ctx.now);
+      return {
+        events: [...events.filter(isNew), ...converted.events],
+        fasts: [...fasts.filter(isNew), ...converted.fasts],
+        fastDates: [...keepRows<FastDate>(old.fastDates), ...converted.fastDates],
+      } as never;
+    },
+  },
+  actions: (set, get): CalendarActions => ({
     addEvent: (e) => {
-      const id = uid();
-      set((s) => ({ events: [...s.events, { ...e, id }] }));
-      return id;
+      const ev = create<CalEvent>({
+        kind: e.kind, title: e.title.trim(), date: e.date, time: e.time ?? null, tz: e.tz ?? null, repeat: e.repeat ?? 'Never',
+        exdates: e.exdates ?? [], remind: e.remind ?? 'None', vaultDocId: e.vaultDocId ?? null, ...(e.note ? { note: e.note } : {}),
+      });
+      set((s) => ({ events: [...s.events, ev] }));
+      return ev.id;
     },
+    updateEvent: (id, patch) => set((s) => ({ events: patchOne(s.events, id, (e) => touch(e, patch)) })),
+    deleteEvent: (id) => set((s) => ({ events: patchOne(s.events, id, (e) => remove(e)) })),
+    restoreEvent: (id) => set((s) => ({ events: patchOne(s.events, id, (e) => unremove(e)) })),
+    skipDay: (id, day) =>
+      set((s) => ({ events: patchOne(s.events, id, (e) => (e.exdates.includes(day) || e.exdates.length >= MAX_EXDATES ? e : touch(e, { exdates: [...e.exdates, day] }))) })),
+    unskipDay: (id, day) => set((s) => ({ events: patchOne(s.events, id, (e) => touch(e, { exdates: e.exdates.filter((d) => d !== day) })) })),
     addFast: (f) => {
-      const id = uid();
-      set((s) => ({ fasts: [...s.fasts, { ...f, id, confirmed: [], moved: {}, notifIds: {} }] }));
-      return id;
+      const rule = create<FastRule>({ name: f.name.trim(), basis: f.basis, have: f.have ?? 'Fruit', ...(f.meal ? { meal: f.meal } : {}), remind: f.remind ?? true });
+      set((s) => ({ fasts: [...s.fasts, rule] }));
+      return rule.id;
     },
-    updateFast: (id, p) => set((s) => ({ fasts: s.fasts.map((f) => (f.id === id ? { ...f, ...p } : f)) })),
-    confirmFast: (id, date) =>
-      set((s) => ({ fasts: s.fasts.map((f) => (f.id === id && !f.confirmed.includes(date) ? { ...f, confirmed: [...f.confirmed, date] } : f)) })),
-    moveFast: (id, raw, to) =>
-      set((s) => ({
-        fasts: s.fasts.map((f) => {
-          if (f.id !== id) return f;
-          const old = f.moved[raw] ?? raw;
-          return { ...f, moved: { ...f.moved, [raw]: to }, confirmed: [...f.confirmed.filter((d) => d !== old), to] };
-        }),
-      })),
+    updateFast: (id, patch) => set((s) => ({ fasts: patchOne(s.fasts, id, (f) => touch(f, patch)) })),
+    deleteFast: (id) => set((s) => ({ fasts: patchOne(s.fasts, id, (f) => remove(f)) })),
+    restoreFast: (id) => set((s) => ({ fasts: patchOne(s.fasts, id, (f) => unremove(f)) })),
+    confirmFast: (ruleId, raw, date) => {
+      const at = clockNow();
+      set((s) => {
+        const mine = s.fastDates.find((d) => d.ruleId === ruleId && d.computed === raw && d.deletedAt === null);
+        if (mine) return { fastDates: patchOne(s.fastDates, mine.id, (d) => touch(d, { date: date ?? d.date, confirmedAt: at }, at)) };
+        return { fastDates: [...s.fastDates, create<FastDate>({ ruleId, computed: raw, date: date ?? raw, confirmedAt: at }, at)] };
+      });
+    },
+    moveFast: (ruleId, raw, to) => get().confirmFast(ruleId, raw, to),
   }),
 });
+
+/** Live events, in the order they were added. */
+export const liveEvents = (s: Pick<CalendarData, 'events'>): CalEvent[] => live(s.events);
+/** Live fast rules, in the order they were added. */
+export const liveFasts = (s: Pick<CalendarData, 'fasts'>): FastRule[] => live(s.fasts);
+
+/** Days of an event inside one month, for readers that count months from 0 (Today). */
+export { eventDaysInMonth } from './occur';

@@ -1,5 +1,8 @@
-import { dropSeedStep, persisted, uid } from '@/lib/store';
-import { now as clockNow, type Ms } from '@/lib/time';
+import { newId, seedId, type Id } from '@/lib/id';
+import type { MediaRef } from '@/lib/media';
+import { create, remove as tombstone, touch, unremove, type BaseRecord } from '@/lib/record';
+import { dropSeedStep, persisted } from '@/lib/store';
+import { addDays, atMin, dayKey, DAY_MS, now as clockNow, weekday, type Ms } from '@/lib/time';
 
 export type TextStyleName = 'Title' | 'Heading' | 'Body' | 'Mono';
 export type Mark = 'Bold' | 'Italic' | 'Underline' | 'Strike' | 'Highlight';
@@ -7,7 +10,133 @@ export type ListStyle = 'Bullets' | 'Numbers' | 'Quote';
 
 export type CheckItem = { id: string; text: string; done: boolean };
 
+/** One paragraph, checklist, table or pointer to a file, sketch or other note. */
 export type Block =
+  | { id: string; type: 'text'; text: string; style: TextStyleName; marks: Mark[]; list?: ListStyle; collapsed?: boolean }
+  | { id: string; type: 'check'; items: CheckItem[] }
+  | { id: string; type: 'table'; rows: string[][] }
+  | { id: string; type: 'attach'; attachmentId: Id }
+  | { id: string; type: 'sketch'; sketchId: Id }
+  | { id: string; type: 'link'; noteId: Id };
+
+export type TextBlock = Extract<Block, { type: 'text' }>;
+
+/** One pen stroke on a sketch, in the sketch's 358 x 560 space. */
+export type Stroke = { d: string; color: string; width: number; opacity?: number };
+
+export type FolderColor = 'lime' | 'lav' | 'pink' | 'yellow';
+
+/** Id of the system folder Ideas. It always exists, cannot be renamed or deleted, and Quick add files ideas here. */
+export const IDEAS_ID = 'ideas';
+
+export type Folder = BaseRecord & { name: string; color: FolderColor; parentId: Id | null; system?: 'ideas' };
+
+export type Note = BaseRecord & {
+  title: string;
+  folderId: Id | null;
+  tags: string[];
+  pinned: boolean;
+  locked: boolean;
+  /** P2: squad link ids. Empty until sharing ships. */
+  sharedWith: string[];
+  blocks: Block[];
+  /** Ticked checklist items move below the open ones. */
+  doneToBottom: boolean;
+  /** When the note went to the bin. Null while it is in a list. `deletedAt` is the sync tombstone. */
+  binnedAt: Ms | null;
+  /** The task made from this note. */
+  taskId: Id | null;
+};
+
+export type AttachKind = 'image' | 'file' | 'audio' | 'scan';
+
+/** A photo, file or recording. The bytes are in `media`. Files do not sync. */
+export type Attachment = BaseRecord & {
+  noteId: Id;
+  kind: AttachKind;
+  media: MediaRef | null;
+  /** A cache uri from before files were copied (build apk-141bb7b). Shown only while the file still exists. */
+  legacyUri?: string;
+  name: string;
+  info: string;
+  caption: string;
+  secs?: number;
+  ocrText?: string;
+};
+
+export type Sketch = BaseRecord & { noteId: Id; strokes: Stroke[] };
+
+export type SortKey = 'edited' | 'oldest' | 'created' | 'title';
+export const SORTS: readonly { key: SortKey; label: string }[] = [
+  { key: 'edited', label: 'Newest edited' },
+  { key: 'oldest', label: 'Oldest edited' },
+  { key: 'created', label: 'Newest created' },
+  { key: 'title', label: 'Title A to Z' },
+];
+
+export const BIN_DAYS = 30;
+export const COLORS: readonly FolderColor[] = ['lime', 'lav', 'pink', 'yellow'];
+
+export type NotesData = {
+  notes: Note[];
+  folders: Folder[];
+  attachments: Attachment[];
+  sketches: Sketch[];
+  /** List or gallery on NoteList. Device only. */
+  view: 'List' | 'Gallery';
+  /** The chosen sort per kind of list. Device only. */
+  sorts: Record<string, SortKey>;
+};
+
+type NoteEdit = Partial<Omit<Note, keyof BaseRecord>>;
+
+type NotesActions = {
+  /** Make an empty note. The editor does not call this until the first change. */
+  create: (folderId?: Id | null, id?: Id) => Id;
+  /** Add a finished note. */
+  add: (note: NoteEdit & { id?: Id }) => Id;
+  update: (id: Id, p: NoteEdit) => void;
+  setBlocks: (id: Id, fn: (b: Block[]) => Block[]) => void;
+  updateBlock: (id: Id, blockId: string, p: Partial<Block>) => void;
+  toggleItem: (id: Id, blockId: string, itemId: string) => void;
+  /** Move to the bin. */
+  bin: (id: Id) => void;
+  /** Take out of the bin. A note whose folder is gone comes back with no folder. */
+  unbin: (id: Id) => void;
+  /** Gone for good: the note, its attachments and its sketches are tombstoned and emptied. */
+  destroy: (id: Id) => void;
+  addFolder: (name: string, parentId?: Id | null) => Id;
+  renameFolder: (id: Id, name: string) => void;
+  recolorFolder: (id: Id, color: FolderColor) => void;
+  /** Notes move to no folder, subfolders move up one level. */
+  deleteFolder: (id: Id) => void;
+  addAttachment: (a: Omit<Attachment, keyof BaseRecord> & { id?: Id }) => Id;
+  removeAttachment: (id: Id) => void;
+  restoreAttachment: (id: Id) => void;
+  /** Create or replace a sketch's strokes. */
+  saveSketch: (id: Id, noteId: Id, strokes: Stroke[]) => void;
+  setView: (v: 'List' | 'Gallery') => void;
+  setSort: (kind: string, sort: SortKey) => void;
+};
+
+declare module '@/lib/store' {
+  interface StoreDataMap {
+    notes: NotesData;
+  }
+}
+
+/** The system folder. It is not stored: it always exists, so it is added by `foldersOf`. */
+export const IDEAS: Folder = { id: IDEAS_ID, name: 'Ideas', color: 'lav', parentId: null, system: 'ideas', createdAt: 0, updatedAt: 0, deletedAt: null };
+
+/** Live folders with the system folder Ideas first. */
+export const foldersOf = (s: Pick<NotesData, 'folders'>): Folder[] => [IDEAS, ...s.folders.filter((f) => f.deletedAt === null && f.id !== IDEAS_ID)];
+
+/** A fresh install: no notes and no folders of your own (Ideas is always there). */
+export const empty = (): NotesData => ({ notes: [], folders: [], attachments: [], sketches: [], view: 'List', sorts: {} });
+
+/* ---------- v1 (build apk-141bb7b) ---------- */
+
+type V1Block =
   | { id: string; type: 'text'; text: string; style: TextStyleName; marks: Mark[]; list?: ListStyle; collapsed?: boolean }
   | { id: string; type: 'check'; items: CheckItem[] }
   | { id: string; type: 'table'; rows: string[][] }
@@ -15,37 +144,12 @@ export type Block =
   | { id: string; type: 'image'; uri: string; caption: string }
   | { id: string; type: 'audio'; uri: string; secs: number }
   | { id: string; type: 'link'; noteId: string };
-
-export type TextBlock = Extract<Block, { type: 'text' }>;
-
-/** One pen stroke on a sketch, in the sketch's 358 x 560 space. */
-export type Stroke = { d: string; color: string; width: number; opacity?: number };
-
-export type Note = {
-  id: string;
-  title: string;
-  folder: string | null;
-  tags: string[];
-  pinned: boolean;
-  locked: boolean;
-  shared: boolean;
-  blocks: Block[];
-  sketch?: Stroke[];
-  createdAt: number;
-  updatedAt: number;
-  deletedAt?: number;
+type V1Note = {
+  id: string; title: string; folder: string | null; tags: string[]; pinned: boolean; locked: boolean; shared: boolean; blocks: V1Block[];
+  sketch?: Stroke[]; createdAt: number; updatedAt: number; deletedAt?: number;
 };
-
-export type FolderColor = 'lime' | 'lav' | 'pink' | 'yellow';
-export type Folder = { id: string; name: string; color: FolderColor };
-
-const DAY = 86400000;
-export const BIN_DAYS = 30;
-
-/* ---------- seed ---------- */
-
-const t = (text: string, style: TextStyleName = 'Body'): Block => ({ id: uid(), type: 'text', text, style, marks: [] });
-const ck = (items: [string, boolean][]): Block => ({ id: uid(), type: 'check', items: items.map(([text, done]) => ({ id: uid(), text, done })) });
+type V1Folder = { id: string; name: string; color: FolderColor };
+type V1Data = { notes: V1Note[]; folders: V1Folder[]; view: 'List' | 'Gallery' };
 
 const BALCONY: Stroke[] = [
   { d: 'M34 92c90-6 200 4 290-2 4 120-4 250 2 366-100 6-196-4-292 2-6-120 4-250 0-366z', color: '#1d1d1f', width: 5 },
@@ -55,69 +159,35 @@ const BALCONY: Stroke[] = [
   { d: 'M236 150c20-14 52-8 56 10s-30 28-52 18-20-22-4-28z', color: '#ff6a13', width: 5 },
 ];
 
-type Seed = Partial<Note> & { title: string; blocks: Block[]; when: number };
+type Seed = Partial<V1Note> & { title: string; blocks: V1Block[]; when: number };
 
-/* ---------- store ---------- */
-
-type NotesData = {
-  notes: Note[];
-  folders: Folder[];
-  /** List or gallery on NoteList. */
-  view: 'List' | 'Gallery';
-};
-type NotesActions = {
-  create: (folder?: string | null, id?: string) => string;
-  update: (id: string, p: Partial<Note>) => void;
-  setBlocks: (id: string, fn: (b: Block[]) => Block[]) => void;
-  updateBlock: (id: string, blockId: string, p: Partial<Block>) => void;
-  toggleItem: (id: string, blockId: string, itemId: string) => void;
-  remove: (id: string) => void;
-  restore: (id: string) => void;
-  /** Gone for good. */
-  destroy: (id: string) => void;
-  /** Empties the bin of notes older than 30 days. */
-  purge: () => void;
-  addFolder: (name: string) => string;
-  setView: (v: 'List' | 'Gallery') => void;
-};
-
-declare module '@/lib/store' {
-  interface StoreDataMap {
-    notes: NotesData;
-  }
-}
-
-const COLORS: FolderColor[] = ['lime', 'lav', 'pink', 'yellow'];
-
-/** A fresh install: no notes, no folders. */
-export const empty = (): NotesData => ({ notes: [], folders: [], view: 'List' });
-
-/** 26 sample notes in three folders and three in the bin, from the Notes artboards. */
-export const seed = (now: Ms = clockNow()): NotesData => {
-  const at = (daysAgo: number, h: number, m: number) => {
-    const d = new Date(now - daysAgo * DAY);
-    d.setHours(h, m, 0, 0);
-    return Math.min(d.getTime(), now - 60000 * (daysAgo + 1));
-  };
-  /** Most recent given weekday (0 Sunday) strictly before today. */
-  const lastWeekday = (wd: number, h: number) => {
-    const back = ((new Date(now).getDay() - wd + 7) % 7) || 7;
-    return at(back, h, 0);
-  };
+/**
+ * The first build's sample data, in the v1 shape. It is also the source of this build's sample data
+ * (`seed` converts it) and it is how the migration drops sample notes the user never touched (D6).
+ */
+export const v1Seed = (now: Ms = clockNow()): V1Data => {
+  let n = 0;
+  const bid = () => `b${++n}`;
+  const t = (text: string, style: TextStyleName = 'Body'): V1Block => ({ id: bid(), type: 'text', text, style, marks: [] });
+  const ck = (items: [string, boolean][]): V1Block => ({ id: bid(), type: 'check', items: items.map(([text, done]) => ({ id: bid(), text, done })) });
+  const today = dayKey(now);
+  const at = (daysAgo: number, h: number, m: number) => Math.min(atMin(addDays(today, -daysAgo), h * 60 + m), now - 60000 * (daysAgo + 1));
+  /** Most recent given weekday (0 Monday) strictly before today. */
+  const lastWeekday = (wd: number, h: number) => at(((weekday(today) - wd + 7) % 7) || 7, h, 0);
   const seeds: Seed[] = [
     {
       title: 'Mumbai trip', pinned: true, tags: ['trip'], when: now - 3 * 60000,
       blocks: [
         t('Two nights. Pack light. Save room for vada pav.'),
         ck([['Book cab to airport', true], ['Print ticket', true], ['Pack charger', false], ['Call Asha', false], ['Download a movie', false]]),
-        { id: uid(), type: 'table', rows: [['Day', 'Plan'], ['Monday', 'Land, dinner with Asha'], ['Tuesday', 'Gym, meetings']] },
-        { id: uid(), type: 'file', name: 'Hotel booking, scanned', uri: '', info: '2 pages' },
+        { id: bid(), type: 'table', rows: [['Day', 'Plan'], ['Monday', 'Land, dinner with Asha'], ['Tuesday', 'Gym, meetings']] },
+        { id: bid(), type: 'file', name: 'Hotel booking, scanned', uri: '', info: '2 pages' },
       ],
     },
     { title: 'Sunday family quiz', folder: 'ideas', when: at(0, 21, 12), blocks: [t('Use the flash cards'), t('Rounds: capitals, Bollywood songs, old family photos. Winner picks Sunday lunch.')] },
     { title: 'Trainer tips', folder: 'gym', when: at(0, 8, 5), blocks: [t('Slow down on squats'), t('Three seconds down, pause, drive up. Knees out. Breathe before each rep.')] },
-    { title: 'Locked note', locked: true, when: lastWeekday(0, 10), blocks: [t('Bank locker number and nominee details.')] },
-    { title: 'Balcony plan', folder: 'home', when: lastWeekday(5, 18), blocks: [], sketch: BALCONY },
+    { title: 'Locked note', locked: true, when: lastWeekday(6, 10), blocks: [t('Bank locker number and nominee details.')] },
+    { title: 'Balcony plan', folder: 'home', when: lastWeekday(4, 18), blocks: [], sketch: BALCONY },
 
     { title: 'Water tank alert app', folder: 'ideas', when: at(9, 22, 10), blocks: [t('A float sensor in the building tank pings everyone before it runs dry.')] },
     { title: 'Podcast with Kabir', folder: 'ideas', when: at(11, 23, 40), blocks: [t('Ten episodes on first jobs. Record on Sundays.')] },
@@ -128,7 +198,7 @@ export const seed = (now: Ms = clockNow()): NotesData => {
     { title: 'Gift ideas for Asha', folder: 'ideas', tags: ['gifts'], when: at(27, 21, 5), blocks: [ck([['Pottery class voucher', false], ['Kindle cover', false], ['Handwritten letter', true]])] },
     { title: 'One year of notes', folder: 'ideas', tags: ['work'], when: at(34, 9, 45), blocks: [t('What worked: small habits, one list, no guilt.')] },
 
-    { title: 'Push day numbers', folder: 'gym', when: at(8, 7, 30), blocks: [{ id: uid(), type: 'table', rows: [['Lift', 'Weight'], ['Bench', '60 kg x 8'], ['Shoulder press', '22 kg x 10']] }] },
+    { title: 'Push day numbers', folder: 'gym', when: at(8, 7, 30), blocks: [{ id: bid(), type: 'table', rows: [['Lift', 'Weight'], ['Bench', '60 kg x 8'], ['Shoulder press', '22 kg x 10']] }] },
     { title: 'Protein list', folder: 'gym', tags: ['recipes'], when: at(15, 13, 0), blocks: [ck([['Paneer', true], ['Greek yogurt', false], ['Eggs', true], ['Chana', false]])] },
     { title: 'Stretch routine', folder: 'gym', when: at(22, 6, 50), blocks: [t('Hip flexors, hamstrings, cat cow. Five minutes after every session.')] },
     { title: 'Running shoe sizes', folder: 'gym', when: at(40, 18, 20), blocks: [t('UK 9 in most brands. UK 9.5 for narrow fits.')] },
@@ -148,15 +218,15 @@ export const seed = (now: Ms = clockNow()): NotesData => {
   ];
 
   const deleted: Seed[] = [
-    { title: 'Old shopping list', when: at(12, 10, 0), deletedAt: now - 2 * DAY, blocks: [ck([['Soap', true], ['Bulbs', true]])] },
-    { title: 'Draft wish for Rohan', when: at(20, 21, 0), deletedAt: now - 5 * DAY, blocks: [t('Happy birthday bro, have the best year yet.')] },
-    { title: 'Random thoughts', when: at(30, 1, 0), deletedAt: now - 9 * DAY, blocks: [t('Maybe learn the guitar this winter.')] },
+    { title: 'Old shopping list', when: at(12, 10, 0), deletedAt: now - 2 * DAY_MS, blocks: [ck([['Soap', true], ['Bulbs', true]])] },
+    { title: 'Draft wish for Rohan', when: at(20, 21, 0), deletedAt: now - 5 * DAY_MS, blocks: [t('Happy birthday bro, have the best year yet.')] },
+    { title: 'Random thoughts', when: at(30, 1, 0), deletedAt: now - 9 * DAY_MS, blocks: [t('Maybe learn the guitar this winter.')] },
   ];
 
-  function build(s: Seed): Note {
+  const build = (s: Seed, i: number): V1Note => {
     const { when, ...rest } = s;
-    return { id: uid(), folder: null, tags: [], pinned: false, locked: false, shared: false, createdAt: when, updatedAt: when, ...rest };
-  }
+    return { id: `n${i + 1}`, folder: null, tags: [], pinned: false, locked: false, shared: false, createdAt: when, updatedAt: when, ...rest };
+  };
   return {
     notes: [...seeds, ...deleted].map(build),
     folders: [
@@ -168,41 +238,166 @@ export const seed = (now: Ms = clockNow()): NotesData => {
   };
 };
 
+const V1_EMPTY: V1Data = { notes: [], folders: [], view: 'List' };
+
+/** Turn v1 data into the v2 shape. `ids` names the ids to give (sample data uses `seed:notes:` ids). */
+export function fromV1(old: Partial<V1Data> & Record<string, unknown>, at: Ms, opts: { sample?: boolean; allFolders?: V1Folder[] } = {}): NotesData {
+  const sample = !!opts.sample;
+  const idOf = (kind: string, id: string) => (sample ? seedId('notes', `${kind}-${id}`) : id);
+  const oldNotes = (old.notes ?? []) as V1Note[];
+  const given = ((old.folders ?? []) as V1Folder[]);
+  // A folder the user's notes still use must survive even when it was a sample folder they never changed.
+  const known = new Set(given.map((f) => f.id));
+  const wanted = oldNotes.map((n) => n.folder).filter((f): f is string => !!f && !known.has(f));
+  const folderSrc = [...given, ...(opts.allFolders ?? []).filter((f) => wanted.includes(f.id) && !known.has(f.id))];
+
+  const folders: Folder[] = [];
+  for (const f of folderSrc) {
+    if (f.id === IDEAS_ID) continue;
+    folders.push({ id: idOf('folder', f.id), name: f.name, color: f.color, parentId: null, createdAt: at, updatedAt: at, deletedAt: null });
+  }
+  const folderIds = new Set([IDEAS_ID, ...folders.map((f) => f.id)]);
+  const folderOf = (f: string | null | undefined): Id | null => {
+    if (!f) return null;
+    const id = f === IDEAS_ID ? IDEAS_ID : idOf('folder', f);
+    return folderIds.has(id) ? id : null;
+  };
+
+  const attachments: Attachment[] = [];
+  const sketches: Sketch[] = [];
+  const notes: Note[] = oldNotes.map((n) => {
+    const noteId = idOf('note', n.id);
+    const blocks: Block[] = [];
+    for (const b of n.blocks ?? []) {
+      if (b.type === 'file' || b.type === 'image' || b.type === 'audio') {
+        const id = idOf('att', b.id);
+        const base = { id, createdAt: n.createdAt, updatedAt: n.updatedAt, deletedAt: null, noteId, media: null };
+        if (b.type === 'file') attachments.push({ ...base, kind: 'file', legacyUri: b.uri || undefined, name: b.name, info: b.info, caption: '' });
+        else if (b.type === 'image') attachments.push({ ...base, kind: 'image', legacyUri: b.uri || undefined, name: b.caption || 'Photo', info: '', caption: b.caption });
+        else attachments.push({ ...base, kind: 'audio', legacyUri: b.uri || undefined, name: 'Recording', info: '', caption: '', secs: b.secs });
+        blocks.push({ id: idOf('blk', b.id), type: 'attach', attachmentId: id });
+      } else if (b.type === 'text' || b.type === 'check' || b.type === 'table' || b.type === 'link') {
+        blocks.push(sample ? ({ ...b, id: idOf('blk', b.id), ...(b.type === 'link' ? { noteId: idOf('note', b.noteId) } : {}) } as Block) : (b as Block));
+      }
+    }
+    if (n.sketch?.length) {
+      const sid = idOf('sketch', n.id);
+      sketches.push({ id: sid, noteId, strokes: n.sketch, createdAt: n.createdAt, updatedAt: n.updatedAt, deletedAt: null });
+      blocks.push({ id: idOf('blk', `${n.id}-sketch`), type: 'sketch', sketchId: sid });
+    }
+    return {
+      id: noteId, title: n.title ?? '', folderId: folderOf(n.folder), tags: n.tags ?? [], pinned: !!n.pinned, locked: !!n.locked,
+      sharedWith: [], blocks, doneToBottom: false, binnedAt: n.deletedAt ?? null, taskId: null,
+      createdAt: n.createdAt, updatedAt: n.updatedAt, deletedAt: null,
+    };
+  });
+  return { notes, folders, attachments, sketches, view: old.view === 'Gallery' ? 'Gallery' : 'List', sorts: {} };
+}
+
+/** Sample data from the Notes artboards: 28 notes in three folders and three in the bin. */
+export const seed = (now: Ms = clockNow()): NotesData => fromV1(v1Seed(now), now, { sample: true });
+
+const dropV1Seed = dropSeedStep<V1Data>(v1Seed, () => V1_EMPTY, ['id', 'createdAt', 'updatedAt', 'deletedAt']);
+
+const SEED_ID = /^seed:/;
+const isV2 = (r: unknown): boolean => typeof r === 'object' && r !== null && 'binnedAt' in r;
+
+const patch = <T extends BaseRecord>(list: T[], id: Id, fn: (r: T) => T): T[] => list.map((r) => (r.id === id ? fn(r) : r));
+
+const blankText = (): TextBlock => ({ id: newId(), type: 'text', text: '', style: 'Body', marks: [] });
+
 export const useNotes = persisted('notes', {
   version: 2,
   empty,
   seed,
-  migrations: { 2: dropSeedStep(seed, empty, ['id', 'createdAt', 'updatedAt', 'deletedAt']) },
-  actions: (set): NotesActions => ({
-    create: (folder = null, id = uid()) => {
-      const ts = Date.now();
-      const note: Note = { id, title: '', folder, tags: [], pinned: false, locked: false, shared: false, blocks: [{ id: uid(), type: 'text', text: '', style: 'Body', marks: [] }], createdAt: ts, updatedAt: ts };
+  media: (d) => d.attachments.flatMap((a) => (a.media ? [a.media] : [])),
+  migrations: {
+    2: (old, ctx) => {
+      const list = (v: unknown) => (Array.isArray(v) ? v : []);
+      // v2 rows (and v2 sample rows) can only be present after a downgrade and upgrade. Keep real ones.
+      const real = (r: unknown) => !SEED_ID.test(String((r as { id?: string }).id));
+      const v2Notes = list(old.notes).filter(isV2).filter(real);
+      const v1Notes = list(old.notes).filter((n) => !isV2(n));
+      const dropped = dropV1Seed({ ...old, notes: v1Notes, folders: list(old.folders).filter((f) => !('parentId' in (f as object))) } as never, ctx) as unknown as V1Data;
+      const out = fromV1(dropped, ctx.now, { allFolders: v1Seed(ctx.now).folders });
+      if (v2Notes.length === 0) return out as never;
+      const v2Folders = list(old.folders).filter((f) => 'parentId' in (f as object)).filter(real);
+      return {
+        ...out,
+        notes: [...v2Notes, ...out.notes],
+        folders: [...v2Folders, ...out.folders],
+        attachments: [...list(old.attachments).filter(real), ...out.attachments],
+        sketches: [...list(old.sketches).filter(real), ...out.sketches],
+      } as never;
+    },
+  },
+  actions: (set, get): NotesActions => ({
+    create: (folderId = null, id = newId()) => {
+      const note = create<Note>({ id, title: '', folderId, tags: [], pinned: false, locked: false, sharedWith: [], blocks: [blankText()], doneToBottom: false, binnedAt: null, taskId: null });
       set((s) => ({ notes: [note, ...s.notes] }));
       return id;
     },
-    update: (id, p) => set((s) => ({ notes: s.notes.map((n) => (n.id === id ? { ...n, ...p, updatedAt: Date.now() } : n)) })),
-    setBlocks: (id, fn) => set((s) => ({ notes: s.notes.map((n) => (n.id === id ? { ...n, blocks: fn(n.blocks), updatedAt: Date.now() } : n)) })),
+    add: (n) => {
+      const note = create<Note>({
+        title: '', folderId: null, tags: [], pinned: false, locked: false, sharedWith: [], blocks: [blankText()], doneToBottom: false, binnedAt: null, taskId: null, ...n,
+      });
+      set((s) => ({ notes: [note, ...s.notes] }));
+      return note.id;
+    },
+    update: (id, p) => set((s) => ({ notes: patch(s.notes, id, (n) => touch(n, p)) })),
+    setBlocks: (id, fn) => set((s) => ({ notes: patch(s.notes, id, (n) => touch(n, { blocks: fn(n.blocks) })) })),
     updateBlock: (id, blockId, p) =>
-      set((s) => ({ notes: s.notes.map((n) => (n.id === id ? { ...n, updatedAt: Date.now(), blocks: n.blocks.map((b) => (b.id === blockId ? ({ ...b, ...p } as Block) : b)) } : n)) })),
+      set((s) => ({ notes: patch(s.notes, id, (n) => touch(n, { blocks: n.blocks.map((b) => (b.id === blockId ? ({ ...b, ...p } as Block) : b)) })) })),
     toggleItem: (id, blockId, itemId) =>
       set((s) => ({
-        notes: s.notes.map((n) =>
-          n.id !== id ? n : {
-            ...n,
-            updatedAt: Date.now(),
-            blocks: n.blocks.map((b) => (b.id === blockId && b.type === 'check' ? { ...b, items: b.items.map((i) => (i.id === itemId ? { ...i, done: !i.done } : i)) } : b)),
-          },
+        notes: patch(s.notes, id, (n) =>
+          touch(n, { blocks: n.blocks.map((b) => (b.id === blockId && b.type === 'check' ? { ...b, items: b.items.map((i) => (i.id === itemId ? { ...i, done: !i.done } : i)) } : b)) }),
         ),
       })),
-    remove: (id) => set((s) => ({ notes: s.notes.map((n) => (n.id === id ? { ...n, deletedAt: Date.now(), pinned: false } : n)) })),
-    restore: (id) => set((s) => ({ notes: s.notes.map((n) => (n.id === id ? { ...n, deletedAt: undefined } : n)) })),
-    destroy: (id) => set((s) => ({ notes: s.notes.filter((n) => n.id !== id) })),
-    purge: () => set((s) => ({ notes: s.notes.filter((n) => !n.deletedAt || Date.now() - n.deletedAt < BIN_DAYS * DAY) })),
-    addFolder: (name) => {
-      const id = uid();
-      set((s) => ({ folders: [...s.folders, { id, name, color: COLORS[(s.folders.length + 1) % COLORS.length] }] }));
-      return id;
+    bin: (id) => set((s) => ({ notes: patch(s.notes, id, (n) => (n.binnedAt ? n : { ...touch(n, { pinned: false }), binnedAt: clockNow() })) })),
+    unbin: (id) =>
+      set((s) => {
+        const live = new Set(foldersOf(s).map((f) => f.id));
+        return { notes: patch(s.notes, id, (n) => ({ ...touch(n), binnedAt: null, folderId: n.folderId && live.has(n.folderId) ? n.folderId : null })) };
+      }),
+    destroy: (id) => {
+      const at = clockNow();
+      set((s) => ({
+        notes: patch(s.notes, id, (n) => ({ ...tombstone(n, at), blocks: [], title: '', tags: [], pinned: false })),
+        attachments: s.attachments.map((a) => (a.noteId === id ? { ...(a.deletedAt === null ? tombstone(a, at) : a), media: null, legacyUri: undefined, name: '', caption: '' } : a)),
+        sketches: s.sketches.map((k) => (k.noteId === id ? { ...(k.deletedAt === null ? tombstone(k, at) : k), strokes: [] } : k)),
+      }));
     },
+    addFolder: (name, parentId = null) => {
+      const live = foldersOf(get());
+      const folder = create<Folder>({ name: name.trim(), color: COLORS[(live.length + 1) % COLORS.length], parentId });
+      set((s) => ({ folders: [...s.folders, folder] }));
+      return folder.id;
+    },
+    renameFolder: (id, name) => set((s) => ({ folders: patch(s.folders, id, (f) => touch(f, { name: name.trim() })) })),
+    recolorFolder: (id, color) => set((s) => ({ folders: patch(s.folders, id, (f) => touch(f, { color })) })),
+    deleteFolder: (id) => {
+      if (id === IDEAS_ID) return;
+      const at = clockNow();
+      set((s) => ({
+        folders: s.folders.map((f) => (f.id === id ? tombstone(f, at) : f.parentId === id ? touch(f, { parentId: null }, at) : f)),
+        notes: s.notes.map((n) => (n.folderId === id ? touch(n, { folderId: null }, at) : n)),
+      }));
+    },
+    addAttachment: (a) => {
+      const rec = create<Attachment>(a);
+      set((s) => ({ attachments: [...s.attachments, rec] }));
+      return rec.id;
+    },
+    removeAttachment: (id) => set((s) => ({ attachments: patch(s.attachments, id, (a) => (a.deletedAt === null ? tombstone(a) : a)) })),
+    restoreAttachment: (id) => set((s) => ({ attachments: patch(s.attachments, id, (a) => unremove(a)) })),
+    saveSketch: (id, noteId, strokes) =>
+      set((s) =>
+        s.sketches.some((k) => k.id === id)
+          ? { sketches: patch(s.sketches, id, (k) => touch(k, { strokes })) }
+          : { sketches: [...s.sketches, create<Sketch>({ id, noteId, strokes })] },
+      ),
     setView: (view) => set({ view }),
+    setSort: (kind, sort) => set((s) => ({ sorts: { ...s.sorts, [kind]: sort } })),
   }),
 });

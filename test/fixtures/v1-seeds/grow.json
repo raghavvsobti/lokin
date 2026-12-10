@@ -1,0 +1,50 @@
+{
+ "skills": [
+  {
+   "id": "guitar",
+   "name": "Guitar",
+   "hours": 12,
+   "target": 20
+  },
+  {
+   "id": "cooking",
+   "name": "Cooking",
+   "hours": 7,
+   "target": 20
+  },
+  {
+   "id": "spanish",
+   "name": "Spanish",
+   "hours": 4,
+   "target": 20
+  }
+ ],
+ "topics": [
+  {
+   "id": "t1",
+   "title": "How do planes stay up?",
+   "mins": 10
+  },
+  {
+   "id": "t2",
+   "title": "Why is the sky blue?",
+   "mins": 5
+  },
+  {
+   "id": "t3",
+   "title": "How does compound interest work?",
+   "mins": 10
+  },
+  {
+   "id": "t4",
+   "title": "What makes bread rise?",
+   "mins": 5
+  },
+  {
+   "id": "t5",
+   "title": "How do vaccines train the body?",
+   "mins": 15
+  }
+ ],
+ "saidOn": ""
+}

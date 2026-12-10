@@ -1,81 +1,176 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, View } from 'react-native';
 
-import { parseExpiry, fromKey, monYear } from '@/features/glow/dates';
-import { CycleRow, EditRow, GLOW_ICONS, RowsCard } from '@/features/glow/parts';
-import { pickPhoto } from '@/features/glow/photo';
-import { FOODS, newMed, useMedicine, type Med } from '@/features/medicine/store';
-import { cancel, scheduleDaily } from '@/lib/notify';
+import { useGlow } from '@/features/glow/store';
+import { CycleRow, EditRow, GLOW_ICONS, RowsCard, useBackGuard } from '@/features/glow/parts';
+import { allergyHit, courseError, parseLabelNumber } from '@/features/medicine/logic';
+import { blankMed, FOODS, monthEnd, UNITS, useMedicine, type MedDraft } from '@/features/medicine/store';
+import { newId } from '@/lib/id';
+import { commitDraft, discardDraft, pickPhotos, removeMedia, uriOf } from '@/lib/media';
+import { openNotifySettings, requestNotifyPermission, useNotifyStatus } from '@/lib/notify/permissions';
+import { usePings } from '@/lib/notify';
 import { back } from '@/lib/routes';
+import { dayKey } from '@/lib/time';
 import { useTheme } from '@/theme';
-import { Btn, Card, Header, Icon, NameCard, NavBtn, Note, Screen, T } from '@/ui';
+import { Btn, Card, Chips, ConfirmSheet, DateField, EmptyState, Header, Icon, Labeled, MonthField, NameCard, NavBtn, Note, Screen, T, TextBtn, TimeField, toast } from '@/ui';
 
-/** Artboard: design/screens/MedAdd.dc.html. Doubles as the edit screen (`id`). */
+/** Artboard: design/screens/MedAdd.dc.html. Doubles as the edit screen (`id`). HS-1: no field is ever prefilled with a dose. */
+
+const X_PATH = '<path d="M6 6l12 12M18 6L6 18"/>';
+const SYMPTOMS = ['Fever', 'Acidity'] as const;
 
 export default function MedAdd() {
   const { c } = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const existing = useMedicine((s) => s.meds.find((m) => m.id === id));
-  const save = useMedicine((s) => s.save);
-  const [m, setM] = useState<Med>(() => existing ?? newMed());
-  const [expiry, setExpiry] = useState(existing?.expiry ? monYear(fromKey(existing.expiry)) : '');
-  const [left, setLeft] = useState(existing?.left != null ? String(existing.left) : '');
+  const existing = useMedicine((s) => (id ? s.meds.find((m) => m.id === id && m.deletedAt === null) : undefined));
+  const gone = !!id && !existing;
+  const allergies = useGlow((s) => s.card.allergies);
+  const pingOn = usePings((s) => s.on.medicine !== false);
+  const perm = useNotifyStatus().permission;
+
+  const start = useMemo<MedDraft>(() => (existing ? { ...existing } : blankMed()), [existing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [m, setM] = useState<MedDraft>(start);
+  const [ingredients, setIngredients] = useState(start.ingredients.join(', '));
+  const [gap, setGap] = useState(start.gapHours !== null ? String(start.gapHours) : '');
+  const [max, setMax] = useState(start.maxDoses !== null ? String(start.maxDoses) : '');
+  const [left, setLeft] = useState(start.stock !== null ? String(start.stock) : '');
+  const [useDay, setUseDay] = useState(start.expiryPrecision === 'day');
   const [error, setError] = useState('');
-  const up = (p: Partial<Med>) => setM((x) => ({ ...x, ...p }));
+  const [dirty, setDirty] = useState(false);
+  const [discard, setDiscard] = useState(false);
+  const [del, setDel] = useState(false);
+  const [draftId] = useState(() => newId());
+  const [photoErr, setPhotoErr] = useState('');
+  const [deniedNote, setDeniedNote] = useState(false);
+
+  const up = (p: Partial<MedDraft>) => { setM((x) => ({ ...x, ...p })); setDirty(true); setError(''); };
+  const ask = () => (dirty ? setDiscard(true) : back('Medicine'));
+  useBackGuard(dirty, () => setDiscard(true));
+
+  const hit = allergyHit(allergies, { name: m.name, ingredients: ingredients.split(',').map((s) => s.trim()).filter(Boolean) });
 
   const onSave = async () => {
     const name = m.name.trim();
-    if (!name) { setError('Add the name on the label first.'); return; }
-    const exp = expiry.trim() ? parseExpiry(expiry) : '';
-    if (exp === null) { setError('Write the expiry like Aug 2027.'); return; }
-    const n = left.trim() ? Math.max(0, parseInt(left, 10) || 0) : null;
-    let notifId = m.notifId;
-    if (m.remind !== existing?.remind || name !== existing?.name) {
-      await cancel(notifId).catch(() => {});
-      notifId = m.remind.trim()
-        ? await scheduleDaily('medicine', `Time for ${name}`, m.when || 'Take it as the label says.', m.remind, 'Medicine').catch(() => null)
-        : null;
+    if (!name) return setError('Add the name on the label first.');
+    const g = parseLabelNumber(gap);
+    const mx = parseLabelNumber(max);
+    if (!g.ok) return setError(g.error);
+    if (!mx.ok) return setError(mx.error);
+    const ce = m.prescribed ? courseError(m.course) : null;
+    if (ce) return setError(ce);
+    const stockN = left.trim() ? Math.max(0, parseInt(left, 10) || 0) : null;
+    const times = [...new Set(m.remindTimes)].sort((a, b) => a - b);
+    const draft: MedDraft = {
+      ...m, name, purpose: m.purpose.trim(), ingredients: ingredients.split(',').map((s) => s.trim()).filter(Boolean),
+      gapHours: g.value, maxDoses: mx.value, stock: stockN, remindTimes: times, course: m.prescribed ? m.course : null,
+    };
+    useMedicine.getState().save(existing ? { ...draft, id: existing.id } : draft);
+    await commitDraft(draftId).catch(() => ({}));
+    if (times.length && pingOn && perm !== 'granted') {
+      const r = await requestNotifyPermission().catch(() => 'denied' as const);
+      if (r !== 'granted') { setDeniedNote(true); toast('Saved. Notifications are off, so this will not ring.'); setDirty(false); return back('Medicine'); }
     }
-    save({ ...m, name, purpose: m.purpose.trim(), expiry: exp, left: n, notifId });
+    setDirty(false);
     back('Medicine');
   };
 
-  const addLabel = async () => {
-    const uri = await pickPhoto();
-    if (uri) up({ label: uri });
+  const addPhoto = async () => {
+    const r = await pickPhotos({ feature: 'medicine', draftId, max: 1 });
+    if (!r.ok) { if (r.reason !== 'cancelled') setPhotoErr('Could not add the photo.'); return; }
+    setPhotoErr('');
+    up({ labelPhoto: r.value[0] ?? null });
   };
+
+  if (gone) return <Screen gap={12} header={<Header title="Medicine" back={{ label: 'Medicine', to: 'Medicine' }} />}><EmptyState title="This isn't here anymore." body="This medicine is gone." action={{ label: 'Back', onPress: () => back('Medicine') }} /></Screen>;
+
+  const expiryMonth = m.expiry ? { y: +m.expiry.slice(0, 4), m: +m.expiry.slice(5, 7) } : null;
+  const reminderNote = !m.remindTimes.length ? null : !pingOn ? 'The medicine ping is off in Pings.' : deniedNote || perm === 'denied' || perm === 'blocked' ? 'Notifications are off, so this will not ring.' : null;
 
   return (
     <Screen gap={12}
-      header={<Header title={existing ? m.name || 'Medicine' : 'New medicine'} sub="Copy every number from the label" back={{ label: 'Cancel', to: 'Medicine' }} right={<NavBtn label="Save" onPress={onSave} />} />}>
+      header={<Header title={existing ? m.name || 'Medicine' : 'New medicine'} sub="Copy every number from the label" back={{ label: 'Cancel', to: 'Medicine' }} onBack={ask} right={<NavBtn label="Save" onPress={onSave} />} />}>
       <Card padH={16} padV={12}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ width: 64, height: 64, borderRadius: 14, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-            {m.label ? <Image source={{ uri: m.label }} style={{ width: 64, height: 64 }} contentFit="cover" accessibilityLabel="Label photo" /> : <Icon d={GLOW_ICONS.pill} size={30} />}
+            {m.labelPhoto ? <Image source={{ uri: uriOf(m.labelPhoto) }} style={{ width: 64, height: 64 }} contentFit="cover" accessibilityLabel="Label photo" /> : <Icon d={GLOW_ICONS.pill} size={30} />}
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <T w={600}>Photo of the label</T>
             <T size={14} lh={19} color="sub">Keeps the real dose on hand</T>
           </View>
-          <Btn label={m.label ? 'Change' : 'Add'} kind="s" onPress={addLabel} />
+          <Btn label={m.labelPhoto ? 'Change' : 'Add'} kind="s" onPress={addPhoto} />
         </View>
+        {photoErr ? <T size={14} lh={19} color="danger" style={{ marginTop: 8 }}>{photoErr}</T> : null}
+        {m.labelPhoto ? <TextBtn label="Remove photo" onPress={() => { void removeMedia(m.labelPhoto!); up({ labelPhoto: null }); }} /> : null}
       </Card>
-      <NameCard label="Name on the label" value={m.name} onChangeText={(name) => { up({ name }); setError(''); }} placeholder="Paracetamol 500 mg" size={22} />
+      <NameCard label="Name on the label" value={m.name} onChangeText={(name) => up({ name })} placeholder="Paracetamol 500 mg" size={22} />
+      {hit ? <T size={15} lh={20} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>{`This matches an allergy on your card: ${hit}. Ask your pharmacist.`}</T> : null}
       <RowsCard>
         <EditRow first title="Used for" value={m.purpose} onChangeText={(purpose) => up({ purpose })} placeholder="Fever and pain" />
+        <EditRow title="Active ingredient" sub="From the label" value={ingredients} onChangeText={(s) => { setIngredients(s); setDirty(true); }} placeholder="Optional" />
         <EditRow title="Dose each time" value={m.dose} onChangeText={(dose) => up({ dose })} placeholder="From label" />
-        <EditRow title="Gap between doses" value={m.gap} onChangeText={(gap) => up({ gap })} placeholder="From label" />
-        <EditRow title="Most in a day" value={m.maxDay} onChangeText={(maxDay) => up({ maxDay })} placeholder="From label" />
+        <EditRow title="Gap between doses" sub="Hours" value={gap} onChangeText={(s) => { setGap(s); setDirty(true); setError(''); }} placeholder="From label" keyboardType="number-pad" />
+        <EditRow title="Most in a day" sub="Doses" value={max} onChangeText={(s) => { setMax(s); setDirty(true); setError(''); }} placeholder="From label" keyboardType="number-pad" />
         <CycleRow title="With food" value={m.food} onPress={() => up({ food: FOODS[(FOODS.indexOf(m.food) + 1) % FOODS.length] })} />
-        <EditRow title="Expires" value={expiry} onChangeText={(s) => { setExpiry(s); setError(''); }} placeholder="Aug 2027" />
-        <EditRow title="Left" value={left} onChangeText={(s) => setLeft(s.replace(/[^0-9]/g, ''))} placeholder="10" suffix={` ${m.unit}`} keyboardType="number-pad" />
-        <EditRow title="Take it" value={m.when} onChangeText={(when) => up({ when })} placeholder="After dinner" />
-        <EditRow title="Remind me at" sub="A daily ping" value={m.remind} onChangeText={(remind) => up({ remind })} placeholder="Off" />
+        <EditRow title="Warnings" value={m.warnings} onChangeText={(warnings) => up({ warnings })} placeholder="From label" />
       </RowsCard>
-      {error ? <T size={15} lh={20} color="danger" style={{ marginHorizontal: 4 }}>{error}</T> : null}
+      <Card><Labeled label="Used when you feel">
+        <Chips options={SYMPTOMS} values={m.symptoms as never} onToggle={(v) => up({ symptoms: m.symptoms.includes(v) ? m.symptoms.filter((x) => x !== v) : [...m.symptoms, v] })} />
+      </Labeled></Card>
+      <Card>
+        {useDay
+          ? <DateField label="Expires" value={m.expiry} onChange={(d) => up({ expiry: d, expiryPrecision: 'day' })} onClear={() => up({ expiry: null })} />
+          : <MonthField label="Expires" value={expiryMonth} onChange={(v) => up({ expiry: monthEnd(v.y, v.m), expiryPrecision: 'month' })} />}
+        <Pressable onPress={() => { setUseDay((v) => !v); up({ expiryPrecision: useDay ? 'month' : 'day' }); }} accessibilityRole="switch" accessibilityState={{ checked: useDay }} accessibilityLabel="Use the day"
+          style={{ minHeight: 48, justifyContent: 'center' }}>
+          <T size={15} lh={20} color="sub">{`Use the day: ${useDay ? 'on' : 'off'}`}</T>
+        </Pressable>
+      </Card>
+      <RowsCard>
+        <EditRow first title="Left" value={left} onChangeText={(s) => { setLeft(s.replace(/[^0-9]/g, '')); setDirty(true); }} placeholder="10" keyboardType="number-pad" suffix={` ${m.unit}`} />
+        <CycleRow title="Unit" value={m.unit} onPress={() => up({ unit: UNITS[(UNITS.indexOf(m.unit as never) + 1) % UNITS.length] })} />
+        <EditRow title="Take it" value={m.when} onChangeText={(when) => up({ when })} placeholder="After dinner" />
+        <Pressable onPress={() => up({ prescribed: !m.prescribed, course: !m.prescribed ? m.course ?? { startsOn: dayKey(), endsOn: dayKey() } : m.course })}
+          accessibilityRole="switch" accessibilityState={{ checked: m.prescribed }} accessibilityLabel="Prescribed"
+          style={{ minHeight: 50, flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: c.line }}>
+          <T lh={22} style={{ flex: 1 }}>Prescribed</T><T size={15} color="sub">{m.prescribed ? 'On' : 'Off'}</T>
+        </Pressable>
+      </RowsCard>
+      {m.prescribed ? (
+        <Card>
+          <DateField label="Course starts" value={m.course?.startsOn ?? null} onChange={(d) => up({ course: { startsOn: d, endsOn: m.course?.endsOn ?? d } })} />
+          <DateField label="Course ends" value={m.course?.endsOn ?? null} onChange={(d) => up({ course: { startsOn: m.course?.startsOn ?? d, endsOn: d } })} />
+        </Card>
+      ) : null}
+      <Card>
+        <T w={600}>Remind me at</T>
+        {m.remindTimes.map((t, i) => (
+          <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ flex: 1 }}><TimeField label={`Reminder ${i + 1}`} value={t} onChange={(v) => up({ remindTimes: m.remindTimes.map((x, j) => (j === i ? v : x)) })} /></View>
+            <Pressable onPress={() => up({ remindTimes: m.remindTimes.filter((_, j) => j !== i) })} accessibilityRole="button" accessibilityLabel={`Remove reminder ${i + 1}`} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon d={X_PATH} size={20} color="sub" />
+            </Pressable>
+          </View>
+        ))}
+        {m.remindTimes.length < 4 ? <Btn label="Add a time" kind="s" onPress={() => up({ remindTimes: [...m.remindTimes, 540] })} /> : null}
+        {reminderNote ? (
+          <View>
+            <T size={14} lh={19} color="sub">{reminderNote}</T>
+            {reminderNote.startsWith('Notifications') ? <TextBtn label="Open settings" onPress={() => { void openNotifySettings(); }} /> : null}
+          </View>
+        ) : null}
+      </Card>
+      {error ? <T size={15} lh={20} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>{error}</T> : null}
+      {existing ? <TextBtn label="Delete medicine" onPress={() => setDel(true)} /> : null}
       <Note>lokin never fills in a dose. Unsure? Ask your pharmacist.</Note>
+
+      <ConfirmSheet open={discard} title="Discard changes?" confirmLabel="Discard" cancelLabel="Keep editing" danger
+        onCancel={() => setDiscard(false)} onConfirm={() => { setDiscard(false); void discardDraft(draftId); setDirty(false); back('Medicine'); }} />
+      <ConfirmSheet open={del} title={`Delete ${m.name}?`} body="Its dose history stays in your log." confirmLabel="Delete" cancelLabel="Keep it" danger
+        onCancel={() => setDel(false)}
+        onConfirm={() => { if (existing) { const mid = existing.id; useMedicine.getState().remove(mid); toast(`Deleted ${m.name}`, { action: { label: 'Undo', onPress: () => useMedicine.getState().restore(mid) } }); } setDel(false); setDirty(false); back('Medicine'); }} />
     </Screen>
   );
 }

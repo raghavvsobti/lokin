@@ -1,88 +1,163 @@
+import '@/features/calendar/selectors';
+import '@/features/medicine/selectors';
+import '@/features/medicine/actions';
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { go } from '@/lib/routes';
-import { Btn, Card, Group, H2, Header, Note, Screen, Seg, T } from '@/ui';
-import { addDays, longLabel, shortLabel, todayIso } from '@/features/calendar/dates';
+import { fastDayFor, nextFastDays, placeFor, sunriseNote, HAVE_LABEL } from '@/features/calendar/fasts';
+import { longDay, shortDay } from '@/features/calendar/format';
 import { Choice } from '@/features/calendar/parts';
-import { nextFastDay, useCalendar, type Have } from '@/features/calendar/store';
-import { syncFastReminders } from '@/features/calendar/sync';
+import { HAVES, useCalendar, type Have } from '@/features/calendar/store';
+import { reconcile } from '@/lib/notify';
+import { back, go } from '@/lib/routes';
+import { useStat } from '@/lib/stats';
+import { addDays, isDay, useDayKey, type Day } from '@/lib/time';
+import { Btn, Card, ConfirmSheet, EmptyState, Field, Group, H2, Header, Labeled, Note, Screen, Section, Seg, Sheet, T, Toggles, toast } from '@/ui';
 
 /** Artboard: design/screens/Fast.dc.html */
 
-const HAVES = ['Fruit', 'Water', 'No water'] as const;
+const resync = () => void reconcile('calendar').catch(() => undefined);
+
+function RenameSheet({ name, onSave, onClose }: { name: string; onSave: (n: string) => void; onClose: () => void }) {
+  const [value, setValue] = useState(name);
+  return (
+    <Sheet open onClose={onClose} title="Rename">
+      <Labeled label="Name">
+        <Field value={value} onChangeText={setValue} placeholder="Name" accessibilityLabel="Name" autoFocus multiline />
+      </Labeled>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Btn label="Cancel" kind="s" onPress={onClose} style={{ flex: 1 }} />
+        <Btn label="Save" onPress={() => value.trim() && onSave(value.trim())} disabled={!value.trim()} style={{ flex: 1 }} />
+      </View>
+    </Sheet>
+  );
+}
 
 export default function Fast() {
   const { id, raw: rawParam } = useLocalSearchParams<{ id?: string; raw?: string }>();
-  const rule = useCalendar((s) => s.fasts.find((f) => f.id === (id ?? 'ekadashi')) ?? s.fasts[0]);
-  const meds = useCalendar((s) => s.meds);
-  const updateFast = useCalendar((s) => s.updateFast);
-  const confirmFast = useCalendar((s) => s.confirmFast);
-  const moveFast = useCalendar((s) => s.moveFast);
+  const today = useDayKey();
+  const rules = useCalendar((s) => s.fasts);
+  const dates = useCalendar((s) => s.fastDates);
+  const meds = useStat('medicine.withFood') ?? [];
+  const rule = useMemo(() => rules.find((f) => f.id === id && f.deletedAt === null), [rules, id]);
   const [changing, setChanging] = useState(false);
+  const [warn, setWarn] = useState('');
+  const [renaming, setRenaming] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   if (!rule) {
     return (
       <Screen tab="today" header={<Header title="Fast" back={{ label: 'Calendar', to: 'Calendar' }} />}>
-        <Note>This fast was removed.</Note>
+        <EmptyState title="This isn't here anymore." body="This fast isn't here." action={{ label: 'Back', to: 'Calendar' }} />
       </Screen>
     );
   }
 
-  const raw = rawParam ?? nextFastDay(rule, todayIso())?.raw ?? todayIso();
-  const date = rule.moved[raw] ?? raw;
-  const confirmed = !rule.needsConfirm || rule.confirmed.includes(date);
-  const options = [-2, -1, 0, 1, 2].map((k) => addDays(raw, k));
-  const labels = options.map(shortLabel);
+  const place = placeFor();
+  const day = fastDayFor(rule, dates, isDay(rawParam) ? rawParam : undefined, today, place);
+  const store = useCalendar.getState();
+  const tithi = rule.basis.type === 'tithi';
+  const upcoming = rule.basis.type === 'date' ? [] : nextFastDays(rule, dates, today, 3, place);
 
-  const confirm = () => {
-    confirmFast(rule.id, date);
-    syncFastReminders().catch(() => {});
-    go('Main');
+  const header = (sub?: string) => <Header title={rule.name} sub={sub} back={{ label: 'Calendar', to: 'Calendar' }} />;
+  const setHave = (v: Have) => store.updateFast(rule.id, { have: v, meal: undefined });
+  const del = () => {
+    store.deleteFast(rule.id);
+    setConfirmDelete(false);
+    resync();
+    toast(`Deleted ${rule.name}.`, { action: { label: 'Undo', onPress: () => { useCalendar.getState().restoreFast(rule.id); resync(); } } });
+    back('Calendar');
   };
-  const change = (label: string) => {
-    const to = options[labels.indexOf(label)];
-    moveFast(rule.id, raw, to);
-    setChanging(false);
-    syncFastReminders().catch(() => {});
-  };
-  const setHave = (v: Have) => updateFast(rule.id, { have: v, meal: undefined });
-  const have = rule.have;
 
-  return (
-    <Screen tab="today" gap={16} header={<Header title={rule.name} sub={longLabel(date)} back={{ label: 'Calendar', to: 'Calendar' }} />}>
-      <Card>
-        <T lh={24}>{confirmed ? 'This date is set. Reminders follow it.' : 'Dates differ by city and tradition. Is this one right for you?'}</T>
-        <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
-          {!confirmed ? <Btn label="Confirm" onPress={confirm} style={{ flex: 1 }} /> : null}
-          <Btn label="Change" kind="s" onPress={() => setChanging((c) => !c)} style={{ flex: 1 }} />
-        </View>
-        {changing ? (
-          <View style={{ marginTop: 14 }}>
-            <Choice options={labels} value={shortLabel(date)} onPick={change} />
-          </View>
-        ) : null}
-      </Card>
-      <Card>
-        <H2 title="On this day I have" />
-        <View style={{ marginTop: 12 }}>
-          <Seg options={HAVES} value={have} onChange={setHave} />
-        </View>
-        {rule.meal ? <T size={15} lh={20} color="sub" style={{ marginTop: 8 }}>{rule.meal}</T> : null}
-      </Card>
-      <Group rows={[
-        { title: 'Repeats', trail: rule.repeats },
-        { title: 'Remind me', trail: rule.remind, onPress: () => { updateFast(rule.id, { remind: rule.remind === 'None' ? 'The evening before' : 'None' }); setTimeout(() => syncFastReminders().catch(() => {}), 0); } },
-        { title: 'Meal reminders', trail: 'Paused' },
-        { title: 'Water reminders', trail: rule.have === 'No water' ? 'Paused' : 'On' },
-      ]} />
+  const rows = (
+    <>
+      <Toggles rows={[{
+        title: 'Remind me', sub: 'The evening before at 8:00 pm', on: rule.remind,
+        onChange: (v) => { store.updateFast(rule.id, { remind: v }); resync(); },
+      }]} />
       {meds.map((m) => (
-        <Card key={m.name}>
-          <T w={600}>{`You take ${m.name} ${m.when}.`}</T>
+        <Card key={m.id}>
+          <T w={600}>{`You take ${m.name} ${m.when ? m.when.toLowerCase() : 'with food'}.`}</T>
           <T size={15} lh={20} color="sub" style={{ marginTop: 2 }}>Ask your doctor before you move or skip a dose.</T>
         </Card>
       ))}
+    </>
+  );
+
+  const tail = (
+    <>
+      {upcoming.length ? <Section title="Coming up" /> : null}
+      {upcoming.length ? (
+        <Group rows={upcoming.map((u) => ({
+          key: u.raw, title: shortDay(u.date), trail: u.rule.basis.type === 'tithi' ? (u.confirmed ? 'Confirmed' : 'Confirm') : undefined,
+          onPress: () => go('Fast', { id: rule.id, raw: u.raw }),
+        }))} />
+      ) : null}
+      <Section title="Rule" />
+      <Group rows={[
+        { title: 'Rename', onPress: () => setRenaming(true) },
+        { title: 'Delete', onPress: () => setConfirmDelete(true) },
+      ]} />
+      <ConfirmSheet open={confirmDelete} title={`Delete ${rule.name}?`} body="Its dates and reminders go." confirmLabel="Delete" danger onConfirm={del} onCancel={() => setConfirmDelete(false)} />
+      {renaming ? <RenameSheet name={rule.name} onSave={(n) => { store.updateFast(rule.id, { name: n }); setRenaming(false); }} onClose={() => setRenaming(false)} /> : null}
+    </>
+  );
+
+  if (!day) {
+    return (
+      <Screen tab="today" gap={16} header={header()}>
+        <Card><T lh={24}>No date is coming up for this fast.</T></Card>
+        {rows}
+        {tail}
+      </Screen>
+    );
+  }
+
+  const past = day.date < today;
+  const options = [-2, -1, 0, 1, 2].map((k) => addDays(day.raw, k));
+  const labels = options.map(shortDay);
+  const confirm = () => {
+    store.confirmFast(rule.id, day.raw);
+    resync();
+    back('Calendar');
+  };
+  const change = (label: string) => {
+    const to: Day = options[labels.indexOf(label)]!;
+    const taken = dates.some((d) => d.ruleId === rule.id && d.deletedAt === null && d.confirmedAt !== null && d.date === to && d.computed !== day.raw);
+    if (taken) return setWarn('You already confirmed that day.');
+    setWarn('');
+    store.moveFast(rule.id, day.raw, to);
+    setChanging(false);
+    resync();
+  };
+  const message = past ? 'Done' : day.confirmed ? 'This date is set. Reminders follow it.' : 'Dates differ by city and tradition. Is this one right for you?';
+
+  return (
+    <Screen tab="today" gap={16} header={header(longDay(day.date))}>
+      <Card>
+        <T lh={24}>{message}</T>
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
+          {!past && !day.confirmed ? <Btn label="Confirm" onPress={confirm} style={{ flex: 1 }} /> : null}
+          <Btn label="Change" kind="s" disabled={past} onPress={() => setChanging((c) => !c)} style={{ flex: 1 }} />
+        </View>
+        {changing && !past ? (
+          <View style={{ marginTop: 14 }}>
+            <Choice options={labels} value={shortDay(day.date)} onPick={change} />
+            {warn ? <T size={15} lh={20} w={600} accessibilityLiveRegion="polite">{warn}</T> : null}
+          </View>
+        ) : null}
+      </Card>
+      {tithi ? <Note>{sunriseNote(day.date, place)}</Note> : null}
+      <Card>
+        <H2 title="On this day I have" />
+        <View style={{ marginTop: 12 }}>
+          <Seg options={HAVES} value={rule.have} onChange={setHave} />
+        </View>
+        <T size={15} lh={20} color="sub" style={{ marginTop: 8 }}>{rule.meal ?? HAVE_LABEL[rule.have]}</T>
+      </Card>
+      {rows}
+      {tail}
     </Screen>
   );
 }

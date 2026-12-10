@@ -1,0 +1,46 @@
+import { defineStat, registerStats } from '@/lib/stats';
+import { addDays, dayKey, monthRange } from '@/lib/time';
+import { dayInfo, habitRate, habitStreak, isDone, litDays, mainBest, mainStreak, monthScore } from './streak';
+
+declare module '@/lib/stats' {
+  interface StatMap {
+    'habits.doneToday': { arg: void; value: number };
+    'habits.plannedToday': { arg: void; value: number };
+    'habits.mainStreak': { arg: void; value: number };
+    'habits.bestStreak': { arg: void; value: number };
+    'habits.streak': { arg: string; value: number };
+    'habits.monthScore': { arg: { habitId: string; month: import('@/lib/time').Day }; value: number };
+    'habits.rate': { arg: import('@/lib/time').DayRange; value: number };
+    'habits.litDays': { arg: import('@/lib/time').DayRange; value: import('@/lib/time').Day[] };
+    'habits.count': { arg: void; value: number };
+    'habits.onDate': { arg: { day: import('@/lib/time').Day; habit: string }; value: boolean };
+  }
+}
+
+const NEEDS = ['habits', 'today'] as const;
+const modes = (s: { today: { modeDays: Record<string, never> } }) => s.today.modeDays;
+
+registerStats([
+  defineStat({ id: 'habits.doneToday', needs: NEEDS, fn: (s, at) => dayInfo(s.habits, dayKey(at), modes(s as never)).done.length }),
+  defineStat({ id: 'habits.plannedToday', needs: NEEDS, fn: (s, at) => dayInfo(s.habits, dayKey(at), modes(s as never)).planned.length }),
+  defineStat({ id: 'habits.mainStreak', needs: NEEDS, fn: (s, at) => mainStreak(s.habits, modes(s as never), dayKey(at)).n }),
+  defineStat({ id: 'habits.bestStreak', needs: NEEDS, fn: (s, at) => mainBest(s.habits, modes(s as never), dayKey(at)) }),
+  defineStat({
+    id: 'habits.streak', needs: NEEDS,
+    fn: (s, at, id) => { const h = s.habits.habits.find((x) => x.id === id); return h ? habitStreak(s.habits, h, modes(s as never), dayKey(at)) : null; },
+  }),
+  defineStat({
+    id: 'habits.monthScore', needs: NEEDS,
+    fn: (s, at, a) => {
+      const h = s.habits.habits.find((x) => x.id === a.habitId);
+      if (!h) return null;
+      const r = monthRange(a.month);
+      // The month's score counts only up to the end of that month (or today).
+      return monthScore(s.habits, h, modes(s as never), r.to < dayKey(at) ? addDays(r.to, 1) : dayKey(at)).pct;
+    },
+  }),
+  defineStat({ id: 'habits.rate', needs: NEEDS, fn: (s, at, r) => habitRate(s.habits, r, modes(s as never), dayKey(at)) }),
+  defineStat({ id: 'habits.litDays', needs: NEEDS, fn: (s, at, r) => litDays(s.habits, r, modes(s as never), dayKey(at)) }),
+  defineStat({ id: 'habits.count', needs: ['habits'], fn: (s) => s.habits.habits.length }),
+  defineStat({ id: 'habits.onDate', needs: ['habits'], fn: (s, _at, a) => isDone(s.habits, a.habit, a.day) }),
+]);

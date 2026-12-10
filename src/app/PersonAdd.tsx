@@ -1,14 +1,15 @@
-import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { fmtDM, scheduleWish } from '@/features/squad/logic';
-import { DayMonthPick, EditRow, Face } from '@/features/squad/parts';
+import { fmtDM, normalizePhone } from '@/features/squad/logic';
+import { DayMonthPick, EditRow, Face, NotFound } from '@/features/squad/parts';
+import { findZones, zoneByName } from '@/features/squad/zones';
+import { pickPhotos, removeMedia, type MediaRef } from '@/lib/media';
 import { RELS, usePerson, useSquad, type DayMonth, type Rel } from '@/features/squad/store';
 import { back } from '@/lib/routes';
 import { HERO, useTheme } from '@/theme';
-import { Btn, Card, Field, Icon, Labeled, NameCard, NavBtn, Note, Pills, Screen, Header, T } from '@/ui';
+import { Btn, Card, Field, toast, Icon, Labeled, NameCard, NavBtn, Note, Pills, Screen, Header, T } from '@/ui';
 
 /** Artboard: design/screens/PersonAdd.dc.html. Doubles as the edit screen with `?id=`. */
 
@@ -31,16 +32,16 @@ export default function PersonAdd() {
   const { c } = useTheme();
   const { id, open: openParam } = useLocalSearchParams<{ id?: string; open?: string }>();
   const existing = usePerson(id);
-  const add = useSquad((s) => s.add);
-  const update = useSquad((s) => s.update);
+  const { addPerson, updatePerson } = useSquad.getState();
 
-  const [photo, setPhoto] = useState(existing?.photo);
+  const [photo, setPhoto] = useState<MediaRef | undefined>(existing?.photo);
+  const [oldPhoto] = useState(existing?.photo);
   const [name, setName] = useState(existing?.name ?? '');
   const [rel, setRel] = useState<Rel>(existing?.rel ?? 'Friend');
   const [birthday, setBirthday] = useState<DayMonth | undefined>(existing?.birthday);
   const [city, setCity] = useState(existing?.city ?? '');
   const [anniversary, setAnniversary] = useState<DayMonth | undefined>(existing?.anniversary);
-  const [every, setEvery] = useState<Every>(`${existing?.every ?? 30} days` as Every);
+  const [every, setEvery] = useState<Every>(`${existing?.everyDays ?? 30} days` as Every);
   const [phone, setPhone] = useState(existing?.phone ?? '');
   const [ideas, setIdeas] = useState(existing?.ideas ?? '');
   const [lastGift, setLastGift] = useState(existing?.lastGift ?? '');
@@ -55,26 +56,31 @@ export default function PersonAdd() {
   };
 
   const pick = async () => {
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.7 });
-    if (!r.canceled && r.assets[0]) setPhoto(r.assets[0].uri);
+    const r = await pickPhotos({ feature: 'squad', max: 1 });
+    if (r.ok && r.value[0]) setPhoto(r.value[0]);
+    else if (!r.ok && r.reason !== 'cancelled') toast(r.reason === 'denied' ? 'Allow photos in Settings to add one.' : 'That photo could not be added.');
   };
 
   const save = () => {
     if (!name.trim()) return setMissing(true);
     const gap = Number(every.split(' ')[0]);
+    const cityText = city.trim();
     const data = {
-      name: name.trim(), rel, photo, birthday, anniversary, every: gap,
-      city: city.trim() || undefined, phone: phone.trim() || undefined,
+      name: name.trim(), rel, photo, birthday, anniversary, everyDays: gap,
+      city: cityText || undefined, tz: cityText ? zoneByName(cityText)?.tz ?? findZones(cityText, 1)[0]?.tz : undefined,
+      phone: phone.trim() ? normalizePhone(phone) : undefined,
       ideas: ideas.trim() || undefined, lastGift: lastGift.trim() || undefined, sizes: sizes.trim() || undefined,
     };
-    let pid = existing?.id;
-    if (pid) update(pid, data);
-    else pid = add({ ...data, lastSpoke: new Date().toISOString() });
-    const saved = useSquad.getState().people.find((p) => p.id === pid);
-    if (saved) scheduleWish(saved);
-    if (existing) back('People');
-    else router.replace({ pathname: '/Person', params: { id: pid } });
+    if (existing) {
+      updatePerson(existing.id, data);
+      if (oldPhoto && oldPhoto.id !== photo?.id) void removeMedia(oldPhoto);
+      return back('People');
+    }
+    const pid = addPerson(data, { spokeRecently: true });
+    router.replace({ pathname: '/Person', params: { id: pid } });
   };
+
+  if (id && !existing) return <NotFound body="This person isn't here." back={{ label: 'Squad', to: 'People' }} />;
 
   const gifts = [ideas, lastGift, sizes].filter(Boolean).join(', ');
 

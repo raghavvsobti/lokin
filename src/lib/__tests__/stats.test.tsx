@@ -12,7 +12,7 @@ import { advance, useTestClock } from '../../../test/clock';
 
 declare module '../stats' {
   interface StatMap {
-    'test.habitKeys': { arg: void; value: number[] };
+    'test.habitKeys': { arg: void; value: string[] };
     'test.dayName': { arg: void; value: string };
     'test.atEcho': { arg: void; value: number };
     'test.dup': { arg: void; value: number };
@@ -20,11 +20,14 @@ declare module '../stats' {
   }
 }
 
-const habitKeys = defineStat({ id: 'test.habitKeys', needs: ['habits'], fn: (s) => Object.keys(s.habits.log).map(Number) });
+const habitKeys = defineStat({ id: 'test.habitKeys', needs: ['habits'], fn: (s) => s.habits.ticks.map((t) => t.habitId) });
 const dayName = defineStat({ id: 'test.dayName', needs: ['water'], daily: true, fn: (_s, at) => String(at) });
 const atEcho = defineStat({ id: 'test.atEcho', needs: [], fn: (_s, at) => at });
 const argEcho = defineStat({ id: 'test.argEcho', needs: [], fn: (_s, _at, n) => n * 2 });
 registerStats([habitKeys, dayName, atEcho, argEcho]);
+
+/** Counts of settings that start on for a new user (Pings switches). They are defaults, not data. */
+const DEFAULT_ON = new Set<string>(['pings.onCount']);
 
 /** The documented sample argument for each shape of argument in the F5.1 table. */
 const SAMPLE: Record<string, unknown> = {
@@ -55,7 +58,7 @@ describe('stats', () => {
       const sample = id in SAMPLE ? SAMPLE[id] : (SAMPLE[arg] ?? 'x');
       const value = stat(id as StatId, sample as never);
       expect(Number.isNaN(value)).toBe(false);
-      if (typeof value === 'number') expect(value).toBe(0);
+      if (typeof value === 'number' && !DEFAULT_ON.has(id)) expect({ id, value }).toEqual({ id, value: 0 });
     }
   });
 
@@ -92,7 +95,7 @@ describe('stats', () => {
     });
     const first = result.current;
     const before = renders;
-    await act(async () => useHabits.setState({ freezes: 2 }));
+    await act(async () => useHabits.setState({ target: 1 }));
     expect(result.current).toBe(first);
     expect(renders).toBe(before);
   });
@@ -110,9 +113,10 @@ describe('stats', () => {
   });
 
   it('FOUND-Stats-08 every stat runs once over 10,000 ticks and 5,000 notes in under 200 ms', () => {
-    const log: Record<string, string[]> = {};
-    for (let i = 0; i < 10_000; i++) log[`d${i}`] = ['h1'];
-    useHabits.setState({ log });
+    const ticks = Array.from({ length: 10_000 }, (_, i) => ({
+      id: `t${i}`, createdAt: i, updatedAt: i, deletedAt: null, habitId: 'h1', day: `2026-01-${String((i % 28) + 1).padStart(2, '0')}`, source: 'tap' as const,
+    }));
+    useHabits.setState({ ticks });
     useNotes.setState({ notes: Array.from({ length: 5_000 }, (_, i) => ({ id: `n${i}`, deletedAt: null })) } as never);
     const t0 = performance.now();
     for (const { id, arg } of canonical()) stat(id as StatId, (id in SAMPLE ? SAMPLE[id] : (SAMPLE[arg] ?? 'x')) as never);

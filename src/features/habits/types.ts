@@ -1,4 +1,5 @@
-import type { Days } from '@/features/today/dates';
+import type { BaseRecord } from '@/lib/record';
+import type { Day, Min, Ms } from '@/lib/time';
 
 export type Mode = 'Normal' | 'Travel' | 'Sick' | 'Fasting' | 'Holiday';
 export const MODES: readonly Mode[] = ['Normal', 'Travel', 'Sick', 'Fasting', 'Holiday'];
@@ -6,39 +7,67 @@ export const MODES: readonly Mode[] = ['Normal', 'Travel', 'Sick', 'Fasting', 'H
 export const ICONS = ['Sun', 'Lotus', 'Dumbbell', 'Briefcase', 'Book', 'Leaf', 'Heart'] as const;
 export type HabitIcon = (typeof ICONS)[number];
 
-export type Habit = {
-  id: string;
+/** Day -> mode in force that day. Days not listed are Normal. */
+export type Modes = Record<string, Mode>;
+
+export type Target = 1 | 3 | 'all';
+
+export type Habit = BaseRecord & {
   name: string;
-  /** Short name under the flames on the Streak screen. */
+  /** Short name under the flames on the Streak screen, up to 8 characters. */
   short: string;
-  /** Minutes after midnight. */
-  time: number;
+  /** Minutes after local midnight. */
+  time: Min;
   /** Monday first. */
-  days: Days;
+  days: boolean[];
   /** Day modes that pause this habit. */
   pauseIn: Mode[];
   /** Counts toward the main (day) flame. */
   counts: boolean;
   icon: HabitIcon;
-  best: number;
-  /** First day it was tracked, 'YYYY-MM-DD'. */
-  since: string;
+  /** Float rank in the Routine. A move writes one record. */
+  order: number;
+  /** First day it is scheduled. */
+  activeFrom: Day;
+  /** First day it counts toward the main flame. Later than `activeFrom` when it was made on an already lit day. */
+  flameFrom: Day;
+  /** Set while the habit sits in Archived. */
+  archivedAt: Ms | null;
 };
 
-export type Target = 1 | 3 | 'all';
+export type TickSource = 'tap' | 'backfill' | 'notification' | 'quickadd' | 'widget';
+
+/** One tick, one record, so two phones ticking different habits never conflict (P2). The tick time is `createdAt`. */
+export type HabitTick = BaseRecord & { habitId: string; day: Day; source: TickSource };
+
+export type DayState = 'lit' | 'rest' | 'open';
+
+/** What a closed day looked like. Streak math for closed days reads only these. */
+export type DaySnapshot = BaseRecord & {
+  day: Day;
+  /** Habits scheduled that day. */
+  planned: string[];
+  /** The planned habits that counted toward the main flame. */
+  counting: string[];
+  /** Habits ticked that day. */
+  done: string[];
+  needed: number;
+  target: Target;
+  mode: Mode;
+  state: DayState;
+};
+
+/** A milestone run. `shownAt` is null while it waits for the screen. */
+export type Celebration = BaseRecord & { scope: string; runStart: Day; n: number; shownAt: Ms | null };
 
 export type HabitsData = {
+  /** Active habits. Archived ones live in `archived`. */
   habits: Habit[];
-  /** Day key -> ids of habits done that day. */
-  log: Record<string, string[]>;
-  /** Days saved by a streak freeze. */
-  frozen: string[];
-  /** Freezes in hand, 0..2. */
-  freezes: number;
+  archived: Habit[];
+  ticks: HabitTick[];
+  snapshots: DaySnapshot[];
+  celebrations: Celebration[];
   target: Target;
-  mainBest: number;
-  /** Last day the freeze and earn rules were applied. */
-  settled: string;
-  /** Lit days in a row since the last earned freeze. */
-  litRun: number;
+  /** Last day a snapshot was written for. Never moves back. */
+  settledThrough: Day;
 };

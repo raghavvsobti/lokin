@@ -1,143 +1,139 @@
-import { Image } from 'expo-image';
-import { useEffect, useReducer, useState } from 'react';
-import { Linking, Modal, Pressable, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Platform, View } from 'react-native';
 
-import { agoText, clock, weekdayDayMonth } from '@/features/stash/dates';
-import { BtnRow, shareText, tick } from '@/features/stash/parts';
-import { isOpen, useVaultLock } from '@/features/vault/lock';
-import { CITY, expiryText, isSoon, nextTicket, useVault, vaultText, type VaultDoc } from '@/features/vault/store';
-import { useTheme } from '@/theme';
-import { Btn, Card, Group, H2, Header, Icon, IconBtn, Screen, T } from '@/ui';
+import { go } from '@/lib/routes';
+import { dayKey, now, useNow } from '@/lib/time';
+import { shareText, SwitchRow, ValueRow, RowsCard, OptionSheet, tick } from '@/features/stash/parts';
+import { enterVaultScreen, openSecuritySettings, touchVault, unlockVault, useVaultLock, lockVault } from '@/features/vault/lock';
+import { useVaultDocs } from '@/features/vault/docs';
+import { backupText, expiryText, isExpired, isSoon, nextTicket, sortDocs, vaultText } from '@/features/vault/logic';
+import { useSecureScreen } from '@/features/vault/secure-screen';
+import { useVault } from '@/features/vault/store';
+import type { AutoLock } from '@/features/vault/types';
+import { TicketCard, Viewer } from '@/features/vault/ui';
+import { Btn, Card, ConfirmSheet, EmptyState, Field, Group, H2, Header, Icon, IconBtn, Note, Screen, Section, T, TextBtn } from '@/ui';
 
 /** Artboard: design/screens/Vault.dc.html */
 
-function Ticket({ d, onPress }: { d: VaultDoc; onPress: () => void }) {
-  const { c } = useTheme();
-  const r = d.route!;
-  const end = (code: string, right?: boolean) => (
-    <View style={{ alignItems: right ? 'flex-end' : 'flex-start' }}>
-      <T size={38} lh={42} w={700} title em={-0.02} color="#ffffff">{code}</T>
-      {CITY[code] ? <T size={14} lh={19} color="#c7c7cc">{CITY[code]}</T> : null}
-    </View>
-  );
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Flight ${r.from} to ${r.to}`} style={{ backgroundColor: c.pass, borderRadius: 22, padding: 20 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        {end(r.from)}
-        <Svg width={110} height={20} viewBox="0 0 110 20">
-          <Path d="M6 10h98" stroke="#8e8e93" strokeWidth={1.5} strokeDasharray="2 5" strokeLinecap="round" />
-          <Circle cx={6} cy={10} r={4} fill="#ffffff" />
-          <Circle cx={104} cy={10} r={4} fill={c.tint} />
-        </Svg>
-        {end(r.to, true)}
-      </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginTop: 18, paddingTop: 14, borderTopWidth: 1, borderTopColor: '#48484a' }}>
-        <T size={15} lh={20} color="#ffffff" style={{ flexShrink: 1 }}>{weekdayDayMonth(d.expires!)}</T>
-        <T size={15} lh={20} w={600} color="#ffffff">{clock(d.expires!)}</T>
-      </View>
-    </Pressable>
-  );
-}
+const LOCKS: { value: AutoLock; label: string }[] = [
+  { value: 'now', label: 'Right away' },
+  { value: '1m', label: 'After 1 minute' },
+  { value: '5m', label: 'After 5 minutes' },
+];
 
-/** Full view of one document, inside the unlocked vault. */
-function Viewer({ d, onClose }: { d: VaultDoc; onClose: () => void }) {
-  const { c } = useTheme();
-  const remove = useVault((s) => s.remove);
-  const [sure, setSure] = useState(false);
-  const isImage = !!d.file && (!d.file.mime || d.file.mime.startsWith('image/'));
-  return (
-    <Modal transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 16 }}>
-        <Pressable onPress={() => {}} style={{ backgroundColor: c.paper, borderRadius: 22, padding: 16, gap: 12 }}>
-          <H2 title={d.name} right={expiryText(d)} />
-          {d.file && isImage ? (
-            <Image source={{ uri: d.file.uri }} style={{ width: '100%', height: 320, borderRadius: 16 }} contentFit="contain" accessibilityLabel={d.name} />
-          ) : (
-            <Card style={{ alignItems: 'center', gap: 6 }}>
-              <Icon name="doc" size={40} />
-              <T color="sub" center>{d.file ? d.file.name : 'No file yet. Add one with Scan or Pick file.'}</T>
-            </Card>
-          )}
-          {d.file && !isImage ? <Btn label="Open file" onPress={() => Linking.openURL(d.file!.uri).catch(() => {})} /> : null}
-          <BtnRow>
-            <Btn label="Close" kind="s" onPress={onClose} style={{ flex: 1 }} />
-            <Btn label={sure ? 'Tap to delete' : 'Delete'} kind="s" onPress={() => { if (!sure) return setSure(true); tick(); remove(d.id); onClose(); }} style={{ flex: 1 }} />
-          </BtnRow>
-        </Pressable>
-      </Pressable>
-    </Modal>
-  );
-}
-
-function Locked({ method, onUnlock }: { method: string; onUnlock: () => void }) {
+function Locked({ method, message, needsScreenLock, onUnlock }: { method: string; message: string | null; needsScreenLock: boolean; onUnlock: () => void }) {
   return (
     <Card style={{ alignItems: 'center', gap: 10 }} pad={20}>
-      <Icon name={method === 'Fingerprint' ? 'finger' : 'lock'} size={40} />
+      <Icon name={method === 'fingerprint' ? 'finger' : 'lock'} size={40} />
       <T w={600} center>The vault is locked</T>
-      <T size={15} lh={20} color="sub" center>{method === 'None' ? 'Tap to open.' : `Open it with your ${method.toLowerCase()}.`}</T>
+      <T size={15} lh={20} color="sub" center>{`Open it with your ${method}.`}</T>
+      {message ? <T size={15} lh={20} color="danger" center accessibilityLiveRegion="polite">{message}</T> : null}
       <Btn label="Unlock" onPress={onUnlock} style={{ alignSelf: 'stretch' }} />
+      {needsScreenLock ? <Btn label="Open settings" kind="s" onPress={openSecuritySettings} style={{ alignSelf: 'stretch' }} /> : null}
     </Card>
   );
 }
 
 export default function Vault() {
-  const docs = useVault((s) => s.docs);
-  const lastBackup = useVault((s) => s.lastBackup);
-  const markBackup = useVault((s) => s.markBackup);
-  const { until, method, unlock, detect } = useVaultLock();
-  const [, rerender] = useReducer((x: number) => x + 1, 0);
+  useSecureScreen();
+  const index = useVault((s) => s.docs);
+  const settings = useVault((s) => s.settings);
+  const setSettings = useVault((s) => s.setSettings);
+  const legacy = useVault((s) => s.legacy.length);
+  const docs = useVaultDocs((s) => s.docs);
+  const { open, awaitingResume, method, message, needsScreenLock, unreadable } = useVaultLock();
+  useNow();
+  const today = dayKey();
   const [viewing, setViewing] = useState<string | null>(null);
-  const open = isOpen(until);
+  const [query, setQuery] = useState('');
+  const [lockPick, setLockPick] = useState(false);
+  const [askBlock, setAskBlock] = useState(false);
+  const prompted = useRef(false);
+  const web = Platform.OS === 'web';
+  const has = index.filter((e) => e.deletedAt === null).length > 0 || legacy > 0;
+  const shown = open && !awaitingResume;
 
+  useEffect(() => enterVaultScreen(), []);
   useEffect(() => {
-    detect().catch(() => {});
-    if (!isOpen(useVaultLock.getState().until)) unlock().catch(() => {});
-  }, [detect, unlock]);
+    if (web || !has || prompted.current || open) return;
+    prompted.current = true;
+    void unlockVault();
+  }, [web, has, open]);
 
-  // Lock again on screen when the open window runs out.
-  useEffect(() => {
-    if (!open) return;
-    const t = setTimeout(rerender, until - Date.now() + 50);
-    return () => clearTimeout(t);
-  }, [open, until]);
-
-  const ticket = nextTicket(docs);
-  const rows = docs.filter((d) => d.id !== ticket?.id);
+  const ticket = shown ? nextTicket(docs, today) : undefined;
+  const rest = useMemo(() => sortDocs(docs.filter((d) => d.id !== ticket?.id), today), [docs, ticket?.id, today]);
+  const found = query.trim() ? rest.filter((d) => d.name.toLowerCase().includes(query.trim().toLowerCase())) : rest;
   const doc = docs.find((d) => d.id === viewing);
 
-  const exportNow = async () => {
-    // The export lists every document, so it needs the same unlock as the list.
-    if (!isOpen(useVaultLock.getState().until) && !(await unlock())) return;
-    if (await shareText('lokin vault', vaultText(docs))) markBackup();
+  const shareList = async () => {
+    const r = shown ? { ok: true } : await unlockVault();
+    if (r.ok) await shareText('lokin vault', vaultText(useVaultDocs.getState().docs, today));
   };
 
+  if (web) {
+    return (
+      <Screen tab="stuff" header={<Header title="The vault" back={{ label: 'Stash', to: 'Things' }} />}>
+        <EmptyState icon="lock" title="The vault needs the Android app." body="Documents are encrypted on your phone, so there is nothing to open here." />
+      </Screen>
+    );
+  }
+
   return (
-    <Screen tab="stuff" header={<Header title="The vault" back={{ label: 'Stash', to: 'Things' }} right={<IconBtn icon="plus" label="Add document" to="DocAdd" />} />}>
-      {!open ? (
-        <Locked method={method} onUnlock={() => unlock().catch(() => {})} />
-      ) : (
-        <>
-          {ticket ? <Ticket d={ticket} onPress={() => setViewing(ticket.id)} /> : null}
-          {rows.length ? (
-            <Group
-              rows={rows.map((d) => ({
-                key: d.id,
-                lead: <Icon name={d.car ? 'car' : 'doc'} size={22} />,
-                title: d.name,
-                trail: <T size={15} lh={20} w={isSoon(d) ? 600 : 400} color="sub" style={{ textAlign: 'right' }}>{expiryText(d)}</T>,
-                onPress: () => setViewing(d.id),
-              }))}
+    <View style={{ flex: 1 }} onTouchStart={touchVault}>
+      <View style={{ flex: 1 }} importantForAccessibility={doc && shown ? 'no-hide-descendants' : 'auto'}>
+        <Screen
+          tab="stuff"
+          header={
+            <Header
+              title="The vault"
+              back={{ label: 'Stash', to: 'Things' }}
+              right={
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  {shown ? <TextBtn label="Lock now" onPress={() => { setViewing(null); lockVault(); }} /> : null}
+                  <IconBtn icon="plus" label="Add document" to="DocAdd" />
+                </View>
+              }
             />
-          ) : null}
-        </>
-      )}
-      <Card>
-        <H2 title="Backup" right={agoText(lastBackup)} />
-        <T size={15} lh={20} color="sub" style={{ marginTop: 4, marginBottom: 14 }}>Photos and documents live only on this phone.</T>
-        <Btn label="Export now" kind="s" onPress={exportNow} />
-      </Card>
-      {doc && open ? <Viewer d={doc} onClose={() => setViewing(null)} /> : null}
-    </Screen>
+          }
+        >
+          {!has ? (
+            <EmptyState icon="lock" title="Nothing in the vault." body="Add your passport, licence or a ticket. Everything stays on this phone, encrypted." action={{ label: 'Add a document', to: 'DocAdd' }} />
+          ) : !shown ? (
+            <Locked method={method} message={unreadable ? 'The vault could not be read on this phone.' : message} needsScreenLock={needsScreenLock} onUnlock={() => void unlockVault()} />
+          ) : (
+            <>
+              {ticket ? <TicketCard d={ticket} onPress={() => setViewing(ticket.id)} /> : null}
+              {rest.length > 8 ? <Card padH={16} padV={4}><Field value={query} onChangeText={setQuery} placeholder="Search" accessibilityLabel="Search documents" style={{ minHeight: 44 }} /></Card> : null}
+              {found.length ? (
+                <Group
+                  rows={found.map((d) => ({
+                    key: d.id,
+                    lead: <Icon name={d.car ? 'car' : 'doc'} size={22} />,
+                    title: d.name,
+                    trail: <T size={15} lh={20} w={isSoon(d, today) || isExpired(d, today) ? 600 : 400} color="sub" style={{ textAlign: 'right' }}>{expiryText(d, today)}</T>,
+                    onPress: () => { tick(); setViewing(d.id); },
+                  }))}
+                />
+              ) : null}
+            </>
+          )}
+          <Card>
+            <H2 title="Backup" right={backupText(settings.lastBackup, now())} />
+            <T size={15} lh={20} color="sub" style={{ marginTop: 4, marginBottom: 14 }}>Photos and documents live only on this phone.</T>
+            <Btn label="Share list" kind="s" onPress={() => void shareList()} disabled={!has} />
+          </Card>
+          {has ? <Note>A lost phone loses these documents. The list has names and dates only, so it is not a backup.</Note> : null}
+          <Section title="Vault settings" />
+          <RowsCard>
+            <ValueRow first title="Lock the vault" value={LOCKS.find((l) => l.value === settings.autoLock)?.label} onPress={() => setLockPick(true)} chevron />
+            <SwitchRow title="Block screenshots" sub="Screenshots show a blank screen." on={settings.blockScreenshots} onChange={(v) => (v ? setSettings({ blockScreenshots: true }) : setAskBlock(true))} />
+            <SwitchRow title="Show names in alerts" sub="Off keeps names off your lock screen and Stash." on={settings.showNamesInAlerts} onChange={(v) => setSettings({ showNamesInAlerts: v })} />
+          </RowsCard>
+        </Screen>
+      </View>
+      {doc && shown ? <Viewer doc={doc} today={today} onClose={() => setViewing(null)} onEdit={() => { setViewing(null); go('DocAdd', { doc: doc.id }); }} /> : null}
+      <OptionSheet open={lockPick} title="Lock the vault" options={LOCKS} value={settings.autoLock} onPick={(v) => setSettings({ autoLock: v })} onClose={() => setLockPick(false)} />
+      <ConfirmSheet open={askBlock} title="Turn off screenshot block?" body="Anyone who can see your screen can copy your documents." confirmLabel="Turn off" danger onConfirm={() => { setSettings({ blockScreenshots: false }); setAskBlock(false); }} onCancel={() => setAskBlock(false)} />
+    </View>
   );
 }

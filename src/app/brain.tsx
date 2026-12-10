@@ -1,86 +1,169 @@
-import { useState } from 'react';
+import '@/features/cards/selectors';
+import '@/features/words/selectors';
+import '@/features/journal/selectors';
+import '@/features/goals/selectors';
+import '@/features/reading/selectors';
+import '@/features/recap/selectors';
+import '@/features/zen/selectors';
+import '@/features/manifest/selectors';
+import '@/features/grow/selectors';
+
+import { useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 
-import { buzz, dayKey, isDue } from '@/features/cards/srs';
-import { Strong } from '@/features/cards/parts';
-import { useCards } from '@/features/cards/store';
-import { useGoals } from '@/features/goals/store';
-import { streak, useJournal } from '@/features/journal/store';
-import { useReading } from '@/features/reading/store';
-import { useRecap } from '@/features/recap/store';
-import { hm, useScreenTime } from '@/features/screentime/store';
-import { useWords } from '@/features/words/store';
+import { haptic } from '@/lib/haptics';
+import { plural } from '@/lib/format';
+import { uriOf } from '@/lib/media';
+import { live } from '@/lib/record';
+import { go } from '@/lib/routes';
+import { useStat } from '@/lib/stats';
+import { diffDays, useDayKey } from '@/lib/time';
+import { AllCardsSheet } from '@/features/cards/AllCardsSheet';
+import { GradeBtn, Strong } from '@/features/cards/parts';
+import { useCardSession } from '@/features/cards/session';
+import { dueText, GRADE_LABEL, GRADES, inLabel, nextInterval, type Grade } from '@/features/cards/srs';
+import { dueCards, useCards, type FlashCard } from '@/features/cards/store';
 import { HERO } from '@/theme';
-import { Btn, Group, Hero, Icon, Screen, T, TabHeader, type IconName } from '@/ui';
+import { Btn, Group, Hero, Icon, IconBtn, Pills, Screen, Sheet, T, TabHeader, toast, type IconName } from '@/ui';
 
 /** Artboard: design/screens/Cards.dc.html (Brain tab root) */
 
 const lead = (n: IconName) => <Icon name={n} size={22} />;
+const ALL = 'All decks';
 
-function FlashHero() {
+function FlashHero({ today }: { today: string }) {
   const cards = useCards((s) => s.cards);
-  const rate = useCards((s) => s.rate);
+  const decks = useCards((s) => s.decks);
+  const reviews = useCards((s) => s.reviews);
+  const filterId = useCards((s) => s.filterDeckId);
+  const { grade, undoGrade, removeCard, restoreCard } = useCards.getState();
+  const requeue = useCardSession((s) => s.requeue);
   const [back, setBack] = useState(false);
-  const [done, setDone] = useState(0);
-  const due = cards.filter((c) => isDue(c.due)).sort((a, b) => a.due - b.due || a.created - b.created);
-  const card = due[0];
+  const [menu, setMenu] = useState<FlashCard | null>(null);
+  const [listOpen, setListOpen] = useState(false);
 
-  const grade = (g: 'forgot' | 'easy') => {
+  useEffect(() => useCardSession.getState().open(today), [today]);
+
+  const deckId = filterId && decks.some((d) => d.id === filterId && d.deletedAt === null) ? filterId : null;
+  const { card, due, doneCount } = useMemo(() => {
+    const dueNow = dueCards(cards, today, deckId);
+    const byId = new Map(cards.map((c) => [c.id, c]));
+    const again = requeue.map((id) => byId.get(id)).filter((c): c is FlashCard => !!c && c.deletedAt === null && (deckId === null || c.deckId === deckId) && !dueNow.some((d) => d.id === c.id));
+    const done = new Set(reviews.filter((r) => r.deletedAt === null && r.day === today && (deckId === null || byId.get(r.cardId)?.deckId === deckId)).map((r) => r.cardId));
+    return { card: dueNow[0] ?? again[0], due: dueNow.length, doneCount: done.size };
+  }, [cards, reviews, requeue, today, deckId]);
+
+  const all = live(cards).filter((c) => deckId === null || c.deckId === deckId);
+  const deckName = card ? decks.find((d) => d.id === card.deckId)?.name ?? 'Cards' : 'Cards';
+  const total = doneCount + due;
+  const n = Math.min(doneCount + 1, Math.max(total, 1));
+  const next = all.map((c) => c.dueDay).sort()[0];
+
+  const onGrade = (g: Grade) => {
     if (!card) return;
-    buzz(g === 'easy' ? 'done' : 'tap');
-    rate(card.id, g);
-    setDone((n) => n + 1);
+    const row = grade(card.id, g);
+    if (!row) return;
+    haptic[g === 'forgot' ? 'warning' : 'success']();
+    if (g === 'forgot') useCardSession.getState().later(card.id);
+    else useCardSession.getState().clear(card.id);
     setBack(false);
+    toast(`Graded ${GRADE_LABEL[g]}.`, { action: { label: 'Undo', onPress: () => {
+      undoGrade(row.id);
+      if (g === 'forgot') useCardSession.getState().clear(card.id);
+    } } });
+  };
+
+  const del = (c: FlashCard) => {
+    removeCard(c.id);
+    setMenu(null);
+    toast('Card deleted.', { action: { label: 'Undo', onPress: () => restoreCard(c.id) } });
   };
 
   return (
     <>
-      <Pressable onPress={() => card && setBack((b) => !b)} accessibilityRole="button" accessibilityHint={card ? (back ? 'Shows the question' : 'Shows the answer') : undefined}
-        style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
-        <Hero bg={HERO.lime} pad={0} style={{ borderRadius: 28, paddingVertical: 20, paddingHorizontal: 24 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-            <T size={15} lh={20} color="sub">{card ? card.deck : 'Cards'}</T>
-            {card ? <T size={15} lh={20} color="sub">{`${done + 1} of ${done + due.length}`}</T> : null}
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <T size={26} lh={32} w={700} title em={-0.02} style={{ flex: 1 }}>
-              {card ? (back ? card.back : card.front) : 'All caught up'}
-            </T>
-            {card?.picture ? <Image source={{ uri: card.picture }} style={{ width: 56, height: 56, borderRadius: 14 }} accessibilityIgnoresInvertColors /> : null}
-          </View>
-          <T size={15} lh={20} color="sub">{card ? (back ? 'Answer' : 'Tap to reveal') : 'Cards come back when they are due'}</T>
+      {!all.length ? (
+        <Hero bg={HERO.lime} pad={0} style={{ borderRadius: 28, paddingVertical: 20, paddingHorizontal: 24, gap: 12 }}>
+          <T size={26} lh={32} w={700} title em={-0.02}>No cards yet</T>
+          <T size={15} lh={20} color="sub">Make one and it shows up here</T>
+          <Btn label="Make a card" onPress={() => go('CardAdd')} />
         </Hero>
-      </Pressable>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Btn label="Again" kind="s" onPress={() => grade('forgot')} disabled={!card} style={{ flex: 1 }} />
-        <Btn label="Got it" onPress={() => grade('easy')} disabled={!card} style={{ flex: 1 }} />
-      </View>
+      ) : !card ? (
+        <Hero bg={HERO.lime} pad={0} style={{ borderRadius: 28, paddingVertical: 20, paddingHorizontal: 24, gap: 6 }}>
+          <T size={15} lh={20} color="sub">{deckId ? deckName : 'Cards'}</T>
+          <T size={26} lh={32} w={700} title em={-0.02}>All caught up</T>
+          <T size={15} lh={20} color="sub">{next ? `Next one is due ${dueText(Math.max(1, diffDays(today, next)))}` : 'Cards come back when they are due'}</T>
+        </Hero>
+      ) : (
+        <Pressable onPress={() => setBack((b) => !b)} onLongPress={() => setMenu(card)} accessibilityRole="button"
+          accessibilityLabel={back ? `Back: ${card.back}` : `Card, front: ${card.front}. Double tap to reveal.`}
+          accessibilityHint="Long press for edit and delete" style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+          <Hero bg={HERO.lime} pad={0} style={{ borderRadius: 28, paddingVertical: 20, paddingHorizontal: 24 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+              <T size={15} lh={20} color="sub" style={{ flexShrink: 1 }}>{deckName}</T>
+              <T size={15} lh={20} color="sub">{`${n} of ${Math.max(total, n)}`}</T>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <T size={26} lh={32} w={700} title em={-0.02} style={{ flex: 1 }}>{back ? card.back : card.front}</T>
+              {card.picture || card.legacyPicture ? (
+                <Image source={{ uri: card.picture ? uriOf(card.picture) : card.legacyPicture }} style={{ width: 56, height: 56, borderRadius: 14 }} accessibilityLabel="Card picture" />
+              ) : null}
+            </View>
+            <T size={15} lh={20} color="sub">{back ? 'Answer' : 'Tap to reveal'}</T>
+          </Hero>
+        </Pressable>
+      )}
+      {card && !back ? <Btn label="Flip" onPress={() => setBack(true)} /> : null}
+      {card && back ? (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {GRADES.map((g) => (
+            <GradeBtn key={g} label={GRADE_LABEL[g]} sub={inLabel(nextInterval(card.interval, g))} dark={g === 'easy'} onPress={() => onGrade(g)} />
+          ))}
+        </View>
+      ) : null}
+      {all.length ? <Btn label="All cards" kind="s" onPress={() => setListOpen(true)} /> : null}
+      <AllCardsSheet open={listOpen} onClose={() => setListOpen(false)} />
+      <Sheet open={!!menu} onClose={() => setMenu(null)} title="This card">
+        <Btn label="Edit card" onPress={() => { const id = menu?.id; setMenu(null); if (id) go('CardAdd', { id }); }} />
+        <Btn label="Delete card" kind="s" onPress={() => menu && del(menu)} />
+      </Sheet>
     </>
   );
 }
 
 export default function Brain() {
-  const drop = useWords((s) => s.drops[dayKey()]);
-  const entries = useJournal((s) => s.entries);
-  const active = useGoals((s) => s.goals.filter((g) => g.link || g.done < g.target).length);
-  const page = useReading((s) => s.books.find((b) => b.status === 'now')?.page);
-  const screen = useScreenTime((s) => s.apps.reduce((a, x) => a + x.today, 0));
-  const seen = useRecap((s) => s.seen);
-  const days = streak(entries);
+  const today = useDayKey();
+  const allDecks = useCards((s) => s.decks);
+  const decks = live(allDecks);
+  const filterId = useCards((s) => s.filterDeckId);
+  const setFilter = useCards.getState().setFilter;
+  const first = useStat('words.firstToday');
+  const streak = useStat('journal.streak');
+  const goals = useStat('goals.activeCount');
+  const page = useStat('reading.currentPage');
+  const zen = useStat('zen.streak');
+  const said = useStat('manifest.streak');
+  const skills = useStat('grow.skillCount');
+  const isNew = useStat('recap.hasNew');
+  const range = useStat('recap.latestRange');
+
+  const picked = decks.find((d) => d.id === filterId)?.name ?? ALL;
 
   return (
-    <Screen tab="learn" header={<TabHeader title="Brain" />}>
-      <FlashHero />
+    <Screen tab="learn" header={<TabHeader title="Brain" right={<IconBtn icon="plus" label="Make a card" onPress={() => go('CardAdd')} />} />}>
+      {decks.length > 1 ? (
+        <Pills wrap options={[ALL, ...decks.map((d) => d.name)]} value={picked} onChange={(v) => setFilter(decks.find((d) => d.name === v)?.id ?? null)} />
+      ) : null}
+      <FlashHero today={today} />
       <Group rows={[
-        { lead: lead('learn'), title: 'Word drop', trail: drop?.[0] ? <Strong color="ink">{drop[0]}</Strong> : undefined, to: 'Words' },
-        { lead: lead('pen'), title: 'Brain dump', trail: `${days} ${days === 1 ? 'day' : 'days'}`, to: 'Journal' },
-        { lead: lead('flag'), title: 'Big W’s', trail: `${active} active`, to: 'Goals' },
-        { lead: lead('learn'), title: 'Reading era', trail: page != null ? `Page ${page}` : 'Pick a book', to: 'Reading' },
-        { lead: lead('moon'), title: 'Zen mode', trail: '9 days', to: 'Meditate' },
-        { lead: lead('flag'), title: 'Manifest it', trail: 'Said 12 days', to: 'Manifest' },
-        { lead: lead('grow'), title: 'Level up', trail: '3 skills', to: 'Grow' },
-        { lead: lead('clock'), title: 'Screen time', trail: hm(screen), to: 'ScreenTime' },
-        { lead: lead('chart'), title: 'The recap', trail: seen ? '' : 'New', to: 'Report' },
+        { lead: lead('learn'), title: 'Word drop', trail: <Strong color={first ? 'ink' : 'sub'}>{first ?? 'Set up'}</Strong>, to: 'Words' },
+        { lead: lead('pen'), title: 'Brain dump', trail: streak == null ? 'Start' : plural(streak, 'day'), to: 'Journal' },
+        { lead: lead('flag'), title: 'Big W’s', trail: goals == null ? 'Add one' : `${goals} active`, to: 'Goals' },
+        { lead: lead('learn'), title: 'Reading era', trail: page ? `Page ${page.page}` : 'Pick a book', to: 'Reading' },
+        { lead: lead('moon'), title: 'Zen mode', trail: zen == null ? 'Start' : plural(zen, 'day'), to: 'Meditate' },
+        { lead: lead('flag'), title: 'Manifest it', trail: said == null ? 'Start' : `Said ${plural(said, 'day')}`, to: 'Manifest' },
+        { lead: lead('grow'), title: 'Level up', trail: skills == null ? 'Add one' : plural(skills, 'skill'), to: 'Grow' },
+        { lead: lead('clock'), title: 'Screen time', trail: 'Soon', to: 'ScreenTime' },
+        { lead: lead('chart'), title: 'The recap', trail: isNew ? 'New' : range ?? 'Soon', to: 'Report' },
       ]} />
     </Screen>
   );

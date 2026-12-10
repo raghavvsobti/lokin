@@ -1,58 +1,81 @@
-import { dropSeedStep, persisted, uid } from '@/lib/store';
+import type { MediaRef } from '@/lib/media';
+import { newId, seedId, type Id } from '@/lib/id';
+import { create, live, remove, touch, unremove, type BaseRecord } from '@/lib/record';
+import { dropSeedStep, persisted } from '@/lib/store';
+import { addDays, dayKey, DAY_MS, now as clockNow, parseDay, type Ms } from '@/lib/time';
+import { zoneByName } from './zones';
 
 export type Rel = 'Friend' | 'Family' | 'Relative' | 'Work';
 export const RELS: readonly Rel[] = ['Friend', 'Family', 'Relative', 'Work'];
 
 /** A day in the year. `m` is 0-based like JavaScript dates (0 = January). */
 export type DayMonth = { d: number; m: number };
+export type Birthday = DayMonth & { y?: number; feb29?: 'feb28' | 'mar1' };
 
-export type Person = {
-  id: string;
+export type Person = BaseRecord & {
   name: string;
-  /** Short line under the name on Person, e.g. "Bestie since college". */
+  /** The one line under the name on Person. */
   note?: string;
   rel: Rel;
-  /** Local image uri from the photo picker. */
-  photo?: string;
+  /** A photo copied into the app's own folder. */
+  photo?: MediaRef;
+  /** A photo uri from before photos were copied (build apk-141bb7b). Shown when `photo` is absent. */
+  photoUri?: string;
+  /** E.164 when it could be worked out, else what was typed. */
   phone?: string;
-  birthday?: DayMonth;
-  /** Their city, for the 12 am wish. */
+  birthday?: Birthday;
+  anniversary?: DayMonth & { feb29?: 'feb28' | 'mar1' };
+  /** IANA zone, for the 12 am wish. */
+  tz?: string;
   city?: string;
-  anniversary?: DayMonth;
-  /** Keep-in-touch gap in days. Null means no reminder. */
-  every: number | null;
-  /** ISO time of the last call. */
-  lastSpoke?: string;
+  /** Keep in touch gap in days. Null means no call gap. */
+  everyDays: number | null;
   ideas?: string;
   lastGift?: string;
   sizes?: string;
-  /** They share their live location with you. */
-  sharing?: boolean;
-  /** Drafted birthday wish. */
+  /** The user's own wish text. Else a template for the relationship. */
   wish?: string;
-  /** Scheduled notification ids for this person's birthday wish. */
-  notifIds?: string[];
+  /** The year the user last opened WhatsApp for this birthday. */
+  wishedYear?: number;
+  /** One extra wish ping set from Midnight ("Later today"). */
+  nudgeAt?: Ms;
+  /** P2: the squad link to a lokin account. */
+  linkId?: string | null;
 };
+
+export type CallSource = 'manual' | 'quickadd' | 'mutual' | 'import';
+export type CallLog = BaseRecord & { personId: Id; at: Ms; source: CallSource };
 
 export type ShareSpan = '15 min' | '1 hour' | '8 hours';
 export const SPANS: readonly ShareSpan[] = ['15 min', '1 hour', '8 hours'];
 export const SPAN_MS: Record<ShareSpan, number> = { '15 min': 15 * 60e3, '1 hour': 60 * 60e3, '8 hours': 8 * 60 * 60e3 };
 
-type Share = { on: boolean; span: ShareSpan; until: number | null };
-
-type SquadData = {
+export type SquadData = {
   people: Person[];
-  share: Share;
+  calls: CallLog[];
+  /** Ghost mode: nothing is shared. The default, and the only state without squad accounts (P2). */
+  ghost: boolean;
+  span: ShareSpan;
 };
+
+/** What a screen supplies to add a person. */
+export type PersonInput = Omit<Person, keyof BaseRecord | 'everyDays'> & { everyDays?: number | null };
+
 type SquadActions = {
-  add: (p: Omit<Person, 'id'>) => string;
-  update: (id: string, patch: Partial<Person>) => void;
-  remove: (id: string) => void;
-  /** "We spoke": resets the last-spoke date to now. */
-  spoke: (id: string) => void;
+  addPerson: (input: PersonInput, opts?: { spokeRecently?: boolean }) => Id;
+  updatePerson: (id: Id, patch: Partial<Omit<Person, keyof BaseRecord>>) => void;
+  /** Soft delete the person and their call logs. */
+  deletePerson: (id: Id) => void;
+  /** Undo `deletePerson` inside the undo window. */
+  restorePerson: (id: Id) => void;
+  logCall: (personId: Id, at?: Ms, source?: CallSource) => Id;
+  removeCall: (id: Id) => void;
+  restoreCall: (id: Id) => void;
+  /** The user opened WhatsApp for this birthday: the 8 am nudge is not needed. */
+  markWished: (id: Id, year: number) => void;
   setSpan: (span: ShareSpan) => void;
-  startShare: () => void;
-  stopShare: () => void;
+  /** @deprecated Use `logCall`. Kept for Quick add until it moves to `squad/actions.ts`. */
+  spoke: (id: Id) => void;
 };
 
 declare module '@/lib/store' {
@@ -61,15 +84,41 @@ declare module '@/lib/store' {
   }
 }
 
-const DAY = 864e5;
+/** A fresh install: nobody added, ghost mode. */
+export const empty = (): SquadData => ({ people: [], calls: [], ghost: true, span: '1 hour' });
 
-/** A fresh install: nobody added, sharing off. */
-export const empty = (): SquadData => ({ people: [], share: { on: false, span: '1 hour', until: null } });
+/** First-run sample data from the Squad artboards. Rohan's birthday is the day after `now`, so the hero reads like the design. */
+export const seed = (at: Ms = clockNow()): SquadData => {
+  const tomorrow = parseDay(addDays(dayKey(at), 1));
+  const p = (slug: string, d: Omit<Person, keyof BaseRecord>): Person => create<Person>({ ...d, id: seedId('squad', slug) }, at);
+  const call = (slug: string, daysAgo: number): CallLog =>
+    create<CallLog>({ id: seedId('squad', `call-${slug}`), personId: seedId('squad', slug), at: at - daysAgo * DAY_MS, source: 'manual' }, at);
+  return {
+    people: [
+      p('rohan', { name: 'Rohan Mehta', rel: 'Friend', birthday: { d: tomorrow.d, m: tomorrow.m - 1 }, city: 'Dubai', tz: 'Asia/Dubai', everyDays: null, wish: 'Happy birthday, Rohan. Have a great year. Dinner is on me this weekend.' }),
+      p('asha', { name: 'Asha', note: 'Bestie since college', rel: 'Friend', birthday: { d: 3, m: 2 }, anniversary: { d: 18, m: 10 }, everyDays: 14, ideas: 'Pottery class', lastGift: 'Blue scarf', sizes: 'M, shoe 38' }),
+      p('nani', { name: 'Nani', rel: 'Family', everyDays: 3 }),
+      p('kabir', { name: 'Kabir', rel: 'Friend', everyDays: 30 }),
+      p('papa', { name: 'Papa', rel: 'Family', everyDays: null }),
+    ],
+    calls: [call('asha', 21), call('nani', 2), call('kabir', 21)],
+    ghost: true,
+    span: '1 hour',
+  };
+};
 
-/** First-run seed, from the Squad artboards. Rohan's birthday is always tomorrow on day one, so the hero reads like the design. */
-export const seed = (): SquadData => {
-  const ago = (days: number) => new Date(Date.now() - days * DAY).toISOString();
-  const tomorrow = new Date(Date.now() + DAY);
+/* ---------- v1 (build apk-141bb7b) ---------- */
+
+type V1Person = {
+  id: string; name: string; note?: string; rel: Rel; photo?: string; phone?: string; birthday?: DayMonth; city?: string; anniversary?: DayMonth;
+  every: number | null; lastSpoke?: string; ideas?: string; lastGift?: string; sizes?: string; sharing?: boolean; wish?: string; notifIds?: string[];
+};
+type V1Data = { people: V1Person[]; share: { on: boolean; span: ShareSpan; until: number | null } };
+
+/** The first build's sample data, used to drop rows the user never changed (D6). Not for new code. */
+export const v1Seed = (at: Ms = clockNow()): V1Data => {
+  const ago = (days: number) => new Date(at - days * DAY_MS).toISOString();
+  const tomorrow = new Date(at + DAY_MS);
   return {
     people: [
       { id: 'rohan', name: 'Rohan Mehta', rel: 'Friend', birthday: { d: tomorrow.getDate(), m: tomorrow.getMonth() }, city: 'Dubai', every: null, wish: 'Happy birthday, Rohan. Have a great year. Dinner is on me this weekend.' },
@@ -78,29 +127,101 @@ export const seed = (): SquadData => {
       { id: 'kabir', name: 'Kabir', rel: 'Friend', every: 30, lastSpoke: ago(21) },
       { id: 'papa', name: 'Papa', rel: 'Family', every: null, sharing: true },
     ],
-    share: { on: true, span: '1 hour', until: Date.now() + SPAN_MS['1 hour'] },
+    share: { on: true, span: '1 hour', until: at + SPAN_MS['1 hour'] },
   };
 };
+
+const SHARE_EMPTY = { people: [] as V1Person[], share: { on: false, span: '1 hour' as ShareSpan, until: null as number | null } };
+
+/** Turn v1 data into the v2 shape. Keeps every person. `lastSpoke` becomes a call log. Sharing flags and notification ids go. */
+export function fromV1(old: Partial<V1Data> & Record<string, unknown>, at: Ms): SquadData {
+  const people: Person[] = [];
+  const calls: CallLog[] = [];
+  for (const p of old.people ?? []) {
+    const { every, lastSpoke, photo, sharing: _sharing, notifIds: _ids, ...rest } = p;
+    void _sharing;
+    void _ids;
+    const person = create<Person>({
+      ...rest,
+      everyDays: every ?? null,
+      ...(photo ? { photoUri: photo } : {}),
+      ...(p.city && zoneByName(p.city) ? { tz: zoneByName(p.city)?.tz } : {}),
+    } as never, at);
+    people.push({ ...person, id: p.id });
+    const t = lastSpoke ? Date.parse(lastSpoke) : NaN;
+    if (!Number.isNaN(t)) calls.push(create<CallLog>({ personId: p.id, at: t, source: 'manual' }, at));
+  }
+  return { people, calls, ghost: true, span: old.share?.span ?? '1 hour' };
+}
+
+const dropV1Seed = dropSeedStep<V1Data>(v1Seed, () => SHARE_EMPTY as V1Data, ['lastSpoke', 'birthday', 'until']);
+
+const patchOne = <T extends BaseRecord>(list: T[], id: Id, fn: (r: T) => T): T[] => list.map((r) => (r.id === id ? fn(r) : r));
 
 export const useSquad = persisted('squad', {
   version: 2,
   empty,
   seed,
-  // The v1 seed used times relative to install day (last spoke, birthday tomorrow, sharing until).
-  migrations: { 2: dropSeedStep(seed, empty, ['lastSpoke', 'birthday', 'until']) },
-  actions: (set): SquadActions => ({
-    add: (p) => {
-      const id = uid();
-      set((s) => ({ people: [...s.people, { ...p, id }] }));
-      return id;
+  migrations: {
+    2: (old, ctx) => {
+      // Rows already in the v2 shape (and the v2 sample rows) pass through. Sample rows are dropped.
+      const keepRows = <R extends { id?: unknown }>(rows: unknown): R[] =>
+        (Array.isArray(rows) ? (rows as R[]) : []).filter((r) => typeof r.id !== 'string' || !r.id.startsWith('seed:'));
+      const v2 = (r: { createdAt?: unknown }) => typeof r.createdAt === 'number';
+      const people = keepRows<Person & V1Person>(old.people);
+      const migrated = fromV1({ ...(dropV1Seed({ ...old, people: people.filter((p) => !v2(p)) } as never, ctx) as object), } as never, ctx.now);
+      return {
+        ...migrated,
+        people: [...people.filter(v2).map((p) => p as Person), ...migrated.people],
+        calls: [...keepRows<CallLog>(old.calls), ...migrated.calls],
+      } as never;
     },
-    update: (id, patch) => set((s) => ({ people: s.people.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
-    remove: (id) => set((s) => ({ people: s.people.filter((p) => p.id !== id) })),
-    spoke: (id) => set((s) => ({ people: s.people.map((p) => (p.id === id ? { ...p, lastSpoke: new Date().toISOString() } : p)) })),
-    setSpan: (span) => set((s) => ({ share: { ...s.share, span, until: s.share.on ? Date.now() + SPAN_MS[span] : null } })),
-    startShare: () => set((s) => ({ share: { ...s.share, on: true, until: Date.now() + SPAN_MS[s.share.span] } })),
-    stopShare: () => set((s) => ({ share: { ...s.share, on: false, until: null } })),
+  },
+  actions: (set, get): SquadActions => ({
+    addPerson: (input, opts) => {
+      const person = create<Person>({ ...input, everyDays: input.everyDays ?? null } as never);
+      set((s) => ({
+        people: [...s.people, person],
+        calls: opts?.spokeRecently ? [...s.calls, create<CallLog>({ personId: person.id, at: clockNow(), source: 'manual' })] : s.calls,
+      }));
+      return person.id;
+    },
+    updatePerson: (id, patch) => set((s) => ({ people: patchOne(s.people, id, (p) => touch(p, patch)) })),
+    deletePerson: (id) =>
+      set((s) => ({
+        people: patchOne(s.people, id, (p) => remove(p)),
+        calls: s.calls.map((c) => (c.personId === id && c.deletedAt === null ? remove(c) : c)),
+      })),
+    restorePerson: (id) => {
+      const at = get().people.find((p) => p.id === id)?.deletedAt;
+      if (at == null) return;
+      set((s) => ({
+        people: patchOne(s.people, id, (p) => unremove(p)),
+        // Only the logs that went with the person come back, not ones removed earlier.
+        calls: s.calls.map((c) => (c.personId === id && c.deletedAt !== null && Math.abs(c.deletedAt - at) < 1000 ? unremove(c) : c)),
+      }));
+    },
+    logCall: (personId, at = clockNow(), source = 'manual') => {
+      const log = create<CallLog>({ personId, at, source });
+      set((s) => ({ calls: [...s.calls, log] }));
+      return log.id;
+    },
+    removeCall: (id) => set((s) => ({ calls: patchOne(s.calls, id, (c) => remove(c)) })),
+    restoreCall: (id) => set((s) => ({ calls: patchOne(s.calls, id, (c) => unremove(c)) })),
+    markWished: (id, year) => set((s) => ({ people: patchOne(s.people, id, (p) => touch(p, { wishedYear: year, nudgeAt: undefined })) })),
+    setSpan: (span) => set({ span }),
+    spoke: (id) => get().logCall(id, clockNow(), 'quickadd'),
   }),
 });
 
-export const usePerson = (id: string | undefined) => useSquad((s) => s.people.find((p) => p.id === id));
+/** Live (not deleted) people, in the order they were added. */
+export const livePeople = (s: Pick<SquadData, 'people'>): Person[] => live(s.people);
+
+/** One live person, or undefined when the id is missing or deleted. */
+export const findPerson = (s: Pick<SquadData, 'people'>, id: string | undefined): Person | undefined =>
+  id ? s.people.find((p) => p.id === id && p.deletedAt === null) : undefined;
+
+export { newId };
+
+/** One live person by id. Undefined when missing or deleted. */
+export const usePerson = (id: string | undefined): Person | undefined => useSquad((s) => findPerson(s, id));

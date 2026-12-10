@@ -1,59 +1,118 @@
 import { useLocalSearchParams } from 'expo-router';
-import { View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, View } from 'react-native';
 
-import { fmtDayMonth, rupees, span } from '@/features/home/dates';
-import { cancel, tick } from '@/features/home/device';
-import { cycle } from '@/features/home/form';
-import { level, scheduleLow, useSupplies, useSupply } from '@/features/supplies/store';
+import { Gone, PickSheet } from '@/features/care/form';
+import { explainGate } from '@/features/care/pings';
+import { fullDay, span } from '@/features/care/util';
+import { addToList, clearReminder, deleteSupply, remindMe, useOnListSupply } from '@/features/supplies/actions';
+import { LogBuySheet } from '@/features/supplies/LogBuy';
+import { buysOf, level, learnedPace, leftLine } from '@/features/supplies/logic';
+import { useSupplies, useSupply, type Purchase } from '@/features/supplies/store';
+import { removeFromSupplyBuys } from '@/features/supplies/undo';
+import { formatMoney } from '@/lib/format';
+import { haptic } from '@/lib/haptics';
 import { go } from '@/lib/routes';
+import { useDayKey } from '@/lib/time';
 import { HERO } from '@/theme';
-import { Btn, Group, Header, Hero, NavBtn, Screen, Section, T, Track } from '@/ui';
+import { Btn, ConfirmSheet, Group, Header, Hero, NavBtn, Screen, Section, Sheet, T, toast, Track } from '@/ui';
 
 /** Artboard: design/screens/SupplyItem.dc.html */
 
-const LEVELS = [10, 25, 50] as const;
+const LASTS = [7, 14, 21, 30, 45, 60, 90, 120, 180, 365].map((d) => ({ label: span(d), value: d }));
+const LEVELS = [10, 25, 50].map((p) => ({ label: `${p}% left`, value: p }));
 
 export default function SupplyItem() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, buy } = useLocalSearchParams<{ id?: string; buy?: string }>();
   const s = useSupply(id);
-  const remind = useSupplies((st) => st.remind);
-  const update = useSupplies((st) => st.update);
+  const today = useDayKey();
+  const purchases = useSupplies((st) => st.purchases);
+  const onList = useOnListSupply(id ?? '');
+  const [sheet, setSheet] = useState<'buy' | 'lasts' | 'level' | 'off' | 'delete' | null>(null);
+  const [editing, setEditing] = useState<Purchase | undefined>();
+  useEffect(() => { if (buy === '1') setSheet('buy'); }, [buy]);
 
-  if (!s) return <Screen header={<Header title="Refill item" back={{ label: 'Refill radar', to: 'Supplies' }} />}><T color="sub">This item is gone.</T></Screen>;
+  if (!s) return <Gone title="Refill item" line="This item is gone." back={{ label: 'Refill radar', to: 'Supplies' }} />;
 
-  const { pct, daysLeft } = level(s);
-  const changeLevel = async () => {
-    const remindAt = cycle(LEVELS, s.remindAt as (typeof LEVELS)[number]);
-    await cancel(s.autoId);
-    const next = { ...s, remindAt };
-    update(s.id, { remindAt, autoId: null });
-    update(s.id, { autoId: await scheduleLow(next) });
+  const { update, usePace } = useSupplies.getState();
+  const buys = buysOf(purchases, s.id);
+  const l = level(s, buys, today);
+  const pace = learnedPace(buys);
+  const learned = buys.length >= 2;
+  const headline = !l.known ? 'Not bought yet' : learned ? `${l.pct}%` : span(l.daysLeft);
+  const line = !l.known ? 'Log your first buy and lokin keeps count' : l.daysLeft > 0 ? `${leftLine(l)} ${learned ? 'at your pace' : 'left'}` : 'Ran out. Time to restock';
+  const aria = `${s.name}, ${l.known ? (l.daysLeft > 0 ? `about ${span(l.daysLeft)} left` : 'ran out') : 'not bought yet'}${l.known && !learned ? ', a guess' : ''}`;
+  const reminder = async () => {
+    if (s.reminder) return setSheet('off');
+    haptic.tap();
+    const r = await remindMe(s.id);
+    if (explainGate(r.gate, 'refill')) toast(`Reminder set for ${s.name}`);
+  };
+  const doDelete = () => {
+    setSheet(null);
+    deleteSupply(s.id);
+    toast(`${s.name} deleted`, { ms: 6000, action: { label: 'Undo', onPress: () => useSupplies.getState().restore(s.id) } });
+    go('Supplies');
   };
 
   return (
     <Screen tab="stuff" gap={12}
       header={<Header title={s.name} sub={s.seg} back={{ label: 'Refill radar', to: 'Supplies' }} right={<NavBtn label="Edit" onPress={() => go('SupplyAdd', { id: s.id })} />} />}>
       <Hero bg={HERO.yellow} pad={20}>
-        <T size={15} lh={20}>Left</T>
-        <T size={44} lh={48} w={800} title em={-0.03}>{pct}%</T>
-        <T style={{ marginTop: 2, marginBottom: 12 }}>{daysLeft > 0 ? `About ${span(daysLeft)} at your pace` : 'Ran out. Time to restock'}</T>
-        <Track pct={pct} h={10} color="#1d1d1f" />
+        <View accessible accessibilityLabel={aria}>
+          <T size={15} lh={20}>Left</T>
+          <T size={44} lh={48} w={800} title em={-0.03}>{headline}</T>
+          <T style={{ marginTop: 2, marginBottom: l.known && !learned ? 4 : 12 }}>{line}</T>
+          {l.known && !learned ? <T size={14} lh={19} style={{ marginBottom: 12 }}>A guess for now. Log another buy and lokin learns your pace</T> : null}
+        </View>
+        {l.known ? <View accessible accessibilityRole="progressbar" accessibilityLabel={`${s.name} level`} accessibilityValue={{ min: 0, max: 100, now: l.pct }}><Track pct={l.pct} h={10} color="#1d1d1f" /></View> : null}
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
-          <Btn label={s.reminder ? 'Reminder set' : 'Remind me'} onPress={() => { tick(); remind(s.id); }} style={{ flex: 1, paddingHorizontal: 16 }} />
-          <Btn label="Add to list" kind="s" to="Lists" style={{ flex: 1, paddingHorizontal: 16 }} />
+          {l.known ? <Btn label={s.reminder ? 'Reminder set' : 'Remind me'} onPress={() => void reminder()} style={{ flex: 1, paddingHorizontal: 16 }} /> : <Btn label="Bought it" onPress={() => setSheet('buy')} style={{ flex: 1, paddingHorizontal: 16 }} />}
+          <Btn label={onList ? 'On your list' : 'Add to list'} kind="s" onPress={() => { if (onList) go('Lists'); else { addToList(s.id); toast(`${s.name} is on your list`); } }} style={{ flex: 1, paddingHorizontal: 16 }} />
         </View>
       </Hero>
-      <Section title="Bought" />
-      <Group rows={s.buys.map((b) => ({
-        key: b.id,
-        title: fmtDayMonth(b.date),
-        sub: [b.store, b.size].filter(Boolean).join('. ') || undefined,
-        trail: rupees(b.price),
-      }))} />
+      {l.known && learned && l.runsOut ? <T size={15} lh={20} color="sub">{`Runs out about ${fullDay(l.runsOut)}`}</T> : null}
+      {l.known ? <Group rows={[{ lead: 'bag', title: 'Bought it', sub: 'Log a new buy', onPress: () => { setEditing(undefined); setSheet('buy'); } }]} /> : null}
+      {buys.length ? <Section title="Bought" /> : null}
+      {buys.length ? (
+        <Group rows={buys.map((b) => ({
+          key: b.id,
+          title: fullDay(b.date, 'long'),
+          sub: [b.store, b.size].filter(Boolean).join('. ') || undefined,
+          trail: b.price ? formatMoney(b.price) : undefined,
+          onPress: () => { setEditing(b); setSheet('buy'); },
+        }))} />
+      ) : null}
+      {buys.length ? (
+        <View style={{ gap: 8 }}>
+          {buys.slice(0, 1).map((b) => (
+            <Pressable key={b.id} onPress={() => removeFromSupplyBuys(b.id)} accessibilityRole="button" accessibilityLabel={`Delete the buy on ${fullDay(b.date, 'long')}`} style={{ minHeight: 44, justifyContent: 'center' }}>
+              <T size={15} color="sub">Delete the latest buy</T>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       <Group rows={[
-        { title: 'Lasts about', trail: span(s.lastsDays) },
-        { lead: 'bell', title: 'Remind me when', trail: `${s.remindAt}% left`, onPress: changeLevel },
+        { title: 'Lasts about', sub: s.lastsManual ? 'Set by you' : learned ? 'Your pace' : 'A guess', trail: span(s.lastsDays), onPress: () => setSheet('lasts') },
+        { lead: 'bell', title: 'Remind me when', trail: `${s.remindAt}% left`, onPress: () => setSheet('level') },
       ]} />
+      <Btn label="Delete this item" kind="s" onPress={() => setSheet('delete')} />
+
+      <LogBuySheet open={sheet === 'buy'} supplyId={s.id} purchase={editing} onClose={() => { setSheet(null); setEditing(undefined); }} />
+      <PickSheet open={sheet === 'lasts'} title="Lasts about" options={LASTS} current={s.lastsDays}
+        onClose={() => setSheet(null)} onPick={(d) => { update(s.id, { lastsDays: d, lastsManual: true }); setSheet(null); }}
+        custom={{ label: 'Or type your own', units: [{ label: 'days', factor: 1 }, { label: 'weeks', factor: 7 }, { label: 'months', factor: 30 }], min: 1, max: 1825, set: (n) => n }} />
+      {pace ? null : null}
+      <PickSheet open={sheet === 'level'} title="Remind me when" options={LEVELS} current={s.remindAt}
+        onClose={() => setSheet(null)} onPick={(p) => { update(s.id, { remindAt: p }); setSheet(null); }}
+        custom={{ label: 'Or type a percent from 5 to 90', units: [{ label: '%', factor: 1 }], min: 5, max: 90, set: (n) => n }} />
+      <Sheet open={sheet === 'off'} onClose={() => setSheet(null)} title="Turn off reminder">
+        <T color="sub">We will stop pinging you about {s.name}. It stays on your list.</T>
+        <Btn label="Turn off" onPress={() => { clearReminder(s.id); setSheet(null); }} />
+        <Btn label="Keep" kind="s" onPress={() => setSheet(null)} />
+      </Sheet>
+      <ConfirmSheet open={sheet === 'delete'} title={`Delete ${s.name}? Its buys go too`} confirmLabel="Delete" danger onConfirm={doDelete} onCancel={() => setSheet(null)} />
+      {s.lastsManual ? <Btn label="Use my pace" kind="s" onPress={() => usePace(s.id)} /> : null}
     </Screen>
   );
 }

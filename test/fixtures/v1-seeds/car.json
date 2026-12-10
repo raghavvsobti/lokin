@@ -1,0 +1,134 @@
+{
+ "model": "Swift",
+ "odo": 42180,
+ "visits": [
+  {
+   "id": "f5849845-a21b-4ef0-a0af-f9590f149c39",
+   "date": "2026-08-14",
+   "km": 37180,
+   "garage": "Local garage",
+   "jobs": [
+    {
+     "job": "Brake pads",
+     "price": 2100
+    }
+   ],
+   "approx": true
+  },
+  {
+   "id": "851ae942-3072-4aa1-86cf-4c83b5389785",
+   "date": "2026-06-20",
+   "km": 37100,
+   "garage": "Local garage",
+   "jobs": [
+    {
+     "job": "AC filter",
+     "price": 650
+    }
+   ],
+   "approx": true
+  },
+  {
+   "id": "9b5e2547-63c1-4a37-8820-0b2bdaf85b0e",
+   "date": "2026-06-12",
+   "km": 37000,
+   "garage": "Maruti service centre",
+   "jobs": [
+    {
+     "job": "Full service",
+     "price": 4700
+    },
+    {
+     "job": "Engine oil",
+     "price": 2450
+    },
+    {
+     "job": "Oil filter",
+     "price": 650
+    }
+   ],
+   "approx": false,
+   "bill": {
+    "uri": "",
+    "name": "Maruti bill",
+    "pages": 1
+   }
+  },
+  {
+   "id": "8a1c2dd6-df7c-4136-9b2a-590d5b78d394",
+   "date": "2026-02-03",
+   "km": 33600,
+   "garage": "Local garage",
+   "jobs": [
+    {
+     "job": "Wipers",
+     "price": 900
+    }
+   ]
+  },
+  {
+   "id": "d3bcdf9d-bcfc-4877-bc12-d394ec1e8c7f",
+   "date": "2025-12-10",
+   "km": 31200,
+   "garage": "Maruti service centre",
+   "jobs": [
+    {
+     "job": "Full service",
+     "price": 4300
+    },
+    {
+     "job": "Engine oil",
+     "price": 2300
+    },
+    {
+     "job": "Oil filter",
+     "price": 600
+    }
+   ]
+  },
+  {
+   "id": "2db16ea3-e58f-49f4-bdff-b4590083ecdc",
+   "date": "2025-06-04",
+   "km": 25400,
+   "garage": "Local garage",
+   "jobs": [
+    {
+     "job": "Engine oil",
+     "price": 2200
+    },
+    {
+     "job": "Oil filter",
+     "price": 550
+    }
+   ]
+  },
+  {
+   "id": "c13c0af7-725f-4923-ab78-fdfdcc87f1cf",
+   "date": "2025-03-10",
+   "km": 24900,
+   "garage": "Local garage",
+   "jobs": [
+    {
+     "job": "Battery",
+     "price": 5600
+    }
+   ],
+   "approx": true
+  },
+  {
+   "id": "80a71f8b-03d4-4ee7-b0ac-0f6cf4991f16",
+   "date": "2024-11-14",
+   "km": 24180,
+   "garage": "Local garage",
+   "jobs": [
+    {
+     "job": "Tyres",
+     "price": 18400,
+     "note": "for 4"
+    }
+   ],
+   "approx": true
+  }
+ ],
+ "reminders": {}
+}

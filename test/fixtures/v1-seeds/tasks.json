@@ -1,0 +1,237 @@
+{
+ "todos": [
+  {
+   "id": "mumbai",
+   "title": "Plan Mumbai trip",
+   "project": "Mumbai trip",
+   "estimate": "",
+   "due": "2026-12-14",
+   "priority": "High",
+   "main": true,
+   "note": "Mumbai trip",
+   "done": false,
+   "steps": [
+    {
+     "id": "f8011984-85fc-4601-8f27-66d45fb44366",
+     "title": "Book flight",
+     "done": true
+    },
+    {
+     "id": "c035c410-fac4-4fda-9237-971e0de5187c",
+     "title": "Book hotel",
+     "done": true
+    },
+    {
+     "id": "da7067dd-0e03-4eaa-aea6-faca78309776",
+     "title": "Print flight ticket",
+     "done": false
+    },
+    {
+     "id": "c5b92553-46e7-4e85-9485-dbe0ebd4ce45",
+     "title": "Pack bag",
+     "done": false
+    },
+    {
+     "id": "e4a316dc-cc42-48dc-b021-c1d3b7b310e7",
+     "title": "Book airport cab",
+     "done": false
+    }
+   ]
+  },
+  {
+   "id": "car",
+   "title": "Book car service",
+   "project": "Car",
+   "estimate": "10 min",
+   "due": "2026-12-09",
+   "priority": "Medium",
+   "main": false,
+   "steps": [],
+   "done": false
+  },
+  {
+   "id": "landlord",
+   "title": "Reply to landlord",
+   "project": "Home",
+   "estimate": "5 min",
+   "due": "2026-12-09",
+   "priority": "Medium",
+   "main": false,
+   "steps": [],
+   "done": false
+  },
+  {
+   "id": "ticket",
+   "title": "Print flight ticket",
+   "project": "Mumbai trip",
+   "estimate": "",
+   "due": "2026-12-14",
+   "priority": "Medium",
+   "main": false,
+   "steps": [],
+   "done": false
+  },
+  {
+   "id": "shelf",
+   "title": "Fix balcony shelf",
+   "project": "Home",
+   "estimate": "1 hour",
+   "due": "2026-12-13",
+   "priority": "Low",
+   "main": false,
+   "steps": [],
+   "done": false
+  },
+  {
+   "id": "nani",
+   "title": "Send photos to Nani",
+   "project": "Family",
+   "estimate": "",
+   "due": "2026-12-09",
+   "priority": "Low",
+   "main": false,
+   "steps": [],
+   "done": true
+  }
+ ],
+ "reminders": [
+  {
+   "trigger": "Time",
+   "place": "When I get home",
+   "person": "",
+   "repeat": "Never",
+   "nudge": "None",
+   "style": "Notification",
+   "snooze": "10 min",
+   "list": "Home",
+   "note": "",
+   "notifIds": [],
+   "id": "laundry",
+   "title": "Take out the laundry",
+   "from": "",
+   "date": "2026-12-09",
+   "time": 1080
+  },
+  {
+   "trigger": "Person",
+   "place": "When I get home",
+   "person": "Asha",
+   "repeat": "Never",
+   "nudge": "None",
+   "style": "Notification",
+   "snooze": "10 min",
+   "list": "Home",
+   "note": "",
+   "notifIds": [],
+   "id": "asha",
+   "title": "Call Asha",
+   "from": "From Squad",
+   "date": "2026-12-09",
+   "time": null
+  },
+  {
+   "trigger": "Time",
+   "place": "When I get home",
+   "person": "",
+   "repeat": "Every day",
+   "nudge": "None",
+   "style": "Alarm",
+   "snooze": "10 min",
+   "list": "Home",
+   "note": "",
+   "notifIds": [],
+   "id": "vitd",
+   "title": "Vitamin D",
+   "from": "From Glow, after dinner",
+   "date": "2026-12-09",
+   "time": 1260
+  },
+  {
+   "trigger": "Time",
+   "place": "When I get home",
+   "person": "",
+   "repeat": "Never",
+   "nudge": "None",
+   "style": "Notification",
+   "snooze": "10 min",
+   "list": "Home",
+   "note": "",
+   "notifIds": [],
+   "id": "geyser",
+   "title": "Switch off the geyser",
+   "from": "",
+   "date": "2026-12-09",
+   "time": 480,
+   "doneOn": "2026-12-09"
+  },
+  {
+   "trigger": "Time",
+   "place": "When I get home",
+   "person": "",
+   "repeat": "Every week",
+   "nudge": "None",
+   "style": "Notification",
+   "snooze": "10 min",
+   "list": "Home",
+   "note": "",
+   "notifIds": [],
+   "id": "plants",
+   "title": "Water the plants",
+   "from": "Every Friday",
+   "date": "2026-12-12",
+   "time": 540
+  },
+  {
+   "trigger": "Time",
+   "place": "When I get home",
+   "person": "",
+   "repeat": "Every year",
+   "nudge": "None",
+   "style": "Notification",
+   "snooze": "10 min",
+   "list": "Home",
+   "note": "",
+   "notifIds": [],
+   "id": "gymplan",
+   "title": "Gym plan ends",
+   "from": "Every year",
+   "date": "2026-12-12",
+   "time": 600
+  },
+  {
+   "trigger": "Time",
+   "place": "When I get home",
+   "person": "",
+   "repeat": "Never",
+   "nudge": "None",
+   "style": "Notification",
+   "snooze": "10 min",
+   "list": "Personal",
+   "note": "",
+   "notifIds": [],
+   "id": "cab",
+   "title": "Airport cab at 4:45 am",
+   "from": "Mumbai trip",
+   "date": "2026-12-15",
+   "time": 255,
+   "todoId": "mumbai"
+  },
+  {
+   "trigger": "Time",
+   "place": "When I get home",
+   "person": "",
+   "repeat": "Never",
+   "nudge": "None",
+   "style": "Notification",
+   "snooze": "10 min",
+   "list": "Home",
+   "note": "",
+   "notifIds": [],
+   "id": "puc",
+   "title": "Car PUC expires",
+   "from": "From Adulting",
+   "date": "2026-12-27",
+   "time": 600
+  }
+ ]
+}

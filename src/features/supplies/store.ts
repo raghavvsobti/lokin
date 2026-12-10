@@ -1,74 +1,38 @@
-import { addDays, daysAgo, daysBetween, fmtShort, group, rupees, seedDay, span, type ISODay } from '@/features/home/dates';
-import { cancel, scheduleOn } from '@/features/home/device';
-import { useInbox } from '@/lib/inbox';
-import { scheduleDaily } from '@/lib/notify';
-import { dropSeedStep, persisted, uid } from '@/lib/store';
+import type { Money } from '@/lib/format';
+import type { Id } from '@/lib/id';
+import { create, remove, touch, unremove, type BaseRecord, type New } from '@/lib/record';
+import { persisted } from '@/lib/store';
+import { addDays, dayKey, now, type Day, type Ms } from '@/lib/time';
+import { dropV1Seed, migrateV3 } from './legacy';
+import { DEFAULT_LASTS, learnedPace, newestFirst } from './logic';
 
 export const SEGS = ['Groceries', 'Smell good', 'Pooja kit'] as const;
 export type Seg = (typeof SEGS)[number];
-export const KINDS = ['Perfume', 'Deo', 'Pooja', 'Other'] as const;
+export const KINDS = ['Groceries', 'Perfume', 'Deo', 'Pooja', 'Other'] as const;
 export type Kind = (typeof KINDS)[number];
-export const kindSeg = (k: Kind): Seg => (k === 'Pooja' ? 'Pooja kit' : k === 'Other' ? 'Groceries' : 'Smell good');
+/** Kind and tab are one choice: `Other` files under Groceries. */
+export const kindSeg = (k: Kind): Seg => (k === 'Pooja' ? 'Pooja kit' : k === 'Perfume' || k === 'Deo' ? 'Smell good' : 'Groceries');
+/** The kind a new item starts with in a tab. */
+export const segKind = (s: Seg): Kind => (s === 'Pooja kit' ? 'Pooja' : s === 'Smell good' ? 'Perfume' : 'Groceries');
 
-export type Purchase = { id: string; date: ISODay; price: number; size: string; store: string };
-
-export type Supply = {
-  id: string;
+export type Supply = BaseRecord & {
   name: string;
   kind: Kind;
   seg: Seg;
-  /** Newest first. */
-  buys: Purchase[];
-  /** How long one buy lasts. Learned from the gaps between buys. */
+  /** How long one buy lasts, in days. Learned from the gaps between buys unless `lastsManual`. */
   lastsDays: number;
-  /** Ping when this much is left, in percent. */
+  /** The person set it, so learning leaves it alone until they ask for their pace back. */
+  lastsManual: boolean;
+  /** Ping when this much is left, in percent, 5 to 90. */
   remindAt: number;
-  /** One-off ping when the item reaches remindAt. */
-  autoId?: string | null;
-  /** Daily nag set with Remind, until the next buy. */
+  /** The person tapped Remind me. The ping rings on `remindDay`. */
   reminder: boolean;
-  remindId?: string | null;
+  remindDay?: Day;
 };
 
-export type Trip = { id: string; store: string; date: ISODay; items: number; total: number };
+export type Purchase = BaseRecord & { supplyId: Id; date: Day; price?: Money; size?: string; store?: string };
 
-/** How much is left and when it runs out, from the last buy and the usual pace. */
-export function level(s: Supply) {
-  const last = s.buys[0];
-  const used = last ? daysAgo(last.date) : 0;
-  const daysLeft = Math.max(0, s.lastsDays - used);
-  const pct = Math.max(0, Math.min(100, Math.round((daysLeft / s.lastsDays) * 100)));
-  return { last, pct, daysLeft, low: pct <= s.remindAt, runsOut: addDays(last?.date ?? seedDay('2025-12-09'), s.lastsDays) };
-}
-
-/** Average gap between buys, or null with fewer than two. */
-export function learnedPace(buys: Purchase[]): number | null {
-  if (buys.length < 2) return null;
-  const gaps = buys.slice(0, -1).map((b, i) => daysBetween(buys[i + 1].date, b.date)).filter((g) => g > 0);
-  return gaps.length ? gaps.reduce((a, b) => a + b, 0) / gaps.length : null;
-}
-
-export const leftLine = (s: Supply) => {
-  const { daysLeft } = level(s);
-  return daysLeft > 0 ? `About ${span(daysLeft)}` : 'Ran out';
-};
-
-/** 'Bought 28 Nov. ₹180, 1 kg' */
-export const buyLine = (s: Supply) => {
-  const b = s.buys[0];
-  if (!b) return 'Not bought yet';
-  return `Bought ${fmtShort(b.date)}. ${rupees(b.price)}${b.size ? `, ${b.size}` : ''}`;
-};
-
-type SuppliesData = { items: Supply[]; trips: Trip[] };
-type SuppliesActions = {
-  add: (s: Omit<Supply, 'id' | 'reminder'>) => string;
-  update: (id: string, p: Partial<Supply>) => void;
-  /** Log a new buy. Learns the pace and clears the Remind nag. */
-  logBuy: (id: string, b: Omit<Purchase, 'id'>) => void;
-  /** Turn the Remind nag on (ping daily at 6 pm, plus an Inbox item with the last price) or off. */
-  remind: (id: string) => Promise<void>;
-};
+type SuppliesData = { items: Supply[]; purchases: Purchase[] };
 
 declare module '@/lib/store' {
   interface StoreDataMap {
@@ -76,86 +40,117 @@ declare module '@/lib/store' {
   }
 }
 
-const buy = (date: string, price: number, size = '', store = ''): Purchase => ({ id: uid(), date: seedDay(date), price, size, store });
-const item = (name: string, kind: Kind, lastsDays: number, buys: Purchase[], reminder = false): Supply => ({
-  id: name.toLowerCase().replace(/[^a-z]+/g, '-'), name, kind, seg: kindSeg(kind), buys, lastsDays, remindAt: 25, reminder,
-});
+export type PurchaseInput = { date: Day; price?: Money; size?: string; store?: string };
 
-const seedItems = (): Supply[] => [
-  item('Toor dal', 'Other', 14, [buy('2025-11-28', 180, '1 kg', 'Lulu')]),
-  item('Tea', 'Other', 25.5, [buy('2025-11-20', 280, '500 g', 'Lulu')]),
-  item('Atta', 'Other', 21, [buy('2025-11-28', 320, '5 kg', 'Lulu')]),
-  item('Basmati rice', 'Other', 45, [buy('2025-11-15', 650, '5 kg', 'Lulu')]),
-  item('Body deo', 'Deo', 34, [buy('2025-11-10', 299, '', 'Nykaa')]),
-  item('Oud perfume', 'Perfume', 140, [buy('2025-09-02', 3200, '100 ml', 'Mall store')]),
-  item('Roll-on', 'Deo', 112, [buy('2025-10-18', 249, '', 'Nykaa')]),
-  item('Gym deo', 'Deo', 104, [buy('2025-11-25', 199, '', 'Nykaa')]),
-  item('Agarbatti', 'Pooja', 22, [buy('2025-11-20', 120, '', 'Pooja store, Karama')], true),
-  item('Kesar', 'Pooja', 82, [buy('2025-10-02', 450, '1 g', 'Pooja store, Karama'), buy('2025-06-28', 420, '1 g', 'Pooja store, Karama'), buy('2025-03-03', 400, '1 g', 'Online')]),
-  item('Ghee for diya', 'Pooja', 68, [buy('2025-11-01', 650, '1 L', 'Pooja store, Karama')]),
-  item('Sindoor', 'Pooja', 237, [buy('2025-08-14', 60, '', 'Pooja store, Karama')]),
-];
+type Actions = {
+  add: (s: Pick<Supply, 'name' | 'kind'> & Partial<Pick<Supply, 'lastsDays' | 'lastsManual' | 'remindAt'>>) => Id;
+  update: (id: Id, p: Partial<Omit<Supply, keyof BaseRecord>>) => void;
+  /** Soft delete the item and its buys together. */
+  remove: (id: Id) => void;
+  restore: (id: Id) => void;
+  /** Log a buy. Learns the pace and ends any reminder. */
+  addPurchase: (supplyId: Id, p: PurchaseInput) => Id;
+  updatePurchase: (id: Id, p: Partial<PurchaseInput>) => void;
+  removePurchase: (id: Id) => void;
+  restorePurchase: (id: Id) => void;
+  /** Give the item its learned pace back. */
+  usePace: (id: Id) => void;
+};
 
 /** A fresh install: nothing tracked. */
-export const empty = (): SuppliesData => ({ items: [], trips: [] });
+export const empty = (): SuppliesData => ({ items: [], purchases: [] });
 
-/** Sample groceries, perfumes and pooja items from the Supplies artboards. */
-export const seed = (): SuppliesData => ({
-  items: seedItems(),
-  trips: [{ id: 't1', store: 'Lulu', date: seedDay('2025-12-06'), items: 18, total: 2340 }],
-});
+/** The sample groceries, perfumes and pooja items from the Refill radar artboards, dated relative to `at`. */
+export const seed = (at: Ms): SuppliesData => {
+  const t = dayKey(at);
+  const inr = (n: number): Money => ({ minor: n * 100, currency: 'INR' });
+  const items: Supply[] = [];
+  const purchases: Purchase[] = [];
+  const add = (name: string, kind: Kind, lastsDays: number, buys: [number, number, string?, string?][], reminder = false) => {
+    const id = `seed:supplies:${name.toLowerCase().replace(/[^a-z]+/g, '-')}`;
+    items.push({ id, createdAt: at, updatedAt: at, deletedAt: null, name, kind, seg: kindSeg(kind), lastsDays, lastsManual: false, remindAt: 25, reminder, ...(reminder ? { remindDay: addDays(t, 1) } : {}) });
+    buys.forEach(([ago, price, size, store], i) => purchases.push({ id: `${id}:buy:${i}`, createdAt: at, updatedAt: at, deletedAt: null, supplyId: id, date: addDays(t, -ago), price: inr(price), ...(size ? { size } : {}), ...(store ? { store } : {}) }));
+  };
+  add('Toor dal', 'Groceries', 14, [[11, 180, '1 kg', 'Lulu']]);
+  add('Tea', 'Groceries', 26, [[19, 280, '500 g', 'Lulu']]);
+  add('Atta', 'Groceries', 21, [[11, 320, '5 kg', 'Lulu']]);
+  add('Basmati rice', 'Groceries', 45, [[24, 650, '5 kg', 'Lulu']]);
+  add('Body deo', 'Deo', 34, [[29, 299, undefined, 'Nykaa']]);
+  add('Oud perfume', 'Perfume', 140, [[98, 3200, '100 ml', 'Mall store']]);
+  add('Roll-on', 'Deo', 112, [[52, 249, undefined, 'Nykaa']]);
+  add('Gym deo', 'Deo', 104, [[14, 199, undefined, 'Nykaa']]);
+  add('Agarbatti', 'Pooja', 22, [[19, 120, undefined, 'Pooja store, Karama']], true);
+  add('Kesar', 'Pooja', 82, [[68, 450, '1 g', 'Pooja store, Karama'], [164, 420, '1 g', 'Pooja store, Karama'], [281, 400, '1 g', 'Online']]);
+  add('Ghee for diya', 'Pooja', 68, [[38, 650, '1 L', 'Pooja store, Karama']]);
+  add('Sindoor', 'Pooja', 237, [[117, 60, undefined, 'Pooja store, Karama']]);
+  return { items, purchases };
+};
+
+const mapItem = (id: Id, f: (s: Supply) => Supply) => (s: Supply) => (s.id === id ? f(s) : s);
+
+/** After a buy changes: learn the pace again, unless the person set it themselves. */
+function relearn(st: SuppliesData, supplyId: Id | undefined): SuppliesData {
+  if (!supplyId) return st;
+  const pace = learnedPace(st.purchases.filter((p) => p.supplyId === supplyId && p.deletedAt === null));
+  if (!pace) return st;
+  return { ...st, items: st.items.map(mapItem(supplyId, (s) => (s.lastsManual ? s : touch(s, { lastsDays: Math.max(1, Math.round(pace)) })))) };
+}
 
 export const useSupplies = persisted('supplies', {
-  version: 2,
+  version: 3,
   empty,
   seed,
-  // The v1 seed made up purchase ids at random.
-  migrations: { 2: dropSeedStep(seed, empty, ['id']) },
-  actions: (set, get): SuppliesActions => ({
+  migrations: {
+    2: (old) => dropV1Seed(old as never) as never,
+    3: (old, ctx) => migrateV3(old as never, ctx.now) as never,
+  },
+  actions: (set, get): Actions => ({
     add: (s) => {
-      const id = uid();
-      set((st) => ({ items: [...st.items, { ...s, id, reminder: false }] }));
-      return id;
+      const rec = create<Supply>({
+        name: s.name.trim(), kind: s.kind, seg: kindSeg(s.kind), lastsDays: s.lastsDays ?? DEFAULT_LASTS[s.kind],
+        lastsManual: s.lastsManual ?? false, remindAt: s.remindAt ?? 25, reminder: false,
+      });
+      set((st) => ({ items: [...st.items, rec] }));
+      return rec.id;
     },
-    update: (id, p) => set((st) => ({ items: st.items.map((s) => (s.id === id ? { ...s, ...p } : s)) })),
-    logBuy: (id, b) => {
-      const s = get().items.find((x) => x.id === id);
-      if (!s) return;
-      cancel(s.remindId);
-      cancel(s.autoId);
-      const buys = [{ ...b, id: uid() }, ...s.buys].sort((a, z) => (a.date < z.date ? 1 : -1));
-      const pace = learnedPace(buys);
-      const next: Supply = { ...s, buys, lastsDays: pace ? Math.round(pace) : s.lastsDays, reminder: false, remindId: null, autoId: null };
-      set((st) => ({ items: st.items.map((x) => (x.id === id ? next : x)) }));
-      scheduleLow(next).then((autoId) => get().update(id, { autoId }));
+    update: (id, p) => set((st) => ({ items: st.items.map(mapItem(id, (s) => touch(s, p.kind ? { ...p, seg: kindSeg(p.kind) } : p))) })),
+    remove: (id) => {
+      const at = now();
+      set((st) => ({
+        items: st.items.map(mapItem(id, (s) => remove(s, at))),
+        purchases: st.purchases.map((p) => (p.supplyId === id && p.deletedAt === null ? remove(p, at) : p)),
+      }));
     },
-    remind: async (id) => {
-      const s = get().items.find((x) => x.id === id);
-      if (!s) return;
-      if (s.reminder) {
-        await cancel(s.remindId);
-        get().update(id, { reminder: false, remindId: null });
-        return;
-      }
-      const last = s.buys[0];
-      const title = `Refill radar: ${s.name}`;
-      const body = `${leftLine(s)} left. ${last ? `Bought ${fmtShort(last.date)} for ${group(last.price)}.` : ''}`.trim();
-      get().update(id, { reminder: true });
-      useInbox.getState().push({ kind: 'refill', title, body, when: 'now', to: 'SupplyItem' });
-      const remindId = await scheduleDaily('refill', title, body, '6:00 pm', 'SupplyItem');
-      get().update(id, { remindId });
+    restore: (id) => {
+      const gone = get().items.find((s) => s.id === id)?.deletedAt;
+      set((st) => ({
+        items: st.items.map(mapItem(id, (s) => unremove(s))),
+        purchases: st.purchases.map((p) => (p.supplyId === id && p.deletedAt === gone && gone !== null ? unremove(p) : p)),
+      }));
+    },
+    addPurchase: (supplyId, p) => {
+      const rec = create<Purchase>({ supplyId, ...p });
+      set((st) => {
+        const buys = newestFirst([...st.purchases.filter((x) => x.supplyId === supplyId && x.deletedAt === null), rec]);
+        const pace = learnedPace(buys);
+        return {
+          purchases: [...st.purchases, rec],
+          items: st.items.map(mapItem(supplyId, (s) => touch(s, { reminder: false, remindDay: undefined, ...(pace && !s.lastsManual ? { lastsDays: Math.max(1, Math.round(pace)) } : {}) }))),
+        };
+      });
+      return rec.id;
+    },
+    updatePurchase: (id, p) => set((st) => relearn({ ...st, purchases: st.purchases.map((x) => (x.id === id ? touch(x, p) : x)) }, st.purchases.find((x) => x.id === id)?.supplyId)),
+    removePurchase: (id) => set((st) => relearn({ ...st, purchases: st.purchases.map((x) => (x.id === id ? remove(x) : x)) }, st.purchases.find((x) => x.id === id)?.supplyId)),
+    restorePurchase: (id) => set((st) => relearn({ ...st, purchases: st.purchases.map((x) => (x.id === id ? unremove(x) : x)) }, st.purchases.find((x) => x.id === id)?.supplyId)),
+    usePace: (id) => {
+      const pace = learnedPace(get().purchases.filter((p) => p.supplyId === id && p.deletedAt === null));
+      set((st) => ({ items: st.items.map(mapItem(id, (s) => touch(s, { lastsManual: false, ...(pace ? { lastsDays: Math.max(1, Math.round(pace)) } : {}) }))) }));
     },
   }),
 });
 
-/** One ping on the day the item reaches its remind level. */
-export function scheduleLow(s: Supply) {
-  const last = s.buys[0];
-  if (!last) return Promise.resolve(null);
-  const day = addDays(last.date, s.lastsDays * (1 - s.remindAt / 100));
-  return scheduleOn('refill', `Refill radar: ${s.name}`, `${s.remindAt}% left. Last time ${group(last.price)}${last.store ? ` at ${last.store}` : ''}.`, day, 'SupplyItem');
-}
-
-export function useSupply(id: string | undefined) {
-  return useSupplies((st) => st.items.find((s) => s.id === id) ?? [...st.items].sort((a, b) => level(a).pct - level(b).pct)[0]);
+/** One live supply, or undefined. Never another supply in its place. */
+export function useSupply(id: string | undefined): Supply | undefined {
+  return useSupplies((st) => st.items.find((s) => s.id === id && s.deletedAt === null));
 }

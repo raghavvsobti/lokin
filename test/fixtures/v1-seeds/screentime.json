@@ -1,0 +1,33 @@
+{
+ "apps": [
+  {
+   "name": "Video",
+   "today": 62,
+   "yesterday": 80
+  },
+  {
+   "name": "Chat",
+   "today": 41,
+   "yesterday": 47
+  },
+  {
+   "name": "Photos",
+   "today": 28,
+   "yesterday": 26
+  },
+  {
+   "name": "Games",
+   "today": 17,
+   "yesterday": 20
+  },
+  {
+   "name": "lokin",
+   "today": 12,
+   "yesterday": 12
+  }
+ ],
+ "limits": {
+  "Video": 60,
+  "Games": 30
+ }
+}

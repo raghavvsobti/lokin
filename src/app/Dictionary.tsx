@@ -1,37 +1,55 @@
 import { useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
-import { buzz, inLabel } from '@/features/cards/srs';
+import { haptic } from '@/lib/haptics';
+import { plural } from '@/lib/format';
+import { live } from '@/lib/record';
+import { dayKey, diffDays } from '@/lib/time';
 import { Stats, Strong } from '@/features/cards/parts';
-import { lookup, search, type Level } from '@/features/words/list';
-import { dueWords, lockedIn, useWords } from '@/features/words/store';
+import { inLabel } from '@/features/cards/srs';
+import { search, type Level } from '@/features/words/list';
+import { dueWords, lockedIn, useWords, wordInfo } from '@/features/words/store';
 import { F, useTheme } from '@/theme';
-import { Group, Header, Icon, Note, Screen, Section } from '@/ui';
+import { Btn, Field, Group, Header, Icon, Note, Pills, Screen, Section, Sheet, T, TimeField, toast } from '@/ui';
 
 /** Artboard: design/screens/Dictionary.dc.html */
 
-const LEVELS: Level[] = ['Easy', 'Medium', 'Advanced'];
+const LEVELS: readonly Level[] = ['Easy', 'Medium', 'Advanced'];
+const PER_DAY = ['1', '2', '3', '4', '5'] as const;
 
 export default function Dictionary() {
   const { c } = useTheme();
   const bank = useWords((s) => s.bank);
-  const level = useWords((s) => s.level);
-  const perDay = useWords((s) => s.perDay);
-  const dropTime = useWords((s) => s.dropTime);
-  const { toggleSave, setLevel, setPerDay, scheduleDrop } = useWords.getState();
+  const prefs = useWords((s) => s.prefs);
+  const { toggleSave, restoreSave, setLevel, setPerDay, setDropMin, addCustom } = useWords.getState();
   const [q, setQ] = useState('');
   const [all, setAll] = useState(false);
+  const [sheet, setSheet] = useState<'level' | 'perDay' | null>(null);
+  const [own, setOwn] = useState<{ word: string; mean: string } | null>(null);
 
-  const saved = new Set(bank.map((b) => b.word));
+  const mine = live(bank);
+  const saved = new Map(mine.map((b) => [b.word, b]));
   const results = search(q);
-  const mine = [...bank].sort((a, b) => b.saved - a.saved);
-  const shown = all ? mine : mine.slice(0, 3);
+  const ownMatches = q.trim() ? mine.filter((b) => b.custom && b.word.toLowerCase().includes(q.trim().toLowerCase())) : [];
+  const sorted = [...mine].sort((a, b) => b.createdAt - a.createdAt);
+  const shown = all ? sorted : sorted.slice(0, 3);
+  const today = dayKey();
+  const due = (b: (typeof mine)[number]) => (b.interval === 0 ? 'New' : inLabel(Math.max(1, diffDays(today, b.dueDay))));
+
+  const toggle = (word: string) => {
+    haptic.tap();
+    const r = toggleSave(word);
+    if (r && !r.added) toast('Removed from your word bank.', { action: { label: 'Undo', onPress: () => restoreSave(r.id) } });
+  };
+
+  const levelRow = { title: 'Level', sub: 'Applies from tomorrow', trail: prefs.level, onPress: () => setSheet('level') };
+  const perDayRow = { title: 'Words a day', trail: String(prefs.perDay), onPress: () => setSheet('perDay') };
 
   return (
-    <Screen tab="learn" header={<Header title="Word bank" sub={`${bank.length} ${bank.length === 1 ? 'word' : 'words'} saved`} back={{ label: 'Word drop', to: 'Words' }} />}>
+    <Screen tab="learn" header={<Header title="Word bank" sub={`${mine.length} ${plural(mine.length, 'word')} saved`} back={{ label: 'Word drop', to: 'Words' }} />}>
       <View style={{ backgroundColor: c.card, borderRadius: 26, minHeight: 52, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Icon name="find" size={22} />
-        <TextInput value={q} onChangeText={setQ} placeholder="Search any word" placeholderTextColor={c.sub} accessibilityLabel="Search any word"
+        <TextInput value={q} onChangeText={setQ} placeholder="Search the word list" placeholderTextColor={c.sub} accessibilityLabel="Search the word list"
           autoCapitalize="none" autoCorrect={false} returnKeyType="search"
           style={{ flex: 1, minWidth: 0, height: 48, fontFamily: F.regular, fontSize: 17, color: c.ink, padding: 0 }} />
       </View>
@@ -39,34 +57,59 @@ export default function Dictionary() {
       {q.trim() ? (
         <>
           <Section title="Results" />
-          {results.length ? (
-            <Group rows={results.map((w) => ({
+          {results.length || ownMatches.length ? (
+            <Group rows={[...results.map((w) => ({ word: w.word, mean: w.mean })), ...ownMatches.filter((b) => !results.some((r) => r.word === b.word)).map((b) => ({ word: b.word, mean: b.custom?.mean ?? '' }))].map((w) => ({
               key: w.word, title: w.word, sub: w.mean,
               trail: <Strong color={saved.has(w.word) ? 'sub' : 'ink'}>{saved.has(w.word) ? 'Saved' : 'Save'}</Strong>,
-              onPress: () => { buzz('tap'); toggleSave(w.word); },
+              onPress: () => toggle(w.word),
             }))} />
-          ) : <Note>No match in the offline list.</Note>}
+          ) : (
+            <>
+              <Note>No match in the offline list.</Note>
+              <Btn label="Add your own word" kind="s" onPress={() => setOwn({ word: q.trim(), mean: '' })} />
+            </>
+          )}
         </>
       ) : (
         <>
           <Stats items={[
-            { n: bank.length, t: 'saved' },
-            { n: bank.filter(lockedIn).length, t: 'locked in' },
+            { n: mine.length, t: 'saved' },
+            { n: mine.filter(lockedIn).length, t: 'locked in' },
             { n: dueWords(bank).length, t: 'due now' },
           ]} />
           <Section title="My words" right={mine.length > 3 ? (all ? 'Show less' : 'See all') : undefined} onRight={() => setAll((a) => !a)} />
           {shown.length ? (
-            <Group rows={shown.map((b) => ({ key: b.word, title: b.word, sub: lookup(b.word)?.mean, trail: b.interval ? inLabel(b.interval) : 'New' }))} />
+            <Group rows={shown.map((b) => ({
+              key: b.id, title: b.custom ? `${b.word}, Yours` : b.word, sub: wordInfo(b.word, bank)?.mean,
+              trail: (
+                <View style={{ alignItems: 'flex-end' }}>
+                  <T size={15} lh={20} color="sub">{due(b)}</T>
+                  <Pressable onPress={() => toggle(b.word)} accessibilityRole="button" accessibilityLabel={`Remove ${b.word}`} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'flex-end' }}>
+                    <T size={15} lh={20} w={600}>Remove</T>
+                  </Pressable>
+                </View>
+              ),
+            }))} />
           ) : <Note>Search a word and save it. It joins your Memory check.</Note>}
         </>
       )}
 
-      <Group rows={[
-        { title: 'Level', trail: level, onPress: () => setLevel(LEVELS[(LEVELS.indexOf(level) + 1) % LEVELS.length]) },
-        { title: 'Words a day', trail: String(perDay), onPress: () => { setPerDay((perDay % 5) + 1); scheduleDrop().catch(() => {}); } },
-        { title: 'Drop time', trail: dropTime, to: 'AlarmEdit' },
-      ]} />
-      <Note>The dictionary works offline.</Note>
+      <Group rows={[levelRow, perDayRow]} />
+      <TimeField label="Drop time" value={prefs.dropMin} onChange={setDropMin} />
+      <Note>The word list works offline.</Note>
+
+      <Sheet open={sheet === 'level'} onClose={() => setSheet(null)} title="Level">
+        <Pills options={LEVELS} value={prefs.level} onChange={(l) => { setLevel(l); setSheet(null); }} />
+        <Note>Applies from tomorrow. Today's drop stays as it is.</Note>
+      </Sheet>
+      <Sheet open={sheet === 'perDay'} onClose={() => setSheet(null)} title="Words a day">
+        <Pills options={PER_DAY} value={String(prefs.perDay) as (typeof PER_DAY)[number]} onChange={(v) => { setPerDay(Number(v)); setSheet(null); }} />
+      </Sheet>
+      <Sheet open={!!own} onClose={() => setOwn(null)} title="Add your own word">
+        <Field value={own?.word ?? ''} onChangeText={(s) => setOwn((o) => o && { ...o, word: s })} placeholder="Word" accessibilityLabel="Word" />
+        <Field value={own?.mean ?? ''} onChangeText={(s) => setOwn((o) => o && { ...o, mean: s })} placeholder="Meaning" accessibilityLabel="Meaning" multiline />
+        <Btn label="Save word" onPress={() => { if (own && addCustom(own.word, own.mean)) { setOwn(null); setQ(''); } else toast('Add a word and a meaning.'); }} />
+      </Sheet>
     </Screen>
   );
 }

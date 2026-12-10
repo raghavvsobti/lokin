@@ -1,66 +1,88 @@
+import * as Router from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { markOf, nextPending, sessionsOf, useManifest } from '@/features/manifest/store';
-import { dayKey, sortTimes } from '@/features/manifest/time';
+import { markOf, manifestPingText, nextPending, pendingCount, sessionsOf, statementOf } from '@/features/manifest/logic';
+import { useHydrated } from '@/features/manifest/hooks';
+import { useManifest } from '@/features/manifest/store';
+import { formatDay, formatTime } from '@/lib/format';
 import { go } from '@/lib/routes';
+import { dayKey, minOf, now } from '@/lib/time';
 import { HERO } from '@/theme';
-import { T } from '@/ui';
+import { NotHere } from '@/features/manifest/parts';
+import { Header, Screen, T, toast } from '@/ui';
 
-/** Artboard: design/screens/ManifestPing.dc.html. The lock screen notification; it opens ManifestSession. */
+/**
+ * Artboard: design/screens/ManifestPing.dc.html. A "now" card for manifest time. The OS notification
+ * is the real one; this card reads the same text from `manifestPingText`, so it never says more than
+ * the notification can.
+ */
 
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
-function useNow() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 15000);
-    return () => clearInterval(id);
-  }, []);
-  return now;
-}
+/** Runs while the route is focused. Falls back to mount time where there is no navigator. */
+const useWhileFocused: (cb: () => void | (() => void)) => void =
+  (Router as unknown as { useFocusEffect?: (cb: () => void | (() => void)) => void }).useFocusEffect
+  ?? ((cb) => useEffect(cb, [])); // eslint-disable-line react-hooks/rules-of-hooks, react-hooks/exhaustive-deps
 
 export default function ManifestPing() {
   const insets = useSafeAreaInsets();
-  const now = useNow();
+  const params = useLocalSearchParams<{ id?: string; time?: string; slotId?: string }>();
+  const ready = useHydrated(useManifest);
   const items = useManifest((s) => s.items);
   const marks = useManifest((s) => s.marks);
-  const today = dayKey(now);
+  const [at, setAt] = useState(() => now());
 
-  const all = sessionsOf(items);
-  const next = nextPending(items, marks, today) ?? all[all.length - 1];
-  const left = all.filter((s) => !markOf(marks, today, s.key).done).length;
+  useWhileFocused(() => {
+    setAt(now());
+    const t = setInterval(() => setAt(now()), 15000);
+    return () => clearInterval(t);
+  });
 
-  const h12 = now.getHours() % 12 === 0 ? 12 : now.getHours() % 12;
-  const time = `${h12}:${String(now.getMinutes()).padStart(2, '0')}`;
-  const date = `${DAYS[now.getDay()]}, ${now.getDate()} ${MONTHS[now.getMonth()]}`;
+  const today = dayKey(at);
+  const sessions = sessionsOf(items, today);
+  const asked = params.id ? items.find((m) => m.id === params.id) : undefined;
+  const gone = !!params.id && (!asked || asked.deletedAt !== null);
+  const picked = params.id && !gone
+    ? sessions.find((s) => s.m.id === params.id && (params.slotId ? s.slot.id === params.slotId : params.time ? String(s.slot.minutes) === params.time : true))
+    : undefined;
+  const target = picked && !markOf(marks, today, picked.slot.id).done ? picked : nextPending(items, marks, today);
+  const left = pendingCount(items, marks, today);
 
-  const idx = next ? sortTimes(next.m.times).indexOf(next.time) + 1 : 0;
-  const title = next ? `Manifest time. ${idx} of ${next.m.times.length} today` : 'Manifest time';
-  const tail = left <= 1 ? 'Finish this one and your flame lights up.' : `${left - 1} more after this one today.`;
-  const body = next ? `${next.m.text} ${tail}` : 'Write your first manifestation.';
+  useEffect(() => {
+    if (ready && gone) toast('That one is gone');
+  }, [ready, gone]);
+
+  if (!ready) return <View style={{ flex: 1, backgroundColor: '#0c0d12' }} />;
+  if (gone) return <Screen header={<Header title="Manifest time" back={{ label: 'Manifest it', to: 'Manifest' }} />}><NotHere heading="That one is gone" to="Manifest" /></Screen>;
+
+  const clock = formatTime(minOf(at));
+  const date = formatDay(today, 'long');
+  const text = target ? manifestPingText([{ text: statementOf(target.m.text) }], left) : null;
+  const heading = target ? `${text?.title}. ${target.index + 1} of ${target.count} today` : 'All done today';
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#0c0d12', paddingTop: 96 + insets.top, paddingHorizontal: 16, paddingBottom: 40 + insets.bottom }}>
+    <ScrollView style={{ flex: 1, backgroundColor: '#0c0d12' }} contentContainerStyle={{ flexGrow: 1, paddingTop: 72 + insets.top, paddingHorizontal: 16, paddingBottom: 40 + insets.bottom }}>
       <View accessibilityRole="header">
         <T size={20} lh={26} color="#ffffff" center>{date}</T>
-        <T size={96} lh={104} w={600} title em={-0.04} color="#ffffff" center>{time}</T>
+        <T size={72} lh={80} w={600} title em={-0.04} color="#ffffff" center>{clock}</T>
       </View>
-      <View style={{ flex: 1 }} />
-      <Pressable onPress={() => (next ? go('ManifestSession', { id: next.m.id, time: next.time }) : go('ManifestAdd'))} accessibilityRole="link"
+      <View style={{ flex: 1, minHeight: 40 }} />
+      <Pressable
+        onPress={() => (target ? go('ManifestSession', { id: target.m.id, slotId: target.slot.id, time: String(target.slot.minutes) }) : go('Manifest'))}
+        accessibilityRole="link"
+        accessibilityLabel={target ? `Open session, ${target.m.title}, ${target.index + 1} of ${target.count}` : 'Open Manifest'}
         style={({ pressed }) => ({ backgroundColor: '#26272d', borderRadius: 28, padding: 18, opacity: pressed ? 0.85 : 1 })}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <T size={15} lh={20} color="#b9b9c0">lokin</T>
-          <T size={15} lh={20} color="#b9b9c0">now</T>
+          <T size={16} lh={20} color="#d4d4da">lokin</T>
+          <T size={16} lh={20} color="#d4d4da">now</T>
         </View>
-        <T size={20} lh={25} w={600} color="#ffffff" style={{ marginTop: 6, marginBottom: 2 }}>{title}</T>
-        <T lh={23} color="#ffffff">{body}</T>
+        <T size={20} lh={25} w={600} color="#ffffff" style={{ marginTop: 6, marginBottom: 2 }}>{heading}</T>
+        <T lh={23} color="#ffffff">{target && text ? `${text.body} ${text.tail}` : 'Nothing left for today.'}</T>
         <View style={{ marginTop: 14, minHeight: 64, borderRadius: 24, backgroundColor: HERO.lav, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }}>
-          <T w={600} color="#1d1d1f">Open session</T>
+          <T w={600} color="#1d1d1f">{target ? 'Open session' : 'Open Manifest'}</T>
         </View>
       </Pressable>
-    </View>
+    </ScrollView>
   );
 }

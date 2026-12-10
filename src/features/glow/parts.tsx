@@ -3,19 +3,27 @@
  * rows whose right-hand value is editable, a soft pill button, a stat grid,
  * a square checkbox and haptic helpers.
  */
-import * as Haptics from 'expo-haptics';
-import { type ReactNode } from 'react';
-import { Platform, Pressable, TextInput, View, type KeyboardTypeOptions } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { BackHandler, Platform, Pressable, TextInput, View, type KeyboardTypeOptions } from 'react-native';
+
+import { haptic } from '@/lib/haptics';
 
 import { F, useTheme } from '@/theme';
 import { Icon, T } from '@/ui';
 
-export function tapHaptic() {
-  if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-}
+export const tapHaptic = (): void => haptic.tap();
+export const doneHaptic = (): void => haptic.success();
 
-export function doneHaptic() {
-  if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+/** While `active`, the Android back button calls `onBlock` instead of leaving. */
+export function useBackGuard(active: boolean, onBlock: () => void): void {
+  useEffect(() => {
+    if (!active || Platform.OS === 'web') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      onBlock();
+      return true;
+    });
+    return () => sub.remove();
+  }, [active, onBlock]);
 }
 
 /**
@@ -59,7 +67,7 @@ export function SoftBtn({ label, onPress, a11y }: { label: string; onPress: () =
   const { c } = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y ?? label}
-      style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: c.fill, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+      style={({ pressed }) => ({ minHeight: 44, minWidth: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: c.fill, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
       <T size={15} w={600}>{label}</T>
     </Pressable>
   );

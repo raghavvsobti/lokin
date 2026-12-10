@@ -1,0 +1,138 @@
+import { router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, findNodeHandle, Pressable, View } from 'react-native';
+
+import { BigBtn, Footer } from '@/features/auth/parts';
+import { answersOf } from '@/features/shell/onboarding';
+import { ONBOARD_HABITS, STARTER_HABITS } from '@/features/shell/starters';
+import { freshOnboarding } from '@/features/shell/start';
+import { authenticate } from '@/lib/gate';
+import { litres } from '@/lib/format';
+import { go } from '@/lib/routes';
+import { setSettings, useSettings, type OnboardingState, type OnboardingStep } from '@/lib/settings';
+import { useTheme } from '@/theme';
+import { Card, Field, Header, Icon, Screen, T, TextBtn, TimeField, Toggles } from '@/ui';
+
+/** Artboard: design/screens/Onboard.dc.html. Steps before the permissions screen (Setup). */
+
+const STEPS: readonly OnboardingStep[] = ['wake', 'habits', 'water', 'birthdays', 'lock'];
+const MAX_HABITS = 3;
+const WATER_MIN = 1500;
+const WATER_MAX = 4000;
+const WATER_STEP = 250;
+
+const TITLE: Record<string, { title: string; sub: string }> = {
+  wake: { title: 'When do you wake up?', sub: 'Your alarm and your first habit use this.' },
+  habits: { title: 'Pick a habit to start', sub: 'Pick up to 3. More next week. No burnout era.' },
+  water: { title: 'How much water a day?', sub: 'Your daily goal. Change it any time.' },
+  birthdays: { title: 'Birthdays', sub: 'Add one now or do it later.' },
+  lock: { title: 'Lock lokin with your fingerprint?', sub: 'You can change this in Settings.' },
+};
+
+export default function Onboard() {
+  const { c } = useTheme();
+  const saved = useSettings((s) => s.onboarding);
+  const step: OnboardingStep = saved?.step && STEPS.includes(saved.step) ? saved.step : 'wake';
+  const idx = STEPS.indexOf(step);
+  const a = answersOf(saved);
+  const [custom, setCustom] = useState('');
+  const [lockMsg, setLockMsg] = useState<string>();
+  const title = useRef<View>(null);
+
+  useEffect(() => {
+    const h = title.current ? findNodeHandle(title.current) : null;
+    if (h) AccessibilityInfo.setAccessibilityFocus(h);
+  }, [step]);
+
+  const write = (answers: Partial<OnboardingState['answers']>, to: OnboardingStep | null = step) => {
+    const base = saved ?? freshOnboarding();
+    setSettings({ onboarding: { ...base, step: to, answers: { ...base.answers, ...answers } } });
+  };
+
+  const next = () => {
+    if (idx >= STEPS.length - 1) {
+      write({}, 'perms');
+      router.replace('/Setup');
+    } else write({}, STEPS[idx + 1]);
+  };
+  const back = () => {
+    if (idx > 0) write({}, STEPS[idx - 1]);
+  };
+
+  const picked = [...a.habitKeys.map((k) => STARTER_HABITS[k].name), ...a.customHabits];
+  const full = picked.length >= MAX_HABITS;
+  const toggleKey = (k: string) => write({ habitKeys: a.habitKeys.includes(k) ? a.habitKeys.filter((x) => x !== k) : [...a.habitKeys, k] });
+  const addCustom = () => {
+    const name = custom.trim();
+    if (!name || full) return;
+    if (picked.some((p) => p.toLowerCase() === name.toLowerCase())) return setCustom('');
+    write({ customHabits: [...a.customHabits, name] });
+    setCustom('');
+  };
+  const goal = a.waterGoalMl ?? 2500;
+
+  const toggleLock = async (on: boolean) => {
+    setLockMsg(undefined);
+    if (!on) {
+      setSettings({ appLock: false });
+      return write({ wantsLock: false });
+    }
+    const r = await authenticate('Turn on app lock');
+    if (r === 'ok') {
+      setSettings({ appLock: true });
+      write({ wantsLock: true });
+    } else if (r === 'none') setLockMsg('Set up a fingerprint or PIN in your phone settings first. You can turn this on later.');
+  };
+
+  const chip = (label: string, on: boolean, disabled: boolean, onPress: () => void) => (
+    <Pressable key={label} onPress={onPress} disabled={disabled} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled }}
+      style={{ minHeight: 44, paddingHorizontal: 16, paddingVertical: 4, borderRadius: 22, backgroundColor: on ? c.ink : c.fill, justifyContent: 'center', opacity: disabled ? 0.45 : 1 }}>
+      <T size={15} w={600} color={on ? c.onink : c.ink}>{label}</T>
+    </Pressable>
+  );
+
+  const step1 = TITLE[step];
+  return (
+    <Screen
+      header={<Header title={step1.title} sub={`${idx + 1} of ${STEPS.length}. ${step1.sub}`} back={idx > 0 ? { label: 'Previous' } : undefined} onBack={back} />}
+      footer={<Footer><BigBtn label="Next" onPress={next} /><View style={{ alignItems: 'center' }}><TextBtn label="Skip" onPress={next} /></View></Footer>}>
+      <View ref={title as never} accessible accessibilityRole="header" accessibilityLabel={step1.title} style={{ height: 1 }} />
+      {step === 'wake' ? (
+        <>
+          <Card padH={16} padV={4}><TimeField label="Wake up" value={a.wakeMin ?? 390} onChange={(m) => write({ wakeMin: m })} minuteStep={5} /></Card>
+          {(a.wakeMin ?? 390) < 240 ? <T size={14} lh={19} color="sub" accessibilityLiveRegion="polite">That is very early.</T> : null}
+        </>
+      ) : null}
+      {step === 'habits' ? (
+        <>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {ONBOARD_HABITS.map((k) => chip(STARTER_HABITS[k].name, a.habitKeys.includes(k), full && !a.habitKeys.includes(k), () => toggleKey(k)))}
+            {a.customHabits.map((n) => chip(n, true, false, () => write({ customHabits: a.customHabits.filter((x) => x !== n) })))}
+          </View>
+          {full ? <T size={14} lh={19} color="sub" accessibilityLiveRegion="polite">Three is plenty for now.</T> : null}
+          <Card padH={16} padV={12} style={{ gap: 8 }}>
+            <T size={15} lh={20} color="sub">Add your own</T>
+            <Field value={custom} onChangeText={setCustom} accessibilityLabel="Add your own habit" editable={!full} returnKeyType="done" onSubmitEditing={addCustom} />
+            <BigBtn kind="s" label="Add" onPress={addCustom} disabled={full || !custom.trim()} />
+          </Card>
+        </>
+      ) : null}
+      {step === 'water' ? (
+        <Card padH={16} padV={16} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Pressable onPress={() => write({ waterGoalMl: Math.max(WATER_MIN, goal - WATER_STEP) })} accessibilityRole="button" accessibilityLabel="Less water"
+            style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}><T size={24} w={600}>-</T></Pressable>
+          <T size={32} lh={36} w={800} title accessibilityLiveRegion="polite">{litres(goal)}</T>
+          <Pressable onPress={() => write({ waterGoalMl: Math.min(WATER_MAX, goal + WATER_STEP) })} accessibilityRole="button" accessibilityLabel="More water"
+            style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}><T size={24} w={600}>+</T></Pressable>
+        </Card>
+      ) : null}
+      {step === 'birthdays' ? <BigBtn kind="s" label="Add a birthday" onPress={() => go('PersonAdd', { from: 'Onboard' })} icon={<Icon name="people" size={22} />} /> : null}
+      {step === 'lock' ? (
+        <>
+          <Toggles rows={[{ title: 'App lock', sub: 'Fingerprint or phone PIN', on: a.wantsLock === true, onChange: (v) => void toggleLock(v) }]} />
+          {lockMsg ? <T size={14} lh={19} color="sub" accessibilityLiveRegion="polite">{lockMsg}</T> : null}
+        </>
+      ) : null}
+    </Screen>
+  );
+}

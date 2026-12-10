@@ -1,63 +1,119 @@
+import '@/features/supplies/selectors';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { fmtShort, rupees } from '@/features/home/dates';
-import { tick } from '@/features/home/device';
-import { SEGS, buyLine, leftLine, level, useSupplies, type Seg, type Supply } from '@/features/supplies/store';
+import { LOW } from '@/features/car/colors';
+import { explainGate } from '@/features/care/pings';
+import { fullDay, span } from '@/features/care/util';
+import { addToList, deleteSupply, remindMe, useOnListSupply } from '@/features/supplies/actions';
+import { buyLine, buysOf, derivedTrips, level, levelLine, tripLine } from '@/features/supplies/logic';
+import { SEGS, useSupplies, type Seg, type Supply } from '@/features/supplies/store';
+import { formatMoney } from '@/lib/format';
+import { live } from '@/lib/record';
 import { go } from '@/lib/routes';
+import { useStat } from '@/lib/stats';
+import { useDayKey, type Day } from '@/lib/time';
 import { useTheme } from '@/theme';
-import { Card, Group, Header, IconBtn, Note, Screen, Seg as SegCtl, T, Track } from '@/ui';
+import { Btn, Card, ConfirmSheet, Group, Header, IconBtn, Note, Screen, Sheet, T, Track, toast } from '@/ui';
 
 /** Artboard: design/screens/Supplies.dc.html (Refill radar) */
 
-const LOW = '#ff6a13';
+const NOTHING = 'Nothing here yet. Tap + to add what you buy again and again.';
 
-function Row({ s, first }: { s: Supply; first: boolean }) {
+function Row({ s, today, first, onMenu }: { s: Supply; today: Day; first: boolean; onMenu: (s: Supply) => void }) {
   const { c } = useTheme();
-  const remind = useSupplies((st) => st.remind);
-  const { pct, low } = level(s);
+  const purchases = useSupplies((st) => st.purchases);
+  const buys = buysOf(purchases, s.id);
+  const l = level(s, buys, today);
+  const onList = useOnListSupply(s.id);
+  const label = l.known && l.last ? `${s.name}, ${l.daysLeft > 0 ? `about ${span(l.daysLeft)} left` : 'ran out'}, bought ${fullDay(l.last.date, 'long')}` : `${s.name}, not bought yet`;
+  const act = async (name: string) => {
+    if (name === 'bought') go('SupplyItem', { id: s.id, buy: '1' });
+    else if (name === 'remind') { const r = await remindMe(s.id); explainGate(r.gate, 'refill'); }
+    else if (name === 'edit') go('SupplyAdd', { id: s.id });
+    else onMenu(s);
+  };
+  const pill = onList ? 'On your list' : 'Add to list';
   return (
     <View style={{ paddingVertical: 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.line }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable onPress={() => go('SupplyItem', { id: s.id })} accessibilityRole="link" style={{ flex: 1, minWidth: 0 }}>
+        <Pressable onPress={() => go('SupplyItem', { id: s.id })} onLongPress={() => onMenu(s)} accessibilityRole="link" accessibilityLabel={label}
+          accessibilityActions={[{ name: 'bought', label: 'Bought it' }, { name: 'remind', label: 'Remind me' }, { name: 'edit', label: 'Edit' }, { name: 'delete', label: 'Delete' }]}
+          onAccessibilityAction={(e) => void act(e.nativeEvent.actionName)} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
           <T w={600} lh={22}>{s.name}</T>
-          <T size={14} lh={19} color="sub">{buyLine(s)}</T>
+          <T size={14} lh={19} color="sub">{buyLine(l.last, today)}</T>
         </Pressable>
-        <Pressable onPress={() => { tick(); remind(s.id); }} accessibilityRole="button" accessibilityState={{ selected: s.reminder }} hitSlop={4}
-          style={({ pressed }) => ({ minHeight: 40, paddingVertical: 4, paddingHorizontal: 14, borderRadius: 20, backgroundColor: s.reminder ? c.fill : c.ink, justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
-          <T size={15} w={600} color={s.reminder ? c.ink : c.onink}>{s.reminder ? 'Reminder set' : 'Remind'}</T>
+        <Pressable onPress={() => { if (onList) go('Lists'); else { addToList(s.id); toast(`${s.name} is on your list`); } }} accessibilityRole="button" accessibilityLabel={`${pill}, ${s.name}`}
+          style={({ pressed }) => ({ minHeight: 44, paddingVertical: 4, paddingHorizontal: 14, borderRadius: 22, backgroundColor: onList ? c.fill : c.ink, justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
+          <T size={15} w={600} color={onList ? c.ink : c.onink}>{pill}</T>
         </Pressable>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
-        <View style={{ flex: 1 }}><Track pct={pct} h={8} color={low ? LOW : c.tint} /></View>
-        <T size={14} lh={19} w={low ? 600 : 400} color={low ? 'ink' : 'sub'}>{pct}% left. {leftLine(s)}</T>
-      </View>
+      {l.known ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
+          <View style={{ flex: 1 }}><Track pct={l.pct} h={8} color={l.low ? LOW : c.tint} /></View>
+          <T size={14} lh={19} w={l.low ? 600 : 400} color={l.low ? 'ink' : 'sub'}>{levelLine(l, buys.length)}</T>
+        </View>
+      ) : null}
     </View>
   );
 }
 
 export default function Supplies() {
-  const [seg, setSeg] = useState<Seg>('Groceries');
-  const items = useSupplies((st) => st.items);
-  const trip = useSupplies((st) => [...st.trips].sort((a, b) => (a.date < b.date ? 1 : -1))[0]);
-  const list = items.filter((s) => s.seg === seg).sort((a, b) => level(a).pct - level(b).pct);
-  const low = list.filter((s) => level(s).low).length;
+  const { c } = useTheme();
+  const params = useLocalSearchParams<{ seg?: string }>();
+  const today = useDayKey();
+  const [seg, setSeg] = useState<Seg>((SEGS as readonly string[]).includes(params.seg ?? '') ? (params.seg as Seg) : 'Groceries');
+  const [menu, setMenu] = useState<Supply | null>(null);
+  const [asking, setAsking] = useState<Supply | null>(null);
+  const all = useSupplies((st) => st.items);
+  const purchases = useSupplies((st) => st.purchases);
+  const lows = useStat('supplies.low') ?? [];
+  const items = live(all);
+  const mine = items
+    .filter((s) => s.seg === seg)
+    .map((s) => ({ s, l: level(s, buysOf(purchases, s.id), today) }))
+    .sort((a, b) => (a.l.known === b.l.known ? (a.l.low === b.l.low ? a.l.exact - b.l.exact || a.s.name.localeCompare(b.s.name) : a.l.low ? -1 : 1) : a.l.known ? -1 : 1));
+  const badge = (g: Seg) => lows.filter((x) => x.seg === g).length;
+  const trip = derivedTrips(purchases)[0];
+  const sub = lows.length ? `${lows.length} running low` : items.length ? 'All stocked up' : 'Nothing tracked yet';
+
+  const doDelete = (s: Supply) => {
+    setAsking(null);
+    deleteSupply(s.id);
+    toast(`${s.name} deleted`, { ms: 6000, action: { label: 'Undo', onPress: () => useSupplies.getState().restore(s.id) } });
+  };
 
   return (
     <Screen tab="stuff" gap={14}
-      header={<Header title="Refill radar" sub={low ? `${low} running low` : 'All stocked up'} back={{ label: 'Stash', to: 'Things' }} right={<IconBtn icon="plus" label="Add item" onPress={() => go('SupplyAdd', { seg })} />} />}>
-      <SegCtl options={SEGS} value={seg} onChange={setSeg} />
-      {list.length ? (
+      header={<Header title="Refill radar" sub={sub} back={{ label: 'Stash', to: 'Things' }} right={<IconBtn icon="plus" label="Add item" onPress={() => go('SupplyAdd', { seg })} />} />}>
+      <View style={{ flexDirection: 'row', backgroundColor: c.fill, borderRadius: 26, padding: 4 }} accessibilityRole="tablist">
+        {SEGS.map((o) => (
+          <Pressable key={o} onPress={() => setSeg(o)} accessibilityRole="tab" accessibilityState={{ selected: o === seg }} accessibilityLabel={badge(o) ? `${o}, ${badge(o)} low` : o}
+            style={{ flex: 1, minHeight: 44, paddingHorizontal: 6, borderRadius: 22, backgroundColor: o === seg ? c.seg : 'transparent', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}>
+            <T size={15} w={600} center>{o}</T>
+            {badge(o) ? <View style={{ minWidth: 20, height: 20, borderRadius: 10, backgroundColor: LOW, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 }}><T size={12} lh={16} w={700} color="#1d1d1f">{String(badge(o))}</T></View> : null}
+          </Pressable>
+        ))}
+      </View>
+      {mine.length ? (
         <Card padH={16} padV={2}>
-          {list.map((s, i) => <Row key={s.id} s={s} first={i === 0} />)}
+          {mine.map((x, i) => <Row key={x.s.id} s={x.s} today={today} first={i === 0} onMenu={setMenu} />)}
         </Card>
       ) : (
-        <Card><T color="sub">Nothing here yet. Tap + to add what you buy again and again.</T></Card>
+        <Card><T color="sub">{NOTHING}</T></Card>
       )}
       {trip ? (
-        <Group rows={[{ lead: 'bag', title: 'Grocery trips', sub: `Last: ${trip.store}, ${fmtShort(trip.date)}. ${trip.items} items`, trail: rupees(trip.total), to: 'Lists' }]} />
+        <Group rows={[{ lead: 'bag', title: 'Grocery trips', sub: tripLine(trip, today), trail: trip.total.map((m) => formatMoney(m)).join(' and ') || undefined, to: 'Lists' }]} />
       ) : null}
       <Note>Running low? Tap Remind. It lands in Reminders and your shopping list, with the last price.</Note>
+      <Sheet open={!!menu} onClose={() => setMenu(null)} title={menu?.name ?? ''}>
+        <Btn label="Bought it" kind="s" onPress={() => { const s = menu; setMenu(null); if (s) go('SupplyItem', { id: s.id, buy: '1' }); }} />
+        <Btn label="Remind me" kind="s" onPress={async () => { const s = menu; setMenu(null); if (s) { const r = await remindMe(s.id); if (explainGate(r.gate, 'refill')) toast(`Reminder set for ${s.name}`); } }} />
+        <Btn label="Edit" kind="s" onPress={() => { const s = menu; setMenu(null); if (s) go('SupplyAdd', { id: s.id }); }} />
+        <Btn label="Delete" kind="s" onPress={() => { setAsking(menu); setMenu(null); }} />
+      </Sheet>
+      <ConfirmSheet open={!!asking} title={asking ? `Delete ${asking.name}? Its buys go too` : ''} confirmLabel="Delete" danger onConfirm={() => asking && doDelete(asking)} onCancel={() => setAsking(null)} />
     </Screen>
   );
 }

@@ -1,78 +1,168 @@
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { weekday } from '@/features/glow/dates';
-import { tapHaptic } from '@/features/glow/parts';
-import { cfgOf, dayTitle, FOCUS, sessionKey, setsText, useGym, planDay } from '@/features/gym/store';
-import { mmss, useRestTimer } from '@/features/gym/timer';
+import { DAY_NAMES, dayTitle, mmss, nameOf, parseDayParam, plannedFor, setsText, spokenTime, checkReps, checkWeightKg, savedText, staleSession, fromKg, toKg, weight } from '@/features/gym/logic';
+import { FOCUS, activeOf, cfgOf, planDay, useGym } from '@/features/gym/store';
+import { haptic } from '@/lib/haptics';
 import { back, go } from '@/lib/routes';
+import { dayKey, useNow } from '@/lib/time';
 import { useTheme } from '@/theme';
-import { Btn, Card, Header, NavBtn, Screen, T } from '@/ui';
+import { Btn, Card, ConfirmSheet, Field, Header, Icon, NavBtn, Screen, Sheet, T, toast } from '@/ui';
 
 /** Artboard: design/screens/GymDay.dc.html. `day` is 0 (Monday) to 6; default today. */
+
+const KEEP = 'gym-session';
 
 export default function GymDay() {
   const { c } = useTheme();
   const params = useLocalSearchParams<{ day?: string }>();
-  const day = params.day != null && !Number.isNaN(+params.day) ? Math.max(0, Math.min(6, +params.day)) : weekday();
+  const at = useNow();
+  const day = parseDayParam(params.day, dayKey(at));
   const g = useGym();
   const plan = planDay(g.days, day);
-  const done = g.session?.key === sessionKey(day) ? g.session.done : {};
-  const timer = useRestTimer(g.rest);
-  const total = plan.ex.reduce((a, n) => a + cfgOf(g.cfg, n).sets, 0);
-  const count = Object.values(done).filter(Boolean).length;
+  const rest = plan.type === 'Rest';
+  const session = activeOf(g.sessions, day) ?? activeOf(g.sessions);
+  const mine = session && session.dayIndex === day ? session : undefined;
+  const ticked = (id: string, i: number) => mine?.sets.some((x) => x.exerciseId === id && x.index === i) ?? false;
+  const total = plan.exercises.reduce((a, id) => a + cfgOf(g.cfg, id).sets, 0);
+  const count = mine?.sets.length ?? 0;
+  const [empty, setEmpty] = useState(false);
+  const [stale, setStale] = useState(false);
+  const [editing, setEditing] = useState<{ id: string; i: number; reps: string; w: string; err: string } | null>(null);
+  const [tick, setTick] = useState(0);
 
-  const tick = (i: number, k: number, rest: number) => {
-    const key = `${i}-${k}`;
-    tapHaptic();
-    g.tick(day, key);
-    if (!done[key]) timer.start(rest);
+  // The timer reads the store's `restEndsAt`, so leaving the screen never resets it.
+  const endsAt = mine?.restEndsAt ?? null;
+  const secs = endsAt ? Math.max(0, Math.ceil((endsAt - Date.now()) / 1000)) : g.defaultRestSec;
+  void tick;
+  useEffect(() => {
+    if (!endsAt) return;
+    const t = setInterval(() => setTick((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [endsAt]);
+  useEffect(() => {
+    if (endsAt && endsAt <= Date.now()) { haptic.success(); useGym.getState().skipRest(mine!.id); }
+  }, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const active = !!mine;
+  useEffect(() => {
+    if (!active) return;
+    void activateKeepAwakeAsync(KEEP).catch(() => {});
+    return () => { void deactivateKeepAwake(KEEP).catch(() => {}); };
+  }, [active]);
+  useEffect(() => { if (session && staleSession(session, at)) setStale(true); }, [session?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const nextText = (id: string, i: number) => `Next set: ${nameOf(id)}, set ${i + 2}`;
+  const doTick = (id: string, i: number) => {
+    const cfg = cfgOf(g.cfg, id);
+    haptic.tap();
+    useGym.getState().tickSet(day, id, i, plannedFor(g.sessions, id, cfg), cfg.restSec ?? g.defaultRestSec, nextText(id, i));
+  };
+  const openEdit = (id: string, i: number) => {
+    const cfg = cfgOf(g.cfg, id);
+    const row = mine?.sets.find((x) => x.exerciseId === id && x.index === i);
+    setEditing({ id, i, reps: String(row?.reps ?? cfg.reps), w: String(fromKg(row?.weightKg ?? cfg.weightKg, g.units)), err: '' });
+  };
+  const saveEdit = () => {
+    if (!editing) return;
+    const reps = Number(editing.reps);
+    const kg = toKg(Number(editing.w), g.units);
+    const bad = checkReps(reps);
+    if (!bad.ok) return setEditing({ ...editing, err: bad.error });
+    const badW = checkWeightKg(kg);
+    if (!badW.ok) return setEditing({ ...editing, err: badW.error });
+    if (!ticked(editing.id, editing.i)) doTick(editing.id, editing.i);
+    const sid = activeOf(useGym.getState().sessions, day)?.id;
+    if (sid) useGym.getState().editSet(sid, editing.id, editing.i, { reps, weightKg: kg });
+    setEditing(null);
   };
 
-  const finish = () => {
-    g.finish(day);
+  const finish = (id: string) => {
+    const done = useGym.getState().finish(id);
+    if (done) toast(savedText(done), { ms: 10_000, action: { label: 'Undo', onPress: () => useGym.getState().reopen(id) } });
     back('GymPlan');
   };
-
-  const startLabel = timer.running ? 'Pause' : timer.left < g.rest && timer.left > 0 ? 'Resume' : 'Start';
-  const onStart = () => (timer.running ? timer.pause() : startLabel === 'Resume' ? timer.resume() : timer.start());
+  const onFinish = () => {
+    if (!mine) return setEmpty(true);
+    if (mine.sets.length === 0) return setEmpty(true);
+    finish(mine.id);
+  };
+  const onTimer = () => {
+    const s = mine ?? undefined;
+    if (!s) { doTickFirst(); return; }
+    if (s.restEndsAt) useGym.getState().skipRest(s.id);
+    else useGym.getState().startRest(s.id, g.defaultRestSec, '');
+  };
+  const doTickFirst = () => {
+    const first = plan.exercises[0];
+    if (first) doTick(first, 0);
+  };
 
   return (
     <Screen tab="health" gap={10}
-      header={<Header title={dayTitle(plan.type)} sub={plan.type === 'Rest' ? FOCUS.Rest : `${count} of ${total} sets done`} back={{ label: 'Gym era', to: 'GymPlan' }} right={<NavBtn label="Finish" onPress={finish} />} />}>
-      <Card padH={16} padV={12}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ flex: 1 }}>
-            <T size={15} lh={20} color="sub">Rest timer</T>
-            <T size={30} lh={36} w={800} accessibilityLiveRegion="polite">{mmss(timer.left)}</T>
+      header={<Header title={dayTitle(plan.type)} sub={rest ? FOCUS.Rest : `${count} of ${total} sets done`} back={{ label: 'Gym era', to: 'GymPlan' }} right={rest ? undefined : <NavBtn label="Finish" onPress={onFinish} />} />}>
+      {!rest ? (
+        <Card padH={16} padV={12}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ flex: 1 }} accessible accessibilityLabel={`Rest timer, ${spokenTime(secs)}`}>
+              <T size={15} lh={20} color="sub">Rest timer</T>
+              <T size={30} lh={36} w={800} accessibilityLiveRegion={secs === 10 || secs === 0 ? 'polite' : 'none'}>{mmss(secs)}</T>
+            </View>
+            <Btn label="Skip" kind="s" disabled={!endsAt} onPress={() => mine && useGym.getState().skipRest(mine.id)} />
+            <Btn label={endsAt ? 'Pause' : 'Start'} onPress={onTimer} />
           </View>
-          <Btn label="Skip" kind="s" onPress={timer.skip} />
-          <Btn label={startLabel} onPress={onStart} />
-        </View>
-      </Card>
-      {plan.ex.map((n, i) => {
-        const cfg = cfgOf(g.cfg, n);
+        </Card>
+      ) : null}
+      {plan.exercises.map((id) => {
+        const cfg = cfgOf(g.cfg, id);
         return (
-          <Card key={n} padH={16} padV={12} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Pressable onPress={() => go('Exercise', { name: n, day: String(day) })} accessibilityRole="link" style={{ flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center' }}>
-              <T lh={22} w={600}>{n}</T>
+          <Card key={id} padH={16} padV={12} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Pressable onPress={() => go('Exercise', { id, day: String(day) })} accessibilityRole="link" style={{ flex: 1, minWidth: 44, minHeight: 44, justifyContent: 'center' }}>
+              <T lh={22} w={600}>{nameOf(id)}</T>
               <T size={14} lh={19} color="sub">{setsText(cfg, g.units)}</T>
             </Pressable>
             <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end', maxWidth: 150 }}>
               {Array.from({ length: cfg.sets }, (_, k) => {
-                const on = !!done[`${i}-${k}`];
+                const on = ticked(id, k);
+                const row = mine?.sets.find((x) => x.exerciseId === id && x.index === k);
+                const w = row?.weightKg ?? cfg.weightKg;
+                const label = `${nameOf(id)}, set ${k + 1} of ${cfg.sets}, ${w ? weight(w, g.units) : 'body weight'}, ${row?.reps ?? cfg.reps} reps${on ? ', done' : ''}`;
                 return (
-                  <Pressable key={k} onPress={() => tick(i, k, cfg.rest ?? g.rest)} accessibilityRole="checkbox" accessibilityLabel={`Set ${k + 1}`} accessibilityState={{ checked: on }}
+                  <Pressable key={k} onPress={() => doTick(id, k)} onLongPress={() => openEdit(id, k)} accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked: on }}
                     style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: on ? c.tint : c.fill, alignItems: 'center', justifyContent: 'center' }}>
                     <T size={15} w={600} color={on ? c.onink : c.ink}>{String(k + 1)}</T>
                   </Pressable>
                 );
               })}
             </View>
+            <Pressable onPress={() => openEdit(id, 0)} accessibilityRole="button" accessibilityLabel={`Edit sets, ${nameOf(id)}`} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="pen" size={18} color="sub" />
+            </Pressable>
           </Card>
         );
       })}
-      {plan.type === 'Rest' ? <Card><T color="sub">Nothing to tick today. Rest days never break your streak.</T></Card> : null}
+      {rest ? <Card><T color="sub">Nothing to tick today. Rest days never break your streak.</T></Card> : null}
+      {!rest && plan.exercises.length === 0 ? (
+        <Card><T color="sub">No exercises on this day.</T><Btn label="Add exercises" kind="s" onPress={() => go('ExercisePick', { day: String(day) })} style={{ marginTop: 10 }} /></Card>
+      ) : null}
+      <T size={13} lh={18} color="sub" style={{ marginHorizontal: 4 }}>{DAY_NAMES[day]}</T>
+
+      <ConfirmSheet open={empty} title="Nothing ticked yet." confirmLabel="Discard" cancelLabel="Keep going" danger
+        onCancel={() => setEmpty(false)} onConfirm={() => { if (mine) useGym.getState().discard(mine.id); setEmpty(false); back('GymPlan'); }} />
+      <ConfirmSheet open={stale} title="Finish this workout?" body="It was left open for more than 12 hours." confirmLabel="Finish" cancelLabel="Keep it"
+        onCancel={() => setStale(false)} onConfirm={() => { setStale(false); if (session) finish(session.id); }} />
+      <Sheet open={editing !== null} onClose={() => setEditing(null)} title={editing ? `${nameOf(editing.id)}, set ${editing.i + 1}` : ''}>
+        {editing ? (
+          <>
+            <Field value={editing.reps} onChangeText={(t) => setEditing({ ...editing, reps: t.replace(/\D/g, ''), err: '' })} keyboardType="number-pad" accessibilityLabel="Reps" placeholder="Reps" />
+            <Field value={editing.w} onChangeText={(t) => setEditing({ ...editing, w: t.replace(/[^\d.]/g, ''), err: '' })} keyboardType="decimal-pad" accessibilityLabel={`Weight in ${g.units}`} placeholder={`Weight in ${g.units}`} />
+            {editing.err ? <T size={14} lh={19} color="danger">{editing.err}</T> : null}
+            <Btn label="Save" onPress={saveEdit} />
+          </>
+        ) : null}
+      </Sheet>
     </Screen>
   );
 }

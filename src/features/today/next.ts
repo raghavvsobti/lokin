@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-imports, no-restricted-syntax -- reads the calendar and squad stores until Calendar publishes its next event as a stat */
 import { eventDaysInMonth, useCalendar, type CalEvent } from '@/features/calendar/store';
 import { useSquad } from '@/features/squad/store';
 import { addDays, fmtTime, shortDue, today as todayKey } from './dates';

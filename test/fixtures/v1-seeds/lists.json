@@ -1,0 +1,108 @@
+{
+ "seg": "Shopping",
+ "shop": [
+  {
+   "id": "milk",
+   "name": "Milk",
+   "aisle": "Dairy",
+   "qty": 1,
+   "note": "",
+   "done": false
+  },
+  {
+   "id": "bananas",
+   "name": "Bananas",
+   "aisle": "Fruit",
+   "qty": 1,
+   "note": "",
+   "done": false
+  },
+  {
+   "id": "dishwash",
+   "name": "Dishwash",
+   "aisle": "Home",
+   "qty": 1,
+   "note": "",
+   "done": false
+  },
+  {
+   "id": "curd",
+   "name": "Curd",
+   "aisle": "Dairy",
+   "qty": 1,
+   "note": "",
+   "done": true
+  }
+ ],
+ "wish": [
+  {
+   "id": "shoes",
+   "name": "Running shoes",
+   "link": "https://",
+   "priority": "High",
+   "note": ""
+  },
+  {
+   "id": "lamp",
+   "name": "Desk lamp",
+   "link": "",
+   "priority": "Medium",
+   "note": "Seen at the mall",
+   "photo": "sample"
+  },
+  {
+   "id": "anc",
+   "name": "Noise cancelling headphones",
+   "link": "https://",
+   "priority": "Low",
+   "note": "Wait for a sale"
+  }
+ ],
+ "trips": [
+  {
+   "id": "mumbai",
+   "place": "Mumbai",
+   "from": "2026-12-14T00:00:00",
+   "to": "2026-12-16T00:00:00",
+   "items": [
+    {
+     "id": "p1",
+     "name": "3 shirts",
+     "sub": "From your wardrobe",
+     "done": true
+    },
+    {
+     "id": "p2",
+     "name": "2 jeans",
+     "sub": "",
+     "done": false
+    },
+    {
+     "id": "p3",
+     "name": "Running shoes",
+     "sub": "Gym on day 2",
+     "done": false
+    },
+    {
+     "id": "p4",
+     "name": "Vitamin D",
+     "sub": "From your medicine cabinet",
+     "done": false
+    },
+    {
+     "id": "p5",
+     "name": "Charger",
+     "sub": "",
+     "done": true
+    },
+    {
+     "id": "p6",
+     "name": "Flight ticket",
+     "sub": "In your vault",
+     "done": true
+    }
+   ]
+  }
+ ],
+ "templates": []
+}

@@ -1,32 +1,39 @@
-import { cancel, scheduleDaily } from '@/lib/notify';
-import { dropSeedStep, persisted, uid } from '@/lib/store';
+import { isV3 } from '@/features/learn-shape';
+import { seedId } from '@/lib/id';
+import { create, live, remove, touch, unremove, type BaseRecord } from '@/lib/record';
+import { dropSeedStep, persisted } from '@/lib/store';
+import { now, addDays, dayKey, type Day, type Min, type Ms } from '@/lib/time';
+import { migrateGoalsV3 } from './migrate';
 
 export type Area = 'Body' | 'Soul' | 'Me';
 export const AREAS: readonly Area[] = ['Body', 'Soul', 'Me'];
 
-export type Goal = {
-  id: string;
-  kind: 'Goal' | 'Skill';
+export type GoalProgress = { mode: 'manual' } | { mode: 'habit'; habitId: string; habitName: string; since: Day } | { mode: 'books' };
+
+/** Days Monday first. */
+export type Nudge = { min: Min; days: boolean[] };
+
+export type Goal = BaseRecord & {
   name: string;
   area: Area;
-  done: number;
-  target: number;
-  /** Shown after the numbers, e.g. "km" in "5 of 10 km". */
   unit: string;
-  /** Goal: by when. Skill: how often you practice. */
-  by: string;
-  next: string;
-  nudge: string;
-  notifId: string | null;
-  /** Progress comes from Reading era (books finished this year). */
-  link?: 'books';
+  /** Above 0. */
+  target: number;
+  progress: GoalProgress;
+  /** Done before the log started, or the last count of a habit that was deleted. */
+  base: number;
+  startDay: Day;
+  dueDay: Day | null;
+  /** A deadline typed as words before v3. Shown as is, never parsed. */
+  legacyBy?: string;
+  nextStep: string;
+  nudge: Nudge | null;
+  completedAt: Ms | null;
 };
 
-type GoalsData = { goals: Goal[] };
-type GoalsActions = {
-  upsert: (g: Omit<Goal, 'id' | 'notifId'> & { id?: string }) => string;
-  remove: (id: string) => void;
-};
+export type GoalLog = BaseRecord & { goalId: string; day: Day; delta: number };
+
+export type GoalsData = { goals: Goal[]; logs: GoalLog[] };
 
 declare module '@/lib/store' {
   interface StoreDataMap {
@@ -34,53 +41,62 @@ declare module '@/lib/store' {
   }
 }
 
+export const EVERY_DAY = [true, true, true, true, true, true, true];
+
 /** A fresh install: no goals. */
-export const empty = (): GoalsData => ({ goals: [] });
+export const empty = (): GoalsData => ({ goals: [], logs: [] });
 
 /** Sample goals from the Goals artboard. */
-export const seed = (): GoalsData => ({
-  goals: [
-    { id: 'run', kind: 'Goal', name: 'Run 10 km', area: 'Body', done: 5, target: 10, unit: 'km', by: 'March', next: '6 km on Saturday', nudge: 'Saturday, 7 am', notifId: null },
-    { id: 'paath', kind: 'Goal', name: 'Paath pooja, 60 days', area: 'Soul', done: 42, target: 60, unit: '', by: 'February', next: 'tomorrow at 6:15 am', nudge: 'Daily, 6:15 am', notifId: null },
-    { id: 'books', kind: 'Goal', name: 'Read 12 books', area: 'Me', done: 9, target: 12, unit: '', by: '31 December', next: 'finish chapter 5', nudge: 'Daily, 9:30 pm', notifId: null, link: 'books' },
-  ],
-});
+export const seed = (at: Ms): GoalsData => {
+  const today = dayKey(at);
+  const sat = [false, false, false, false, false, true, false];
+  const g = (slug: string, p: Omit<Goal, keyof BaseRecord | 'completedAt' | 'startDay'>) => create<Goal>({ id: seedId('goals', slug), startDay: addDays(today, -30), completedAt: null, ...p }, at);
+  return {
+    goals: [
+      g('run', { name: 'Run 10 km', area: 'Body', unit: 'km', target: 10, progress: { mode: 'manual' }, base: 5, dueDay: addDays(today, 90), nextStep: '6 km on Saturday', nudge: { min: 420, days: sat } }),
+      g('paath', { name: 'Paath pooja, 60 days', area: 'Soul', unit: '', target: 60, progress: { mode: 'manual' }, base: 42, dueDay: addDays(today, 60), nextStep: 'tomorrow at 6:15 am', nudge: { min: 375, days: EVERY_DAY } }),
+      g('books', { name: 'Read 12 books', area: 'Me', unit: '', target: 12, progress: { mode: 'books' }, base: 0, dueDay: `${today.slice(0, 4)}-12-31`, nextStep: 'finish chapter 5', nudge: { min: 1290, days: EVERY_DAY } }),
+    ],
+    logs: [],
+  };
+};
 
-/** "Saturday, 7 am" -> "7:00 am". Null when there is no time in it. */
-export function clockOf(s: string): string | null {
-  const m = s.toLowerCase().match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)/);
-  return m ? `${Number(m[1])}:${m[2] ?? '00'} ${m[3]}` : null;
-}
+export type NewGoal = Pick<Goal, 'name' | 'area' | 'unit' | 'target' | 'progress' | 'dueDay' | 'nextStep' | 'nudge'>;
 
-/** First number and the word after it: "Run 10 km" -> 10, "km"; "20 hours" -> 20, "hours". */
-export function numberOf(s: string): { n: number; unit: string } | null {
-  const m = s.match(/(\d+(?:\.\d+)?)\s*([a-zA-Z]+)?/);
-  return m ? { n: Number(m[1]), unit: m[2] ?? '' } : null;
-}
+export type GoalsActions = {
+  addGoal: (g: NewGoal) => Goal;
+  updateGoal: (id: string, patch: Partial<NewGoal> & { base?: number }) => void;
+  removeGoal: (id: string) => void;
+  restoreGoal: (id: string) => void;
+  log: (goalId: string, delta: number) => GoalLog | null;
+  undoLog: (logId: string) => void;
+  setCompleted: (id: string, at: Ms | null) => void;
+  /** A linked habit was deleted: keep the last count and count by hand from here. */
+  detachHabit: (id: string, lastCount: number) => void;
+};
 
 export const useGoals = persisted('goals', {
-  version: 2,
+  version: 3,
   empty,
   seed,
-  migrations: { 2: dropSeedStep(seed, empty) },
+  migrations: { 2: dropSeedStep(() => seed(now()), empty, ['createdAt', 'updatedAt']), 3: (old, ctx) => (isV3(old) ? old : migrateGoalsV3(old, ctx.now)) as never },
   actions: (set, get): GoalsActions => ({
-    upsert: (g) => {
-      const id = g.id ?? uid();
-      const old = get().goals.find((x) => x.id === id);
-      const next: Goal = { ...g, id, notifId: old?.notifId ?? null };
-      set((s) => ({ goals: old ? s.goals.map((x) => (x.id === id ? next : x)) : [...s.goals, next] }));
-      // Re-plan the daily nudge. It fires at the time named in "Nudge me".
-      (async () => {
-        await cancel(old?.notifId);
-        const at = clockOf(g.nudge);
-        const nid = at ? await scheduleDaily('streak', g.name, `Next: ${g.next}`, at, 'Goals') : null;
-        set((s) => ({ goals: s.goals.map((x) => (x.id === id ? { ...x, notifId: nid } : x)) }));
-      })().catch(() => {});
-      return id;
+    addGoal: (g) => {
+      const goal = create<Goal>({ ...g, base: 0, startDay: dayKey(), completedAt: null });
+      set((s) => ({ goals: [...s.goals, goal] }));
+      return goal;
     },
-    remove: (id) => {
-      cancel(get().goals.find((x) => x.id === id)?.notifId).catch(() => {});
-      set((s) => ({ goals: s.goals.filter((x) => x.id !== id) }));
+    updateGoal: (id, patch) => set((s) => ({ goals: s.goals.map((g) => (g.id === id ? touch(g, patch) : g)) })),
+    removeGoal: (id) => set((s) => ({ goals: s.goals.map((g) => (g.id === id ? remove(g) : g)) })),
+    restoreGoal: (id) => set((s) => ({ goals: s.goals.map((g) => (g.id === id ? unremove(g) : g)) })),
+    log: (goalId, delta) => {
+      if (!live(get().goals).some((g) => g.id === goalId)) return null;
+      const row = create<GoalLog>({ goalId, day: dayKey(), delta });
+      set((s) => ({ logs: [...s.logs, row] }));
+      return row;
     },
+    undoLog: (logId) => set((s) => ({ logs: s.logs.map((l) => (l.id === logId ? remove(l) : l)) })),
+    setCompleted: (id, at) => set((s) => ({ goals: s.goals.map((g) => (g.id === id && g.completedAt !== at ? { ...touch(g, {}), completedAt: at } : g)) })),
+    detachHabit: (id, lastCount) => set((s) => ({ goals: s.goals.map((g) => (g.id === id ? touch(g, { progress: { mode: 'manual' }, base: lastCount }) : g)) })),
   }),
 });

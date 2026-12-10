@@ -7,6 +7,7 @@ import { newId } from './id';
 import type { MediaRef } from './media';
 import { registry, setHealth } from './registry';
 import { storage } from './storage';
+import { dropLegacySeed } from './legacy-seeds';
 import versions from './store-versions.json';
 import { now, type Ms } from './time';
 
@@ -186,6 +187,8 @@ function control(name: string, version: number, migrations: Record<number, Migra
         let data = JSON.parse(JSON.stringify(saved)) as Raw;
         const c = ctx(now());
         try {
+          // Data from the first APK: strip its sample rows before the store's own steps see it.
+          if (from <= 1) data = dropLegacySeed(name, data);
           for (let v = from + 1; v <= version; v++) data = migrations[v]?.(data, c) ?? data;
         } catch {
           lock(`MIGRATE_FAIL ${name} v${from}`);

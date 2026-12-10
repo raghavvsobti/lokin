@@ -1,60 +1,112 @@
-import { View } from 'react-native';
+import '@/features/journal/selectors';
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
 
-import { dayKey, MONTHS } from '@/features/cards/srs';
+import { formatDay } from '@/lib/format';
+import { haptic } from '@/lib/haptics';
+import { go } from '@/lib/routes';
+import { useStat } from '@/lib/stats';
+import { useLocalePrefs } from '@/lib/settings';
+import { addMonths, parseDay, useDayKey, type Day } from '@/lib/time';
 import { Stats } from '@/features/cards/parts';
-import { useJournal, type Entry } from '@/features/journal/store';
+import { lowDaysLast14, monthCells, moodCounts, pattern } from '@/features/journal/mood';
+import { MoodSeg } from '@/features/journal/parts';
+import { MOODS, useJournal, type Mood } from '@/features/journal/store';
 import { useTheme } from '@/theme';
-import { Card, Group, Header, Note, Screen, T } from '@/ui';
+import { Card, Group, Header, Icon, Note, Screen, T } from '@/ui';
 
 /** Artboard: design/screens/Mood.dc.html */
 
-function insight(good: Entry[]) {
-  if (!good.length) return 'Write a few pages to see a pattern';
-  const gym = good.filter((e) => /\bgym\b/i.test(e.text)).length;
-  if (gym) return `You went to the gym ${gym} ${gym === 1 ? 'time' : 'times'} out of ${good.length}`;
-  return `${good.length} good ${good.length === 1 ? 'day' : 'days'} so far this month`;
+const WEEKDAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+function Swatch({ mood }: { mood: Mood }) {
+  const { c } = useTheme();
+  const style = mood === 'Good' ? { backgroundColor: c.tint } : mood === 'Low' ? { backgroundColor: c.ink } : { borderWidth: 2, borderColor: c.ink };
+  return <View style={[{ width: 20, height: 20, borderRadius: 7 }, style]} />;
 }
 
-export default function Mood() {
+export default function MoodScreen() {
   const { c } = useTheme();
+  const today = useDayKey();
   const entries = useJournal((s) => s.entries);
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = now.getMonth();
-  const days = new Date(y, m + 1, 0).getDate();
-  const lead = (new Date(y, m, 1).getDay() + 6) % 7; // weeks start on Monday
-  const month = Array.from({ length: days }, (_, i) => entries[dayKey(new Date(y, m, i + 1))]).filter(Boolean) as Entry[];
-  const good = month.filter((e) => e.mood === 'Good');
-  const count = (k: Entry['mood']) => month.filter((e) => e.mood === k).length;
+  const { saveDay } = useJournal.getState();
+  const { weekStart } = useLocalePrefs();
+  const habits = useStat('journal.habitDays') ?? [];
+  const [first, setFirst] = useState<Day | null>(null);
 
-  const cells: (number | null)[] = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
-  while (cells.length % 7) cells.push(null);
+  const cur = parseDay(today);
+  const view = first ?? `${String(cur.y).padStart(4, '0')}-${String(cur.m).padStart(2, '0')}-01`;
+  const { y, m } = parseDay(view);
+  const isCurrent = y === cur.y && m === cur.m;
+  const cells = monthCells(y, m, weekStart);
   const weeks = Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
+  const counts = moodCounts(entries, y, m);
+  const byDay = new Map(entries.filter((e) => e.deletedAt === null).map((e) => [e.day, e]));
+  const lows = lowDaysLast14(entries, today);
+  const todayMood = byDay.get(today)?.mood ?? null;
+  const days = cells.filter(Boolean).length;
+  const head = Array.from({ length: 7 }, (_, i) => WEEKDAY_NAMES[(weekStart + i) % 7]);
+  const monthName = formatDay(view, 'monthYear');
+
+  const step = (n: number) => setFirst(addMonths(view, n));
+  const nav = (label: string, icon: 'back' | 'go', disabled: boolean, onPress: () => void) => (
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }}
+      style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.3 : 1 }}>
+      <Icon name={icon} size={24} />
+    </Pressable>
+  );
 
   return (
-    <Screen tab="learn" header={<Header title="Vibe check" sub={MONTHS[m]} back={{ label: 'Brain dump', to: 'Journal' }} />}>
+    <Screen tab="learn" header={
+      <Header title="Vibe check" sub={isCurrent ? monthName.replace(/ \d+$/, '') : monthName} back={{ label: 'Brain dump', to: 'Journal' }}
+        right={<View style={{ flexDirection: 'row' }}>{nav('Previous month', 'back', false, () => step(-1))}{nav('Next month', 'go', isCurrent, () => step(1))}</View>} />
+    }>
       <Card>
-        <View style={{ gap: 5 }} accessibilityLabel={`${MONTHS[m]} moods`}>
+        <View style={{ gap: 6 }} accessibilityRole="grid" accessibilityLabel={`${monthName} moods`}>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {head.map((h) => <T key={h} size={14} lh={19} color="sub" center style={{ flex: 1 }}>{h}</T>)}
+          </View>
           {weeks.map((wk, wi) => (
-            <View key={wi} style={{ flexDirection: 'row', gap: 5 }}>
+            <View key={wi} style={{ flexDirection: 'row', gap: 6 }}>
               {wk.map((d, di) => {
-                const e = d ? entries[dayKey(new Date(y, m, d))] : undefined;
-                const bg = !e ? 'transparent' : e.mood === 'Good' ? c.tint : c.fill;
-                const fg = !e ? c.sub : e.mood === 'Good' ? '#1d1d1f' : c.ink;
+                if (!d) return <View key={di} style={{ flex: 1, minHeight: 40 }} />;
+                const e = byDay.get(d);
+                const future = d > today;
+                const isToday = d === today;
+                const bg = e?.mood === 'Good' ? c.tint : e?.mood === 'Low' ? c.ink : 'transparent';
+                const fg = e?.mood === 'Good' ? '#1d1d1f' : e?.mood === 'Low' ? c.onink : future ? c.sub : c.ink;
+                const ring = e?.mood === 'Okay' ? { borderWidth: 2, borderColor: c.ink } : isToday ? { borderWidth: 1, borderColor: c.sub } : null;
+                const day = parseDay(d).d;
                 return (
-                  <View key={di} accessibilityLabel={d ? `${d} ${MONTHS[m]}${e ? `, ${e.mood}` : ''}` : undefined}
-                    style={{ flex: 1, aspectRatio: 1, borderRadius: 10, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-                    {d ? <T size={15} lh={20} color={fg}>{String(d)}</T> : null}
-                  </View>
+                  <Pressable key={d} disabled={future} hitSlop={4} onPress={() => go('Journal', { day: d })} accessibilityRole="button"
+                    accessibilityLabel={`${day} ${formatDay(d, 'long').split(' ').slice(-1)[0]}${e?.mood ? `, ${e.mood}` : ''}`} accessibilityState={{ disabled: future }}
+                    style={[{ flex: 1, minHeight: 40, aspectRatio: 1, borderRadius: 12, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', opacity: future ? 0.4 : 1 }, ring]}>
+                    <T size={15} lh={20} color={fg}>{String(day)}</T>
+                  </Pressable>
                 );
               })}
             </View>
           ))}
         </View>
+        <View accessibilityLabel="Legend" style={{ flexDirection: 'row', gap: 16, marginTop: 14, flexWrap: 'wrap' }}>
+          {MOODS.map((mo) => (
+            <View key={mo} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Swatch mood={mo} />
+              <T size={14} lh={19} color="sub">{mo}</T>
+            </View>
+          ))}
+        </View>
       </Card>
-      <Stats items={[{ n: count('Good'), t: 'good days' }, { n: count('Okay'), t: 'okay' }, { n: count('Low'), t: 'low' }]} />
-      <Group rows={[{ title: 'On good days', sub: insight(good) }]} />
-      <Note>Color means a good day. Low for two weeks? Talk to someone you trust or a doctor.</Note>
+      {isCurrent && !todayMood ? (
+        <Card>
+          <T w={600} style={{ marginBottom: 10 }}>How is today?</T>
+          <MoodSeg value={null} onChange={(mo) => { saveDay(today, { mood: mo }); haptic.select(); }} />
+        </Card>
+      ) : null}
+      <Stats items={[{ n: counts.Good, t: 'good days' }, { n: counts.Okay, t: 'okay' }, { n: counts.Low, t: 'low' }]} />
+      <Group rows={[{ title: 'Days with a page', trail: `${counts.pages} of ${days}` }, { title: 'On good days', sub: pattern(habits, entries) }]} />
+      {counts.pages === 0 ? <Note>Nothing logged yet. Pick a mood above or write a page.</Note> : null}
+      {lows >= 8 ? <Note>Low for two weeks? Talk to someone you trust or a doctor.</Note> : null}
     </Screen>
   );
 }

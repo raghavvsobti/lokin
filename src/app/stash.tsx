@@ -1,53 +1,117 @@
-import { daysUntil } from '@/features/stash/dates';
-import { useLists } from '@/features/lists/store';
-import { expiryText, isSoon, useVault } from '@/features/vault/store';
-import { useGadgets } from '@/features/gadgets/store';
-import { useHome } from '@/features/home/store';
-import { level, useSupplies } from '@/features/supplies/store';
-import { pieces, useWardrobe } from '@/features/wardrobe/store';
-import { Group, Icon, Screen, Section, T, TabHeader, type IconName, type RowSpec } from '@/ui';
+import '@/features/gadgets/store';
+import '@/features/home/store';
+import '@/features/supplies/store';
+import '@/features/gadgets/selectors';
+import '@/features/home/selectors';
+import '@/features/lists/selectors';
+import '@/features/supplies/selectors';
+import '@/features/vault/selectors';
+import '@/features/wardrobe/selectors';
+import type { ReactNode } from 'react';
+import { Pressable, View } from 'react-native';
+
+import { go } from '@/lib/routes';
+import { plural } from '@/lib/format';
+import { useStat } from '@/lib/stats';
+import { useDayKey } from '@/lib/time';
+import { live } from '@/lib/record';
+import { SwipeRow } from '@/features/stash/parts';
+import { expiryText, isExpired, isSoon } from '@/features/vault/logic';
+import { useVaultDocs } from '@/features/vault/docs';
+import { useVault } from '@/features/vault/store';
+import { useTheme } from '@/theme';
+import { Card, Icon, Note, Screen, Section, T, TabHeader, type IconName } from '@/ui';
 
 /** Artboard: design/screens/Things.dc.html */
 
 /** Trips this close show up under Handle this. */
 const TRIP_SOON = 14;
 
+type Line = { key: string; icon: ReactNode; title: string; sub?: string; trail: string; spoken?: string; to: string; params?: Record<string, string>; onDismiss?: () => void };
+
 const lead = (name: IconName) => <Icon name={name} size={22} />;
-const strong = (s: string, ink?: boolean) => <T size={15} lh={20} w={600} color={ink ? 'ink' : 'sub'} style={{ textAlign: 'right' }}>{s}</T>;
+
+function Lines({ lines }: { lines: Line[] }) {
+  const { c } = useTheme();
+  return (
+    <Card padH={16} padV={2} style={{ overflow: 'hidden' }}>
+      {lines.map((l, i) => (
+        <SwipeRow key={l.key} onDelete={l.onDismiss} label={l.title} actionLabel="Dismiss">
+          <Pressable onPress={() => go(l.to, l.params)} accessibilityRole="button" accessibilityLabel={`${l.title}, ${l.spoken ?? l.trail}`}
+            style={({ pressed }) => ({ minHeight: 50, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line, opacity: pressed ? 0.6 : 1 })}>
+            {l.icon}
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T lh={22}>{l.title}</T>
+              {l.sub ? <T size={14} lh={19} color="sub">{l.sub}</T> : null}
+            </View>
+            <View style={{ maxWidth: '55%', flexShrink: 1, alignItems: 'flex-end' }}>
+              <T size={15} lh={20} w={600} color="sub" style={{ textAlign: 'right' }}>{l.trail}</T>
+            </View>
+            <Icon name="go" size={18} color="sub" />
+          </Pressable>
+        </SwipeRow>
+      ))}
+    </Card>
+  );
+}
+
+const dayText = (n: number) => (n === 0 ? 'Today' : n === 1 ? '1 day left' : `${n} days left`);
 
 export default function Things() {
-  const docs = useVault((s) => s.docs);
-  const trips = useLists((s) => s.trips);
-  const shopCount = useLists((s) => s.shop.length);
-  const gadgetCount = useGadgets((s) => s.items.length);
-  const lowCount = useSupplies((s) => s.items.filter((i) => level(i).low).length);
-  const adulting = useHome((s) => s.chores.length + s.warranties.length);
-  const drip = useWardrobe((s) => pieces(s.items));
+  const today = useDayKey();
+  const index = useVault((s) => s.docs);
+  const showNames = useVault((s) => s.settings.showNamesInAlerts);
+  const unlocked = useVaultDocs((s) => s.docs);
+  const dismiss = useVault((s) => s.dismiss);
 
-  const handle: RowSpec[] = [
-    ...docs.filter((d) => isSoon(d) && d.type !== 'Ticket').map((d) => ({ key: d.id, lead: lead(d.car ? 'car' : 'doc'), title: d.name, trail: strong(expiryText(d)), to: d.car ? 'Home' : 'Vault' })),
-    ...trips
-      .filter((t) => { const n = daysUntil(t.from); return n >= 0 && n <= TRIP_SOON; })
-      .map((t) => { const n = daysUntil(t.from); return { key: t.id, lead: lead('case'), title: `Pack for ${t.place}`, trail: strong(n === 0 ? 'Today' : n === 1 ? '1 day left' : `${n} days left`), to: 'Packing' }; }),
+  const gadgets = useStat('gadgets.count');
+  const low = useStat('supplies.low');
+  const chores = useStat('home.choresDue', 7);
+  const pieces = useStat('wardrobe.pieces');
+  const inWash = useStat('wardrobe.inWash');
+  const toBuy = useStat('lists.toBuy');
+  const trips = useStat('trips.upcoming');
+  const docs = useStat('vault.docs');
+
+  const q = (v: number | null | undefined, text: (n: number) => string) => (v === null || v === undefined ? '--' : text(v));
+  const bad = [pieces === null ? 'drip' : '', toBuy === null ? 'lists' : '', docs === null ? 'vault' : ''].filter(Boolean);
+
+  const nameOf = (id: string, fallback?: string) => unlocked.find((d) => d.id === id)?.name ?? fallback ?? 'Document';
+  const watched = live(index).filter((d) => d.type !== 'Ticket' && d.expires && d.dismissedAt === null);
+  const docLine = (d: (typeof watched)[number]): Line => ({
+    key: d.id, icon: lead(d.car ? 'car' : 'doc'), title: nameOf(d.id, showNames ? d.name : undefined), trail: expiryText(d, today),
+    to: d.car ? 'Home' : 'Vault', onDismiss: isExpired(d, today) ? () => dismiss(d.id) : undefined,
+  });
+  const handle: Line[] = [
+    ...watched.filter((d) => isExpired(d, today)).map(docLine),
+    ...watched.filter((d) => isSoon(d, today)).map(docLine),
+    ...(trips ?? [])
+      .filter((t) => t.inDays <= TRIP_SOON && t.unpacked > 0)
+      .map((t) => ({ key: t.id, icon: lead('case'), title: `Pack for ${t.place}`, trail: dayText(t.inDays), to: 'Packing' })),
   ];
 
-  const tripCount = trips.length;
+  const tripN = trips?.length ?? 0;
+  const lowN = low?.length ?? 0;
+  const dripTrail = q(pieces, String);
+  const all: Line[] = [
+    { key: 'tech', icon: lead('laptop'), title: 'Tech flex', trail: q(gadgets, String), to: 'Gadgets' },
+    { key: 'refill', icon: <Icon d='<path d="M9 3h6v3H9zM7 9a2 2 0 012-2h6a2 2 0 012 2v10a2 2 0 01-2 2H9a2 2 0 01-2-2z"/>' size={22} />, title: 'Refill radar', sub: 'Groceries, perfume, pooja kit', trail: low ? (lowN ? `${lowN} low` : 'All stocked') : '--', to: 'Supplies' },
+    { key: 'drip', icon: lead('shirt'), title: 'The drip', sub: inWash ? `${inWash} in the wash` : undefined, trail: dripTrail, spoken: pieces === null ? '--' : plural(pieces, 'piece'), to: 'Wardrobe' },
+    { key: 'lists', icon: lead('bag'), title: 'Shopping and wishlist', trail: q(toBuy, (n) => `${n} to buy`), to: 'Lists' },
+    { key: 'pack', icon: lead('case'), title: 'Packing', trail: trips ? (tripN ? plural(tripN, 'trip') : 'No trips') : '--', to: 'Packing' },
+    { key: 'home', icon: lead('house'), title: 'Adulting', trail: chores ? String(chores.length) : '--', to: 'Home' },
+    { key: 'vault', icon: lead('lock'), title: 'The vault', trail: q(docs, (n) => plural(n, 'doc')), to: 'Vault' },
+  ];
+
+  const nothing = !(pieces ?? 0) && !(toBuy ?? 0) && !(docs ?? 0) && !tripN;
   return (
     <Screen tab="stuff" header={<TabHeader title="Stash" />}>
       {handle.length ? <Section title="Handle this" /> : null}
-      {handle.length ? <Group rows={handle} /> : null}
+      {handle.length ? <Lines lines={handle} /> : null}
       <Section title="All" />
-      <Group
-        rows={[
-          { lead: lead('laptop'), title: 'Tech flex', trail: String(gadgetCount), to: 'Gadgets' },
-          { lead: <Icon d='<path d="M9 3h6v3H9zM7 9a2 2 0 012-2h6a2 2 0 012 2v10a2 2 0 01-2 2H9a2 2 0 01-2-2z"/>' size={22} />, title: 'Refill radar', sub: 'Groceries, perfume, pooja kit', trail: strong(`${lowCount} low`, true), to: 'Supplies' },
-          { lead: lead('shirt'), title: 'The drip', trail: String(drip), to: 'Wardrobe' },
-          { lead: lead('bag'), title: 'Shopping and wishlist', trail: String(shopCount), to: 'Lists' },
-          { lead: lead('case'), title: 'Packing', trail: tripCount === 1 ? '1 trip' : `${tripCount} trips`, to: 'Packing' },
-          { lead: lead('house'), title: 'Adulting', trail: String(adulting), to: 'Home' },
-          { lead: lead('lock'), title: 'The vault', trail: String(docs.length), to: 'Vault' },
-        ]}
-      />
+      <Lines lines={all} />
+      {bad.length ? <Note>{`Could not read your ${bad[0]}. Pull down to retry.`}</Note> : null}
+      {nothing && !bad.length ? <Note>Nothing here yet. Start with the drip or the vault.</Note> : null}
     </Screen>
   );
 }

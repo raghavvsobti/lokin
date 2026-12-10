@@ -1,0 +1,75 @@
+import '@/features/shell/selectors';
+import '@/features/pending-stats';
+import '@/features/water/store';
+import '@/features/water/selectors';
+
+import Pings from '@/app/Pings';
+import { reconcile, usePings } from '@/lib/notify';
+import { setStatus } from '@/lib/notify/permissions';
+import { empty, useSettings } from '@/lib/settings';
+import { ToastHost } from '@/ui';
+import { fireEvent, renderScreen, screen, waitFor } from '../render';
+
+jest.mock('@/lib/notify/engine', () => ({ ...jest.requireActual('@/lib/notify/engine'), reconcile: jest.fn(async () => ({})) }));
+jest.mock('@/lib/notify', () => ({ ...jest.requireActual('@/lib/notify'), reconcile: jest.fn(async () => ({})) }));
+
+const recon = reconcile as unknown as jest.Mock;
+
+beforeEach(() => {
+  usePings.setState(usePings.getInitialState(), true);
+  useSettings.setState(empty());
+  setStatus({ permission: 'granted' });
+  recon.mockClear();
+  recon.mockImplementation(async () => ({}));
+});
+
+describe('Pings', () => {
+  it('START-Pings-02 switches Water off and updates the pings once', async () => {
+    await renderScreen(<Pings />);
+    await fireEvent.press(screen.getByRole('switch', { name: 'Water, on' }));
+    expect(usePings.getState().on.water).toBe(false);
+    expect(recon).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('switch', { name: 'Water, off' })).toBeTruthy();
+  });
+
+  it('START-Pings-04 keeps the choice and says so when the update fails', async () => {
+    recon.mockRejectedValueOnce(new Error('x'));
+    await renderScreen(<><Pings /><ToastHost /></>);
+    await fireEvent.press(screen.getByRole('switch', { name: 'Water, on' }));
+    await waitFor(() => expect(screen.getByText('Could not update pings. Try again.')).toBeTruthy());
+    expect(usePings.getState().on.water).toBe(false);
+  });
+
+  it('START-Pings-10 shows a banner and disables switches when notifications are off', async () => {
+    setStatus({ permission: 'denied' });
+    await renderScreen(<Pings />);
+    expect(screen.getByText('Notifications are off. Pings cannot reach you.')).toBeTruthy();
+    expect(screen.getAllByText('Allow notifications first').length).toBeGreaterThan(5);
+    expect(screen.getByRole('switch', { name: 'Water, on' }).props.accessibilityState.disabled).toBe(true);
+  });
+
+  it('START-Pings-11 opens the quiet hours sheet, not an alarm', async () => {
+    await renderScreen(<Pings />);
+    await fireEvent.press(screen.getByText('Quiet hours'));
+    expect(screen.getByText('Medicine and wishes still ring. Everything else waits and shows up as one note when quiet hours end.')).toBeTruthy();
+  });
+
+  it('START-Pings-13 says the brief batches other pings when it is on', async () => {
+    await renderScreen(<Pings />);
+    expect(screen.getByText('Batching low supplies, car, cards and more')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('switch', { name: 'Daily brief, on' }));
+    expect(screen.getByText('One summary instead of many')).toBeTruthy();
+  });
+
+  it('START-Pings-14 names each switch and its state', async () => {
+    await renderScreen(<Pings />);
+    expect(screen.getByRole('switch', { name: 'Water, on' })).toBeTruthy();
+  });
+
+  it('lists the ten artboard rows and Heads-ups', async () => {
+    await renderScreen(<Pings />);
+    for (const t of ['Manifest sessions', 'Midnight wishes', 'Medicine', 'Water', 'Habits and streak at risk', 'Refill radar', 'Sip check', 'The recap', 'Squad check-ins', 'Flash cards', 'Heads-ups']) {
+      expect(screen.getByText(t)).toBeTruthy();
+    }
+  });
+});

@@ -1,0 +1,71 @@
+{
+ "visits": [
+  {
+   "id": "v1",
+   "date": "2026-11-17",
+   "services": [
+    "Fade",
+    "Beard trim",
+    "Eyebrows"
+   ],
+   "exact": "Low skin fade, No. 2 above. Scissor top, 2 inches, pushed back. Beard at 3 mm, sharp line.",
+   "place": "Kut Kings",
+   "barber": "Imran",
+   "price": 650,
+   "withTip": true,
+   "rating": "Fire",
+   "products": "Matte clay",
+   "every": 4,
+   "photos": {
+    "before": null,
+    "after": null,
+    "ref": null
+   },
+   "art": "fade"
+  },
+  {
+   "id": "v2",
+   "date": "2026-10-20",
+   "services": [
+    "Fade",
+    "Head massage"
+   ],
+   "exact": "Low skin fade, No. 2 above. Scissor top, pushed back.",
+   "place": "Kut Kings",
+   "barber": "Imran",
+   "price": 700,
+   "withTip": true,
+   "rating": "Good",
+   "products": "",
+   "every": 4,
+   "photos": {
+    "before": null,
+    "after": null,
+    "ref": null
+   },
+   "art": "fade"
+  },
+  {
+   "id": "v3",
+   "date": "2026-09-22",
+   "services": [
+    "Haircut",
+    "Facial"
+   ],
+   "exact": "Scissor cut all over, 1 inch off. Natural neckline.",
+   "place": "Glow Studio",
+   "barber": "",
+   "price": 1800,
+   "withTip": false,
+   "rating": "Okay",
+   "products": "Sea salt spray",
+   "every": 4,
+   "photos": {
+    "before": null,
+    "after": null,
+    "ref": null
+   },
+   "art": "long"
+  }
+ ]
+}

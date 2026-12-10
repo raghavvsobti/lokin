@@ -1,0 +1,70 @@
+{
+ "events": [
+  {
+   "id": "flight-mumbai",
+   "kind": "Flight",
+   "title": "Flight to Mumbai",
+   "date": "2026-12-14",
+   "time": 440,
+   "repeat": "Never",
+   "remind": "Evening before",
+   "attach": "Ticket"
+  },
+  {
+   "id": "office-holiday",
+   "kind": "Day off",
+   "title": "Office holiday",
+   "date": "2026-12-25",
+   "time": null,
+   "repeat": "Never",
+   "remind": "None",
+   "attach": "None"
+  }
+ ],
+ "fasts": [
+  {
+   "id": "ekadashi",
+   "name": "Ekadashi",
+   "basis": {
+    "type": "tithi",
+    "tithis": [
+     11,
+     26
+    ],
+    "at": "sunrise"
+   },
+   "repeats": "Every Ekadashi",
+   "have": "Fruit",
+   "remind": "The evening before",
+   "needsConfirm": true,
+   "confirmed": [],
+   "moved": {},
+   "notifIds": {}
+  },
+  {
+   "id": "purnima",
+   "name": "Purnima",
+   "basis": {
+    "type": "tithi",
+    "tithis": [
+     15
+    ],
+    "at": "evening"
+   },
+   "repeats": "Every Purnima",
+   "have": "Fruit",
+   "meal": "One meal after moonrise",
+   "remind": "The evening before",
+   "needsConfirm": false,
+   "confirmed": [],
+   "moved": {},
+   "notifIds": {}
+  }
+ ],
+ "meds": [
+  {
+   "name": "Vitamin D",
+   "when": "after dinner"
+  }
+ ]
+}

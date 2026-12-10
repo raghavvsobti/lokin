@@ -1,0 +1,243 @@
+{
+ "items": [
+  {
+   "id": "toor-dal",
+   "name": "Toor dal",
+   "kind": "Other",
+   "seg": "Groceries",
+   "buys": [
+    {
+     "id": "31b8ddb8-9a99-4672-88d4-bb0c759d17ff",
+     "date": "2026-11-28",
+     "price": 180,
+     "size": "1 kg",
+     "store": "Lulu"
+    }
+   ],
+   "lastsDays": 14,
+   "remindAt": 25,
+   "reminder": false
+  },
+  {
+   "id": "tea",
+   "name": "Tea",
+   "kind": "Other",
+   "seg": "Groceries",
+   "buys": [
+    {
+     "id": "de14853d-f4df-492a-9bca-0f5484091fc2",
+     "date": "2026-11-20",
+     "price": 280,
+     "size": "500 g",
+     "store": "Lulu"
+    }
+   ],
+   "lastsDays": 25.5,
+   "remindAt": 25,
+   "reminder": false
+  },
+  {
+   "id": "atta",
+   "name": "Atta",
+   "kind": "Other",
+   "seg": "Groceries",
+   "buys": [
+    {
+     "id": "cd945d27-b44f-4a63-a183-924e1ce9c66b",
+     "date": "2026-11-28",
+     "price": 320,
+     "size": "5 kg",
+     "store": "Lulu"
+    }
+   ],
+   "lastsDays": 21,
+   "remindAt": 25,
+   "reminder": false
+  },
+  {
+   "id": "basmati-rice",
+   "name": "Basmati rice",
+   "kind": "Other",
+   "seg": "Groceries",
+   "buys": [
+    {
+     "id": "0ab53807-3f6a-42db-98ee-41701e2258f6",
+     "date": "2026-11-15",
+     "price": 650,
+     "size": "5 kg",
+     "store": "Lulu"
+    }
+   ],
+   "lastsDays": 45,
+   "remindAt": 25,
+   "reminder": false
+  },
+  {
+   "id": "body-deo",
+   "name": "Body deo",
+   "kind": "Deo",
+   "seg": "Smell good",
+   "buys": [
+    {
+     "id": "113b8d2e-9246-48eb-b931-89c54177931d",
+     "date": "2026-11-10",
+     "price": 299,
+     "size": "",
+     "store": "Nykaa"
+    }
+   ],
+   "lastsDays": 34,
+   "remindAt": 25,
+   "reminder": false
+  },
+  {
+   "id": "oud-perfume",
+   "name": "Oud perfume",
+   "kind": "Perfume",
+   "seg": "Smell good",
+   "buys": [
+    {
+     "id": "faada1f2-4078-4335-9e8b-9fd841f4ba59",
+     "date": "2026-09-02",
+     "price": 3200,
+     "size": "100 ml",
+     "store": "Mall store"
+    }
+   ],
+   "lastsDays": 140,
+   "remindAt": 25,
+   "reminder": false
+  },
+  {
+   "id": "roll-on",
+   "name": "Roll-on",
+   "kind": "Deo",
+   "seg": "Smell good",
+   "buys": [
+    {
+     "id": "0c999572-3210-4e69-bd4f-1b0be8e9978c",
+     "date": "2026-10-18",
+     "price": 249,
+     "size": "",
+     "store": "Nykaa"
+    }
+   ],
+   "lastsDays": 112,
+   "remindAt": 25,
+   "reminder": false
+  },
+  {
+   "id": "gym-deo",
+   "name": "Gym deo",
+   "kind": "Deo",
+   "seg": "Smell good",
+   "buys": [
+    {
+     "id": "5090e12a-8e91-4923-b818-0a4c1cea1d81",
+     "date": "2026-11-25",
+     "price": 199,
+     "size": "",
+     "store": "Nykaa"
+    }
+   ],
+   "lastsDays": 104,
+   "remindAt": 25,
+   "reminder": false
+  },
+  {
+   "id": "agarbatti",
+   "name": "Agarbatti",
+   "kind": "Pooja",
+   "seg": "Pooja kit",
+   "buys": [
+    {
+     "id": "7e1da95a-5e29-4569-ac8b-f5849a879453",
+     "date": "2026-11-20",
+     "price": 120,
+     "size": "",
+     "store": "Pooja store, Karama"
+    }
+   ],
+   "lastsDays": 22,
+   "remindAt": 25,
+   "reminder": true
+  },
+  {
+   "id": "kesar",
+   "name": "Kesar",
+   "kind": "Pooja",
+   "seg": "Pooja kit",
+   "buys": [
+    {
+     "id": "f7f1c34b-c159-4492-a0c5-34c0da8b0e79",
+     "date": "2026-10-02",
+     "price": 450,
+     "size": "1 g",
+     "store": "Pooja store, Karama"
+    },
+    {
+     "id": "a90be647-08c6-4a4b-ab50-3dd1c20549cd",
+     "date": "2026-06-28",
+     "price": 420,
+     "size": "1 g",
+     "store": "Pooja store, Karama"
+    },
+    {
+     "id": "2aab92c0-cd3e-4e30-95e7-0a11846e4587",
+     "date": "2026-03-03",
+     "price": 400,
+     "size": "1 g",
+     "store": "Online"
+    }
+   ],
+   "lastsDays": 82,
+   "remindAt": 25,
+   "reminder": false
+  },
+  {
+   "id": "ghee-for-diya",
+   "name": "Ghee for diya",
+   "kind": "Pooja",
+   "seg": "Pooja kit",
+   "buys": [
+    {
+     "id": "43faf5d9-7810-4241-80e9-6accccd0065a",
+     "date": "2026-11-01",
+     "price": 650,
+     "size": "1 L",
+     "store": "Pooja store, Karama"
+    }
+   ],
+   "lastsDays": 68,
+   "remindAt": 25,
+   "reminder": false
+  },
+  {
+   "id": "sindoor",
+   "name": "Sindoor",
+   "kind": "Pooja",
+   "seg": "Pooja kit",
+   "buys": [
+    {
+     "id": "bcd958fe-91a0-4d5c-b111-d2e678a8b3b0",
+     "date": "2026-08-14",
+     "price": 60,
+     "size": "",
+     "store": "Pooja store, Karama"
+    }
+   ],
+   "lastsDays": 237,
+   "remindAt": 25,
+   "reminder": false
+  }
+ ],
+ "trips": [
+  {
+   "id": "t1",
+   "store": "Lulu",
+   "date": "2026-12-06",
+   "items": 18,
+   "total": 2340
+  }
+ ]
+}

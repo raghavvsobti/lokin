@@ -1,0 +1,688 @@
+{
+ "habits": [
+  {
+   "id": "wake",
+   "name": "Wake up",
+   "short": "Wake",
+   "time": 360,
+   "days": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pauseIn": [
+    "Sick"
+   ],
+   "counts": true,
+   "icon": "Sun",
+   "best": 30,
+   "since": "2026-09-10"
+  },
+  {
+   "id": "pooja",
+   "name": "Paath pooja",
+   "short": "Pooja",
+   "time": 375,
+   "days": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pauseIn": [
+    "Sick"
+   ],
+   "counts": true,
+   "icon": "Lotus",
+   "best": 41,
+   "since": "2026-09-10"
+  },
+  {
+   "id": "gym",
+   "name": "Gym",
+   "short": "Gym",
+   "time": 420,
+   "days": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ],
+   "pauseIn": [
+    "Sick",
+    "Travel"
+   ],
+   "counts": true,
+   "icon": "Dumbbell",
+   "best": 41,
+   "since": "2026-09-10"
+  },
+  {
+   "id": "office",
+   "name": "Office",
+   "short": "Office",
+   "time": 600,
+   "days": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    false,
+    false
+   ],
+   "pauseIn": [
+    "Sick",
+    "Travel",
+    "Holiday"
+   ],
+   "counts": true,
+   "icon": "Briefcase",
+   "best": 22,
+   "since": "2026-09-10"
+  },
+  {
+   "id": "read",
+   "name": "Read",
+   "short": "Read",
+   "time": 1290,
+   "days": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pauseIn": [
+    "Sick"
+   ],
+   "counts": true,
+   "icon": "Book",
+   "best": 19,
+   "since": "2026-09-10"
+  }
+ ],
+ "log": {
+  "2026-12-08": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-12-07": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-12-06": [
+   "wake",
+   "pooja",
+   "read"
+  ],
+  "2026-12-05": [
+   "wake",
+   "pooja",
+   "gym",
+   "read"
+  ],
+  "2026-12-04": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-12-03": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-12-02": [
+   "wake",
+   "pooja",
+   "gym",
+   "office"
+  ],
+  "2026-12-01": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-11-30": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-11-29": [
+   "wake",
+   "pooja",
+   "read"
+  ],
+  "2026-11-28": [
+   "wake",
+   "pooja",
+   "gym",
+   "read"
+  ],
+  "2026-11-27": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-11-26": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-11-25": [
+   "wake",
+   "pooja",
+   "gym",
+   "read"
+  ],
+  "2026-11-24": [
+   "wake",
+   "pooja",
+   "office",
+   "read"
+  ],
+  "2026-11-23": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-11-22": [
+   "wake",
+   "pooja",
+   "read"
+  ],
+  "2026-11-21": [
+   "wake",
+   "pooja",
+   "gym"
+  ],
+  "2026-11-20": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-11-19": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-11-18": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-11-17": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-11-16": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-11-15": [
+   "wake",
+   "pooja"
+  ],
+  "2026-11-13": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-11-12": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-11-11": [
+   "wake",
+   "pooja",
+   "office",
+   "read"
+  ],
+  "2026-11-10": [
+   "wake",
+   "pooja",
+   "gym"
+  ],
+  "2026-11-09": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-11-08": [
+   "wake",
+   "pooja",
+   "read"
+  ],
+  "2026-11-07": [
+   "wake",
+   "pooja",
+   "gym",
+   "read"
+  ],
+  "2026-11-06": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-11-05": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-11-04": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-11-02": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-11-01": [
+   "wake",
+   "pooja",
+   "read"
+  ],
+  "2026-10-31": [
+   "wake",
+   "pooja",
+   "gym",
+   "read"
+  ],
+  "2026-10-30": [
+   "wake",
+   "pooja",
+   "gym",
+   "office"
+  ],
+  "2026-10-29": [
+   "wake",
+   "pooja",
+   "office",
+   "read"
+  ],
+  "2026-10-28": [
+   "wake",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-10-27": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-10-26": [
+   "wake",
+   "pooja",
+   "gym",
+   "read"
+  ],
+  "2026-10-25": [
+   "wake",
+   "pooja",
+   "read"
+  ],
+  "2026-10-24": [
+   "wake",
+   "pooja",
+   "gym",
+   "read"
+  ],
+  "2026-10-22": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-10-21": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-10-20": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-10-19": [
+   "wake",
+   "pooja",
+   "gym",
+   "office"
+  ],
+  "2026-10-18": [
+   "wake",
+   "pooja",
+   "read"
+  ],
+  "2026-10-17": [
+   "wake",
+   "gym",
+   "read"
+  ],
+  "2026-10-16": [
+   "wake",
+   "pooja",
+   "office",
+   "read"
+  ],
+  "2026-10-15": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-10-14": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-10-13": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-10-11": [
+   "wake",
+   "pooja",
+   "read"
+  ],
+  "2026-10-10": [
+   "wake",
+   "pooja",
+   "gym",
+   "read"
+  ],
+  "2026-10-09": [
+   "wake",
+   "pooja",
+   "gym",
+   "read"
+  ],
+  "2026-10-08": [
+   "wake",
+   "pooja",
+   "gym",
+   "office"
+  ],
+  "2026-10-07": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-10-06": [
+   "wake",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-10-05": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-10-04": [
+   "wake",
+   "pooja",
+   "read"
+  ],
+  "2026-10-03": [
+   "wake",
+   "pooja",
+   "read"
+  ],
+  "2026-10-02": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-09-30": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-09-29": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-09-28": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-09-27": [
+   "wake",
+   "pooja"
+  ],
+  "2026-09-26": [
+   "wake",
+   "pooja",
+   "gym",
+   "read"
+  ],
+  "2026-09-25": [
+   "wake",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-09-24": [
+   "wake",
+   "pooja",
+   "gym",
+   "read"
+  ],
+  "2026-09-23": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-09-22": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-09-21": [
+   "wake",
+   "pooja",
+   "office",
+   "read"
+  ],
+  "2026-09-19": [
+   "wake",
+   "pooja",
+   "gym",
+   "read"
+  ],
+  "2026-09-18": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-09-17": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-09-16": [
+   "wake",
+   "pooja",
+   "gym",
+   "office"
+  ],
+  "2026-09-15": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-09-14": [
+   "wake",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-09-13": [
+   "wake",
+   "pooja",
+   "read"
+  ],
+  "2026-09-12": [
+   "wake",
+   "pooja",
+   "gym",
+   "read"
+  ],
+  "2026-09-11": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-09-10": [
+   "wake",
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-11-14": [
+   "pooja"
+  ],
+  "2026-11-03": [
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-10-23": [
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-10-12": [
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-10-01": [
+   "pooja",
+   "gym",
+   "office",
+   "read"
+  ],
+  "2026-09-20": [
+   "pooja",
+   "read"
+  ],
+  "2026-12-09": [
+   "wake",
+   "pooja",
+   "gym"
+  ]
+ },
+ "frozen": [],
+ "freezes": 2,
+ "target": 3,
+ "mainBest": 24,
+ "settled": "2026-12-08",
+ "litRun": 0
+}

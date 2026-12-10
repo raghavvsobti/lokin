@@ -1,76 +1,111 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 
-import { fmtDayMonth, group, num, span, today, type ISODay } from '@/features/home/dates';
-import { cancel, done } from '@/features/home/device';
-import { DateSheet, InputTrail, cycle } from '@/features/home/form';
-import { KINDS, kindSeg, scheduleLow, useSupplies, type Kind, type Seg } from '@/features/supplies/store';
-import { back } from '@/lib/routes';
+import { Gone, InputTrail, MoneyTrail, PickSheet, readMoney, useDiscard } from '@/features/care/form';
+import { span } from '@/features/care/util';
+import { addToList } from '@/features/supplies/actions';
+import { DEFAULT_LASTS } from '@/features/supplies/logic';
+import { KINDS, kindSeg, segKind, useSupplies, type Kind, type Seg } from '@/features/supplies/store';
+import { localePrefs } from '@/lib/format';
+import { haptic } from '@/lib/haptics';
+import { live } from '@/lib/record';
+import { back, go } from '@/lib/routes';
+import { useDayKey, type Day } from '@/lib/time';
 import { HERO } from '@/theme';
-import { Group, Header, Labeled, NameCard, NavBtn, Note, Pills, Screen } from '@/ui';
+import { DateField, Group, Header, Labeled, NameCard, NavBtn, Note, Pills, Screen, T } from '@/ui';
 
 /** Artboard: design/screens/SupplyAdd.dc.html */
 
-const LASTS = [7, 14, 21, 30, 45, 60, 90, 120, 180, 365] as const;
-const LEVELS = [10, 25, 50] as const;
-const segKind: Record<Seg, Kind> = { Groceries: 'Other', 'Smell good': 'Perfume', 'Pooja kit': 'Pooja' };
+const WHEN = ['A date', 'Not bought yet', 'Have it, not sure when'] as const;
+type When = (typeof WHEN)[number];
+const LASTS = [7, 14, 21, 30, 45, 60, 90, 120, 180, 365].map((d) => ({ label: span(d), value: d }));
+const LEVELS = [10, 25, 50].map((p) => ({ label: `${p}% left`, value: p }));
 
 export default function SupplyAdd() {
-  const { id, seg } = useLocalSearchParams<{ id?: string; seg?: Seg }>();
-  const old = useSupplies((st) => st.items.find((s) => s.id === id));
-  const { add, update, logBuy } = useSupplies.getState();
-  const last = old?.buys[0];
+  const { id, seg } = useLocalSearchParams<{ id?: string; seg?: string }>();
+  const today = useDayKey();
+  const old = useSupplies((st) => st.items.find((s) => s.id === id && s.deletedAt === null));
+  const all = useSupplies((st) => st.items);
+  const missing = !!id && !old;
+  const currency = localePrefs().currency;
 
+  const startKind: Kind = old?.kind ?? (seg ? segKind(seg as Seg) : 'Groceries');
   const [name, setName] = useState(old?.name ?? '');
-  const [kind, setKind] = useState<Kind>(old?.kind ?? (seg ? segKind[seg] : 'Pooja'));
-  const [date, setDate] = useState<ISODay>(last?.date ?? today());
-  const [price, setPrice] = useState(last?.price ?? 0);
-  const [size, setSize] = useState(last?.size ?? '');
-  const [lasts, setLasts] = useState<number>(old?.lastsDays ?? 90);
-  const [store, setStore] = useState(last?.store ?? '');
-  const [remindAt, setRemindAt] = useState<number>(old?.remindAt ?? 25);
-  const [picking, setPicking] = useState(false);
+  const [kind, setKind] = useState<Kind>(startKind);
+  const [when, setWhen] = useState<When>('A date');
+  const [date, setDate] = useState<Day>(today);
+  const [paid, setPaid] = useState('');
+  const [size, setSize] = useState('');
+  const [store, setStore] = useState('');
+  const [lasts, setLasts] = useState<number | null>(old?.lastsManual ? old.lastsDays : null);
+  const [remindAt, setRemindAt] = useState(old?.remindAt ?? 25);
+  const [sheet, setSheet] = useState<'lasts' | 'level' | null>(null);
+  const [problem, setProblem] = useState('');
+  const [warned, setWarned] = useState(false);
 
-  const save = async () => {
+  const dirty = name !== (old?.name ?? '') || kind !== startKind || paid !== '' || size !== '' || store !== '' || lasts !== (old?.lastsManual ? old.lastsDays : null) || remindAt !== (old?.remindAt ?? 25) || when !== 'A date' || date !== today;
+  const discard = useDiscard(dirty, 'Supplies');
+  if (missing) return <Gone title="Edit item" line="This item is gone." back={{ label: 'Refill radar', to: 'Supplies' }} />;
+
+  const shownLasts = lasts ?? old?.lastsDays ?? DEFAULT_LASTS[kind];
+  const dup = live(all).find((s) => s.id !== old?.id && s.kind === kind && s.name.trim().toLowerCase() === name.trim().toLowerCase());
+
+  const save = () => {
     const nm = name.trim();
-    if (!nm) return;
-    const buy = { date, price, size: size.trim(), store: store.trim() };
+    if (!nm) return setProblem('Give it a name');
+    if (date > today && when === 'A date') return setProblem('That date has not happened yet');
+    const money = readMoney(paid, currency);
+    if (money.state === 'bad') return setProblem('That is not an amount');
+    if (dup && !warned) { setWarned(true); return setProblem(`You already track ${dup.name}`); }
+    const { add, update, addPurchase } = useSupplies.getState();
     if (old) {
-      update(old.id, { name: nm, kind, seg: kindSeg(kind), lastsDays: lasts, remindAt });
-      if (last && date !== last.date) {
-        logBuy(old.id, buy);
-      } else {
-        update(old.id, { buys: last ? [{ ...last, ...buy }, ...old.buys.slice(1)] : [{ ...buy, id: 'b1' }] });
-        await cancel(old.autoId);
-        const s = useSupplies.getState().items.find((x) => x.id === old.id);
-        if (s) update(old.id, { autoId: await scheduleLow(s) });
-      }
+      update(old.id, { name: nm, kind, ...(lasts !== null ? { lastsDays: lasts, lastsManual: true } : {}), remindAt });
     } else {
-      const nid = add({ name: nm, kind, seg: kindSeg(kind), buys: [{ ...buy, id: `${Date.now()}` }], lastsDays: lasts, remindAt });
-      const s = useSupplies.getState().items.find((x) => x.id === nid);
-      if (s) update(nid, { autoId: await scheduleLow(s) });
+      const nid = add({ name: nm, kind, ...(lasts !== null ? { lastsDays: lasts, lastsManual: true } : {}), remindAt });
+      if (when === 'A date') addPurchase(nid, { date, price: money.state === 'ok' ? money.money : undefined, size: size.trim() || undefined, store: store.trim() || undefined });
+      if (when === 'Not bought yet') addToList(nid);
     }
-    done();
+    haptic.success();
     back('Supplies');
   };
 
   return (
     <Screen gap={12}
-      header={<Header title={old ? 'Edit item' : 'New item'} back={{ label: 'Cancel', to: 'Supplies' }} right={<NavBtn label="Save" onPress={save} />} />}>
-      <NameCard label="Name" value={name} onChangeText={setName} bg={HERO.yellow} placeholder="Kesar" />
+      header={<Header title={old ? 'Edit item' : 'New item'} back={{ label: 'Cancel', to: 'Supplies' }} onBack={discard.onBack} right={<NavBtn label="Save" onPress={save} />} />}>
+      <NameCard label="Name" value={name} onChangeText={(t) => { setName(t); setProblem(''); setWarned(false); }} bg={HERO.yellow} placeholder="Kesar" />
+      {problem ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite">{problem}{dup && warned ? '. Save again to add it anyway.' : ''}</T> : null}
+      {dup && warned ? <T size={15} lh={20} w={600} onPress={() => go('SupplyItem', { id: dup.id })} accessibilityRole="link" style={{ minHeight: 44 }}>Open it</T> : null}
       <Labeled label="Kind">
-        <Pills options={KINDS} value={kind} onChange={setKind} />
+        <Pills options={KINDS} value={kind} onChange={setKind} wrap />
+        {kindSeg(kind) !== kind ? <T size={14} lh={19} color="sub" style={{ marginTop: 8 }}>{`Shows under ${kindSeg(kind)}`}</T> : null}
       </Labeled>
+      {old ? null : (
+        <>
+          <Labeled label="Bought on"><Pills options={WHEN} value={when} onChange={setWhen} wrap /></Labeled>
+          {when === 'A date' ? (
+            <>
+              <DateField label="Date" value={date} onChange={setDate} max={today} />
+              <Group rows={[
+                { title: 'Paid', trail: <MoneyTrail label="Paid" value={paid} onChangeText={setPaid} currency={currency} /> },
+                { title: 'Size', trail: <InputTrail label="Size" value={size} onChangeText={setSize} /> },
+                { title: 'Buy from', trail: <InputTrail label="Buy from" value={store} onChangeText={setStore} /> },
+              ]} />
+            </>
+          ) : null}
+        </>
+      )}
       <Group rows={[
-        { title: 'Bought on', trail: fmtDayMonth(date), onPress: () => setPicking(true) },
-        { title: 'Paid', trail: <InputTrail label="Paid" value={price ? `₹${group(price)}` : ''} onChangeText={(s) => setPrice(num(s))} keyboardType="number-pad" /> },
-        { title: 'Size', trail: <InputTrail label="Size" value={size} onChangeText={setSize} /> },
-        { title: 'Lasts about', trail: span(lasts), onPress: () => setLasts(cycle<number>(LASTS, lasts)) },
-        { title: 'Buy from', trail: <InputTrail label="Buy from" value={store} onChangeText={setStore} /> },
-        { lead: 'bell', title: 'Remind me when', trail: `${remindAt}% left`, onPress: () => setRemindAt(cycle<number>(LEVELS, remindAt)) },
+        { title: 'Lasts about', sub: lasts === null ? 'A guess' : undefined, trail: span(shownLasts), onPress: () => setSheet('lasts') },
+        { lead: 'bell', title: 'Remind me when', trail: `${remindAt}% left`, onPress: () => setSheet('level') },
       ]} />
       <Note>Each time you buy, log it. lokin learns how fast you use it.</Note>
-      <DateSheet open={picking} title="Bought on" value={date} onClose={() => setPicking(false)} onPick={setDate} />
+      <PickSheet open={sheet === 'lasts'} title="Lasts about" options={LASTS} current={shownLasts} onClose={() => setSheet(null)} onPick={(d) => { setLasts(d); setSheet(null); }}
+        custom={{ label: 'Or type your own', units: [{ label: 'days', factor: 1 }, { label: 'weeks', factor: 7 }, { label: 'months', factor: 30 }], min: 1, max: 1825, set: (n) => n }} />
+      <PickSheet open={sheet === 'level'} title="Remind me when" options={LEVELS} current={remindAt} onClose={() => setSheet(null)} onPick={(p) => { setRemindAt(p); setSheet(null); }}
+        custom={{ label: 'Or type a percent from 5 to 90', units: [{ label: '%', factor: 1 }], min: 5, max: 90, set: (n) => n }} />
+      {discard.sheet}
+      <View />
     </Screen>
   );
 }

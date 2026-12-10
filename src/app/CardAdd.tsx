@@ -1,64 +1,161 @@
-import * as ImagePicker from 'expo-image-picker';
-import { useState } from 'react';
-import { Image } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Image, Pressable, TextInput, View } from 'react-native';
 
+import { haptic } from '@/lib/haptics';
+import { newId } from '@/lib/id';
+import { commitDraft, discardDraft, pickPhotos, removeMedia, uriOf, type MediaRef } from '@/lib/media';
+import { live } from '@/lib/record';
 import { back } from '@/lib/routes';
-import { buzz } from '@/features/cards/srs';
-import { TrailInput } from '@/features/cards/parts';
-import { useCards } from '@/features/cards/store';
-import { HERO } from '@/theme';
-import { Btn, Field, Group, Header, Hero, NavBtn, Screen, T } from '@/ui';
+import { CARD_CAP, deckNameError, useCards } from '@/features/cards/store';
+import { HERO, useTheme } from '@/theme';
+import { Btn, ConfirmSheet, EmptyState, Field, Group, Header, Hero, NavBtn, Note, Screen, Sheet, T, toast } from '@/ui';
+import { Linking } from 'react-native';
 
-/** Artboard: design/screens/CardAdd.dc.html */
+/** Artboard: design/screens/CardAdd.dc.html. Doubles as the edit screen: CardAdd?id=... */
 
-function Side({ label, bg, value, onChange, placeholder, rows = 1 }: { label: string; bg: string; value: string; onChange: (s: string) => void; placeholder: string; rows?: number }) {
+const MAX = 500;
+
+function Side({ label, bg, value, onChange, placeholder, error }: { label: string; bg: string; value: string; onChange: (s: string) => void; placeholder: string; error?: string }) {
   return (
     <Hero bg={bg} pad={0} style={{ paddingHorizontal: 20, paddingVertical: 16 }}>
       <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>{label}</T>
-      <Field value={value} onChangeText={onChange} placeholder={placeholder} size={22} lh={32} multiline numberOfLines={rows} accessibilityLabel={label} />
+      <Field value={value} onChangeText={(s: string) => onChange(Array.from(s).slice(0, MAX).join(''))} placeholder={placeholder} size={22} lh={32} multiline accessibilityLabel={label} style={{ maxHeight: 6 * 32 }} />
+      {error ? <T size={15} lh={20} w={600} accessibilityLiveRegion="polite" style={{ marginTop: 6 }}>{error}</T> : null}
     </Hero>
   );
 }
 
 export default function CardAdd() {
-  const add = useCards((s) => s.add);
-  const [front, setFront] = useState('');
-  const [backText, setBack] = useState('');
-  const [deck, setDeck] = useState('Space');
-  const [picture, setPicture] = useState<string | undefined>();
-  const [aloud, setAloud] = useState(true);
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { c } = useTheme();
+  const decks = useCards((s) => s.decks);
+  const cards = useCards((s) => s.cards);
+  const lastDeckId = useCards((s) => s.lastDeckId);
+  const { addDeck, addCard, updateCard, removeCard, restoreCard } = useCards.getState();
+  const existing = id ? live(cards).find((x) => x.id === id) : undefined;
+  const missing = !!id && !existing;
 
-  const pick = async () => {
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7, allowsEditing: true, aspect: [1, 1] });
-    if (!r.canceled && r.assets[0]) setPicture(r.assets[0].uri);
+  const liveDecks = live(decks);
+  const [front, setFront] = useState(existing?.front ?? '');
+  const [backText, setBack] = useState(existing?.back ?? '');
+  const [deckId, setDeckId] = useState<string | null>(existing?.deckId ?? lastDeckId ?? liveDecks[0]?.id ?? null);
+  const [picture, setPicture] = useState<MediaRef | undefined>(existing?.picture);
+  const [errs, setErrs] = useState<{ front?: string; back?: string }>({});
+  const [sheet, setSheet] = useState<'deck' | null>(null);
+  const [newDeck, setNewDeck] = useState('');
+  const [deckErr, setDeckErr] = useState('');
+  const [pending, setPending] = useState<'save' | 'again' | null>(null);
+  const [dupe, setDupe] = useState<'save' | 'again' | null>(null);
+  const [discard, setDiscard] = useState(false);
+  const [photoOff, setPhotoOff] = useState(false);
+  const draftId = useRef(newId()).current;
+  const saved = useRef(false);
+
+  useEffect(() => () => { if (!saved.current) discardDraft(draftId).catch(() => undefined); }, [draftId]);
+
+  if (missing) return (
+    <Screen header={<Header title="Edit card" back={{ label: 'Brain', to: 'Cards' }} />}>
+      <EmptyState title="This isn't here anymore." action={{ label: 'Back', onPress: () => back('Cards') }} />
+    </Screen>
+  );
+
+  const deck = liveDecks.find((d) => d.id === deckId);
+  const dirty = !!front.trim() || !!backText.trim();
+
+  const pickPicture = async () => {
+    const r = await pickPhotos({ feature: 'cards', draftId });
+    if (r.ok) { setPicture(r.value[0]); setPhotoOff(false); }
+    else if (r.reason === 'denied' || r.reason === 'blocked') setPhotoOff(true);
+    else if (r.reason !== 'cancelled') toast("Couldn't add the picture. Try again.");
   };
 
-  const save = () => {
-    if (!front.trim() || !backText.trim()) {
-      buzz('warn');
-      return false;
+  const finish = async (card: { id: string }, mode: 'save' | 'again') => {
+    const ref = picture;
+    let final = ref;
+    if (ref && ref.path.startsWith('media/tmp/')) final = (await commitDraft(draftId))[ref.id] ?? ref;
+    if (existing) {
+      updateCard(existing.id, { front: front.trim(), back: backText.trim(), deckId: card.id, picture: final });
+      if (existing.picture && existing.picture.id !== final?.id) removeMedia(existing.picture).catch(() => undefined);
+    } else if (!addCard({ deckId: card.id, front, back: backText, picture: final })) {
+      toast('That is a lot of cards. Delete some first.');
+      return;
     }
-    add({ front: front.trim(), back: backText.trim(), deck: deck.trim() || 'Space', picture, readAloud: aloud });
-    buzz('done');
-    return true;
+    saved.current = true;
+    haptic.success();
+    if (mode === 'again') {
+      saved.current = false;
+      setFront(''); setBack(''); setPicture(undefined); setErrs({});
+      toast('Saved');
+    } else back('Cards');
+  };
+
+  const attempt = (mode: 'save' | 'again', skipDupe = false) => {
+    const e = { front: front.trim() ? undefined : 'Add a front', back: backText.trim() ? undefined : 'Add a back' };
+    setErrs(e);
+    if (e.front || e.back) { haptic.warning(); return; }
+    if (!existing && live(cards).length >= CARD_CAP) { toast('That is a lot of cards. Delete some first.'); return; }
+    if (!deck) { setPending(mode); setSheet('deck'); return; }
+    const same = live(cards).some((x) => x.id !== existing?.id && x.deckId === deck.id && x.front.trim().toLowerCase() === front.trim().toLowerCase());
+    if (same && !skipDupe) { setDupe(mode); return; }
+    finish(deck, mode).catch(() => toast("Couldn't save. Try again."));
+  };
+
+  const createDeck = () => {
+    const err = deckNameError(newDeck, decks);
+    if (err) { setDeckErr(err); return; }
+    const d = addDeck(newDeck);
+    if (!d) return;
+    setDeckId(d.id); setNewDeck(''); setDeckErr(''); setSheet(null);
+    if (pending) { const m = pending; setPending(null); finish(d, m).catch(() => toast("Couldn't save. Try again.")); }
+  };
+
+  const cancel = () => (dirty && !existing ? setDiscard(true) : back('Cards'));
+
+  const del = () => {
+    if (!existing) return;
+    removeCard(existing.id);
+    toast('Card deleted.', { action: { label: 'Undo', onPress: () => restoreCard(existing.id) } });
+    back('Cards');
   };
 
   return (
     <Screen gap={12} header={
-      <Header title="New card" sub={`Deck: ${deck.trim() || 'Space'}`} back={{ label: 'Cancel', to: 'Kids' }}
-        right={<NavBtn label="Save" onPress={() => { if (save()) back('Kids'); }} />} />
+      <Header title={existing ? 'Edit card' : 'New card'} sub={`Deck: ${deck?.name ?? 'None yet'}`} back={{ label: 'Cancel', to: 'Cards' }} onBack={cancel}
+        right={<NavBtn label="Save" onPress={() => attempt('save')} />} />
     }>
-      <Side label="Front" bg={HERO.lime} value={front} onChange={setFront} placeholder="Which planet has rings you can see?" rows={2} />
-      <Side label="Back" bg={HERO.lav} value={backText} onChange={setBack} placeholder="Saturn" />
+      <Side label="Front" bg={HERO.lime} value={front} onChange={setFront} placeholder="Which planet has rings you can see?" error={errs.front} />
+      <Side label="Back" bg={HERO.lav} value={backText} onChange={setBack} placeholder="Saturn" error={errs.back} />
       <Group rows={[
-        { title: 'Picture', trail: picture ? <Image source={{ uri: picture }} style={{ width: 34, height: 34, borderRadius: 8 }} accessibilityLabel="Picture added" /> : 'Add', onPress: pick },
-        { title: 'Deck', trail: <TrailInput value={deck} onChangeText={setDeck} accessibilityLabel="Deck" /> },
-        { title: 'Read it aloud', trail: aloud ? 'On' : 'Off', onPress: () => setAloud((a) => !a) },
+        { title: 'Picture', trail: picture ? <Image source={{ uri: uriOf(picture) }} style={{ width: 34, height: 34, borderRadius: 8 }} accessibilityLabel="Picture added" /> : 'Add', onPress: pickPicture },
+        ...(picture ? [{ key: 'rm', title: 'Remove picture', onPress: () => setPicture(undefined) }] : []),
+        { title: 'Deck', trail: deck?.name ?? 'Pick a deck', onPress: () => setSheet('deck') },
       ]} />
-      <Btn label="Save and add another" kind="s" onPress={() => {
-        if (!save()) return;
-        setFront(''); setBack(''); setPicture(undefined);
-      }} />
+      {photoOff ? (
+        <View style={{ gap: 8 }}>
+          <Note>Photos are off for lokin</Note>
+          <Btn label="Open settings" kind="s" onPress={() => Linking.openSettings().catch(() => toast('No connection, or no app to open this.'))} />
+        </View>
+      ) : null}
+      {!existing ? <Btn label="Save and add another" kind="s" onPress={() => attempt('again')} /> : <Btn label="Delete card" kind="s" onPress={del} />}
+
+      <Sheet open={sheet === 'deck'} onClose={() => { setSheet(null); setPending(null); }} title="Deck">
+        {liveDecks.map((d) => (
+          <Pressable key={d.id} onPress={() => { setDeckId(d.id); setSheet(null); if (pending) { const m = pending; setPending(null); finish(d, m).catch(() => toast("Couldn't save. Try again.")); } }}
+            accessibilityRole="button" accessibilityLabel={d.name} style={{ minHeight: 48, justifyContent: 'center' }}>
+            <T w={d.id === deckId ? 700 : 400}>{d.id === deckId ? `${d.name}, picked` : d.name}</T>
+          </Pressable>
+        ))}
+        <View style={{ minHeight: 48, paddingHorizontal: 16, borderRadius: 16, backgroundColor: c.fill, justifyContent: 'center' }}>
+          <Field value={newDeck} onChangeText={(s) => { setNewDeck(s); setDeckErr(''); }} placeholder="New deck" accessibilityLabel="New deck" maxLength={40} />
+        </View>
+        {deckErr ? <T size={15} lh={20} w={600} accessibilityLiveRegion="polite">{deckErr}</T> : null}
+        <Btn label="Make deck" onPress={createDeck} />
+      </Sheet>
+      <ConfirmSheet open={discard} title="Discard this card?" confirmLabel="Discard" cancelLabel="Keep editing" danger
+        onConfirm={() => { setDiscard(false); back('Cards'); }} onCancel={() => setDiscard(false)} />
+      <ConfirmSheet open={!!dupe} title="You already have this one" body="A card with this front is already in this deck." confirmLabel="Save anyway" cancelLabel="Keep editing"
+        onConfirm={() => { const m = dupe; setDupe(null); if (m) attempt(m, true); }} onCancel={() => setDupe(null)} />
     </Screen>
   );
 }

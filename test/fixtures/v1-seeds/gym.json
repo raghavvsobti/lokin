@@ -1,0 +1,525 @@
+{
+ "split": "PPL",
+ "days": [
+  {
+   "type": "Push",
+   "ex": [
+    "Bench press",
+    "Shoulder press",
+    "Incline press",
+    "Cable fly",
+    "Lateral raise",
+    "Tricep pushdown"
+   ]
+  },
+  {
+   "type": "Pull",
+   "ex": [
+    "Lat pulldown",
+    "Seated row",
+    "Deadlift",
+    "Face pull",
+    "Bicep curl",
+    "Hammer curl"
+   ]
+  },
+  {
+   "type": "Legs",
+   "ex": [
+    "Squat",
+    "Lunges",
+    "Calf raise",
+    "Leg press",
+    "Romanian deadlift",
+    "Leg curl"
+   ]
+  },
+  {
+   "type": "Push",
+   "ex": [
+    "Bench press",
+    "Shoulder press",
+    "Incline press",
+    "Cable fly",
+    "Lateral raise",
+    "Tricep pushdown"
+   ]
+  },
+  {
+   "type": "Pull",
+   "ex": [
+    "Lat pulldown",
+    "Seated row",
+    "Deadlift",
+    "Face pull",
+    "Bicep curl",
+    "Hammer curl"
+   ]
+  },
+  {
+   "type": "Legs",
+   "ex": [
+    "Squat",
+    "Lunges",
+    "Calf raise",
+    "Leg press",
+    "Romanian deadlift",
+    "Leg curl"
+   ]
+  },
+  {
+   "type": "Rest",
+   "ex": []
+  }
+ ],
+ "cfg": {
+  "Lat pulldown": {
+   "sets": 3,
+   "reps": 12,
+   "kg": 45
+  },
+  "Seated row": {
+   "sets": 3,
+   "reps": 10,
+   "kg": 50
+  },
+  "Deadlift": {
+   "sets": 3,
+   "reps": 5,
+   "kg": 80
+  },
+  "Face pull": {
+   "sets": 3,
+   "reps": 15,
+   "kg": 15
+  },
+  "Bicep curl": {
+   "sets": 3,
+   "reps": 12,
+   "kg": 12
+  },
+  "Hammer curl": {
+   "sets": 3,
+   "reps": 12,
+   "kg": 10
+  },
+  "Bench press": {
+   "sets": 3,
+   "reps": 8,
+   "kg": 50
+  },
+  "Shoulder press": {
+   "sets": 3,
+   "reps": 10,
+   "kg": 14
+  },
+  "Incline press": {
+   "sets": 3,
+   "reps": 10,
+   "kg": 16
+  },
+  "Cable fly": {
+   "sets": 3,
+   "reps": 12,
+   "kg": 10
+  },
+  "Lateral raise": {
+   "sets": 3,
+   "reps": 15,
+   "kg": 6
+  },
+  "Tricep pushdown": {
+   "sets": 3,
+   "reps": 12,
+   "kg": 20
+  },
+  "Squat": {
+   "sets": 3,
+   "reps": 8,
+   "kg": 70
+  },
+  "Lunges": {
+   "sets": 3,
+   "reps": 10,
+   "kg": 12
+  },
+  "Calf raise": {
+   "sets": 3,
+   "reps": 15,
+   "kg": 40
+  },
+  "Leg press": {
+   "sets": 3,
+   "reps": 10,
+   "kg": 100
+  },
+  "Romanian deadlift": {
+   "sets": 3,
+   "reps": 10,
+   "kg": 60
+  },
+  "Leg curl": {
+   "sets": 3,
+   "reps": 12,
+   "kg": 30
+  }
+ },
+ "rest": 90,
+ "units": "kg",
+ "alarm": "6:50 am",
+ "session": null,
+ "log": [
+  {
+   "date": "2026-11-26",
+   "day": 3,
+   "type": "Push",
+   "minutes": 52,
+   "lifts": {
+    "Bench press": {
+     "kg": 45,
+     "sets": 3
+    },
+    "Shoulder press": {
+     "kg": 9,
+     "sets": 3
+    },
+    "Incline press": {
+     "kg": 11,
+     "sets": 3
+    },
+    "Cable fly": {
+     "kg": 5,
+     "sets": 3
+    },
+    "Lateral raise": {
+     "kg": 1,
+     "sets": 3
+    },
+    "Tricep pushdown": {
+     "kg": 15,
+     "sets": 3
+    }
+   }
+  },
+  {
+   "date": "2026-11-27",
+   "day": 4,
+   "type": "Pull",
+   "minutes": 51,
+   "lifts": {
+    "Lat pulldown": {
+     "kg": 40,
+     "sets": 3
+    },
+    "Seated row": {
+     "kg": 45,
+     "sets": 3
+    },
+    "Deadlift": {
+     "kg": 75,
+     "sets": 3
+    },
+    "Face pull": {
+     "kg": 10,
+     "sets": 3
+    },
+    "Bicep curl": {
+     "kg": 7,
+     "sets": 3
+    },
+    "Hammer curl": {
+     "kg": 5,
+     "sets": 3
+    }
+   }
+  },
+  {
+   "date": "2026-11-28",
+   "day": 5,
+   "type": "Legs",
+   "minutes": 50,
+   "lifts": {
+    "Squat": {
+     "kg": 65,
+     "sets": 3
+    },
+    "Lunges": {
+     "kg": 7,
+     "sets": 3
+    },
+    "Calf raise": {
+     "kg": 35,
+     "sets": 3
+    },
+    "Leg press": {
+     "kg": 95,
+     "sets": 3
+    },
+    "Romanian deadlift": {
+     "kg": 55,
+     "sets": 3
+    },
+    "Leg curl": {
+     "kg": 25,
+     "sets": 3
+    }
+   }
+  },
+  {
+   "date": "2026-11-30",
+   "day": 0,
+   "type": "Push",
+   "minutes": 48,
+   "lifts": {
+    "Bench press": {
+     "kg": 45,
+     "sets": 3
+    },
+    "Shoulder press": {
+     "kg": 9,
+     "sets": 3
+    },
+    "Incline press": {
+     "kg": 11,
+     "sets": 3
+    },
+    "Cable fly": {
+     "kg": 5,
+     "sets": 3
+    },
+    "Lateral raise": {
+     "kg": 1,
+     "sets": 3
+    },
+    "Tricep pushdown": {
+     "kg": 15,
+     "sets": 3
+    }
+   }
+  },
+  {
+   "date": "2026-12-01",
+   "day": 1,
+   "type": "Pull",
+   "minutes": 56,
+   "lifts": {
+    "Lat pulldown": {
+     "kg": 40,
+     "sets": 3
+    },
+    "Seated row": {
+     "kg": 45,
+     "sets": 3
+    },
+    "Deadlift": {
+     "kg": 75,
+     "sets": 3
+    },
+    "Face pull": {
+     "kg": 10,
+     "sets": 3
+    },
+    "Bicep curl": {
+     "kg": 7,
+     "sets": 3
+    },
+    "Hammer curl": {
+     "kg": 5,
+     "sets": 3
+    }
+   }
+  },
+  {
+   "date": "2026-12-02",
+   "day": 2,
+   "type": "Legs",
+   "minutes": 55,
+   "lifts": {
+    "Squat": {
+     "kg": 67.5,
+     "sets": 3
+    },
+    "Lunges": {
+     "kg": 9.5,
+     "sets": 3
+    },
+    "Calf raise": {
+     "kg": 37.5,
+     "sets": 3
+    },
+    "Leg press": {
+     "kg": 97.5,
+     "sets": 3
+    },
+    "Romanian deadlift": {
+     "kg": 57.5,
+     "sets": 3
+    },
+    "Leg curl": {
+     "kg": 27.5,
+     "sets": 3
+    }
+   }
+  },
+  {
+   "date": "2026-12-03",
+   "day": 3,
+   "type": "Push",
+   "minutes": 54,
+   "lifts": {
+    "Bench press": {
+     "kg": 47.5,
+     "sets": 3
+    },
+    "Shoulder press": {
+     "kg": 11.5,
+     "sets": 3
+    },
+    "Incline press": {
+     "kg": 13.5,
+     "sets": 3
+    },
+    "Cable fly": {
+     "kg": 7.5,
+     "sets": 3
+    },
+    "Lateral raise": {
+     "kg": 3.5,
+     "sets": 3
+    },
+    "Tricep pushdown": {
+     "kg": 17.5,
+     "sets": 3
+    }
+   }
+  },
+  {
+   "date": "2026-12-04",
+   "day": 4,
+   "type": "Pull",
+   "minutes": 53,
+   "lifts": {
+    "Lat pulldown": {
+     "kg": 42.5,
+     "sets": 3
+    },
+    "Seated row": {
+     "kg": 47.5,
+     "sets": 3
+    },
+    "Deadlift": {
+     "kg": 77.5,
+     "sets": 3
+    },
+    "Face pull": {
+     "kg": 12.5,
+     "sets": 3
+    },
+    "Bicep curl": {
+     "kg": 9.5,
+     "sets": 3
+    },
+    "Hammer curl": {
+     "kg": 7.5,
+     "sets": 3
+    }
+   }
+  },
+  {
+   "date": "2026-12-05",
+   "day": 5,
+   "type": "Legs",
+   "minutes": 52,
+   "lifts": {
+    "Squat": {
+     "kg": 67.5,
+     "sets": 3
+    },
+    "Lunges": {
+     "kg": 9.5,
+     "sets": 3
+    },
+    "Calf raise": {
+     "kg": 37.5,
+     "sets": 3
+    },
+    "Leg press": {
+     "kg": 97.5,
+     "sets": 3
+    },
+    "Romanian deadlift": {
+     "kg": 57.5,
+     "sets": 3
+    },
+    "Leg curl": {
+     "kg": 27.5,
+     "sets": 3
+    }
+   }
+  },
+  {
+   "date": "2026-12-07",
+   "day": 0,
+   "type": "Push",
+   "minutes": 50,
+   "lifts": {
+    "Bench press": {
+     "kg": 47.5,
+     "sets": 3
+    },
+    "Shoulder press": {
+     "kg": 11.5,
+     "sets": 3
+    },
+    "Incline press": {
+     "kg": 13.5,
+     "sets": 3
+    },
+    "Cable fly": {
+     "kg": 7.5,
+     "sets": 3
+    },
+    "Lateral raise": {
+     "kg": 3.5,
+     "sets": 3
+    },
+    "Tricep pushdown": {
+     "kg": 17.5,
+     "sets": 3
+    }
+   }
+  },
+  {
+   "date": "2026-12-08",
+   "day": 1,
+   "type": "Pull",
+   "minutes": 52,
+   "lifts": {
+    "Lat pulldown": {
+     "kg": 42.5,
+     "sets": 3
+    },
+    "Seated row": {
+     "kg": 47.5,
+     "sets": 3
+    },
+    "Deadlift": {
+     "kg": 77.5,
+     "sets": 3
+    },
+    "Face pull": {
+     "kg": 12.5,
+     "sets": 3
+    },
+    "Bicep curl": {
+     "kg": 9.5,
+     "sets": 3
+    },
+    "Hammer curl": {
+     "kg": 7.5,
+     "sets": 3
+    }
+   }
+  }
+ ]
+}

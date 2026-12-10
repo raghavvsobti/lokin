@@ -1,165 +1,293 @@
-import { useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import '@/features/calendar/selectors';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Platform, Pressable, View } from 'react-native';
 
-import { back } from '@/lib/routes';
+import { usePickedDoc } from '@/features/calendar/actions';
+import { nextFastDays, placeFor } from '@/features/calendar/fasts';
+import { shortDay } from '@/features/calendar/format';
+import { Choice } from '@/features/calendar/parts';
+import { firstReminderPassed } from '@/features/calendar/planners';
+import { AMAVASYA, EKADASHI, PURNIMA, REMINDS, REPEATS, liveEvents, useCalendar, type FastBasis, type Remind, type Repeat } from '@/features/calendar/store';
+import { findZones, zoneOf, cityOfZone } from '@/features/squad/zones';
+import { reconcile, openNotifySettings, requestNotifyPermission } from '@/lib/notify';
+import { back, go } from '@/lib/routes';
+import { activeTz, dayKey, isDay, minOf, now, parseDay, weekday, type Day, type Min } from '@/lib/time';
 import { useTheme } from '@/theme';
-import { Card, Header, Labeled, NameCard, NavBtn, Note, Pills, Row, Screen, T } from '@/ui';
-import { addDays, MONTHS, shortLabel, timeLabel, todayIso, WEEKDAYS, fromIso } from '@/features/calendar/dates';
-import { Choice, MonthGrid } from '@/features/calendar/parts';
-import { remindAt } from '@/features/calendar/remind';
-import { nextFastDay, useCalendar, type FastBasis, type Repeat } from '@/features/calendar/store';
-import { syncFastReminders } from '@/features/calendar/sync';
+import { Card, ConfirmSheet, DateField, EmptyState, Field, Header, Icon, Labeled, Note, Pills, Screen, Sheet, T, TimeField, Toggles, toast } from '@/ui';
 
-/** Artboard: design/screens/EventAdd.dc.html */
+/** Artboard: design/screens/EventAdd.dc.html. Doubles as the edit screen: EventAdd?id=... */
 
 const KINDS = ['Plan', 'Flight', 'Fast', 'Day off'] as const;
 type Kind = (typeof KINDS)[number];
 
+/** Only what is true today (SQUAD EventAdd 11). The artboard lines come back when their features ship. */
 const TIPS: Record<Kind, string> = {
-  Plan: 'Plans show on Today when the day comes.',
-  Flight: 'Flights also add a packing list and an airport cab reminder.',
-  Fast: 'You confirm each date. Meal alerts pause that day.',
-  'Day off': 'The office habit rests that day.',
+  Plan: 'Plans show on your Calendar. The next one shows on Today.',
+  Flight: 'Attach your ticket from the vault.',
+  Fast: 'You confirm each date.',
+  'Day off': 'Days off show on your Calendar.',
 };
 
-const PLACEHOLDER: Record<Kind, string> = { Plan: 'Movie with Kabir', Flight: 'Flight to Mumbai', Fast: 'Ekadashi', 'Day off': 'Office holiday' };
+/** Hints only. A hint is never saved (SQUAD-EventAdd-03). */
+const PLACEHOLDER: Record<Kind, string> = { Plan: 'Dentist', Flight: 'Flight', Fast: 'Fast', 'Day off': 'Day off' };
 
-const REPEATS: readonly Repeat[] = ['Never', 'Every day', 'Every week', 'Every month', 'Every year'];
-const REMINDS = ['None', 'At the time', '1 hour before', 'Evening before', 'Morning of'] as const;
+const FAST_REPEATS = ['Never', 'Every Ekadashi', 'Every Purnima', 'Every Amavasya'] as const;
 const FAST_REMINDS = ['None', 'Evening before'] as const;
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-type Open = '' | 'date' | 'time' | 'rep' | 'rem';
+/** The next full hour, or 11 pm at the latest. */
+const nextHour = (): Min => Math.min(23 * 60, (Math.floor(minOf(now()) / 60) + 1) * 60);
 
-function defaults(k: Kind) {
+function defaults(k: Kind): { time: Min | null; allDay: boolean; rep: string; rem: string } {
   switch (k) {
-    case 'Plan': return { time: 19 * 60 + 30 as number | null, rep: 'Never', rem: '1 hour before', att: 'None' as const };
-    case 'Flight': return { time: 7 * 60 + 20 as number | null, rep: 'Never', rem: 'Evening before', att: 'Ticket' as const };
-    case 'Fast': return { time: null, rep: 'Every Ekadashi', rem: 'Evening before', att: 'None' as const };
-    default: return { time: null, rep: 'Never', rem: 'None', att: 'None' as const };
+    case 'Plan': return { time: nextHour(), allDay: false, rep: 'Never', rem: '1 hour before' };
+    case 'Flight': return { time: null, allDay: false, rep: 'Never', rem: 'Evening before' };
+    case 'Fast': return { time: null, allDay: true, rep: 'Every Ekadashi', rem: 'Evening before' };
+    default: return { time: null, allDay: true, rep: 'Never', rem: 'None' };
   }
 }
 
-/** Minutes after midnight on `day` (or the evening before) for a reminder choice. */
-function reminderMoment(rem: string, day: string, time: number | null): { day: string; min: number } | null {
-  switch (rem) {
-    case 'At the time': return { day, min: time ?? 9 * 60 };
-    case '1 hour before': return { day, min: Math.max(0, (time ?? 9 * 60) - 60) };
-    case 'Evening before': return { day: addDays(day, -1), min: 20 * 60 };
-    case 'Morning of': return { day, min: 8 * 60 };
-    default: return null;
-  }
+function basisOf(rep: string, date: Day): FastBasis {
+  if (rep === 'Every Ekadashi') return EKADASHI;
+  if (rep === 'Every Purnima') return PURNIMA;
+  if (rep === 'Every Amavasya') return AMAVASYA;
+  if (rep.startsWith('Every ')) return { type: 'weekday', day: weekday(date) };
+  return { type: 'date', date };
 }
 
 function Expand({ children }: { children: ReactNode }) {
   return <View style={{ paddingTop: 4 }}>{children}</View>;
 }
 
-function Step({ label, onPress }: { label: string; onPress: () => void }) {
+/** A row that opens a set of choices underneath, in the Group look. */
+function ChoiceRow({ title, trail, lead, open, onToggle, children }: { title: string; trail: string; lead?: 'bell' | 'lock' | 'pin'; open: boolean; onToggle: () => void; children?: ReactNode }) {
   const { c } = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={{ minWidth: 56, minHeight: 44, paddingHorizontal: 10, borderRadius: 22, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
-      <T size={15} w={600}>{label}</T>
+    <Card padH={16} padV={2}>
+      <Pressable onPress={onToggle} accessibilityRole="button" accessibilityLabel={`${title}, ${trail}`} accessibilityState={{ expanded: open }}
+        style={{ minHeight: 52, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        {lead ? <Icon name={lead} size={22} /> : null}
+        <View style={{ flex: 1, minWidth: 0 }}><T lh={22}>{title}</T></View>
+        <View style={{ maxWidth: '55%', flexShrink: 1, alignItems: 'flex-end' }}><T size={15} lh={20} color="sub" style={{ textAlign: 'right' }}>{trail}</T></View>
+        <Icon name="go" size={18} color={c.sub} />
+      </Pressable>
+      {open ? <Expand>{children}</Expand> : null}
+    </Card>
+  );
+}
+
+function ZonePick({ value, onPick }: { value: string; onPick: (tz: string) => void }) {
+  const [q, setQ] = useState('');
+  const phone = activeTz();
+  const hits = q.trim() ? findZones(q, 6) : [];
+  return (
+    <View style={{ gap: 8, paddingBottom: 12 }}>
+      <Field value={q} onChangeText={setQ} placeholder="Search a city" accessibilityLabel="Search a city" style={{ minHeight: 44 }} />
+      <Choice options={[cityOfZone(phone), ...hits.map((z) => z.city).filter((c) => c !== cityOfZone(phone))]} value={cityOfZone(value)}
+        onPick={(city) => onPick(city === cityOfZone(phone) ? phone : (hits.find((z) => z.city === city)?.tz ?? phone))} />
+    </View>
+  );
+}
+
+function DeleteSheet({ repeating, title, onThis, onAll, onClose }: { repeating: boolean; title: string; onThis: () => void; onAll: () => void; onClose: () => void }) {
+  const { c } = useTheme();
+  const btn = (label: string, press: () => void, danger = false) => (
+    <Pressable key={label} onPress={press} accessibilityRole="button" accessibilityLabel={label}
+      style={{ minHeight: 48, borderRadius: 24, backgroundColor: danger ? c.ink : c.fill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 }}>
+      <T w={600} color={danger ? c.onink : c.ink}>{label}</T>
     </Pressable>
+  );
+  return (
+    <Sheet open onClose={onClose} title={repeating ? 'Delete this event or all?' : `Delete ${title}?`}>
+      {repeating ? [btn('This one', onThis), btn('All of them', onAll, true), btn('Cancel', onClose)] : [btn('Delete', onAll, true), btn('Cancel', onClose)]}
+    </Sheet>
   );
 }
 
 export default function EventAdd() {
-  const fasts = useCalendar((s) => s.fasts);
-  const addEvent = useCalendar((s) => s.addEvent);
-  const addFast = useCalendar((s) => s.addFast);
-  const today = todayIso();
+  const { id, date: dateParam, day: dayParam } = useLocalSearchParams<{ id?: string; date?: string; day?: string }>();
+  const events = useCalendar((s) => s.events);
+  const existing = id ? liveEvents({ events }).find((e) => e.id === id) : undefined;
+  const missing = !!id && !existing;
+  const today = dayKey();
+  const edit = !!existing;
 
-  const [kind, setKind] = useState<Kind>('Plan');
-  const [title, setTitle] = useState('');
-  const [date, setDate] = useState(addDays(today, 2));
-  const [time, setTime] = useState<number | null>(defaults('Plan').time);
-  const [rep, setRep] = useState<string>('Never');
-  const [rem, setRem] = useState<string>('1 hour before');
-  const [att, setAtt] = useState<'None' | 'Ticket'>('None');
-  const [open, setOpen] = useState<Open>('');
-  const [view, setView] = useState(() => { const d = fromIso(addDays(today, 2)); return { y: d.getFullYear(), m: d.getMonth() }; });
+  const base = existing
+    ? { kind: existing.kind as Kind, time: existing.time, allDay: existing.time === null, rep: existing.repeat as string, rem: existing.remind as string }
+    : defaults('Plan');
+  const [kind, setKind] = useState<Kind>(existing?.kind ?? 'Plan');
+  const [title, setTitle] = useState(existing?.title ?? '');
+  const [date, setDate] = useState<Day>(existing?.date ?? (isDay(dateParam) ? dateParam : today));
+  const [allDay, setAllDay] = useState(base.allDay);
+  const [time, setTime] = useState<Min | null>(base.time);
+  const [tz, setTz] = useState<string>(existing?.tz ?? activeTz());
+  const [rep, setRep] = useState<string>(base.rep);
+  const [rem, setRem] = useState<string>(base.rem);
+  const [docId, setDocId] = useState<string | null>(existing?.vaultDocId ?? null);
+  const [open, setOpen] = useState<'' | 'zone' | 'rep' | 'rem'>('');
+  const [hint, setHint] = useState('');
+  const [discard, setDiscard] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const saving = useRef(false);
+  const picked = usePickedDoc((s) => s.picked);
+  const start = useRef(JSON.stringify([kind, title, date, allDay, time, tz, rep, rem, docId]));
 
+  useEffect(() => {
+    usePickedDoc.setState({ picked: null });
+  }, []);
+  useEffect(() => {
+    if (picked) setDocId(picked.id);
+  }, [picked]);
+
+  if (missing) {
+    return (
+      <Screen tab="today" header={<Header title="Not found" back={{ label: 'Calendar', to: 'Calendar' }} />}>
+        <EmptyState title="This isn't here anymore." body="This event isn't here." action={{ label: 'Back', to: 'Calendar' }} />
+      </Screen>
+    );
+  }
+
+  const dirty = JSON.stringify([kind, title, date, allDay, time, tz, rep, rem, docId]) !== start.current;
+  const isFast = kind === 'Fast';
+  const needTitle = !isFast;
+  const blocked = needTitle && !title.trim();
   const pickKind = (k: Kind) => {
     const d = defaults(k);
-    setKind(k); setTime(d.time); setRep(d.rep); setRem(d.rem); setAtt(d.att); setOpen('');
-    if (k === 'Fast') {
-      const eka = fasts.find((f) => f.id === 'ekadashi');
-      const next = eka ? nextFastDay(eka, today) : null;
-      if (next) pickDate(next.date);
-    }
+    setKind(k); setAllDay(d.allDay); setTime(d.time); setRep(d.rep); setRem(d.rem); setOpen(''); setHint('');
   };
 
-  const pickDate = (d: string) => {
-    setDate(d);
-    const x = fromIso(d);
-    setView({ y: x.getFullYear(), m: x.getMonth() });
-  };
+  const weekdayName = WEEKDAYS[weekday(date)]!;
+  const repeatOptions: readonly string[] = isFast ? [...FAST_REPEATS, `Every ${weekdayName}`] : REPEATS;
+  const remindOptions: readonly string[] = isFast ? FAST_REMINDS : REMINDS;
+  const showDate = !isFast || rep === 'Never' || rep === `Every ${weekdayName}`;
+  const timeOn = !isFast && !(kind !== 'Flight' && allDay);
+  const pickedName = picked && picked.id === docId ? picked.name : docId ? 'Attached' : 'None';
+  const leap = rep === 'Every year' && parseDay(date).m === 2 && parseDay(date).d === 29;
+  const pastDate = date < today;
+  const reminderPassed = !isFast && !edit && rem !== 'None' && !pastDate && firstReminderPassed({ remind: rem as Remind, time: timeOn ? time : null, tz: kind === 'Flight' ? tz : null, date }, now());
 
-  const weekday = WEEKDAYS[fromIso(date).getDay()];
-  const repeatOptions = kind === 'Fast' ? ['Never', 'Every Ekadashi', 'Every Purnima', 'Every Amavasya', `Every ${weekday}`] : REPEATS;
-  const remindOptions: readonly string[] = kind === 'Fast' ? FAST_REMINDS : REMINDS;
+  const askReminders = async () => {
+    const p = await requestNotifyPermission().catch(() => 'denied' as const);
+    if (p !== 'granted') toast('Saved. Reminders are off. Turn them on in settings.', { action: { label: 'Open settings', onPress: () => void openNotifySettings().catch(() => undefined) }, ms: 8000 });
+  };
 
   const save = async () => {
-    const name = title.trim() || PLACEHOLDER[kind];
-    if (kind === 'Fast') {
-      let basis: FastBasis;
-      if (rep === 'Every Ekadashi') basis = { type: 'tithi', tithis: [11, 26], at: 'sunrise' };
-      else if (rep === 'Every Purnima') basis = { type: 'tithi', tithis: [15], at: 'evening' };
-      else if (rep === 'Every Amavasya') basis = { type: 'tithi', tithis: [30], at: 'sunrise' };
-      else if (rep.startsWith('Every ')) basis = { type: 'weekday', day: fromIso(date).getDay() };
-      else basis = { type: 'date', date };
-      addFast({ name, basis, repeats: rep === 'Never' ? 'Once' : rep, have: 'Fruit', remind: rem === 'None' ? 'None' : 'The evening before', needsConfirm: basis.type === 'tithi' });
-      syncFastReminders().catch(() => {});
-    } else {
-      const at = reminderMoment(rem, date, time);
-      const when = time != null ? `${shortLabel(date)}, ${timeLabel(time)}` : shortLabel(date);
-      const notifId = at ? await remindAt(at.day, at.min, name, when, 'Calendar', rep === 'Every day').catch(() => null) : null;
-      addEvent({ kind, title: name, date, time, repeat: rep as Repeat, remind: rem, attach: att, notifId });
+    if (saving.current) return;
+    if (blocked) return setHint('Add a title first.');
+    if (kind === 'Flight' && time === null) return setHint('Add the flight time.');
+    saving.current = true;
+    try {
+      const s = useCalendar.getState();
+      if (isFast) {
+        const label = rep === 'Never' ? 'Fast' : rep.replace(/^Every /, '');
+        const ruleId = s.addFast({ name: title.trim() || label, basis: basisOf(rep, date), remind: rem !== 'None' });
+        const rule = useCalendar.getState().fasts.find((f) => f.id === ruleId)!;
+        const next = nextFastDays(rule, [], dayKey(), 2, placeFor());
+        const confirm = rule.basis.type === 'tithi' ? ' Confirm each one.' : '';
+        if (next.length) toast(`Next dates: ${next.map((f) => shortDay(f.date)).join(', ')}.${confirm}`, { ms: 8000 });
+        void reconcile('fast').catch(() => undefined);
+        router.replace({ pathname: '/Fast', params: { id: ruleId } } as never);
+        return;
+      }
+      const input = {
+        kind: kind as 'Plan' | 'Flight' | 'Day off', title: title.trim(), date, time: timeOn ? time : null,
+        tz: kind === 'Flight' ? tz : null, repeat: rep as Repeat, remind: rem as Remind, vaultDocId: kind === 'Flight' ? docId : null,
+      };
+      if (existing) s.updateEvent(existing.id, input);
+      else s.addEvent(input);
+      void reconcile('calendar').catch(() => undefined);
+      if (rem !== 'None' && Platform.OS !== 'web') await askReminders();
+      back('Calendar');
+    } catch {
+      saving.current = false;
+      toast("Couldn't save. Try again.");
     }
-    back('Calendar');
   };
 
-  const toggle = (k: Open) => setOpen((o) => (o === k ? '' : k));
-  const nudge = (d: number) => setTime((t) => (((t ?? 9 * 60) + d) % 1440 + 1440) % 1440);
+  const finish = (message: string, undo: () => void) => {
+    setDeleting(false);
+    void reconcile('calendar').catch(() => undefined);
+    toast(message, { action: { label: 'Undo', onPress: () => { undo(); void reconcile('calendar').catch(() => undefined); } } });
+    back('Calendar');
+  };
+  const deleteAll = () => {
+    const s = useCalendar.getState();
+    s.deleteEvent(existing!.id);
+    finish(`Deleted ${existing!.title}.`, () => useCalendar.getState().restoreEvent(existing!.id));
+  };
+  const deleteOne = () => {
+    const d = isDay(dayParam) ? dayParam : existing!.date;
+    useCalendar.getState().skipDay(existing!.id, d);
+    finish('Deleted this one.', () => useCalendar.getState().unskipDay(existing!.id, d));
+  };
+
+  const SaveBtn = (
+    <Pressable onPress={save} accessibilityRole="button" accessibilityLabel="Save" accessibilityState={{ disabled: blocked }}
+      style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: '#1d1d1f', justifyContent: 'center', opacity: blocked ? 0.4 : pressed ? 0.75 : 1 })}>
+      <T w={600} color="#ffffff">Save</T>
+    </Pressable>
+  );
+
+  const toggle = (k: 'zone' | 'rep' | 'rem') => setOpen((o) => (o === k ? '' : k));
 
   return (
-    <Screen tab="today" gap={12} header={<Header title="New event" back={{ label: 'Cancel', to: 'Calendar' }} right={<NavBtn label="Save" onPress={save} />} />}>
-      <Labeled label="Type">
-        <Pills options={KINDS} value={kind} onChange={pickKind} />
-      </Labeled>
-      <NameCard label="Title" value={title} onChangeText={setTitle} placeholder={PLACEHOLDER[kind]} />
-      <Card padH={16} padV={2}>
-        <Row first lead="cal" title="Date" trail={shortLabel(date)} onPress={() => toggle('date')} />
-        {open === 'date' ? (
-          <Expand>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 4 }}>
-              <Step label="‹" onPress={() => setView((v) => { const d = new Date(v.y, v.m - 1, 1); return { y: d.getFullYear(), m: d.getMonth() }; })} />
-              <T w={600}>{`${MONTHS[view.m]} ${view.y}`}</T>
-              <Step label="›" onPress={() => setView((v) => { const d = new Date(v.y, v.m + 1, 1); return { y: d.getFullYear(), m: d.getMonth() }; })} />
-            </View>
-            <MonthGrid year={view.y} month={view.m} selected={date} onPick={(d) => { pickDate(d); setOpen(''); }}
-              onSwipe={(dir) => setView((v) => { const d = new Date(v.y, v.m + dir, 1); return { y: d.getFullYear(), m: d.getMonth() }; })} />
-          </Expand>
-        ) : null}
-        <Row lead="clock" title="Time" trail={time == null ? 'All day' : timeLabel(time)} onPress={() => toggle('time')} />
-        {open === 'time' ? (
-          <Expand>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 12 }}>
-              <Step label="−1 h" onPress={() => nudge(-60)} />
-              <Step label="−15 min" onPress={() => nudge(-15)} />
-              <Step label="+15 min" onPress={() => nudge(15)} />
-              <Step label="+1 h" onPress={() => nudge(60)} />
-            </View>
-            <Choice options={['All day', 'Set a time'] as const} value={time == null ? 'All day' : 'Set a time'} onPick={(v) => setTime(v === 'All day' ? null : (time ?? 9 * 60))} />
-          </Expand>
-        ) : null}
-        <Row title="Repeat" trail={rep} onPress={() => toggle('rep')} />
-        {open === 'rep' ? <Expand><Choice options={repeatOptions} value={rep} onPick={(v) => { setRep(v); setOpen(''); }} /></Expand> : null}
-        <Row lead="bell" title="Remind me" trail={rem} onPress={() => toggle('rem')} />
-        {open === 'rem' ? <Expand><Choice options={remindOptions} value={rem} onPick={(v) => { setRem(v); setOpen(''); }} /></Expand> : null}
-        <Row lead="lock" title="Attach from vault" trail={att} to="Vault" />
-      </Card>
+    <Screen tab="today" gap={12} header={<Header title={edit ? 'Edit event' : 'New event'} back={{ label: 'Cancel', to: 'Calendar' }} onBack={() => (dirty ? setDiscard(true) : back('Calendar'))} right={SaveBtn} />}>
+      {!edit ? (
+        <Labeled label="Type">
+          <Pills options={KINDS} value={kind} onChange={pickKind} />
+        </Labeled>
+      ) : null}
+      <NameField value={title} onChange={(t) => { setTitle(t); setHint(''); }} placeholder={PLACEHOLDER[kind]} />
+      {hint ? <T size={15} lh={20} w={600} accessibilityLiveRegion="polite" style={{ paddingHorizontal: 4 }}>{hint}</T> : null}
+      {showDate ? <DateField label="Date" value={date} onChange={setDate} /> : null}
+      {pastDate && showDate ? <Note>This date has passed. No reminder will ring.</Note> : null}
+      {!isFast && kind !== 'Flight' ? <Toggles rows={[{ title: 'All day', on: allDay, onChange: (v) => { setAllDay(v); if (!v && time === null) setTime(nextHour()); } }]} /> : null}
+      {timeOn ? <TimeField label="Time" value={time} onChange={setTime} placeholder="Pick a time" /> : null}
+      {kind === 'Flight' ? (
+        <ChoiceRow title="Time zone" trail={cityOfZone(tz)} open={open === 'zone'} onToggle={() => toggle('zone')}>
+          <ZonePick value={tz} onPick={(z) => { setTz(z); setOpen(''); }} />
+        </ChoiceRow>
+      ) : null}
+      <ChoiceRow title="Repeat" trail={rep} open={open === 'rep'} onToggle={() => toggle('rep')}>
+        <Choice options={repeatOptions} value={rep} onPick={(v) => { setRep(v); setOpen(''); }} />
+      </ChoiceRow>
+      {leap ? <Note>On non leap years this falls on 28 February.</Note> : null}
+      <ChoiceRow title="Remind me" lead="bell" trail={rem} open={open === 'rem'} onToggle={() => toggle('rem')}>
+        <Choice options={remindOptions} value={rem} onPick={(v) => { setRem(v); setOpen(''); }} />
+      </ChoiceRow>
+      {reminderPassed ? <Note>That reminder time has passed.</Note> : null}
+      {kind === 'Flight' ? (
+        <Card padH={16} padV={2}>
+          <Pressable onPress={() => go('Vault', { pick: '1' })} accessibilityRole="button" accessibilityLabel={`Attach from vault, ${pickedName}`}
+            style={{ minHeight: 52, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Icon name="lock" size={22} />
+            <View style={{ flex: 1, minWidth: 0 }}><T lh={22}>Attach from vault</T></View>
+            <View style={{ maxWidth: '55%', flexShrink: 1, alignItems: 'flex-end' }}><T size={15} lh={20} color="sub" style={{ textAlign: 'right' }}>{pickedName}</T></View>
+            <Icon name="go" size={18} color="sub" />
+          </Pressable>
+        </Card>
+      ) : null}
       <Note>{TIPS[kind]}</Note>
+      {edit ? (
+        <Card padH={16} padV={2}>
+          <Pressable onPress={() => setDeleting(true)} accessibilityRole="button" accessibilityLabel="Delete event" style={{ minHeight: 52, justifyContent: 'center' }}>
+            <T color="#d4351c" w={600}>Delete event</T>
+          </Pressable>
+        </Card>
+      ) : null}
+      {deleting && existing ? <DeleteSheet repeating={existing.repeat !== 'Never'} title={existing.title} onThis={deleteOne} onAll={deleteAll} onClose={() => setDeleting(false)} /> : null}
+      <ConfirmSheet open={discard} title="Discard this event?" confirmLabel="Discard" cancelLabel="Keep editing" onConfirm={() => { setDiscard(false); back('Calendar'); }} onCancel={() => setDiscard(false)} />
     </Screen>
   );
 }
+
+function NameField({ value, onChange, placeholder }: { value: string; onChange: (s: string) => void; placeholder: string }) {
+  return (
+    <Card padH={20} padV={16}>
+      <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>Title</T>
+      <Field value={value} onChangeText={onChange} placeholder={placeholder} size={26} lh={32} multiline accessibilityLabel="Title" />
+    </Card>
+  );
+}
+

@@ -22,6 +22,53 @@ export const TABS: { key: TabKey; label: string; icon: 'today' | 'people' | 'hea
   { key: 'stuff', label: 'Stash', icon: 'stuff', root: 'Things' },
 ];
 
+/** Every screen a notification, deep link or `go()` may open, by artboard name. */
+export const ROUTES: readonly string[] = [
+  'Main', 'People', 'Health', 'Cards', 'Things',
+  'AlarmEdit', 'Alarms', 'Body', 'Brief', 'Calendar', 'CarCheck', 'CarLogAdd', 'CarPart', 'CardAdd', 'Celebrate',
+  'ClothAdd', 'ClothItem', 'ClothPhotos', 'Dictionary', 'DocAdd', 'Emergency', 'EventAdd', 'Exercise', 'ExercisePick',
+  'Fast', 'First', 'FitAdd', 'GadgetAdd', 'GadgetItem', 'Gadgets', 'GoalAdd', 'Goals', 'Grow', 'GymDay', 'GymPlan',
+  'GymPlanEdit', 'Habit', 'HabitAdd', 'Home', 'HomeAdd', 'Inbox', 'Journal', 'Kids', 'ListAdd', 'Lists', 'Login',
+  'Manifest', 'ManifestAdd', 'ManifestPing', 'ManifestSession', 'Map', 'MedAdd', 'Medicine', 'Meditate', 'MeditateAdd',
+  'MeditatePlay', 'Midnight', 'Modes', 'Mood', 'NoteDraw', 'NoteEdit', 'NoteList', 'Notes', 'Onboard', 'Outfit', 'Packing',
+  'Passphrase', 'Person', 'PersonAdd', 'Pings', 'QuickAdd', 'Reading', 'RecapPing', 'RemindEdit', 'Report', 'Routine',
+  'Salon', 'SalonAdd', 'SalonVisit', 'ScreenTime', 'Settings', 'Setup', 'Sick', 'SipAdd', 'Sips', 'Streak', 'Supplies',
+  'SupplyAdd', 'SupplyItem', 'Tasks', 'Todo', 'TodoEdit', 'Vault', 'VisionBoard', 'Wardrobe', 'Water', 'Widget',
+  'WordCheck', 'Words',
+];
+
+/** True when `name` is a screen. */
+export function isRoute(name: string): boolean {
+  return ROUTES.includes(name);
+}
+
+/** Screens that show one record. Opened without an `id` they open their list instead, never "the first one". */
+export const LIST_OF: Readonly<Record<string, string>> = {
+  Person: 'People', SupplyItem: 'Supplies', GadgetItem: 'Gadgets', ClothItem: 'Wardrobe', CarPart: 'CarCheck',
+  SalonVisit: 'Salon', NoteEdit: 'Notes', ManifestSession: 'Manifest', MeditatePlay: 'Meditate', Habit: 'Streak',
+};
+
+/** Screens a person can reach before they finish signing in. */
+export const OPEN_ROUTES: readonly string[] = ['Login', 'Setup', 'Passphrase'];
+
+export type SettingsLike = { mode: 'none' | 'local' | 'google'; onboarded: boolean; onboarding: { step: string | null } | null };
+
+/**
+ * Where the Gate must send a person, or null to leave them where they are.
+ * `segment` is the first URL segment ('' or 'index' for Today).
+ */
+export function decideRoute(s: SettingsLike, segment: string): string | null {
+  const seg = segment || 'index';
+  const signedIn = s.mode !== 'none';
+  if (!signedIn) return OPEN_ROUTES.includes(seg) ? null : '/Login';
+  if (!s.onboarded) {
+    if (seg === 'Onboard' || seg === 'Setup') return null;
+    return s.onboarding?.step === 'perms' ? '/Setup' : '/Onboard';
+  }
+  if (seg === 'Login' || seg === 'Onboard') return '/';
+  return null;
+}
+
 /** Path for a screen named like its artboard, e.g. path('ManifestSession') -> '/ManifestSession'. */
 export function path(name: string): string {
   return (TAB_ROOTS as Record<string, string>)[name] ?? `/${name}`;
@@ -29,6 +76,8 @@ export function path(name: string): string {
 
 /** Open a screen by artboard name. Tab roots pop back to the existing root. */
 export function go(name: string, params?: Record<string, string>) {
+  const list = LIST_OF[name];
+  if (list && !params?.id) return go(list);
   const p = path(name);
   if (p in reverseRoots) router.navigate(p as never);
   else router.push({ pathname: p, params } as never);

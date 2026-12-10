@@ -1,33 +1,44 @@
-import { addDays, dayKey, daysBetween, fromKey } from '@/features/glow/dates';
-import { dropSeedStep, persisted, uid } from '@/lib/store';
-import { TINT } from '@/theme';
+import { isPlain, type Raw } from '@/lib/deep';
+import { newId } from '@/lib/id';
+import type { Money } from '@/lib/format';
+import type { MediaRef } from '@/lib/media';
+import { create, touch, type BaseRecord } from '@/lib/record';
+import { dropSeedStep, persisted } from '@/lib/store';
+import { addDays, dayKey, now, type Day, type Min, type Ms } from '@/lib/time';
 
 export const SERVICES = ['Haircut', 'Fade', 'Beard trim', 'Shave', 'Head massage', 'Facial', 'Hair colour', 'Eyebrows', 'Manicure'] as const;
+/** A visit with one of these starts the haircut countdown. A manicure does not (GLOW Salon R2). */
+export const CUT_SERVICES = ['Haircut', 'Fade', 'Hair colour'] as const;
+export const RATINGS = ['Fire', 'Good', 'Okay', 'Meh'] as const;
+export type Rating = (typeof RATINGS)[number];
+export type PhotoSlot = 'before' | 'after' | 'ref';
 
-export type Visit = {
-  id: string;
-  /** 'YYYY-MM-DD' */
-  date: string;
+export type Visit = BaseRecord & {
+  date: Day;
   services: string[];
   /** How to ask for it again. */
-  exact: string;
+  exactText: string;
   place: string;
   barber: string;
-  price: number | null;
-  withTip: boolean;
-  rating: string;
+  price: Money | null;
+  tipped: boolean;
+  rating: Rating | null;
   products: string;
-  /** Weeks until the next visit. */
-  every: number;
-  photos: { before: string | null; after: string | null; ref: string | null };
-  /** Drawing shown when there is no photo: short fade or longer hair. */
-  art: 'fade' | 'long';
+  /** Weeks until the next visit, 1 to 26. */
+  repeatWeeks: number;
+  photos: Record<PhotoSlot, MediaRef | null>;
 };
 
-type SalonData = { visits: Visit[] };
-type SalonActions = {
-  save: (v: Visit) => void;
-  setPhoto: (id: string, k: keyof Visit['photos'], uri: string) => void;
+export type SalonData = { visits: Visit[]; reminderOn: boolean; reminderTime: Min };
+
+export type VisitDraft = Omit<Visit, keyof BaseRecord>;
+
+export type SalonActions = {
+  save: (v: VisitDraft & { id?: string }) => Visit;
+  remove: (id: string) => void;
+  restore: (id: string) => void;
+  setPhoto: (id: string, slot: PhotoSlot, ref: MediaRef | null) => void;
+  setReminder: (on: boolean) => void;
 };
 
 declare module '@/lib/store' {
@@ -36,69 +47,75 @@ declare module '@/lib/store' {
   }
 }
 
-export const RATINGS = ['Fire', 'Good', 'Okay', 'Meh'] as const;
+export const blankVisit = (today: Day = dayKey()): VisitDraft => ({
+  date: today, services: [], exactText: '', place: '', barber: '', price: null, tipped: false, rating: null, products: '', repeatWeeks: 4,
+  photos: { before: null, after: null, ref: null },
+});
 
-const seedVisits = (): Visit[] => [
-  { id: 'v1', date: '2026-11-17', services: ['Fade', 'Beard trim', 'Eyebrows'], exact: 'Low skin fade, No. 2 above. Scissor top, 2 inches, pushed back. Beard at 3 mm, sharp line.', place: 'Kut Kings', barber: 'Imran', price: 650, withTip: true, rating: 'Fire', products: 'Matte clay', every: 4, photos: { before: null, after: null, ref: null }, art: 'fade' },
-  { id: 'v2', date: '2026-10-20', services: ['Fade', 'Head massage'], exact: 'Low skin fade, No. 2 above. Scissor top, pushed back.', place: 'Kut Kings', barber: 'Imran', price: 700, withTip: true, rating: 'Good', products: '', every: 4, photos: { before: null, after: null, ref: null }, art: 'fade' },
-  { id: 'v3', date: '2026-09-22', services: ['Haircut', 'Facial'], exact: 'Scissor cut all over, 1 inch off. Natural neckline.', place: 'Glow Studio', barber: '', price: 1800, withTip: false, rating: 'Okay', products: 'Sea salt spray', every: 4, photos: { before: null, after: null, ref: null }, art: 'long' },
-];
+/** A fresh install: no visits, reminder off at 9 am. */
+export const empty = (): SalonData => ({ visits: [], reminderOn: false, reminderTime: 540 });
 
-/** A fresh install: no visits. */
-export const empty = (): SalonData => ({ visits: [] });
+/** Three sample visits from the Salon artboards, 22, 50 and 79 days back (a 4 week habit). */
+export const seed = (at: Ms): SalonData => {
+  const today = dayKey(at);
+  const inr = (n: number): Money => ({ minor: n * 100, currency: 'INR' });
+  const row = (slug: string, ago: number, p: Partial<VisitDraft>): Visit => ({ ...create<Visit>({ ...blankVisit(addDays(today, -ago)), ...p }, at), id: `seed:salon:${slug}` });
+  return {
+    ...empty(),
+    visits: [
+      row('v1', 22, { services: ['Fade', 'Beard trim', 'Eyebrows'], exactText: 'Low skin fade, No. 2 above. Scissor top, 2 inches, pushed back. Beard at 3 mm, sharp line.', place: 'Kut Kings', barber: 'Imran', price: inr(650), tipped: true, rating: 'Fire', products: 'Matte clay' }),
+      row('v2', 50, { services: ['Fade', 'Head massage'], exactText: 'Low skin fade, No. 2 above. Scissor top, pushed back.', place: 'Kut Kings', barber: 'Imran', price: inr(700), tipped: true, rating: 'Good' }),
+      row('v3', 79, { services: ['Haircut', 'Facial'], exactText: 'Scissor cut all over, 1 inch off. Natural neckline.', place: 'Glow Studio', price: inr(1800), rating: 'Okay', products: 'Sea salt spray' }),
+    ],
+  };
+};
 
-/** Three sample visits from the Salon artboards. */
-export const seed = (): SalonData => ({ visits: seedVisits() });
+/* ---------- v1 -> v2 ---------- */
+
+const v1Visit = (id: string, date: string, services: string[], exact: string, place: string, barber: string, price: number, withTip: boolean, rating: string, products: string, art: string) =>
+  ({ id, date, services, exact, place, barber, price, withTip, rating, products, every: 4, photos: { before: null, after: null, ref: null }, art });
+const v1Seed = (): Raw => ({
+  visits: [
+    v1Visit('v1', '2026-11-17', ['Fade', 'Beard trim', 'Eyebrows'], 'Low skin fade, No. 2 above. Scissor top, 2 inches, pushed back. Beard at 3 mm, sharp line.', 'Kut Kings', 'Imran', 650, true, 'Fire', 'Matte clay', 'fade'),
+    v1Visit('v2', '2026-10-20', ['Fade', 'Head massage'], 'Low skin fade, No. 2 above. Scissor top, pushed back.', 'Kut Kings', 'Imran', 700, true, 'Good', '', 'fade'),
+    v1Visit('v3', '2026-09-22', ['Haircut', 'Facial'], 'Scissor cut all over, 1 inch off. Natural neckline.', 'Glow Studio', '', 1800, false, 'Okay', 'Sea salt spray', 'long'),
+  ],
+});
+
+/** v1 to v2: untouched samples go, rupees become minor units, a cache photo path is not kept. */
+export const migrate2 = (old: Raw, ctx: Parameters<ReturnType<typeof dropSeedStep>>[1]): Raw => {
+  const kept = dropSeedStep(v1Seed as () => Raw, (() => ({ visits: [] })) as () => Raw)(old, ctx);
+  const at = ctx.now;
+  const str = (v: unknown) => (typeof v === 'string' ? v : '');
+  const visits = (Array.isArray(kept.visits) ? kept.visits.filter(isPlain) : []).map((v): Visit => ({
+    id: typeof v.id === 'string' ? v.id : newId(), createdAt: at, updatedAt: at, deletedAt: null,
+    date: str(v.date), services: Array.isArray(v.services) ? v.services.filter((s): s is string => typeof s === 'string') : [],
+    exactText: str(v.exact), place: str(v.place), barber: str(v.barber),
+    price: typeof v.price === 'number' ? { minor: Math.round(v.price * 100), currency: 'INR' } : null,
+    tipped: v.withTip === true, rating: (RATINGS as readonly string[]).includes(str(v.rating)) ? (v.rating as Rating) : null,
+    products: str(v.products), repeatWeeks: typeof v.every === 'number' ? Math.max(1, Math.min(26, v.every)) : 4,
+    photos: { before: null, after: null, ref: null },
+  }));
+  return { visits, reminderOn: false, reminderTime: 540 } as unknown as Raw;
+};
 
 export const useSalon = persisted('salon', {
   version: 2,
   empty,
   seed,
-  migrations: { 2: dropSeedStep(seed, empty) },
-  actions: (set): SalonActions => ({
-    save: (v) => set((s) => {
-      const list = s.visits.some((x) => x.id === v.id) ? s.visits.map((x) => (x.id === v.id ? v : x)) : [...s.visits, v];
-      return { visits: list.sort((a, b) => b.date.localeCompare(a.date)) };
-    }),
-    setPhoto: (id, k, uri) => set((s) => ({ visits: s.visits.map((v) => (v.id === id ? { ...v, photos: { ...v.photos, [k]: uri } } : v)) })),
+  migrations: { 2: migrate2 },
+  media: (d) => d.visits.flatMap((v) => Object.values(v.photos).filter((p): p is MediaRef => p !== null)),
+  actions: (set, get): SalonActions => ({
+    save: (draft) => {
+      const found = draft.id ? get().visits.find((v) => v.id === draft.id) : undefined;
+      const { id: _id, ...fields } = draft;
+      const rec = found ? touch(found, fields) : create<Visit>(fields);
+      set((s) => ({ visits: found ? s.visits.map((v) => (v.id === rec.id ? rec : v)) : [...s.visits, rec] }));
+      return rec;
+    },
+    remove: (id) => set((s) => ({ visits: s.visits.map((v) => (v.id === id ? { ...v, deletedAt: now(), updatedAt: now() } : v)) })),
+    restore: (id) => set((s) => ({ visits: s.visits.map((v) => (v.id === id ? { ...v, deletedAt: null, updatedAt: now() } : v)) })),
+    setPhoto: (id, slot, ref) => set((s) => ({ visits: s.visits.map((v) => (v.id === id ? touch(v, { photos: { ...v.photos, [slot]: ref } }) : v)) })),
+    setReminder: (reminderOn) => set({ reminderOn }),
   }),
 });
-
-export const newVisit = (from?: Visit): Visit => ({
-  id: uid(), date: dayKey(), services: from?.services ?? ['Fade', 'Beard trim'], exact: from?.exact ?? '', place: from?.place ?? '', barber: from?.barber ?? '',
-  price: from?.price ?? null, withTip: false, rating: '', products: from?.products ?? '', every: from?.every ?? 4, photos: { before: null, after: null, ref: null }, art: from?.art ?? 'fade',
-});
-
-/** 'Fade, beard trim' */
-export const servicesText = (v: Visit) => v.services.map((x, i) => (i ? x.toLowerCase() : x)).join(', ');
-/** 'Imran, Kut Kings' */
-export const whoText = (v: Visit) => [v.barber, v.place].filter(Boolean).join(', ');
-
-/** Days until the next visit (negative when overdue) and days since the last. */
-export function nextVisit(visits: Visit[]) {
-  const last = visits[0];
-  if (!last) return null;
-  const d = fromKey(last.date);
-  return { last, since: daysBetween(d, new Date()), inDays: daysBetween(new Date(), addDays(d, last.every * 7)) };
-}
-
-/** Most frequent non-empty value. */
-export function mostOf(values: string[]) {
-  const n = new Map<string, number>();
-  values.filter(Boolean).forEach((v) => n.set(v, (n.get(v) ?? 0) + 1));
-  return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
-}
-
-export const visitTint = (i: number) => [TINT[0], TINT[1], TINT[2]][i % 3];
-
-const BODY = '<path d="M38 120c0-18 10-26 22-26s22 8 22 26z" fill="#34435a"/><rect x="52" y="78" width="16" height="18" fill="#c58c63"/><ellipse cx="60" cy="56" rx="28" ry="32" fill="#d9a07a"/>';
-const SMILE = '<path d="M46 86c8 6 20 6 28 0" stroke="#2a2320" stroke-width="5" fill="none" stroke-linecap="round"/>';
-export const HEAD = {
-  fade: `${BODY}<path d="M30 46c-2-22 12-32 30-32s32 10 30 32c-4-8-12-12-30-12s-26 4-30 12z" fill="#2a2320"/><path d="M30 46c0 6 1 10 2 12M90 46c0 6-1 10-2 12" stroke="#6b5a52" stroke-width="3"/>${SMILE}`,
-  long: `${BODY}<path d="M26 52c-4-30 14-42 34-42s38 12 34 42c-2-10-8-18-16-20-10 6-26 6-36 0-8 2-14 10-16 20z" fill="#2a2320"/>${SMILE}`,
-};
-
-/** Text for "Copy for next visit". */
-export const copyText = (v: Visit) =>
-  [`Same as last time, please: ${v.exact || servicesText(v)}`, `Services: ${v.services.join(', ')}.`, v.products ? `Products: ${v.products}.` : '', whoText(v) ? `Last done by ${whoText(v)}.` : '']
-    .filter(Boolean).join('\n');

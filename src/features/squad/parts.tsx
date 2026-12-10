@@ -1,16 +1,18 @@
 import { Image } from 'expo-image';
+import { uriOf } from '@/lib/media';
 import { type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useTheme } from '@/theme';
-import { Icon, T, type IconName } from '@/ui';
+import { EmptyState, Header, Icon, Screen, T, type IconName } from '@/ui';
 import { initial, MONTHS } from './logic';
 import type { DayMonth, Person } from './store';
 
 /** Round photo, or the initial on a soft circle (canvas `av()`). */
-export function Face({ p, size = 40, bg, font }: { p: Pick<Person, 'name' | 'photo'>; size?: number; bg?: string; font?: number }) {
+export function Face({ p, size = 40, bg, font }: { p: Pick<Person, 'name' | 'photo' | 'photoUri'>; size?: number; bg?: string; font?: number }) {
   const { c } = useTheme();
-  if (p.photo) return <Image source={{ uri: p.photo }} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="cover" accessibilityIgnoresInvertColors />;
+  const uri = p.photo ? uriOf(p.photo) : p.photoUri;
+  if (uri) return <Image source={{ uri }} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="cover" accessibilityIgnoresInvertColors />;
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
       style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg ?? c.fill, alignItems: 'center', justifyContent: 'center' }}>
@@ -75,5 +77,14 @@ export function EditRow({ lead, title, sub, trail, open, onToggle, first, childr
       </Pressable>
       {open ? children : null}
     </View>
+  );
+}
+
+/** The shared "gone" screen. `body` says what is missing, the button goes back. */
+export function NotFound({ body, back, tab = 'people' }: { body: string; back: { label: string; to: string }; tab?: 'people' | 'today' }) {
+  return (
+    <Screen tab={tab} header={<Header title="Not found" back={back} />}>
+      <EmptyState title="This isn't here anymore." body={body} action={{ label: 'Back', to: back.to }} />
+    </Screen>
   );
 }

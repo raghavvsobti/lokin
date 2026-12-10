@@ -5,6 +5,8 @@
  * That is why every computed fast date is shown for the user to confirm.
  */
 
+import { atMin, parseDay, type Day, type Ms } from '@/lib/time';
+
 const RAD = Math.PI / 180;
 const norm = (deg: number) => ((deg % 360) + 360) % 360;
 
@@ -46,12 +48,33 @@ export function tithiAt(date: Date) {
   return Math.floor(elong / 12) + 1;
 }
 
-/** Tithi at local sunrise (taken as 6:00 am) on a calendar day. This is the tithi the day is named after. */
-export function tithiOfDay(year: number, month: number, day: number) {
-  return tithiAt(new Date(year, month, day, 6, 0, 0));
+/** Where the tithi is worked out for: a place and its zone. */
+export type Place = { city: string; lat: number; lng: number; tz: string };
+
+/**
+ * Sunrise in epoch ms on a local calendar day at a place (the NOAA sunrise equation, within a few
+ * minutes). Returns 6:00 local clock time in the place's zone when the sun does not rise or set that day.
+ */
+export function sunriseAt(day: Day, place: Pick<Place, 'lat' | 'lng' | 'tz'>): Ms {
+  const { y, m, d } = parseDay(day);
+  const noonUtc = Date.UTC(y, m - 1, d, 12, 0, 0);
+  const julian = noonUtc / 86400000 + 2440587.5;
+  const n = Math.round(julian - 2451545.0 + 0.0008);
+  const jStar = n - place.lng / 360;
+  const M = norm(357.5291 + 0.98560028 * jStar);
+  const Mr = M * RAD;
+  const C = 1.9148 * Math.sin(Mr) + 0.02 * Math.sin(2 * Mr) + 0.0003 * Math.sin(3 * Mr);
+  const lambda = norm(M + C + 180 + 102.9372);
+  const lr = lambda * RAD;
+  const transit = 2451545.0 + jStar + 0.0053 * Math.sin(Mr) - 0.0069 * Math.sin(2 * lr);
+  const decl = Math.asin(Math.sin(lr) * Math.sin(23.4397 * RAD));
+  const cosW = (Math.sin(-0.833 * RAD) - Math.sin(place.lat * RAD) * Math.sin(decl)) / (Math.cos(place.lat * RAD) * Math.cos(decl));
+  if (cosW < -1 || cosW > 1) return atMin(day, 360, place.tz);
+  const rise = transit - Math.acos(cosW) / (2 * Math.PI);
+  return Math.round((rise - 2440587.5) * 86400000);
 }
 
-/** Tithi at moonrise on a full-moon evening (taken as 6:00 pm). Purnima fasts follow the evening tithi. */
-export function tithiOfEvening(year: number, month: number, day: number) {
-  return tithiAt(new Date(year, month, day, 18, 0, 0));
-}
+/** Tithi 1..30 at a moment, in ms. The injectable form of `tithiAt`. */
+export type TithiFn = (at: Ms) => number;
+
+export const tithiAtMs: TithiFn = (at) => tithiAt(new Date(at));

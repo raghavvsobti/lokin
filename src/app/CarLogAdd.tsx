@@ -1,83 +1,132 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { JOBS, PARTS, SPEC, allStatus, lastJob, useCar, type Job } from '@/features/car/store';
-import { fmtShort, fmtWhen, group, num, rupees, today, type ISODay } from '@/features/home/dates';
-import { done, pickBill, tick, type FileRef } from '@/features/home/device';
-import { DateSheet, InputTrail } from '@/features/home/form';
-import { useHome } from '@/features/home/store';
+import { logVisit } from '@/features/car/actions';
+import { currentOdo, lastJob, defaultIntervals } from '@/features/car/logic';
+import { JOBS, PARTS, isPart, useCar, useVehicle, type Job, type VisitJob } from '@/features/car/store';
+import { Gone, InputTrail, MoneyTrail, NameInput, readMoney, useDiscard } from '@/features/care/form';
+import { failLine, useDraft } from '@/features/care/media';
+import { fullDay } from '@/features/care/util';
+import { formatDistance, formatMoney, localePrefs, type Money } from '@/lib/format';
+import { haptic } from '@/lib/haptics';
+import { pickFile, type MediaRef } from '@/lib/media';
+import { live } from '@/lib/record';
 import { back } from '@/lib/routes';
-import { Chips, Group, Header, Labeled, NavBtn, Note, Screen, type RowSpec } from '@/ui';
+import { addMonths, dayKey, type Day } from '@/lib/time';
+import { Chips, ConfirmSheet, DateField, Group, Header, Labeled, NavBtn, Note, Screen, T, Toggles, toast } from '@/ui';
 
-/** Artboard: design/screens/CarLogAdd.dc.html */
+/** Artboard: design/screens/CarLogAdd.dc.html. `part` starts a new log, `visitId` edits one. */
 
 const withFilter = (j: Job): Job[] => (j === 'Engine oil' ? ['Engine oil', 'Oil filter'] : [j]);
 
 export default function CarLogAdd() {
-  const { part } = useLocalSearchParams<{ part?: string }>();
-  const car = useCar();
-  const markDone = useHome((s) => s.markDone);
+  const { part, visitId } = useLocalSearchParams<{ part?: string; visitId?: string }>();
+  const vehicle = useVehicle();
+  const readings = useCar((s) => s.readings);
+  const visits = useCar((s) => s.visits);
+  const editing = visitId ? live(visits).find((v) => v.id === visitId) : undefined;
+  const draft = useDraft();
+  const today = dayKey();
+
+  const mineReadings = live(readings).filter((r) => r.vehicleId === vehicle?.id);
+  const odo = currentOdo(mineReadings);
+  const mineVisits = live(visits).filter((v) => v.vehicleId === vehicle?.id);
+  const currency = mineVisits.find((v) => v.total)?.total?.currency ?? localePrefs().currency;
 
   const [picked, setPicked] = useState<Job[]>(() => {
-    if (part && (JOBS as readonly string[]).includes(part)) return withFilter(part as Job);
-    const top = allStatus(car).filter((s) => s.last).sort((a, b) => b.urgency - a.urgency)[0];
-    return top ? withFilter(top.part) : [];
+    if (editing) return editing.jobs.map((j) => j.job);
+    if (part && (JOBS as readonly string[]).includes(part)) return part === 'Engine oil' ? [part as Job] : withFilter(part as Job);
+    return [];
   });
-  const [date, setDate] = useState<ISODay>(today());
-  const [km, setKm] = useState(car.odo);
-  const [paid, setPaid] = useState<number | null>(null);
-  const [garage, setGarage] = useState<string | null>(null);
-  const [bill, setBill] = useState<FileRef | undefined>();
-  const [picking, setPicking] = useState(false);
+  const [date, setDate] = useState<Day>(editing?.date ?? today);
+  const [month, setMonth] = useState(!!editing?.approx);
+  const [km, setKm] = useState(String(editing?.odometer ?? (odo || '')));
+  const [paid, setPaid] = useState(editing?.total ? String(editing.total.minor / 100) : '');
+  const [garage, setGarage] = useState(editing?.garage ?? '');
+  const [bill, setBill] = useState<MediaRef | undefined>(editing?.bill);
+  const [other, setOther] = useState(editing?.jobs.find((j) => j.job === 'Other')?.label ?? '');
+  const [tried, setTried] = useState(false);
+  const [ask, setAsk] = useState<null | 'filter' | 'delete'>(null);
 
-  const lastPrice = (j: Job) => lastJob(car, j)?.job.price ?? 0;
-  const suggested = picked.reduce((a, j) => a + lastPrice(j), 0);
-  const total = paid ?? suggested;
-  const lastGarage = picked.map((j) => lastJob(car, j)?.visit.garage).find(Boolean) ?? car.visits[0]?.garage ?? '';
-  const where = garage ?? lastGarage;
+  const dirty = !editing ? picked.length > 0 || !!garage || !!paid || !!bill : true;
+  const discard = useDiscard(dirty && !editing, 'CarCheck');
 
-  const kmPart = PARTS.find((p) => picked.includes(p) && SPEC[p].km);
-  const nextRow: RowSpec[] = kmPart
-    ? [{ title: kmPart === 'Engine oil' ? 'Next oil change' : `Next ${kmPart.toLowerCase()} change`, sub: 'Worked out for you', trail: `${group(km + (SPEC[kmPart].km ?? 0))} km` }]
-    : [];
+  if (!vehicle || (visitId && !editing)) return <Gone title="Log car work" line="This visit is gone." back={{ label: 'Car check', to: 'CarCheck' }} />;
+
+  const unit = vehicle.unit;
+  const kmN = Number(km.replace(/[^\d]/g, ''));
+  const money = readMoney(paid, currency);
+  const kmWarn = kmN && kmN < odo && !editing ? `That is lower than ${formatDistance(odo, unit)}.` : '';
+  const bigJump = kmN - odo > (unit === 'km' ? 5000 : 3000) && !editing;
+  const fullPicked = picked.includes('Full service');
+  const offerFilter = picked.includes('Engine oil') && !picked.includes('Oil filter');
+  const oilPart = PARTS.find((p) => picked.includes(p) && vehicle.intervals[p]?.distance) ;
+  const intervals = vehicle.intervals ?? defaultIntervals(unit);
+  const next = oilPart && kmN ? formatDistance(kmN + (intervals[oilPart]?.distance ?? 0), unit) : '';
+  const lastPrice = (j: Job): Money | undefined => lastJob(mineVisits, j)?.job.price;
 
   const toggle = (j: Job) => {
-    tick();
+    haptic.select();
     setPicked((p) => (p.includes(j) ? p.filter((x) => x !== j) : [...p, j]));
   };
+  const attach = async () => {
+    const r = await pickFile({ feature: 'car', draftId: draft.draftId, types: ['application/pdf', 'image/*'] });
+    if (r.ok) setBill(r.value);
+    else { const l = failLine(r.reason, 'file'); if (l) toast(l); }
+  };
 
-  const save = () => {
-    if (!picked.length) return;
-    // Split what was paid across the jobs, weighted by what each cost last time.
-    const weights = picked.map((j) => lastPrice(j) || 1);
-    const sum = weights.reduce((a, b) => a + b, 0);
-    const prices = weights.map((w) => Math.round((total * w) / sum));
-    prices[prices.length - 1] += total - prices.reduce((a, b) => a + b, 0);
-    // Full service first, so the history reads 'Last: full service'.
-    const rank = (j: Job) => (j === 'Full service' ? -1 : JOBS.indexOf(j));
-    const jobs = picked.map((j, i) => ({ job: j, price: prices[i] })).sort((x, y) => rank(x.job) - rank(y.job));
-    car.log({ date, km, garage: where.trim() || 'Garage', bill, jobs });
-    if (picked.includes('Full service')) markDone('Car service', date);
-    done();
+  const save = async () => {
+    setTried(true);
+    if (!picked.length || !kmN || money.state === 'bad' || (picked.includes('Other') && !other.trim())) return;
+    const jobs: VisitJob[] = picked
+      .slice().sort((a, b) => (a === 'Full service' ? -1 : b === 'Full service' ? 1 : JOBS.indexOf(a) - JOBS.indexOf(b)))
+      .map((job) => ({ job, ...(job === 'Other' ? { label: other.trim() } : {}), ...(editing?.jobs.find((j) => j.job === job)?.price ? { price: editing.jobs.find((j) => j.job === job)!.price } : {}) }));
+    const [kept] = bill ? await draft.commit([bill]) : [undefined];
+    const input = { vehicleId: vehicle.id, date: month ? (`${date.slice(0, 7)}-01` as Day) : date, ...(month ? { approx: true } : {}), odometer: kmN, ...(garage.trim() ? { garage: garage.trim() } : {}), ...(money.state === 'ok' ? { total: money.money } : {}), jobs, ...(kept ? { bill: kept } : {}) };
+    if (editing) useCar.getState().updateVisit(editing.id, { ...input, approx: month ? true : undefined, garage: input.garage, total: input.total, bill: kept });
+    else logVisit(input);
+    haptic.success();
     back('CarCheck');
   };
 
+  const onDelete = () => {
+    if (!editing) return;
+    useCar.getState().removeVisit(editing.id);
+    setAsk(null);
+    back('CarCheck');
+    toast('Visit deleted', { ms: 6000, action: { label: 'Undo', onPress: () => useCar.getState().restoreVisit(editing.id) } });
+  };
+
+  const pickedLine = `${editing ? 'Done' : 'Done'} ${date === today ? 'today' : fullDay(date, 'short')}. ${picked.length} picked`;
+
   return (
     <Screen gap={12}
-      header={<Header title="Log car work" sub="Pick everything that was done" back={{ label: 'Cancel', to: 'CarCheck' }} right={<NavBtn label="Save" onPress={save} />} />}>
-      <Labeled label={`Done ${date === today() ? 'today' : fmtShort(date)}. ${picked.length} picked`}>
+      header={<Header title={editing ? 'Edit car work' : 'Log car work'} sub="Pick everything that was done" back={{ label: 'Cancel', to: 'CarCheck' }} onBack={discard.onBack}
+        right={<NavBtn label="Save" onPress={save} />} />}>
+      <Labeled label={pickedLine}>
         <Chips options={JOBS} values={picked} onToggle={toggle} />
       </Labeled>
+      {tried && !picked.length ? <T size={14} lh={19} color="danger">Pick at least one job</T> : null}
+      {picked.includes('Other') ? <NameInput label="What was done" value={other} onChangeText={setOther} size={17} lh={22} placeholder="Name the job" error={tried && !other.trim() ? 'Name the job' : undefined} /> : null}
+      {offerFilter ? <Chips options={['Add oil filter too'] as const} values={[]} onToggle={() => setPicked((p) => [...p, 'Oil filter'])} /> : null}
+      {fullPicked && !picked.includes('Engine oil') ? <Chips options={['Reset oil and filter too?'] as const} values={[]} onToggle={() => setPicked((p) => [...p, 'Engine oil', 'Oil filter'])} /> : null}
+      <DateField label="Date" value={date} onChange={setDate} max={today} />
+      <Toggles rows={[{ title: 'Only the month', on: month, onChange: setMonth }]} minH={52} />
       <Group rows={[
-        { title: 'Date', trail: fmtWhen(date), onPress: () => setPicking(true) },
-        { title: 'Odometer', trail: <InputTrail label="Odometer" value={km ? `${group(km)} km` : ''} onChangeText={(s) => setKm(num(s))} keyboardType="number-pad" /> },
-        { title: 'Paid', trail: <InputTrail label="Paid" value={total ? rupees(total) : ''} onChangeText={(s) => setPaid(num(s))} keyboardType="number-pad" /> },
-        { title: 'Garage', trail: <InputTrail label="Garage" value={where} onChangeText={setGarage} /> },
-        { lead: 'doc', title: 'Bill', trail: bill ? 'Added' : 'Scan', onPress: async () => { const b = await pickBill(); if (b) setBill(b); } },
-        ...nextRow,
+        { title: 'Odometer', trail: <InputTrail label="Odometer" value={km} onChangeText={setKm} keyboardType="number-pad" placeholder={unit} /> },
+        { title: 'Paid', trail: <MoneyTrail label="Paid" value={paid} onChangeText={setPaid} currency={currency} placeholder={picked.length ? picked.map(lastPrice).find(Boolean) ? formatMoney(picked.map(lastPrice).find(Boolean) as Money) : 'Add' : 'Add'} /> },
+        { title: 'Garage', trail: <InputTrail label="Garage" value={garage} onChangeText={setGarage} placeholder="Add" /> },
+        { lead: 'doc', title: 'Bill', trail: bill ? bill.name ?? 'Added' : 'Scan', onPress: attach },
+        ...(next ? [{ title: oilPart === 'Engine oil' ? 'Next oil change' : `Next ${oilPart?.toLowerCase()} change`, sub: 'Worked out for you', trail: next }] : []),
       ]} />
-      <Note>Prices and km fill in from last time. Change them if needed.</Note>
-      <DateSheet open={picking} title="Date" value={date} onClose={() => setPicking(false)} onPick={setDate} />
+      {kmWarn ? <T size={14} lh={19} color="danger">{kmWarn} Saving makes it the new reading.</T> : null}
+      {bigJump ? <T size={14} lh={19} color="sub">That is a big jump from {formatDistance(odo, unit)}.</T> : null}
+      {tried && !kmN ? <T size={14} lh={19} color="danger">Add the odometer</T> : null}
+      {tried && money.state === 'bad' ? <T size={14} lh={19} color="danger">That amount does not look right</T> : null}
+      <Note>Add the total paid. Leave it empty if you do not know.</Note>
+      {editing ? <NavBtn label="Delete this visit" onPress={() => setAsk('delete')} /> : null}
+      <ConfirmSheet open={ask === 'delete'} title="Delete this visit?" body="It leaves the history." confirmLabel="Delete" danger onConfirm={onDelete} onCancel={() => setAsk(null)} />
+      {discard.sheet}
     </Screen>
   );
 }

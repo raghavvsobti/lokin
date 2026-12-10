@@ -1,88 +1,168 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { tap } from '@/features/habits/actions';
-import { PRIORITIES, useReminder, useTasks, useTodo, type Step, type Todo } from '@/features/tasks/store';
-import { addDays, longDate, shortDue, today as todayKey } from '@/features/today/dates';
+import { useNotes } from '@/features/notes/store';
+import { projectsOf } from '@/features/tasks/due';
+import { useReminder, useTasks, useTodo } from '@/features/tasks/store';
+import { PRIORITIES, type Priority, type Step } from '@/features/tasks/types';
 import { Lead } from '@/features/today/parts';
+import { formatDay } from '@/lib/format';
+import { haptic } from '@/lib/haptics';
+import { live } from '@/lib/record';
 import { back, go } from '@/lib/routes';
-import { uid } from '@/lib/store';
+import { addDays, dayKey, type Day } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
-import { Btn, Card, Checks, Chips, Field, Group, Header, NameCard, NavBtn, Screen, TextBtn, Toggles, Track, type RowSpec } from '@/ui';
+import { Btn, Card, Check, Chips, ConfirmSheet, DateField, EmptyState, Field, Group, Header, IconBtn, NameCard, NavBtn, Screen, Sheet, T, Toggles, toast, Track, type RowSpec } from '@/ui';
 
 /** Artboard: design/screens/TodoEdit.dc.html. Task detail with steps; also the new-task screen. */
 
-const DUE_OPTS = ['None', 'Today', 'Tomorrow', 'In 3 days', 'Next week', 'In 2 weeks'] as const;
-const DUE_DAYS: Record<(typeof DUE_OPTS)[number], number | null> = { None: null, Today: 0, Tomorrow: 1, 'In 3 days': 3, 'Next week': 7, 'In 2 weeks': 14 };
+const ESTIMATES = [10, 15, 30, 45, 60, 120] as const;
+const TITLE_MAX = 120;
 
-const blank = (): Omit<Todo, 'id'> => ({ title: '', project: '', estimate: '', due: null, priority: 'Medium', main: false, steps: [], done: false });
+type Draft = { title: string; project: string; estimateMin: number | null; due: Day | null; priority: Priority; main: boolean; steps: Step[] };
+const blank = (title = ''): Draft => ({ title, project: '', estimateMin: null, due: null, priority: 'Medium', main: false, steps: [] });
+let stepSeq = 0;
 
 export default function TodoEdit() {
   const { c } = useTheme();
   const { id, title: pre } = useLocalSearchParams<{ id?: string; title?: string }>();
   const stored = useTodo(id);
-  const reminder = useReminder(stored?.reminderId);
-  const { addTodo, updateTodo, removeTodo, toggleStep, addStep } = useTasks.getState();
-  const [draft, setDraft] = useState<Omit<Todo, 'id'>>(() => ({ ...blank(), title: typeof pre === 'string' ? pre : '' }));
+  const all = useTasks((s) => s.todos);
+  const reminder = useReminder(stored?.reminderId ?? undefined);
+  const note = useNotes((s) => s.notes.find((n) => n.id === stored?.noteId));
+  const A = useTasks.getState();
+  const [draft, setDraft] = useState<Draft>(() => blank(typeof pre === 'string' ? pre : ''));
   const [stepText, setStepText] = useState('');
   const [adding, setAdding] = useState(false);
-  const [pickDue, setPickDue] = useState(false);
   const [rename, setRename] = useState(false);
+  const [sheet, setSheet] = useState<'project' | 'priority' | null>(null);
+  const [asking, setAsking] = useState<'delete' | 'discard' | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [editText, setEditText] = useState('');
 
-  const t = stored ?? draft;
+  if (id && !stored) {
+    return (
+      <Screen tab="today" header={<Header title="Task" back={{ label: 'Tasks', to: 'Todo' }} />}>
+        <EmptyState title="This isn't here anymore." action={{ label: 'Back', onPress: () => back('Todo') }} />
+      </Screen>
+    );
+  }
+
   const isNew = !stored;
-  const patch = (p: Partial<Todo>) => (stored ? updateTodo(stored.id, p) : setDraft((d) => ({ ...d, ...p })));
-  const n = t.steps.filter((s) => s.done).length;
+  const t = stored ?? { ...draft, doneAt: null as number | null };
+  const projects = projectsOf(live(all));
+  const patch = (p: Partial<Draft>) => (stored ? A.updateTodo(stored.id, p) : setDraft((d) => ({ ...d, ...p })));
+  const n = t.steps.filter((s) => s.doneAt !== null).length;
   const total = t.steps.length;
   const prog = total === 0 ? 'No steps yet' : n === total ? (t.main ? 'Main quest complete. You ate.' : 'All steps done. You ate.') : `${n} of ${total} steps done`;
+  const dirty = isNew && (draft.title !== '' || draft.steps.length > 0 || draft.project !== '' || draft.due !== null);
 
   const onStep = (s: Step) => {
-    tap();
-    if (stored) toggleStep(stored.id, s.id);
-    else setDraft((d) => ({ ...d, steps: d.steps.map((x) => (x.id === s.id ? { ...x, done: !x.done } : x)) }));
+    haptic.tap();
+    if (stored) A.toggleStep(stored.id, s.id);
+    else setDraft((d) => ({ ...d, steps: d.steps.map((x) => (x.id === s.id ? { ...x, doneAt: x.doneAt === null ? 1 : null } : x)) }));
   };
   const commitStep = () => {
     const v = stepText.trim();
-    if (!v) { setAdding(false); return; }
-    if (stored) addStep(stored.id, v);
-    else setDraft((d) => ({ ...d, steps: [...d.steps, { id: uid(), title: v, done: false }] }));
+    if (!v) return;
+    if (stored) A.addStep(stored.id, v);
+    else setDraft((d) => ({ ...d, steps: [...d.steps, { id: `draft-${++stepSeq}`, title: v, doneAt: null }] }));
     setStepText('');
+  };
+  const removeStep = (s: Step) => (stored ? A.removeStep(stored.id, s.id) : setDraft((d) => ({ ...d, steps: d.steps.filter((x) => x.id !== s.id) })));
+  const moveStep = (i: number, to: number) => {
+    if (to < 0 || to >= total) return;
+    if (stored) A.moveStep(stored.id, i, to);
+    else setDraft((d) => { const steps = [...d.steps]; const [m] = steps.splice(i, 1); steps.splice(to, 0, m); return { ...d, steps }; });
+  };
+  const saveEdit = () => {
+    const s = t.steps.find((x) => x.id === editing);
+    if (s && editText.trim() && stored) A.renameStep(stored.id, s.id, editText.trim());
+    else if (s && editText.trim()) setDraft((d) => ({ ...d, steps: d.steps.map((x) => (x.id === s.id ? { ...x, title: editText.trim() } : x)) }));
+    setEditing(null);
   };
   const save = () => {
     if (!draft.title.trim()) return;
-    const newId = addTodo({ ...draft, title: draft.title.trim() });
-    if (newId) back('Todo');
+    const mk = A.addTodo({ ...draft, title: draft.title.trim(), steps: draft.steps.map((s) => ({ ...s, id: `${s.id}-${Math.random().toString(36).slice(2, 6)}` })), main: false });
+    if (draft.main) {
+      const replaced = A.setMain(mk, true);
+      if (replaced) toast(`${replaced} is no longer the main quest.`);
+    }
+    back('Todo');
   };
+  const setMain = (on: boolean) => {
+    if (!stored) return patch({ main: on });
+    const replaced = A.setMain(stored.id, on);
+    if (replaced) toast(`${replaced} is no longer the main quest.`);
+  };
+  const del = () => {
+    if (!stored) return;
+    A.removeTodo(stored.id);
+    setAsking(null);
+    toast('Task deleted.', { action: { label: 'Undo', onPress: () => A.restoreTodo(stored.id) } });
+    back('Todo');
+  };
+  const cancel = () => (dirty ? setAsking('discard') : back('Todo'));
+  const title = isNew ? 'New task' : t.title;
 
   return (
     <Screen tab="today" gap={14} header={
-      <Header title={isNew ? 'New task' : t.title} sub={prog} back={{ label: 'Tasks', to: 'Todo' }}
-        right={isNew ? <NavBtn label="Save" onPress={save} /> : <TextBtn label={rename ? 'Done' : 'Rename'} onPress={() => setRename((v) => !v)} />} />
+      <Header title={title} sub={prog} back={{ label: 'Tasks', to: 'Todo' }} onBack={cancel}
+        right={isNew ? <NavBtn label="Save" onPress={draft.title.trim() ? save : undefined} /> : <NavBtn label={rename ? 'Done' : 'Rename'} onPress={() => setRename((v) => !v)} />} />
     }>
-      {isNew || rename ? <NameCard label="Task" value={t.title} onChangeText={(v) => patch({ title: v })} placeholder="Plan Mumbai trip" bg={HERO.lime} /> : null}
+      {isNew || rename ? <NameCard label="Task" value={t.title} onChangeText={(v) => patch({ title: v.slice(0, TITLE_MAX) })} placeholder="Plan Mumbai trip" bg={HERO.lime} /> : null}
       <Track pct={total ? (n / total) * 100 : 0} h={10} color={c.tint} />
-      {total ? <Checks minH={48} rows={t.steps.map((s) => ({ title: s.title, on: s.done, onChange: () => onStep(s) }))} /> : null}
+      {total ? (
+        <Card padH={16} padV={2}>
+          {t.steps.map((s, i) => (
+            <View key={s.id} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 4, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+              <Pressable onPress={() => onStep(s)} accessibilityRole="checkbox" accessibilityState={{ checked: s.doneAt !== null }} accessibilityLabel={s.title}
+                accessibilityActions={[{ name: 'delete', label: 'Delete step' }]} onAccessibilityAction={() => removeStep(s)}
+                style={{ flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Check on={s.doneAt !== null} />
+                {editing === s.id ? (
+                  <Field value={editText} onChangeText={setEditText} autoFocus onSubmitEditing={saveEdit} onBlur={saveEdit} accessibilityLabel="Step name" style={{ flex: 1, minHeight: 24 }} />
+                ) : <T style={{ flex: 1 }}>{s.title}</T>}
+              </Pressable>
+              <IconBtn icon="pen" label={`Rename ${s.title}`} onPress={() => { setEditing(s.id); setEditText(s.title); }} />
+              <IconBtn icon="back" label={`Move ${s.title} up`} onPress={() => moveStep(i, i - 1)} />
+              <IconBtn icon="go" label={`Move ${s.title} down`} onPress={() => moveStep(i, i + 1)} />
+              <IconBtn icon="bin" label={`Delete step ${s.title}`} onPress={() => removeStep(s)} />
+            </View>
+          ))}
+        </Card>
+      ) : null}
       {adding ? (
         <Card padV={12}>
-          <Field value={stepText} onChangeText={setStepText} placeholder="Next step" autoFocus onSubmitEditing={commitStep} submitBehavior="submit" returnKeyType="done" onBlur={commitStep} accessibilityLabel="New step" style={{ minHeight: 24 }} />
+          <Field value={stepText} onChangeText={setStepText} placeholder="Next step" autoFocus onSubmitEditing={commitStep} submitBehavior="submit" returnKeyType="done" accessibilityLabel="New step" style={{ minHeight: 24 }} />
         </Card>
       ) : null}
       <Btn kind="s" label="Add a step" onPress={() => (adding ? commitStep() : setAdding(true))} />
+      <DateField label="Due" value={t.due} min={undefined} onChange={(d) => patch({ due: d })} onClear={t.due ? () => patch({ due: null }) : undefined} />
       <Group rows={([
-        { title: 'Due', trail: t.due ? longDate(t.due) : 'None', onPress: () => setPickDue((v) => !v) },
-        { title: 'Priority', trail: t.priority, onPress: () => patch({ priority: PRIORITIES[(PRIORITIES.indexOf(t.priority) + 1) % PRIORITIES.length] }) },
-        { title: 'Project', trail: <Field value={t.project} onChangeText={(v) => patch({ project: v })} placeholder="Add" size={15} lh={20} style={{ textAlign: 'right', color: c.sub, minWidth: 80 }} accessibilityLabel="Project" /> },
+        { title: 'Priority', trail: t.priority, onPress: () => setSheet('priority') },
+        { title: 'Project', trail: t.project || 'Add', onPress: () => setSheet('project') },
+        { title: 'Estimate', trail: t.estimateMin ? `${t.estimateMin} min` : 'None' },
         ...(stored ? [
-          { lead: <Lead name="bell" />, title: 'Remind me', trail: reminder ? shortDue(reminder.date) : 'Add', to: 'RemindEdit', onPress: () => go('RemindEdit', reminder ? { id: reminder.id } : { task: stored.id }) },
-          { lead: <Lead name="pen" />, title: 'Linked note', trail: t.note || t.project || 'Add', to: 'NoteEdit' },
+          { lead: <Lead name="bell" />, title: 'Remind me', trail: reminder ? formatDay(reminder.date, 'short') : 'Add', to: 'RemindEdit', onPress: () => go('RemindEdit', reminder ? { id: reminder.id } : { task: stored.id }) },
+          { lead: <Lead name="pen" />, title: 'Linked note', trail: note ? note.title : 'Add', to: 'NoteEdit', onPress: () => go('NoteEdit', stored.noteId ? { id: stored.noteId } : {}) },
         ] : []),
       ] as RowSpec[])} />
-      {pickDue ? (
-        <Chips single options={DUE_OPTS} values={[]} onToggle={(o) => { const d = DUE_DAYS[o]; patch({ due: d == null ? null : addDays(todayKey(), d) }); setPickDue(false); }} />
-      ) : null}
-      {isNew ? <Toggles rows={[{ title: 'Main quest', sub: 'The one big thing. Shows on top of Tasks', on: draft.main, onChange: (v) => patch({ main: v }) }]} /> : null}
-      {stored ? <View><Btn kind="s" label="Delete task" color="danger" onPress={() => { removeTodo(stored.id); back('Todo'); }} /></View> : null}
+      <Chips single options={ESTIMATES.map((m) => `${m} min`)} values={t.estimateMin ? [`${t.estimateMin} min`] : []} onToggle={(o) => { const m = Number(o.split(' ')[0]); patch({ estimateMin: t.estimateMin === m ? null : m }); }} />
+      <Toggles rows={[{ title: 'Main quest', sub: 'The one big thing. Shows on top of Tasks', on: t.main, onChange: setMain }]} />
+      {stored ? <Btn kind="s" label="Delete task" color="danger" onPress={() => setAsking('delete')} /> : null}
+
+      <Sheet open={sheet === 'priority'} onClose={() => setSheet(null)} title="Priority">
+        <Chips single options={PRIORITIES} values={[t.priority]} onToggle={(p) => { patch({ priority: p }); setSheet(null); }} />
+      </Sheet>
+      <Sheet open={sheet === 'project'} onClose={() => setSheet(null)} title="Project">
+        {projects.length ? <Chips single options={projects} values={t.project ? [projects.find((p) => p.toLowerCase() === t.project.toLowerCase()) ?? t.project] : []} onToggle={(p) => { patch({ project: p }); setSheet(null); }} /> : null}
+        <Field value={t.project} onChangeText={(v) => patch({ project: v })} placeholder="New project" accessibilityLabel="Project" style={{ minHeight: 44 }} />
+        {t.project ? <Btn kind="s" label="No project" onPress={() => { patch({ project: '' }); setSheet(null); }} /> : null}
+      </Sheet>
+      <ConfirmSheet open={asking === 'delete'} title="Delete this task?" body="Its reminder goes too. You can undo for a few seconds." confirmLabel="Delete" danger onConfirm={del} onCancel={() => setAsking(null)} />
+      <ConfirmSheet open={asking === 'discard'} title="Discard this task?" confirmLabel="Discard" cancelLabel="Keep editing" danger onConfirm={() => { setAsking(null); back('Todo'); }} onCancel={() => setAsking(null)} />
     </Screen>
   );
 }

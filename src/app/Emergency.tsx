@@ -1,84 +1,160 @@
-import { useState } from 'react';
-import { Linking, Pressable, TextInput, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Linking, Pressable, View } from 'react-native';
 
-import { useGlow, type CardKey } from '@/features/glow/store';
+import { cleanPhone, dialNumber, dialString, followsCountry, hasNumber, mirrorOf, regionName, validNumber, writeMirror } from '@/features/glow/emergency';
 import { RowsCard } from '@/features/glow/parts';
-import { scheduled, useMedicine } from '@/features/medicine/store';
-import { F, useTheme } from '@/theme';
-import { Header, Note, Screen, Section, T } from '@/ui';
+import { useGlow, type Contact, type ContactKey } from '@/features/glow/store';
+import { currentLine, currentMeds } from '@/features/medicine/logic';
+import { useMedicine } from '@/features/medicine/store';
+import { localePrefs } from '@/lib/format';
+import { useNow } from '@/lib/time';
+import { useTheme } from '@/theme';
+import { Btn, ConfirmSheet, Field, Header, Icon, Note, Screen, Section, Sheet, T } from '@/ui';
 
-/** Artboard: design/screens/Emergency.dc.html */
+/** Artboard: design/screens/Emergency.dc.html. `?ro=1` is the read only card shown on the lock screen. */
 
-const INFO: [CardKey, string, string][] = [
-  ['blood', 'Blood group', 'B+'],
-  ['allergies', 'Allergies', 'Penicillin'],
-  ['conditions', 'Conditions', 'Asthma'],
-];
-const PEOPLE: [CardKey, string, string][] = [
-  ['first', 'First contact', 'Mum, +91 98450 12345'],
-  ['second', 'Second contact', 'Name, phone'],
-  ['doctor', 'Doctor', 'Dr Mehta, phone'],
-];
+const BLOODS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Not sure'];
+const PEOPLE: [ContactKey, string][] = [['first', 'First contact'], ['second', 'Second contact'], ['doctor', 'Doctor']];
 
-/** The phone number inside 'Mum, +91 98450 12345'. */
-const phoneOf = (v: string) => (v.match(/\+?[\d\s-]{6,}/)?.[0] ?? '').replace(/[\s-]/g, '');
-const nameOf = (v: string) => v.split(',')[0].trim() || v;
+type Edit =
+  | { kind: 'blood' }
+  | { kind: 'list'; key: 'allergies' | 'conditions'; title: string; text: string }
+  | { kind: 'other'; text: string }
+  | { kind: 'number'; text: string }
+  | { kind: 'contact'; key: ContactKey; title: string; name: string; phone: string };
 
-function CardRow({ k, title, hint, first, contact }: { k: CardKey; title: string; hint: string; first?: boolean; contact?: boolean }) {
+const lines = (t: string): string[] => t.split(/[\n,]/).map((x) => x.trim()).filter(Boolean);
+
+function Row({ title, value, onPress, first, label, hint }: { title: string; value?: string; onPress?: () => void; first?: boolean; label?: string; hint?: string }) {
   const { c } = useTheme();
-  const value = useGlow((s) => s.card[k]);
-  const setCard = useGlow((s) => s.setCard);
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(value);
-  const phone = contact ? phoneOf(value) : '';
-
-  const start = () => { setDraft(value); setEditing(true); };
-  const done = () => { setCard(k, draft.trim()); setEditing(false); };
-  const press = () => (contact && phone ? Linking.openURL(`tel:${phone}`).catch(() => {}) : start());
-
-  const st = { minHeight: 50, paddingVertical: 8, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.line };
-  if (editing) {
-    return (
-      <View style={st}>
-        <T lh={22} style={{ flex: 1 }}>{title}</T>
-        <TextInput autoFocus value={draft} onChangeText={setDraft} onBlur={done} onSubmitEditing={done} placeholder={hint} placeholderTextColor={c.sub} returnKeyType="done"
-          accessibilityLabel={title} style={{ maxWidth: '55%', flexShrink: 1, minWidth: 120, minHeight: 34, fontFamily: F.regular, fontSize: 15, color: c.ink, textAlign: 'right' }} />
-      </View>
-    );
-  }
-  return (
-    <Pressable onPress={press} onLongPress={start} accessibilityRole="button"
-      accessibilityLabel={value ? `${title}, ${value}` : `${title}, add`} accessibilityHint={contact && phone ? 'Calls. Long press to edit' : 'Edit'}
-      style={({ pressed }) => [st, pressed && { opacity: 0.6 }]}>
+  const body = (
+    <>
       <T lh={22} style={{ flex: 1 }}>{title}</T>
-      {value
-        ? <T size={15} lh={20} color="sub" style={{ maxWidth: '55%', textAlign: 'right' }}>{contact ? nameOf(value) : value}</T>
-        : <T size={15} lh={20} w={600} color="sub">Add</T>}
-    </Pressable>
+      {value ? <T size={15} lh={20} color="sub" style={{ maxWidth: '55%', textAlign: 'right' }}>{value}</T>
+        : onPress ? <T size={15} lh={20} w={600} color="sub">Add</T> : null}
+    </>
   );
+  const st = { minHeight: 50, paddingVertical: 8, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.line };
+  return onPress ? (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label ?? (value ? `${title}, ${value}` : `${title}, add`)} accessibilityHint={hint}
+      style={({ pressed }) => [st, pressed && { opacity: 0.6 }]}>{body}</Pressable>
+  ) : <View style={st} accessible accessibilityLabel={label ?? (value ? `${title}, ${value}` : title)}>{body}</View>;
 }
 
 export default function Emergency() {
   const { c } = useTheme();
-  const meds = useMedicine((s) => s.meds.filter(scheduled).map((m) => m.name).join(', '));
+  const { ro } = useLocalSearchParams<{ ro?: string }>();
+  const readOnly = ro === '1';
+  const at = useNow();
+  const card = useGlow((s) => s.card);
+  const meds = useMedicine((s) => s.meds);
+  const doses = useMedicine((s) => s.doses);
+  const [edit, setEdit] = useState<Edit | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [keep, setKeep] = useState(false);
+
+  const current = currentMeds(meds, doses, at).map(currentLine);
+  const number = dialNumber(card);
+  const region = card.region ?? localePrefs().region;
+
+  // The lock screen reads this mirror, so it follows every change (GLOW Emergency R7).
+  useEffect(() => { void writeMirror(mirrorOf(card, current)); }, [card, current.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const save = useGlow.getState().saveCard;
+  const open = (e: Edit) => { setEdit(e); setDirty(false); };
+  const close = () => { setEdit(null); setDirty(false); setKeep(false); };
+  const ask = () => (dirty ? setKeep(true) : close());
+  const patch = (p: Partial<Edit>) => { setEdit((e) => (e ? ({ ...e, ...p } as Edit) : e)); setDirty(true); };
+  const done = () => {
+    if (!edit) return;
+    if (edit.kind === 'list') save({ [edit.key]: lines(edit.text) });
+    else if (edit.kind === 'other') save({ otherMeds: edit.text.trim() });
+    else if (edit.kind === 'number') save({ numberOverride: edit.text.trim() === '' ? null : edit.text.trim() });
+    else if (edit.kind === 'contact') save({ contacts: { ...card.contacts, [edit.key]: { name: edit.name.trim(), phone: edit.phone.trim() } } });
+    close();
+  };
+  const numberBad = edit?.kind === 'number' && edit.text.trim() !== '' && !validNumber(edit.text);
+  const dial = (n: string) => { Linking.openURL(`tel:${n}`).catch(() => {}); };
+
+  const rowFor = (k: ContactKey, title: string, i: number) => {
+    const p: Contact = card.contacts[k];
+    const callable = hasNumber(p);
+    const editIt = () => open({ kind: 'contact', key: k, title, name: p.name, phone: p.phone });
+    const value = p.name || p.phone ? (p.name || p.phone) : '';
+    return (
+      <View key={k} style={{ flexDirection: 'row', alignItems: 'center', borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+        <Pressable onPress={callable ? () => dial(dialString(p.phone)) : readOnly ? undefined : editIt} onLongPress={readOnly ? undefined : editIt}
+          accessibilityRole="button" accessibilityLabel={p.name || p.phone ? `${title}, ${value}${callable ? '' : ', No number'}` : `${title}, add`}
+          accessibilityHint={callable ? 'Calls. Long press to edit' : 'Edit'}
+          style={({ pressed }) => ({ flex: 1, minHeight: 50, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.6 : 1 })}>
+          <T lh={22} style={{ flex: 1 }}>{title}</T>
+          {value ? (
+            <View style={{ maxWidth: '55%', alignItems: 'flex-end' }}>
+              <T size={15} lh={20} color="sub" style={{ textAlign: 'right' }}>{value}</T>
+              {!callable ? <T size={13} lh={18} color="sub">No number</T> : null}
+            </View>
+          ) : readOnly ? null : <T size={15} lh={20} w={600} color="sub">Add</T>}
+        </Pressable>
+        {!readOnly && value ? (
+          <Pressable onPress={editIt} accessibilityRole="button" accessibilityLabel={`Edit ${title}`} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="pen" size={20} color="sub" />
+          </Pressable>
+        ) : null}
+      </View>
+    );
+  };
+
   return (
-    <Screen tab="health" gap={16} header={<Header title="Emergency card" sub="Opens without unlocking, if you allow it" back={{ label: 'Glow', to: 'Health' }} />}>
-      <Pressable onPress={() => Linking.openURL('tel:112').catch(() => {})} accessibilityRole="button"
+    <Screen tab="health" gap={16} header={<Header title="Emergency card" sub="Opens without unlocking, if you allow it" back={readOnly ? undefined : { label: 'Glow', to: 'Health' }} />}>
+      <Pressable onPress={() => dial(number)} accessibilityRole="button" accessibilityLabel={`Call emergency services, ${number}`}
         style={({ pressed }) => ({ minHeight: 64, borderRadius: 32, backgroundColor: c.danger, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
         <T size={20} w={700} color={c.ondanger}>Call emergency services</T>
       </Pressable>
       <RowsCard>
-        {INFO.map(([k, t, h], i) => <CardRow key={k} k={k} title={t} hint={h} first={i === 0} />)}
-        <View style={{ minHeight: 50, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderTopColor: c.line }}>
-          <T lh={22} style={{ flex: 1 }}>Current medicine</T>
-          <T size={15} lh={20} color="sub" style={{ maxWidth: '55%', textAlign: 'right' }}>{meds || 'None'}</T>
-        </View>
+        <Row first title="Emergency number" value={`${number} (${regionName(region)})`} onPress={readOnly ? undefined : () => open({ kind: 'number', text: card.numberOverride ?? '' })} />
+        <Row title="Blood group" value={card.blood} onPress={readOnly ? undefined : () => open({ kind: 'blood' })} />
+        <Row title="Allergies" value={card.allergies.join(', ')} onPress={readOnly ? undefined : () => open({ kind: 'list', key: 'allergies', title: 'Allergies', text: card.allergies.join('\n') })} />
+        <Row title="Conditions" value={card.conditions.join(', ')} onPress={readOnly ? undefined : () => open({ kind: 'list', key: 'conditions', title: 'Conditions', text: card.conditions.join('\n') })} />
+        <Row title="Current medicine" value={current.length ? current.join('\n') : 'None'} />
+        <Row title="Other medicine" value={card.otherMeds} onPress={readOnly ? undefined : () => open({ kind: 'other', text: card.otherMeds })} />
       </RowsCard>
       <Section title="Call my people" />
-      <RowsCard>
-        {PEOPLE.map(([k, t, h], i) => <CardRow key={k} k={k} title={t} hint={h} first={i === 0} contact />)}
-      </RowsCard>
-      <Note>Uses the emergency number of the country you are in.</Note>
+      <RowsCard>{PEOPLE.map(([k, t], i) => rowFor(k, t, i))}</RowsCard>
+      <Note>{followsCountry(card) ? 'Uses the emergency number of the country you are in.' : 'Using the number you set.'}</Note>
+
+      <Sheet open={edit !== null} onClose={ask} title={edit?.kind === 'blood' ? 'Blood group' : edit?.kind === 'list' ? edit.title : edit?.kind === 'contact' ? edit.title : edit?.kind === 'number' ? 'Emergency number' : 'Other medicine'}>
+        {edit?.kind === 'blood' ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {BLOODS.map((b) => (
+              <Pressable key={b} onPress={() => { save({ blood: b === 'Not sure' ? 'Not sure' : b }); close(); }} accessibilityRole="button" accessibilityState={{ selected: card.blood === b }}
+                style={{ minHeight: 44, minWidth: 64, paddingHorizontal: 14, borderRadius: 22, backgroundColor: card.blood === b ? c.ink : c.fill, alignItems: 'center', justifyContent: 'center' }}>
+                <T w={600} color={card.blood === b ? c.onink : undefined}>{b}</T>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+        {edit?.kind === 'list' || edit?.kind === 'other' ? (
+          <Field value={edit.text} onChangeText={(t) => patch({ text: t })} multiline placeholder="Add" accessibilityLabel={edit.kind === 'list' ? edit.title : 'Other medicine'} style={{ minHeight: 80 }} />
+        ) : null}
+        {edit?.kind === 'number' ? (
+          <>
+            <Field value={edit.text} onChangeText={(t) => patch({ text: t.replace(/\D/g, '') })} keyboardType="number-pad" placeholder={emergencyHint(region)} accessibilityLabel="Emergency number" />
+            {numberBad ? <T size={14} lh={19} color={c.danger}>Use 2 to 5 digits.</T> : <T size={14} lh={19} color="sub">Leave it empty to use the number of the country you are in.</T>}
+          </>
+        ) : null}
+        {edit?.kind === 'contact' ? (
+          <>
+            <Field value={edit.name} onChangeText={(t) => patch({ name: t })} placeholder="Name and number" accessibilityLabel="Name" />
+            <Field value={edit.phone} onChangeText={(t) => patch({ phone: cleanPhone(t) })} keyboardType="phone-pad" placeholder="Add" accessibilityLabel="Phone" />
+          </>
+        ) : null}
+        {edit && edit.kind !== 'blood' ? <Btn label="Done" onPress={done} disabled={numberBad} /> : null}
+      </Sheet>
+      <ConfirmSheet open={keep} title="Keep your changes?" confirmLabel="Keep" cancelLabel="Discard"
+        onConfirm={() => { setKeep(false); done(); }} onCancel={close} />
     </Screen>
   );
 }
+
+const emergencyHint = (region: string): string => dialNumber({ numberOverride: null, region });

@@ -34,3 +34,14 @@ declare module 'node:child_process' {
   export function execFileSync(file: string, args: string[], o: { encoding: 'utf8' }): string;
   export function spawnSync(file: string, args: string[], o: { encoding: 'utf8'; env?: Record<string, string> }): { status: number | null; stdout: string; stderr: string };
 }
+
+declare module 'node:buffer' {
+  /** The subset of Node's Buffer the e2e fixtures use. */
+  export class Buffer extends Uint8Array {
+    static alloc(size: number, fill?: number): Buffer;
+    static from(data: string, encoding: 'base64' | 'utf8'): Buffer;
+    writeUInt32LE(value: number, offset: number): number;
+    writeUInt16LE(value: number, offset: number): number;
+    write(text: string, offset: number): number;
+  }
+}

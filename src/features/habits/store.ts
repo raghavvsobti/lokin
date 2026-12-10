@@ -1,76 +1,85 @@
-import { dropSeedStep, persisted, uid } from '@/lib/store';
-import { addDays, EVERY_DAY, today as todayKey, wd } from '@/features/today/dates';
-import { dayState, habitStreak, mainStreak } from './streak';
-import type { Habit, HabitsData, Mode, Target } from './types';
+import { seedId } from '@/lib/id';
+import { create, remove, touch } from '@/lib/record';
+import { persisted } from '@/lib/store';
+import { addDays, dayKey, now, weekday, type Day, type Ms } from '@/lib/time';
+import { modeDays } from '@/features/today/actions';
+import { migrateHabitsV1, v1Seed } from './legacy';
+import { closeDays, dayState, refreshSnapshot, snapshotOf, type Hist } from './streak';
+import type { Celebration, Habit, HabitIcon, HabitsData, HabitTick, Mode, Target, TickSource } from './types';
 
-export type { Habit, Mode, Target } from './types';
+export type { Habit, HabitsData, HabitTick, Mode, Target } from './types';
 
-/* ---------- first-run seed: the artboard's routine, with history ---------- */
+/** What a new habit needs. The store fills in the rest. */
+export type NewHabit = { name: string; short: string; time: number; days: boolean[]; pauseIn: Mode[]; counts: boolean; icon: HabitIcon };
 
-const MON_SAT = [true, true, true, true, true, true, false];
-const MON_FRI = [true, true, true, true, true, false, false];
+/** A fresh install: no habits, no history. */
+export const empty = (): HabitsData => ({ habits: [], archived: [], ticks: [], snapshots: [], celebrations: [], target: 3, settledThrough: '' });
 
-type SeedSpec = Omit<Habit, 'since'> & { streak: number };
-
-const SPECS: SeedSpec[] = [
-  { id: 'wake', name: 'Wake up', short: 'Wake', time: 360, days: EVERY_DAY, pauseIn: ['Sick'], counts: true, icon: 'Sun', best: 30, streak: 24 },
-  { id: 'pooja', name: 'Paath pooja', short: 'Pooja', time: 375, days: EVERY_DAY, pauseIn: ['Sick'], counts: true, icon: 'Lotus', best: 41, streak: 41 },
-  { id: 'gym', name: 'Gym', short: 'Gym', time: 420, days: MON_SAT, pauseIn: ['Sick', 'Travel'], counts: true, icon: 'Dumbbell', best: 41, streak: 12 },
-  { id: 'office', name: 'Office', short: 'Office', time: 600, days: MON_FRI, pauseIn: ['Sick', 'Travel', 'Holiday'], counts: true, icon: 'Briefcase', best: 22, streak: 9 },
-  { id: 'read', name: 'Read', short: 'Read', time: 1290, days: EVERY_DAY, pauseIn: ['Sick'], counts: true, icon: 'Book', best: 19, streak: 6 },
-];
-
-/** A fresh install: no habits, no history, no freezes. */
-export const empty = (): HabitsData => ({ habits: [], log: {}, frozen: [], freezes: 0, target: 3, mainBest: 0, settled: '', litRun: 0 });
-
-/** Builds a history that gives the artboard's numbers on day one: Wake 24, Pooja 41, Gym 12, Office 9, Read 6, three ticked today. */
-export function seed(): HabitsData {
-  const now = todayKey();
-  const since = addDays(now, -90);
-  const habits: Habit[] = SPECS.map(({ streak: _s, ...h }) => ({ ...h, since }));
-  const log: Record<string, string[]> = {};
-  const mark = (id: string, k: string) => { (log[k] ??= []).push(id); };
-  let wakeMiss = '';
-  for (const s of SPECS) {
-    let count = 0;
-    let missed = false;
-    let older = 0;
-    for (let k = addDays(now, -1); k >= since; k = addDays(k, -1)) {
-      if (!s.days[wd(k)]) continue;
-      if (count < s.streak) { mark(s.id, k); count++; continue; }
-      if (!missed) { missed = true; if (s.id === 'wake') wakeMiss = k; continue; }
-      if (++older % 11 !== 0) mark(s.id, k);
-    }
+/** The Main and Streak artboards: five habits with history. A new install shows Wake 24, Pooja 41, Gym 12, Office 9, Read 6 and 3 ticked today. */
+export function seed(at: Ms): HabitsData {
+  const today = dayKey(at);
+  const v = v1Seed(today);
+  const log = shapeSeedLog(v, today);
+  const habits: Habit[] = v.habits.map((h, i) => ({
+    id: seedId('habits', h.id), createdAt: at, updatedAt: at, deletedAt: null,
+    name: h.name, short: h.short, time: h.time, days: h.days, pauseIn: h.pauseIn, counts: h.counts, icon: h.icon,
+    order: i, activeFrom: h.since, flameFrom: h.since, archivedAt: null,
+  }));
+  const ticks: HabitTick[] = [];
+  for (const day of Object.keys(log).sort()) {
+    for (const id of log[day]) ticks.push({ id: seedId('habits', `tick-${id}-${day}`), createdAt: at, updatedAt: at, deletedAt: null, habitId: seedId('habits', id), day, source: 'backfill' });
   }
-  // 24 days ago only wake and pooja happened, so the day streak is 23 before today (24 once today lights).
-  const breakDay = addDays(now, -24);
-  log[breakDay] = (log[breakDay] ?? []).filter((id) => id === 'pooja' || id === 'wake');
-  if (wakeMiss) log[wakeMiss] = (log[wakeMiss] ?? []).filter((id) => id === 'pooja');
-  for (const id of ['wake', 'pooja', 'gym']) {
-    const h = habits.find((x) => x.id === id)!;
-    if (h.days[wd(now)]) mark(id, now);
-  }
-  const data: HabitsData = { habits, log, frozen: [], freezes: 2, target: 3, mainBest: 0, settled: addDays(now, -1), litRun: 0 };
-  // Any open day inside the seeded run was saved by a freeze.
-  for (let k = addDays(now, -1); k > breakDay; k = addDays(k, -1)) {
-    if (dayState(data, k, {}) === 'open') data.frozen.push(k);
-  }
-  data.mainBest = mainStreak(data, {}, now).n;
-  return data;
+  const data: HabitsData = { ...empty(), habits, ticks, target: 3 };
+  const closed = closeDays(data, {}, today, at);
+  return closed ? { ...data, ...closed } : data;
 }
 
-/* ---------- store ---------- */
+/**
+ * Make the sample history follow the streak rules: 23 lit days before today (three or more
+ * habits each day) and a break of three open days right before them, so the day streak reads 24
+ * once today is lit and nothing older runs on to it. Habit runs stay as drawn (24, 41, 12, 9, 6).
+ */
+function shapeSeedLog(v: ReturnType<typeof v1Seed>, today: Day): Record<string, string[]> {
+  const log: Record<string, string[]> = Object.fromEntries(Object.entries(v.log).map(([k, ids]) => [k, [...ids]]));
+  const planned = (k: Day) => v.habits.filter((h) => h.days[weekday(k)]);
+  const has = (k: Day, id: string) => (log[k] ?? []).includes(id);
+  const miss: Record<string, Day> = {};
+  for (const h of v.habits) {
+    for (let k = addDays(today, -1); k >= h.since; k = addDays(k, -1)) {
+      if (h.days[weekday(k)] && !has(k, h.id)) { miss[h.id] = k; break; }
+    }
+  }
+  for (let o = 1; o <= 23; o++) {
+    const k = addDays(today, -o);
+    let n = planned(k).filter((h) => has(k, h.id)).length;
+    for (const h of planned(k)) {
+      if (n >= 3) break;
+      if (!has(k, h.id) && k < (miss[h.id] ?? '9999')) { (log[k] ??= []).push(h.id); n++; }
+    }
+  }
+  for (const k of Object.keys(log)) if (k <= addDays(today, -24)) log[k] = log[k].filter((id) => id === 'wake' || id === 'pooja');
+  return log;
+}
 
 type HabitsActions = {
-  /** Tick or untick. Returns the habit's new streak when it was ticked. */
-  toggle: (id: string, k: string, modeDays: Record<string, Mode>) => number | null;
-  add: (h: Omit<Habit, 'id' | 'best' | 'since'>) => string;
-  update: (id: string, p: Partial<Habit>) => void;
-  remove: (id: string) => void;
+  add: (h: NewHabit) => string;
+  update: (id: string, p: Partial<NewHabit>) => void;
+  /** Move to Archived. History stays. */
+  archive: (id: string) => void;
+  restore: (id: string) => void;
+  /** Delete for good (a tombstone for 30 days). Only from Archived. */
+  purge: (id: string) => void;
+  /** Move the habit at index `from` to index `to`. Only that habit gets a new `order`. */
   move: (from: number, to: number) => void;
   setTarget: (t: Target) => void;
-  /** Applies freezes to missed days and earns new ones. Run on app open. */
-  settle: (modeDays: Record<string, Mode>) => void;
+  /** Set or clear one tick. A tick on a closed day also updates that day's snapshot. */
+  tick: (id: string, day: Day, on: boolean, source?: TickSource) => void;
+  /** Write snapshots for every closed day. Safe to run any number of times. */
+  settle: () => void;
+  queueCelebration: (scope: string, runStart: Day, n: number) => Celebration;
+  markCelebrated: (id: string) => void;
+  /** Drop celebrations nobody has seen yet for a scope whose run fell below `n`. */
+  dropUnshown: (scope: string, belowOrAt: number) => void;
 };
 
 declare module '@/lib/store' {
@@ -79,58 +88,86 @@ declare module '@/lib/store' {
   }
 }
 
+const byOrder = (a: Habit, b: Habit) => a.order - b.order;
+
 export const useHabits = persisted('habits', {
   version: 2,
   empty,
   seed,
-  migrations: { 2: dropSeedStep(seed, empty) },
-  actions: (set, get): HabitsActions => ({
-  toggle: (id, k, modeDays) => {
-    const s = get();
-    const day = s.log[k] ?? [];
-    const on = !day.includes(id);
-    const log = { ...s.log, [k]: on ? [...day, id] : day.filter((x) => x !== id) };
-    const next = { ...s, log };
-    const h = s.habits.find((x) => x.id === id);
-    if (!h) return null;
-    const n = habitStreak(next, h, modeDays);
-    const main = mainStreak(next, modeDays).n;
-    set({ log, habits: s.habits.map((x) => (x.id === id ? { ...x, best: Math.max(x.best, n) } : x)), mainBest: Math.max(s.mainBest, main) });
-    return on ? n : null;
+  migrations: { 2: migrateHabitsV1 },
+  actions: (set, get): HabitsActions => {
+    /** Close every finished day before anything is edited, so the edit starts from today. */
+    const close = (): void => {
+      const s = get();
+      const r = closeDays(s as Hist & { settledThrough: Day }, modeDays(), dayKey(), now());
+      if (r) set(r);
+    };
+    const find = (id: string) => get().habits.find((h) => h.id === id);
+    return {
+      add: (h) => {
+        close();
+        const s = get();
+        const today = dayKey();
+        const lit = dayState(s, today, modeDays()) === 'lit';
+        const order = s.habits.reduce((m, x) => Math.max(m, x.order), -1) + 1;
+        const rec = create<Habit>({ ...h, order, activeFrom: today, flameFrom: lit ? addDays(today, 1) : today, archivedAt: null });
+        set({ habits: [...s.habits, rec].sort(byOrder) });
+        return rec.id;
+      },
+      update: (id, p) => {
+        close();
+        set((s) => ({ habits: s.habits.map((h) => (h.id === id ? touch(h, p) : h)) }));
+      },
+      archive: (id) => {
+        close();
+        const h = find(id);
+        if (!h) return;
+        const at = now();
+        set((s) => ({ habits: s.habits.filter((x) => x.id !== id), archived: [...s.archived, { ...touch(h, {}, at), archivedAt: at }] }));
+      },
+      restore: (id) => {
+        const h = get().archived.find((x) => x.id === id && x.deletedAt === null);
+        if (!h) return;
+        const today = dayKey();
+        const order = get().habits.reduce((m, x) => Math.max(m, x.order), -1) + 1;
+        set((s) => ({ archived: s.archived.filter((x) => x.id !== id), habits: [...s.habits, { ...touch(h, {}), archivedAt: null, order, flameFrom: h.flameFrom > today ? h.flameFrom : today }].sort(byOrder) }));
+      },
+      purge: (id) => set((s) => ({ archived: s.archived.map((h) => (h.id === id ? remove(h) : h)) })),
+      move: (from, to) => {
+        const list = [...get().habits].sort(byOrder);
+        const moved = list[from];
+        if (!moved || from === to) return;
+        const rest = list.filter((_, i) => i !== from);
+        const at = Math.max(0, Math.min(rest.length, to));
+        const prev = rest[at - 1]?.order;
+        const next = rest[at]?.order;
+        const order = prev === undefined ? (next ?? 0) - 1 : next === undefined ? prev + 1 : (prev + next) / 2;
+        set({ habits: list.map((h) => (h === moved ? touch(h, { order }) : h)).sort(byOrder) });
+      },
+      setTarget: (target) => {
+        close();
+        set({ target });
+      },
+      tick: (id, day, on, source = 'tap') => {
+        const s = get();
+        const live = s.ticks.filter((t) => t.habitId === id && t.day === day && t.deletedAt === null);
+        if (on === live.length > 0) return;
+        const at = now();
+        const ticks = on ? [...s.ticks, create<HabitTick>({ habitId: id, day, source }, at)] : s.ticks.map((t) => (live.includes(t) ? remove(t, at) : t));
+        const snap = snapshotOf(s, day);
+        const snapshots = snap ? s.snapshots.map((x) => (x === snap ? refreshSnapshot({ ...s, ticks }, snap, at) : x)) : s.snapshots;
+        set({ ticks, snapshots });
+      },
+      settle: close,
+      queueCelebration: (scope, runStart, n) => {
+        const rec = create<Celebration>({ scope, runStart, n, shownAt: null });
+        set((s) => ({ celebrations: [...s.celebrations, rec] }));
+        return rec;
+      },
+      markCelebrated: (id) => set((s) => ({ celebrations: s.celebrations.map((c) => (c.id === id && c.shownAt === null ? touch(c, { shownAt: now() }) : c)) })),
+      dropUnshown: (scope, at) => set((s) => ({ celebrations: s.celebrations.filter((c) => !(c.scope === scope && c.shownAt === null && c.n > at)) })),
+    };
   },
-  add: (h) => {
-    const id = uid();
-    set((s) => ({ habits: [...s.habits, { ...h, id, best: 0, since: todayKey() }] }));
-    return id;
-  },
-  update: (id, p) => set((s) => ({ habits: s.habits.map((h) => (h.id === id ? { ...h, ...p } : h)) })),
-  remove: (id) => set((s) => ({ habits: s.habits.filter((h) => h.id !== id) })),
-  move: (from, to) =>
-    set((s) => {
-      const list = [...s.habits];
-      const [it] = list.splice(from, 1);
-      list.splice(Math.max(0, Math.min(list.length, to)), 0, it);
-      return { habits: list };
-    }),
-  setTarget: (target) => set({ target }),
-  settle: (modeDays) => {
-    const s = get();
-    const now = todayKey();
-    if (!s.settled) return set({ settled: addDays(now, -1) });
-    let { freezes, litRun } = s;
-    const frozen = [...s.frozen];
-    for (let k = addDays(s.settled, 1); k < now; k = addDays(k, 1)) {
-      const st = dayState({ ...s, frozen }, k, modeDays);
-      if (st === 'lit') {
-        litRun++;
-        if (litRun % 7 === 0) freezes = Math.min(2, freezes + 1);
-      } else if (st === 'open') {
-        if (freezes > 0) { frozen.push(k); freezes--; } else litRun = 0;
-      }
-    }
-    set({ frozen, freezes, litRun, settled: addDays(now, -1) });
-  },
-  }),
 });
 
 export const useHabit = (id: string | undefined) => useHabits((s) => s.habits.find((h) => h.id === id));

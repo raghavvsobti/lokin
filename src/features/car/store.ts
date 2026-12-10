@@ -1,51 +1,45 @@
-import { addDays, addMonths, daysAgo, daysBetween, daysFromNow, fmtMonYear, fmtShort, group, rupees, seedDay, span, today, type ISODay } from '@/features/home/dates';
-import { cancel, scheduleOn, type FileRef } from '@/features/home/device';
-import { dropSeedStep, persisted, uid } from '@/lib/store';
+import { localePrefs, type DistanceUnit, type Money } from '@/lib/format';
+import type { Id } from '@/lib/id';
+import type { MediaRef } from '@/lib/media';
+import { create, remove, touch, unremove, type BaseRecord } from '@/lib/record';
+import { persisted } from '@/lib/store';
+import { addDays, dayKey, type Day, type Ms } from '@/lib/time';
+import { defaultIntervals, type Interval } from './logic';
+import { dropV1Seed, migrateV3 } from './legacy';
+import type { Job, Part } from './parts';
 
-export const PARTS = ['Engine oil', 'Oil filter', 'Wipers', 'Tyres', 'Battery', 'Brake pads', 'AC filter'] as const;
-export type Part = (typeof PARTS)[number];
-export const JOBS = [...PARTS, 'Full service', 'Wash'] as const;
-export type Job = (typeof JOBS)[number];
+export { PARTS, JOBS, isPart, type Part, type Job } from './parts';
 
-/** How often each part is changed. Due by km or date, whichever comes first. */
-export const SPEC: Record<Part, { km?: number; months?: number; extra?: [string, string]; short: string }> = {
-  'Engine oil': { km: 6000, months: 6, extra: ['Oil grade', '5W-30'], short: 'Oil' },
-  'Oil filter': { km: 12000, months: 12, short: 'Oil filter' },
-  Wipers: { months: 12, short: 'Wipers' },
-  Tyres: { km: 40000, short: 'Tyres' },
-  Battery: { months: 36, short: 'Battery' },
-  'Brake pads': { km: 25000, short: 'Brake pads' },
-  'AC filter': { months: 12, short: 'AC filter' },
+export type Vehicle = BaseRecord & {
+  /** What the person calls it. Never defaulted. */
+  name: string;
+  kind: 'car' | 'bike';
+  unit: DistanceUnit;
+  /** Per part, in the vehicle's unit. */
+  intervals: Record<Part, Interval>;
+  /** Parts the person asked to be reminded about. The planner makes the pings. */
+  reminders: Partial<Record<Part, true>>;
+  /** A free note per part, for example `5W-30`. */
+  notes: Partial<Record<Part, string>>;
 };
 
-export const isPart = (j: string): j is Part => (PARTS as readonly string[]).includes(j);
-
-export type Visit = {
-  id: string;
-  date: ISODay;
+export type OdometerReading = BaseRecord & { vehicleId: Id; on: Day; value: number };
+export type VisitJob = { job: Job; /** The name of an `Other` job. */ label?: string; price?: Money; note?: string };
+export type Visit = BaseRecord & {
+  vehicleId: Id;
+  date: Day;
   /** Only the month is known. */
   approx?: boolean;
-  km: number;
-  garage: string;
-  bill?: FileRef;
-  jobs: { job: Job; price: number; note?: string }[];
+  /** In the vehicle's unit. */
+  odometer: number;
+  garage?: string;
+  /** What the visit cost, only when the person typed it. */
+  total?: Money;
+  jobs: VisitJob[];
+  bill?: MediaRef;
 };
 
-export const visitTotal = (v: Visit) => v.jobs.reduce((a, j) => a + j.price, 0);
-
-type CarData = {
-  model: string;
-  odo: number;
-  visits: Visit[];
-  reminders: Partial<Record<Part, string | true>>;
-};
-type CarActions = {
-  setOdo: (km: number) => void;
-  log: (v: Omit<Visit, 'id'>) => void;
-  setBill: (visitId: string, bill: FileRef) => void;
-  toggleRemind: (p: Part) => Promise<void>;
-};
-type State = CarData & CarActions;
+type CarData = { vehicles: Vehicle[]; readings: OdometerReading[]; visits: Visit[] };
 
 declare module '@/lib/store' {
   interface StoreDataMap {
@@ -53,118 +47,104 @@ declare module '@/lib/store' {
   }
 }
 
-const v = (date: string, km: number, garage: string, jobs: Visit['jobs'], approx?: boolean, bill?: FileRef): Visit => ({ id: uid(), date: seedDay(date), km, garage, jobs, approx, bill });
-const LOCAL = 'Local garage';
-const MARUTI = 'Maruti service centre';
+/** The unit a new vehicle starts with: from the settings and the device. */
+export const defaultUnit = (): DistanceUnit => localePrefs().distanceUnit;
 
-const seedVisits = (): Visit[] => [
-  v('2025-08-14', 37180, LOCAL, [{ job: 'Brake pads', price: 2100 }], true),
-  v('2025-06-20', 37100, LOCAL, [{ job: 'AC filter', price: 650 }], true),
-  v('2025-06-12', 37000, MARUTI, [{ job: 'Full service', price: 4700 }, { job: 'Engine oil', price: 2450 }, { job: 'Oil filter', price: 650 }], false, { uri: '', name: 'Maruti bill', pages: 1 }),
-  v('2025-02-03', 33600, LOCAL, [{ job: 'Wipers', price: 900 }]),
-  v('2024-12-10', 31200, MARUTI, [{ job: 'Full service', price: 4300 }, { job: 'Engine oil', price: 2300 }, { job: 'Oil filter', price: 600 }]),
-  v('2024-06-04', 25400, LOCAL, [{ job: 'Engine oil', price: 2200 }, { job: 'Oil filter', price: 550 }]),
-  v('2024-03-10', 24900, LOCAL, [{ job: 'Battery', price: 5600 }], true),
-  v('2023-11-15', 24180, LOCAL, [{ job: 'Tyres', price: 18400, note: 'for 4' }], true),
-];
+type Actions = {
+  addVehicle: (v: { name: string; kind?: Vehicle['kind']; unit: DistanceUnit; odometer: number }) => Id;
+  updateVehicle: (id: Id, p: Partial<Omit<Vehicle, keyof BaseRecord>>) => void;
+  removeVehicle: (id: Id) => void;
+  addReading: (vehicleId: Id, value: number, on: Day) => Id;
+  /** Replace the newest reading, for a typo. */
+  replaceLatest: (vehicleId: Id, value: number, on: Day) => void;
+  addVisit: (v: Omit<Visit, keyof BaseRecord>) => Id;
+  updateVisit: (id: Id, p: Partial<Omit<Visit, keyof BaseRecord>>) => void;
+  removeVisit: (id: Id) => void;
+  restoreVisit: (id: Id) => void;
+  setReminder: (vehicleId: Id, part: Part, on: boolean) => void;
+};
 
-const byDate = (a: Visit, b: Visit) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.km - a.km);
+/** A fresh install: no vehicle. */
+export const empty = (): CarData => ({ vehicles: [], readings: [], visits: [] });
 
-/** A fresh install: no car. */
-export const empty = (): CarData => ({ model: '', odo: 0, visits: [], reminders: {} });
-
-/** The sample Swift and its service history from the Car artboards. */
-export const seed = (): CarData => ({ model: 'Swift', odo: 42180, visits: seedVisits(), reminders: {} });
+/** The sample Swift and its service history from the Car check artboards, dated relative to `at`. */
+export const seed = (at: Ms): CarData => {
+  const t = dayKey(at);
+  const inr = (n: number): Money => ({ minor: n * 100, currency: 'INR' });
+  const vehicleId = 'seed:car:swift';
+  const vehicle: Vehicle = { id: vehicleId, createdAt: at, updatedAt: at, deletedAt: null, name: 'Swift', kind: 'car', unit: 'km', intervals: defaultIntervals('km'), reminders: {}, notes: {} };
+  const reading = (n: number, ago: number, value: number): OdometerReading => ({ id: `seed:car:reading-${n}`, createdAt: at, updatedAt: at, deletedAt: null, vehicleId, on: addDays(t, -ago), value });
+  const LOCAL = 'Local garage';
+  const MARUTI = 'Maruti service centre';
+  const visit = (n: number, ago: number, odometer: number, garage: string, jobs: [Job, number, string?][], approx = false): Visit => ({
+    id: `seed:car:visit-${n}`, createdAt: at, updatedAt: at, deletedAt: null, vehicleId, date: addDays(t, -ago), odometer, garage, ...(approx ? { approx } : {}),
+    total: inr(jobs.reduce((a, j) => a + j[1], 0)), jobs: jobs.map(([job, price, note]) => ({ job, price: inr(price), ...(note ? { note } : {}) })),
+  });
+  return {
+    vehicles: [vehicle],
+    readings: [reading(0, 60, 40200), reading(1, 30, 41200), reading(2, 0, 42180)],
+    visits: [
+      visit(0, 117, 37180, LOCAL, [['Brake pads', 2100]], true),
+      visit(1, 172, 37100, LOCAL, [['AC filter', 650]], true),
+      visit(2, 180, 37000, MARUTI, [['Full service', 4700], ['Engine oil', 2450], ['Oil filter', 650]]),
+      visit(3, 309, 33600, LOCAL, [['Wipers', 900]]),
+      visit(4, 364, 31200, MARUTI, [['Full service', 4300], ['Engine oil', 2300], ['Oil filter', 600]]),
+      visit(5, 553, 25400, LOCAL, [['Engine oil', 2200], ['Oil filter', 550]]),
+      visit(6, 639, 24900, LOCAL, [['Battery', 5600]], true),
+      visit(7, 755, 24180, LOCAL, [['Tyres', 18400, 'for 4']], true),
+    ],
+  };
+};
 
 export const useCar = persisted('car', {
-  version: 2,
+  version: 3,
   empty,
   seed,
-  // The v1 seed made up its visit ids at random, so seed visits match on content alone.
-  migrations: { 2: dropSeedStep(seed, empty, ['id']) },
-  actions: (set, get): CarActions => ({
-    setOdo: (km) => set({ odo: km }),
-    log: (x) => set((s) => ({ visits: [{ ...x, id: uid() }, ...s.visits].sort(byDate), odo: Math.max(s.odo, x.km) })),
-    setBill: (id, bill) => set((s) => ({ visits: s.visits.map((x) => (x.id === id ? { ...x, bill } : x)) })),
-    toggleRemind: async (p) => {
-      const cur = get().reminders[p];
-      if (cur) {
-        await cancel(typeof cur === 'string' ? cur : null);
-        const { [p]: _, ...rest } = get().reminders;
-        set({ reminders: rest });
-        return;
-      }
-      set({ reminders: { ...get().reminders, [p]: true } });
-      const st = status(get(), p);
-      const id = await scheduleOn('refill', `${p} due`, st.dueLine, addDays(st.dueBy, -7), 'CarCheck');
-      if (get().reminders[p]) set({ reminders: { ...get().reminders, [p]: id ?? true } });
+  migrations: {
+    2: (old) => dropV1Seed(old as never) as never,
+    3: (old, ctx) => migrateV3(old as never, ctx.now, dayKey(ctx.now)) as never,
+  },
+  media: (d) => d.visits.flatMap((v) => (v.bill ? [v.bill] : [])),
+  actions: (set): Actions => ({
+    addVehicle: (v) => {
+      const rec = create<Vehicle>({ name: v.name.trim(), kind: v.kind ?? 'car', unit: v.unit, intervals: defaultIntervals(v.unit), reminders: {}, notes: {} });
+      const reading = create<OdometerReading>({ vehicleId: rec.id, on: dayKey(), value: v.odometer });
+      set((s) => ({ vehicles: [...s.vehicles, rec], readings: [...s.readings, reading] }));
+      return rec.id;
     },
+    updateVehicle: (id, p) => set((s) => ({ vehicles: s.vehicles.map((v) => (v.id === id ? touch(v, p) : v)) })),
+    removeVehicle: (id) => set((s) => ({ vehicles: s.vehicles.map((v) => (v.id === id ? remove(v) : v)) })),
+    addReading: (vehicleId, value, on) => {
+      const rec = create<OdometerReading>({ vehicleId, on, value });
+      set((s) => ({ readings: [...s.readings, rec] }));
+      return rec.id;
+    },
+    replaceLatest: (vehicleId, value, on) =>
+      set((s) => {
+        const mine = s.readings.filter((r) => r.vehicleId === vehicleId && r.deletedAt === null).sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : b.createdAt - a.createdAt));
+        const top = mine[0];
+        return { readings: top ? s.readings.map((r) => (r.id === top.id ? touch(r, { value, on }) : r)) : [...s.readings, create<OdometerReading>({ vehicleId, on, value })] };
+      }),
+    addVisit: (v) => {
+      const rec = create<Visit>(v);
+      set((s) => ({ visits: [...s.visits, rec] }));
+      return rec.id;
+    },
+    updateVisit: (id, p) => set((s) => ({ visits: s.visits.map((v) => (v.id === id ? touch(v, p) : v)) })),
+    removeVisit: (id) => set((s) => ({ visits: s.visits.map((v) => (v.id === id ? remove(v) : v)) })),
+    restoreVisit: (id) => set((s) => ({ visits: s.visits.map((v) => (v.id === id ? unremove(v) : v)) })),
+    setReminder: (vehicleId, part, on) =>
+      set((s) => ({
+        vehicles: s.vehicles.map((v) => {
+          if (v.id !== vehicleId) return v;
+          const { [part]: _off, ...rest } = v.reminders;
+          return touch(v, { reminders: on ? { ...rest, [part]: true } : rest });
+        }),
+      })),
   }),
 });
 
-type Car = Pick<State, 'odo' | 'visits'>;
-
-/** Last time a job was done, with the visit it was in. */
-export function lastJob(car: Car, job: Job) {
-  for (const x of [...car.visits].sort(byDate)) {
-    const j = x.jobs.find((y) => y.job === job);
-    if (j) return { visit: x, job: j };
-  }
-  return null;
+/** The vehicle on screen: the first live one. One vehicle in the UI for now, the data allows more. */
+export function useVehicle(): Vehicle | undefined {
+  return useCar((s) => s.vehicles.find((v) => v.deletedAt === null));
 }
-
-/** Km driven per day, from the oldest visit to now. */
-export function pace(car: Car) {
-  const old = [...car.visits].sort(byDate).pop();
-  if (!old) return 40;
-  const d = daysAgo(old.date);
-  return d > 30 ? Math.max(1, (car.odo - old.km) / d) : 40;
-}
-
-export type PartStatus = ReturnType<typeof status>;
-
-export function status(car: Car, p: Part) {
-  const spec = SPEC[p];
-  const last = lastJob(car, p);
-  const fromKm = last?.visit.km ?? car.odo;
-  const fromDay = last?.visit.date ?? today();
-  const kmLeft = spec.km ? fromKm + spec.km - car.odo : undefined;
-  const kmPct = spec.km ? (car.odo - fromKm) / spec.km : 0;
-  const dueDay = spec.months ? addMonths(fromDay, spec.months) : undefined;
-  const daysLeft = dueDay ? daysFromNow(dueDay) : undefined;
-  const datePct = dueDay ? daysAgo(fromDay) / Math.max(1, daysBetween(fromDay, dueDay)) : 0;
-  const pct = Math.round(Math.max(0, Math.min(1, spec.km ? kmPct : datePct)) * 100);
-  const urgency = Math.max(kmPct, datePct);
-  const overdue = (kmLeft != null && kmLeft <= 0) || (daysLeft != null && daysLeft <= 0);
-
-  const kmTxt = kmLeft != null ? `${group(Math.max(0, kmLeft))} km` : '';
-  const dayTxt = daysLeft != null ? span(Math.max(0, daysLeft)) : '';
-  const left = !last ? 'Not logged' : overdue ? 'Overdue' : `${spec.km ? kmTxt : dayTxt} left`;
-  const dueLine = !last
-    ? 'Log the last change and lokin works out the next one'
-    : overdue
-      ? 'Overdue. Get it done soon'
-      : kmTxt && dayTxt
-        ? `Due in ${kmTxt} or ${dayTxt}, whichever comes first`
-        : `Due in ${kmTxt || dayTxt}`;
-  const byKmDay = kmLeft != null ? addDays(today(), Math.max(0, kmLeft) / pace(car)) : undefined;
-  const dueBy = [dueDay, byKmDay].filter((x): x is string => !!x).sort()[0] ?? today();
-
-  let done = '';
-  if (last) {
-    const { visit, job } = last;
-    done = `Done ${visit.approx ? fmtMonYear(visit.date) : fmtShort(visit.date)}. ${rupees(job.price)}${job.note ? ` ${job.note}` : ''}${spec.km && spec.months ? ` at ${group(visit.km)} km` : ''}`;
-  }
-  return { part: p, spec, last, kmLeft, daysLeft, dueDay, dueKm: spec.km ? fromKm + spec.km : undefined, pct, urgency, due: !!last && urgency >= 0.8, overdue, left, dueLine, dueBy, done };
-}
-
-export function allStatus(car: Car) {
-  return PARTS.map((p) => status(car, p));
-}
-
-export const every = (p: Part) => {
-  const s = SPEC[p];
-  const km = s.km ? `${group(s.km)} km` : '';
-  const mo = s.months ? `${s.months} months` : '';
-  return `Every ${[km, mo].filter(Boolean).join(' or ')}`;
-};

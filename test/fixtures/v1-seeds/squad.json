@@ -1,0 +1,62 @@
+{
+ "people": [
+  {
+   "id": "rohan",
+   "name": "Rohan Mehta",
+   "rel": "Friend",
+   "birthday": {
+    "d": 10,
+    "m": 11
+   },
+   "city": "Dubai",
+   "every": null,
+   "wish": "Happy birthday, Rohan. Have a great year. Dinner is on me this weekend."
+  },
+  {
+   "id": "asha",
+   "name": "Asha",
+   "note": "Bestie since college",
+   "rel": "Friend",
+   "birthday": {
+    "d": 3,
+    "m": 2
+   },
+   "anniversary": {
+    "d": 18,
+    "m": 10
+   },
+   "every": 14,
+   "lastSpoke": "2026-11-18T06:00:00.000Z",
+   "ideas": "Pottery class",
+   "lastGift": "Blue scarf",
+   "sizes": "M, shoe 38",
+   "sharing": true
+  },
+  {
+   "id": "nani",
+   "name": "Nani",
+   "rel": "Family",
+   "every": 3,
+   "lastSpoke": "2026-12-07T06:00:00.000Z"
+  },
+  {
+   "id": "kabir",
+   "name": "Kabir",
+   "rel": "Friend",
+   "every": 30,
+   "lastSpoke": "2026-11-18T06:00:00.000Z"
+  },
+  {
+   "id": "papa",
+   "name": "Papa",
+   "rel": "Family",
+   "every": null,
+   "sharing": true
+  }
+ ],
+ "share": {
+  "on": true,
+  "span": "1 hour",
+  "until": 1796799600000
+ }
+}

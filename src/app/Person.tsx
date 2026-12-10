@@ -1,13 +1,14 @@
-import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams } from 'expo-router';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 
-import { call, fmtDM, lastSpokeLabel } from '@/features/squad/logic';
-import { Face } from '@/features/squad/parts';
+import { call, daysSinceCall, fmtDM, lastSpokeLabel } from '@/features/squad/logic';
+import { Face, NotFound } from '@/features/squad/parts';
 import { usePerson, useSquad } from '@/features/squad/store';
+import { haptic } from '@/lib/haptics';
 import { go } from '@/lib/routes';
+import { useDayKey } from '@/lib/time';
 import { HERO } from '@/theme';
-import { Btn, Card, Group, Header, Hero, Icon, NavBtn, Screen, Section, T, type IconName } from '@/ui';
+import { Btn, Group, Header, Hero, Icon, NavBtn, Screen, Section, T, toast, type IconName } from '@/ui';
 
 /** Artboard: design/screens/Person.dc.html */
 
@@ -15,22 +16,17 @@ const ic = (n: IconName) => <Icon name={n} size={22} />;
 
 export default function Person() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const fallback = useSquad((s) => s.people[0]?.id);
-  const p = usePerson(id ?? fallback);
-  const spoke = useSquad((s) => s.spoke);
+  const p = usePerson(id);
+  const calls = useSquad((s) => s.calls);
+  const today = useDayKey();
 
-  if (!p) {
-    return (
-      <Screen tab="people" header={<Header title="Not found" back={{ label: 'Squad', to: 'People' }} />}>
-        <Card><T color="sub">This person was removed.</T></Card>
-      </Screen>
-    );
-  }
+  if (!p) return <NotFound body="This person isn't here." back={{ label: 'Squad', to: 'People' }} />;
 
   const edit = (open?: string) => go('PersonAdd', open ? { id: p.id, open } : { id: p.id });
   const weSpoke = () => {
-    spoke(p.id);
-    if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    const logId = useSquad.getState().logCall(p.id);
+    haptic.success();
+    toast('Logged.', { action: { label: 'Undo', onPress: () => useSquad.getState().removeCall(logId) } });
   };
   const add = (v: string | undefined, open: string) => (v ? { trail: v } : { trail: 'Add', onPress: () => edit(open) });
 
@@ -40,8 +36,8 @@ export default function Person() {
         <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
           <Face p={p} size={64} font={26} />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <T size={20} lh={25} w={600}>{lastSpokeLabel(p)}</T>
-            <T size={15} lh={20} color="sub">{p.every ? `You set every ${p.every} days` : 'No call gap set'}</T>
+            <T size={20} lh={25} w={600}>{lastSpokeLabel(daysSinceCall(calls, p.id, today))}</T>
+            <T size={15} lh={20} color="sub">{p.everyDays ? `You set every ${p.everyDays} days` : 'No call gap set'}</T>
           </View>
         </View>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
@@ -52,7 +48,7 @@ export default function Person() {
       <Group rows={[
         { lead: ic('cal'), title: 'Birthday', sub: p.city ? `Midnight in ${p.city}` : 'Their midnight, their city', ...add(p.birthday && fmtDM(p.birthday), 'birthday') },
         { lead: ic('heart'), title: 'Anniversary', ...add(p.anniversary && fmtDM(p.anniversary), 'anniversary') },
-        { lead: ic('pin'), title: 'Location', trail: p.sharing ? 'Sharing' : 'Off', to: 'Map' },
+        { lead: ic('pin'), title: 'Location', trail: 'Off', to: 'Map' },
       ]} />
       <Section title="Gifts" />
       <Group rows={[

@@ -52,7 +52,7 @@ const LOGO = '<svg width="30" height="30" viewBox="0 0 30 30"><rect width="30" h
 /** The lokin wordmark: lime square with a padlock, then "lokin" in Gabarito 800. */
 export function Logo() {
   return (
-    <Pressable onPress={() => go('Main')} accessibilityLabel="lokin home" style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+    <Pressable onPress={() => go('Main')} accessibilityRole="button" accessibilityLabel="lokin home" style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
       <SvgXml xml={LOGO} width={30} height={30} />
       <T size={25} lh={30} w={800} title em={-0.03}>lokin</T>
     </Pressable>
@@ -72,7 +72,7 @@ export function TabHeader({ title, sub, mid, right }: { title: string; sub?: Rea
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
         <Logo />
         <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>{mid}</View>
-        <Pressable onPress={() => go('Inbox')} accessibilityLabel={`Notifications, ${unread} new`}
+        <Pressable onPress={() => go('Inbox')} accessibilityRole="button" accessibilityLabel={`Notifications, ${unread} new`}
           style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="bell" size={22} />
           {unread > 0 ? (
@@ -81,7 +81,7 @@ export function TabHeader({ title, sub, mid, right }: { title: string; sub?: Rea
             </View>
           ) : null}
         </Pressable>
-        <Pressable onPress={() => go('Settings')} accessibilityLabel="Profile and settings"
+        <Pressable onPress={() => go('Settings')} accessibilityRole="button" accessibilityLabel="Profile and settings"
           style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: HERO.lav, alignItems: 'center', justifyContent: 'center' }}>
           <T w={700} color="#1d1d1f">{name.slice(0, 1).toUpperCase()}</T>
         </Pressable>

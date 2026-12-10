@@ -3,7 +3,10 @@
 export const MUSCLES = ['Back', 'Chest', 'Legs', 'Arms', 'Core'] as const;
 export type Muscle = (typeof MUSCLES)[number];
 
-export type Exercise = { name: string; muscle: Muscle; gear: string; tips: string[] };
+export type Exercise = { id: string; name: string; muscle: Muscle; gear: string; tips: string[]; videoId: string | null };
+
+/** `Lat pulldown` -> `lat-pulldown` */
+export const slugOf = (name: string): string => name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 const LIST: Record<Muscle, [string, string][]> = {
   Back: [['Lat pulldown', 'Machine'], ['Seated row', 'Machine'], ['Deadlift', 'Barbell'], ['Pull-up', 'Body weight'], ['Single arm row', 'Dumbbell'], ['Face pull', 'Cable'], ['Barbell row', 'Barbell'], ['T-bar row', 'Barbell'], ['Chest supported row', 'Dumbbell'], ['Close grip pulldown', 'Cable'], ['Straight arm pulldown', 'Cable'], ['Rack pull', 'Barbell'], ['Pendlay row', 'Barbell'], ['Inverted row', 'Body weight'], ['Shrug', 'Dumbbell'], ['Back extension', 'Body weight'], ['Good morning', 'Barbell'], ['Meadows row', 'Barbell'], ['Machine row', 'Machine'], ['Reverse fly', 'Dumbbell'], ['Kettlebell swing', 'Kettlebell'], ['Assisted pull-up', 'Machine'], ['Seal row', 'Barbell'], ['Wide grip cable row', 'Cable']],
@@ -26,21 +29,16 @@ const TIPS: Record<string, string[]> = {
   Plank: ['Elbows under your shoulders.', 'Squeeze your glutes. Body in one straight line.', 'Breathe slowly. Stop when your hips sag.'],
 };
 
-const GEAR_TIPS: Record<string, string[]> = {
-  Barbell: ['Set your feet and brace before each rep.', 'Keep the bar path close to your body.', 'Lower with control. Do not bounce.'],
-  Dumbbell: ['Pick a weight you can control for every rep.', 'Move both sides at the same speed.', 'Lower slowly. Do not drop the weights.'],
-  Machine: ['Set the seat so the joint lines up with the pivot.', 'Move through the full range.', 'Let the weight down slowly. Do not let the stack slam.'],
-  Cable: ['Stand stable with a soft bend in your knees.', 'Keep tension on the cable the whole set.', 'Return slowly to the start.'],
-  'Body weight': ['Move slowly and stay in control.', 'Keep your core tight the whole time.', 'Stop the set when your form breaks.'],
-};
-
 export const LIBRARY: Exercise[] = MUSCLES.flatMap((muscle) =>
-  LIST[muscle].map(([name, gear]) => ({ name, muscle, gear, tips: TIPS[name] ?? GEAR_TIPS[gear] ?? GEAR_TIPS['Body weight'] })),
+  LIST[muscle].map(([name, gear]) => ({ id: slugOf(name), name, muscle, gear, tips: TIPS[name] ?? [], videoId: null })),
 );
 
 export const byName = (name: string) => LIBRARY.find((e) => e.name === name);
+export const byId = (id: string): Exercise | undefined => LIBRARY.find((e) => e.id === id);
 
 /** What a muscle group works, shown under the exercise title. */
 export const TARGETS: Record<Muscle, string> = { Back: 'Back and biceps', Chest: 'Chest, shoulders and triceps', Legs: 'Legs and glutes', Arms: 'Biceps and triceps', Core: 'Core' };
 
-export const videoUrl = (name: string) => `https://www.youtube.com/results?search_query=${encodeURIComponent(`${name} proper form`)}`;
+/** A curated video when there is one, else a search. */
+export const videoLink = (e: Pick<Exercise, 'name' | 'videoId'>): { url: string; label: string } =>
+  e.videoId ? { url: `https://www.youtube.com/watch?v=${e.videoId}`, label: 'Watch full video on YouTube' } : { url: `https://www.youtube.com/results?search_query=${encodeURIComponent(`${e.name} proper form`)}`, label: 'Search YouTube' };

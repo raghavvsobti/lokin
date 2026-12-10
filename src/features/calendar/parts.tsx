@@ -1,28 +1,41 @@
 import { useMemo, useRef } from 'react';
 import { PanResponder, Pressable, View } from 'react-native';
 
+import { addDays, daysInMonth, parseDay, startOfWeek, weekday, type Day } from '@/lib/time';
+import { useLocalePrefs } from '@/lib/settings';
 import { useTheme } from '@/theme';
 import { Card, T } from '@/ui';
-import { daysInMonth, iso, todayIso } from './dates';
+import { firstWeekday, spokenDay, weekdayLetters } from './format';
 
-const HEAD = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** Every day cell of a month grid, first weekday first. A null is an empty cell. */
+export function monthCells(first: Day, weekStart = firstWeekday()): (Day | null)[] {
+  const { y, m } = parseDay(first);
+  const lead = (weekday(first) - weekStart + 7) % 7;
+  const n = daysInMonth(y, m);
+  const cells: (Day | null)[] = [...Array.from({ length: lead }, () => null), ...Array.from({ length: n }, (_, i) => `${y}-${pad(m)}-${pad(i + 1)}`)];
+  while (cells.length % 7) cells.push(null);
+  return cells;
+}
 
 /**
- * Month grid, Monday first. Canvas: card padding 10 8, weekday row 13/22,
- * day cells 40 high with a 30 circle and a 5 dot under it.
- * Swipe left or right to change month. Pass `onPick` to use it as a date picker.
+ * Month grid. Canvas: card padding 10 8, weekday row 13/22, day cells with a 30 circle and a 5 dot
+ * under it (44 high so every day is a touch target). Today is filled, the picked day has a ring,
+ * a dot marks a day with something on it. Swipe left or right changes month.
  */
-export function MonthGrid({ year, month, dots, selected, onPick, onSwipe }: {
-  year: number;
-  month: number;
-  /** Days ('YYYY-MM-DD') that get a dot. */
-  dots?: Set<string>;
-  /** Circled day. Defaults to today. */
-  selected?: string;
-  onPick?: (day: string) => void;
+export function MonthGrid({ month, today, counts, selected, onPick, onSwipe }: {
+  /** First day of the month shown, `YYYY-MM-01`. */
+  month: Day;
+  today: Day;
+  /** Items on each day. A day with at least one gets a dot. */
+  counts?: Readonly<Record<Day, number>>;
+  selected?: Day | null;
+  onPick?: (day: Day) => void;
   onSwipe?: (dir: 1 | -1) => void;
 }) {
   const { c } = useTheme();
+  useLocalePrefs();
   const swipe = useRef(onSwipe);
   swipe.current = onSwipe;
   const pan = useMemo(
@@ -35,41 +48,35 @@ export function MonthGrid({ year, month, dots, selected, onPick, onSwipe }: {
       }),
     [],
   );
-  const circled = selected ?? todayIso();
-  const lead = (new Date(year, month, 1).getDay() + 6) % 7;
-  const n = daysInMonth(year, month);
-  const cells: (string | null)[] = [...Array.from({ length: lead }, () => null), ...Array.from({ length: n }, (_, i) => iso(new Date(year, month, i + 1)))];
-  while (cells.length % 7) cells.push(null);
-  const weeks: (string | null)[][] = [];
+  const cells = monthCells(month);
+  const weeks: (Day | null)[][] = [];
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+  const letters = weekdayLetters();
 
   return (
     <Card padH={8} padV={10}>
-      <View {...pan.panHandlers}>
-        <View style={{ flexDirection: 'row' }}>
-          {HEAD.map((h, i) => (
+      <View {...pan.panHandlers} accessibilityRole="grid" accessibilityLabel="Month">
+        <View style={{ flexDirection: 'row' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {letters.map((h, i) => (
             <T key={i} size={13} lh={22} color="sub" center style={{ flex: 1 }}>{h}</T>
           ))}
         </View>
         {weeks.map((w, wi) => (
           <View key={wi} style={{ flexDirection: 'row' }}>
             {w.map((d, di) => {
-              if (!d) return <View key={di} style={{ flex: 1, height: 40 }} />;
-              const on = d === circled;
-              const day = Number(d.slice(8));
-              const inner = (
-                <>
-                  <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.ink : 'transparent' }}>
-                    <T w={on ? 600 : 400} lh={22} color={on ? c.onink : c.ink}>{String(day)}</T>
+              if (!d) return <View key={di} style={{ flex: 1, height: 44 }} />;
+              const isToday = d === today;
+              const picked = d === selected;
+              const n = counts?.[d] ?? 0;
+              const label = n ? `${spokenDay(d)}, ${n} ${n === 1 ? 'item' : 'items'}` : spokenDay(d);
+              return (
+                <Pressable key={di} testID={isToday ? 'today-cell' : undefined} onPress={() => onPick?.(d)} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: picked }}
+                  style={{ flex: 1, height: 44, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+                  <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: isToday ? c.ink : 'transparent', borderWidth: picked && !isToday ? 2 : 0, borderColor: c.ink }}>
+                    <T w={isToday || picked ? 600 : 400} lh={22} color={isToday ? c.onink : c.ink}>{String(Number(d.slice(8)))}</T>
                   </View>
-                  <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: dots?.has(d) ? c.tint : 'transparent' }} />
-                </>
-              );
-              const st = { flex: 1, height: onPick ? 44 : 40, alignItems: 'center', justifyContent: 'center', gap: 2 } as const;
-              return onPick ? (
-                <Pressable key={di} onPress={() => onPick(d)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`Day ${day}`} style={st}>{inner}</Pressable>
-              ) : (
-                <View key={di} style={st}>{inner}</View>
+                  <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: n ? c.tint : 'transparent' }} />
+                </Pressable>
               );
             })}
           </View>
@@ -79,7 +86,7 @@ export function MonthGrid({ year, month, dots, selected, onPick, onSwipe }: {
   );
 }
 
-/** Wrapping choice chips used inside an expanded row (Repeat, Remind me, Time). */
+/** Wrapping choice chips used inside an expanded row (Repeat, Remind me) and on Fast. */
 export function Choice<V extends string>({ options, value, onPick }: { options: readonly V[]; value: V; onPick: (v: V) => void }) {
   const { c } = useTheme();
   return (
@@ -96,3 +103,6 @@ export function Choice<V extends string>({ options, value, onPick }: { options: 
     </View>
   );
 }
+
+/** The week around a day, for tests and callers that want it. */
+export const weekOf = (d: Day): Day[] => Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(d, firstWeekday()), i));

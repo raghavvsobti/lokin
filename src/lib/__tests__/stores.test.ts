@@ -1,7 +1,7 @@
 /* Registry tests over every feature store (F1 tests Registry-02 to 04) and the v1 to v2 seed drop (D6, D39). */
 import { deepEqual, isPlain } from '../deep';
 
-type Fs = { readdirSync(p: string): string[]; existsSync(p: string): boolean };
+type Fs = { readdirSync(p: string): string[]; existsSync(p: string): boolean; readFileSync(p: string, enc: 'utf8'): string };
 type StoreModule = { empty: () => unknown; seed: (now: number) => unknown };
 
 const fs = require('fs') as Fs;
@@ -74,13 +74,18 @@ describe('v1 to v2 migration', () => {
   /** Keys a store's v1 seed gets from the clock at the moment it is built, so they cannot match a later build. */
   const CLOCK_KEYS: Record<string, string[]> = { account: ['syncedAt', 'exportTestedAt'], squad: ['share'] };
 
-  for (const d of dirs) {
+  // The sample data the first APK (apk-141bb7b) saved, captured from that code at a fixed clock.
+  // Stores born after it (kids) never had v1 data on a phone, so they have no fixture.
+  const fixture = (d: string): Record<string, unknown> | null => {
+    const f = path.join(__dirname, '..', '..', '..', 'test', 'fixtures', 'v1-seeds', `${d}.json`);
+    return fs.existsSync(f) ? (JSON.parse(fs.readFileSync(f, 'utf8')) as Record<string, unknown>) : null;
+  };
+  for (const d of dirs.filter((x) => fixture(x))) {
     it(`FOUND-Store-08 ${d}: an untouched v1 seed is dropped and a user row is kept`, async () => {
       jest.resetModules();
       const as = (require('@react-native-async-storage/async-storage') as { default: { clear(): Promise<void>; setItem(k: string, v: string): Promise<void> } }).default;
       await as.clear();
-      const probe = require(`../../features/${d}/store`) as StoreModule;
-      const v1 = probe.seed(Date.now()) as Record<string, unknown>;
+      const v1 = fixture(d) as Record<string, unknown>;
       const keep = Object.keys(v1).find((k) => Array.isArray(v1[k]) && (v1[k] as unknown[]).length > 0 && isPlain((v1[k] as unknown[])[0]));
       const userRow = keep ? { ...((v1[keep] as Record<string, unknown>[])[0]), id: 'user-row', title: 'mine', name: 'mine', word: 'mine', docName: 'mine' } : null;
       const saved = keep && userRow ? { ...v1, [keep]: [...(v1[keep] as unknown[]), userRow] } : v1;

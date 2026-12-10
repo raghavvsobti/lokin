@@ -1,0 +1,15 @@
+# STASH-GadgetItem-13 STASH-SupplyItem-14
+# A ping carries the id of its own gadget or item, so tapping it opens that record while another is open.
+# Needs a debug build with the test seed: two gadgets (A, B) and two supplies (Atta, Kesar), both pings due now.
+appId: app.lokin
+---
+- launchApp:
+    clearState: true
+- openLink: "lokin:///GadgetItem?id=gadget-a"
+- assertVisible: "Gadget A"
+- tapOn: "Gadget B warranty ends soon"
+- assertVisible: "Gadget B"
+- assertNotVisible: "Gadget A"
+- openLink: "lokin:///SupplyItem?id=atta"
+- tapOn: "Refill radar: Kesar"
+- assertVisible: "Kesar"

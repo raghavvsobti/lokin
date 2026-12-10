@@ -1,0 +1,34 @@
+# STASH-GadgetAdd-17 STASH-GadgetAdd-18 STASH-SupplyItem-15 STASH-HomeAdd-17 STASH-CarPart-12
+# Run on an emulator with photo and notification permissions denied for app.lokin.
+appId: app.lokin
+---
+- launchApp:
+    clearState: true
+    permissions: { notifications: deny, photos: deny }
+- tapOn: "Start on this phone"
+- tapOn: "Name"
+- inputText: "Test"
+- tapOn: "Continue"
+- openLink: "lokin:///GadgetAdd"
+- tapOn: "Add photo"
+- assertVisible: ".*[Pp]hoto.*"
+- tapOn: "Name"
+- inputText: "Camera body"
+- tapOn: "Add 1 year warranty"
+- tapOn: "Save"
+- assertVisible: ".*pings are off.*"
+- openLink: "lokin:///SupplyAdd"
+- tapOn: "Name"
+- inputText: "Kesar"
+- tapOn: "Save"
+- tapOn: "Kesar"
+- tapOn: "Bought it"
+- tapOn: "Save"
+- tapOn: "Remind me"
+- assertVisible: ".*pings are off.*"
+- assertVisible: "On your list"
+- openLink: "lokin:///HomeAdd"
+- tapOn: "What needs doing"
+- inputText: "AC cleaning"
+- tapOn: "Save"
+- assertVisible: ".*[Pp]ings are off.*"

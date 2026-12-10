@@ -54,6 +54,11 @@ export function listStats(): StatId[] {
   return [...defs.keys()] as StatId[];
 }
 
+/** The stores one stat reads. */
+export function statNeeds(id: StatId): readonly StoreName[] {
+  return defs.get(id)?.needs ?? [];
+}
+
 function find(id: StatId): AnyDef {
   const def = defs.get(id);
   if (!def) throw new Error(`Stat "${id}" is not registered`);

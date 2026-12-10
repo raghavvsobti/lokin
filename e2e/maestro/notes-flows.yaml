@@ -1,0 +1,33 @@
+# SQUAD-NoteEdit-22 SQUAD-NoteEdit-42 SQUAD-NoteDraw-12
+# Needs an Android 15 emulator with the microphone allowed.
+appId: app.lokin
+---
+- launchApp:
+    clearState: true
+# SQUAD-NoteEdit-42: with the keyboard open the toolbar sits right above it, with no gap of its own.
+- openLink: "lokin:///NoteEdit?id=maestro-1&new=1"
+- tapOn: "Start writing"
+- assertVisible: "Note tools"
+- assertVisible: "Attach"
+- inputText: "Hello"
+# SQUAD-NoteEdit-22: record 3 seconds, stop, play.
+- tapOn: "Attach"
+- tapOn: "Record audio"
+- tapOn: "Allow"
+- extendedWaitUntil:
+    visible: "0:03"
+    timeout: 8000
+- tapOn: "Stop and add"
+- assertVisible: "Recording"
+- assertVisible: "0:03"
+- tapOn: "Recording, 0:03"
+- assertVisible: "Playing"
+# SQUAD-NoteDraw-12: draw, go back, reopen the note, the sketch shows and opens on tap.
+- tapOn: "Sketch"
+- swipe:
+    start: 30%, 40%
+    end: 70%, 60%
+- tapOn: "Back to Note"
+- assertVisible: "Open sketch"
+- tapOn: "Open sketch"
+- assertVisible: "Drawing canvas"

@@ -1,40 +1,54 @@
-import { addDays, dayKey } from '@/features/glow/dates';
-import { dropSeedStep, persisted, uid } from '@/lib/store';
+import { isPlain, type Raw } from '@/lib/deep';
+import { newId } from '@/lib/id';
+import { create, touch, type BaseRecord } from '@/lib/record';
+import { dropSeedStep, persisted } from '@/lib/store';
+import { addDays, atMin, dayKey, now, type Day, type Ms } from '@/lib/time';
 
+import { slotNow } from './meals';
+
+export { slotNow };
+
+/** Where a meal was eaten. */
 export type MealPlace = 'Eating in' | 'Eating out' | 'Other';
 export const MEAL_PLACES: MealPlace[] = ['Eating in', 'Eating out', 'Other'];
 export type MealSlot = 'Breakfast' | 'Lunch' | 'Snacks' | 'Dinner';
 
-/** The meal card on Glow shows the slot for the time of day. */
-export function slotNow(d = new Date()): { slot: MealSlot; time: string } {
-  const h = d.getHours();
-  if (h < 11) return { slot: 'Breakfast', time: '8:30 am' };
-  if (h < 16) return { slot: 'Lunch', time: '1:30 pm' };
-  if (h < 19) return { slot: 'Snacks', time: '5:00 pm' };
-  return { slot: 'Dinner', time: '8:30 pm' };
-}
+/** One meal of one day. Written only when the user types food or taps a place. */
+export type Meal = BaseRecord & { day: Day; slot: MealSlot; place: MealPlace; food: string };
 
-export type Meal = { day: string; slot: MealSlot; place: MealPlace; food: string };
+export type Symptom = 'Fever' | 'Acidity' | 'Other';
 
-export type Sickness = { id: string; what: string; start: string; end?: string; note: string };
+/** One spell of feeling unwell. Doses link by time between `startedAt` and `endedAt`. */
+export type Illness = BaseRecord & { symptom: Symptom; startedAt: Ms; endedAt: Ms | null; worse: boolean; note: string };
 
-export type CardKey = 'blood' | 'allergies' | 'conditions' | 'first' | 'second' | 'doctor';
+export type Contact = { name: string; phone: string };
+export type ContactKey = 'first' | 'second' | 'doctor';
 
-/** One night of sleep (minutes) and one day of steps, keyed by day. */
-export type BodyDay = { day: string; sleep: number; steps: number };
-
-type GlowData = {
-  meals: Meal[];
-  sick: Sickness[];
-  card: Record<CardKey, string>;
-  body: BodyDay[];
+/** The one emergency card. Lives on the phone only (HS-10). */
+export type EmergencyCard = BaseRecord & {
+  blood: string;
+  allergies: string[];
+  conditions: string[];
+  otherMeds: string;
+  contacts: Record<ContactKey, Contact>;
+  numberOverride: string | null;
+  region: string | null;
 };
-type GlowActions = {
-  setMeal: (slot: MealSlot, p: Partial<Pick<Meal, 'place' | 'food'>>) => void;
-  startSick: (what: string) => void;
-  updateSick: (id: string, p: Partial<Sickness>) => void;
-  endSick: (id: string) => void;
-  setCard: (k: CardKey, v: string) => void;
+
+/** Health Connect nights (P3). Nothing writes this in P1. */
+export type BodyDay = BaseRecord & { day: Day; sleepMin: number | null; steps: number | null; source: 'health-connect'; fetchedAt: Ms };
+
+export type GlowData = { meals: Meal[]; illnesses: Illness[]; card: EmergencyCard; body: BodyDay[] };
+
+export type GlowActions = {
+  /** `day` defaults to the day the meal card is showing (last night's Dinner before 5 am). */
+  setMeal: (slot: MealSlot, p: Partial<Pick<Meal, 'place' | 'food'>>, day?: Day) => void;
+  startIllness: (symptom: Symptom) => Illness;
+  updateIllness: (id: string, p: Partial<Pick<Illness, 'symptom' | 'worse' | 'note' | 'endedAt' | 'startedAt'>>) => void;
+  endIllness: (id: string) => void;
+  removeIllness: (id: string) => void;
+  restoreIllness: (id: string) => void;
+  saveCard: (p: Partial<Omit<EmergencyCard, keyof BaseRecord>>) => void;
 };
 
 declare module '@/lib/store' {
@@ -43,52 +57,104 @@ declare module '@/lib/store' {
   }
 }
 
-/** A fresh install: no meals, no sick days, an empty health card. */
-export const empty = (): GlowData => ({
-  meals: [],
-  sick: [],
+const blankCard = (): EmergencyCard => ({
+  id: 'card', createdAt: 0, updatedAt: 0, deletedAt: null,
+  blood: '', allergies: [], conditions: [], otherMeds: '',
+  contacts: { first: { name: '', phone: '' }, second: { name: '', phone: '' }, doctor: { name: '', phone: '' } },
+  numberOverride: null, region: null,
+});
+
+/** A fresh install: no meals, no illness, an empty card. */
+export const empty = (): GlowData => ({ meals: [], illnesses: [], card: blankCard(), body: [] });
+
+/** Artboard sample: a lunch today and two past illnesses. No sleep or steps (D31). */
+export const seed = (at: Ms): GlowData => {
+  const today = dayKey(at);
+  const t = (d: Day, h: number) => atMin(d, h * 60);
+  return {
+    meals: [{ id: 'seed:glow:lunch', createdAt: at, updatedAt: at, deletedAt: null, day: today, slot: 'Lunch', place: 'Eating in', food: 'Dal, rice, bhindi, curd' }],
+    illnesses: [
+      { id: 'seed:glow:cold', createdAt: at, updatedAt: at, deletedAt: null, symptom: 'Other', startedAt: t(addDays(today, -58), 9), endedAt: t(addDays(today, -55), 18), worse: false, note: 'Rest and steam helped' },
+      { id: 'seed:glow:fever', createdAt: at, updatedAt: at, deletedAt: null, symptom: 'Fever', startedAt: t(addDays(today, -155), 9), endedAt: t(addDays(today, -153), 18), worse: false, note: 'Saw Dr Mehta' },
+    ],
+    card: blankCard(),
+    body: [],
+  };
+};
+
+/* ---------- v1 -> v2 ---------- */
+
+type V1Card = Partial<Record<'blood' | 'allergies' | 'conditions' | 'first' | 'second' | 'doctor', string>>;
+
+const v1Seed = (): Raw => ({
+  meals: [{ day: dayKey(), slot: 'Lunch', place: 'Eating in', food: 'Dal, rice, bhindi, curd' }],
+  sick: [
+    { id: 'cold', what: 'Cold', start: '2026-10-12', end: '2026-10-15', note: 'Rest and steam helped' },
+    { id: 'fever', what: 'Fever', start: '2026-07-08', end: '2026-07-10', note: 'Saw Dr Mehta' },
+  ],
   card: { blood: '', allergies: '', conditions: '', first: '', second: '', doctor: '' },
   body: [],
 });
+const v1Empty = (): Raw => ({ meals: [], sick: [], card: { blood: '', allergies: '', conditions: '', first: '', second: '', doctor: '' }, body: [] });
 
-/**
- * Sample meal, sick days, and sleep and steps. Health Connect is not installed in this build, so
- * Recharge reads these seeded days (last 7 nights, today's steps).
- */
-export const seed = (): GlowData => {
-  const now = new Date();
-  const ago = (n: number) => dayKey(addDays(now, -n));
-  const SLEEP = [390, 432, 360, 450, 348, 480, 468];
-  return {
-    meals: [{ day: ago(0), slot: 'Lunch', place: 'Eating in', food: 'Dal, rice, bhindi, curd' }],
-    sick: [
-      { id: 'cold', what: 'Cold', start: '2026-10-12', end: '2026-10-15', note: 'Rest and steam helped' },
-      { id: 'fever', what: 'Fever', start: '2026-07-08', end: '2026-07-10', note: 'Saw Dr Mehta' },
-    ],
-    card: { blood: '', allergies: '', conditions: '', first: '', second: '', doctor: '' },
-    body: SLEEP.map((sleep, i) => ({ day: ago(7 - i), sleep, steps: 5000 + i * 431 })).concat([{ day: ago(0), sleep: 432, steps: 6240 }]),
+const list = (s: string | undefined): string[] => (s ?? '').split(/[,\n;]/).map((x) => x.trim()).filter(Boolean);
+
+/** 'Mum, +91 98450 12345' -> name and phone. A value with no digits is all name. */
+export function splitContact(v: string | undefined): Contact {
+  const text = (v ?? '').trim();
+  const m = /^(.*?)[,\s]*(\+?\d[\d\s-]{5,})$/.exec(text);
+  return m ? { name: m[1].trim(), phone: m[2].replace(/[\s-]/g, '') } : { name: text, phone: '' };
+}
+
+/** The v1 to v2 step: drops untouched sample rows, adds record fields, parses the card. */
+export const migrate2 = (old: Raw, ctx: Parameters<ReturnType<typeof dropSeedStep>>[1]): Raw => {
+  const kept = dropSeedStep(v1Seed as () => Raw, v1Empty as () => Raw, ['id', 'day'])(old, ctx);
+  const at = ctx.now;
+  const rows = (v: unknown): Raw[] => (Array.isArray(v) ? v.filter(isPlain) : []);
+  const meals = rows(kept.meals).map((m) => ({
+    id: newId(), createdAt: at, updatedAt: at, deletedAt: null,
+    day: String(m.day), slot: m.slot, place: m.place ?? 'Eating in', food: String(m.food ?? ''),
+  }));
+  const illnesses = rows(kept.sick).map((s) => {
+    const what = String(s.what ?? '');
+    return {
+      id: typeof s.id === 'string' ? s.id : newId(), createdAt: at, updatedAt: at, deletedAt: null,
+      symptom: what === 'Fever' || what === 'Acidity' ? what : 'Other',
+      startedAt: atMin(String(s.start), 9 * 60), endedAt: s.end ? atMin(String(s.end), 18 * 60) : null,
+      worse: false, note: [what !== 'Fever' && what !== 'Acidity' && what ? what : '', String(s.note ?? '')].filter(Boolean).join('. '),
+    };
+  });
+  const c = (isPlain(kept.card) ? kept.card : {}) as V1Card;
+  const card: EmergencyCard = {
+    ...blankCard(), updatedAt: at, blood: c.blood ?? '', allergies: list(c.allergies), conditions: list(c.conditions),
+    contacts: { first: splitContact(c.first), second: splitContact(c.second), doctor: splitContact(c.doctor) },
   };
+  return { meals, illnesses, card, body: [] } as unknown as Raw;
 };
 
 export const useGlow = persisted('glow', {
   version: 2,
   empty,
   seed,
-  migrations: { 2: dropSeedStep(seed, empty) },
-  actions: (set): GlowActions => ({
-    setMeal: (slot, p) => set((s) => {
-      const day = dayKey();
-      const has = s.meals.some((m) => m.day === day && m.slot === slot);
-      const meals = has
-        ? s.meals.map((m) => (m.day === day && m.slot === slot ? { ...m, ...p } : m))
-        : [...s.meals.slice(-40), { day, slot, place: 'Eating in' as MealPlace, food: '', ...p }];
-      return { meals };
+  migrations: { 2: migrate2 },
+  sync: 'records',
+  actions: (set, get): GlowActions => ({
+    setMeal: (slot, p, onDay) => set((s) => {
+      const at = now();
+      const day = onDay ?? (slotNow(at).slot === slot ? slotNow(at).day : dayKey(at));
+      const has = s.meals.find((m) => m.day === day && m.slot === slot && m.deletedAt === null);
+      if (has) return { meals: s.meals.map((m) => (m === has ? touch(m, p, at) : m)) };
+      return { meals: [...s.meals, create<Meal>({ day, slot, place: 'Eating in', food: '', ...p }, at)] };
     }),
-    startSick: (what) => set((s) => ({ sick: [{ id: uid(), what, start: dayKey(), note: '' }, ...s.sick] })),
-    updateSick: (id, p) => set((s) => ({ sick: s.sick.map((x) => (x.id === id ? { ...x, ...p } : x)) })),
-    endSick: (id) => set((s) => ({ sick: s.sick.map((x) => (x.id === id ? { ...x, end: dayKey() } : x)) })),
-    setCard: (k, v) => set((s) => ({ card: { ...s.card, [k]: v } })),
+    startIllness: (symptom) => {
+      const rec = create<Illness>({ symptom, startedAt: now(), endedAt: null, worse: false, note: '' });
+      set((s) => ({ illnesses: [rec, ...s.illnesses] }));
+      return rec;
+    },
+    updateIllness: (id, p) => set((s) => ({ illnesses: s.illnesses.map((x) => (x.id === id ? touch(x, p) : x)) })),
+    endIllness: (id) => set((s) => ({ illnesses: s.illnesses.map((x) => (x.id === id && x.endedAt === null ? touch(x, { endedAt: now() }) : x)) })),
+    removeIllness: (id) => set((s) => ({ illnesses: s.illnesses.map((x) => (x.id === id ? { ...x, deletedAt: now(), updatedAt: now() } : x)) })),
+    restoreIllness: (id) => set((s) => ({ illnesses: s.illnesses.map((x) => (x.id === id ? { ...x, deletedAt: null, updatedAt: now() } : x)) })),
+    saveCard: (p) => set({ card: touch(get().card, p) }),
   }),
 });
-
-export const activeSick = (list: Sickness[]) => list.find((x) => !x.end);

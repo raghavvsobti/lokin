@@ -1,86 +1,91 @@
+import { newId, seedId } from '@/lib/id';
 import { dropSeedStep, persisted } from '@/lib/store';
+import { now, type Day, type Min, type Ms } from '@/lib/time';
+import { touch, type BaseRecord } from '@/lib/record';
+import type { Computed } from './compute';
+import type { Period } from './windows';
 
-export type Period = 'Week' | 'Month';
-export type Line = { t: string; s: string };
-export type Recap = { title: string; range: string; big: string; sub: string; stats: { n: string; t: string }[]; care: Line[]; focus: Line[] };
-
-/**
- * The recap. Its numbers come from habits, sleep, water and calls, which other parts
- * of the app own; this store ships the artboard's recap as the first one.
- */
-const SAMPLE: Record<Period, Recap> = {
-  Week: {
-    title: 'The recap', range: '30 Nov to 6 Dec', big: 'Best week this month. You ate.', sub: '24 day streak. Gym 5 times.',
-    stats: [{ n: '91%', t: 'habits' }, { n: '7h 5m', t: 'sleep' }, { n: '2.1 L', t: 'water' }],
-    care: [{ t: 'Sleep dipped Friday', s: '5h 40m. Screens after 11 pm' }, { t: 'Ate out 4 times', s: 'Up from 2 last week' }, { t: 'Asha is waiting', s: 'No call in 21 days' }],
-    focus: [{ t: 'Lights out by 11 pm', s: 'Phone charges outside the room' }, { t: 'Call Asha by Wednesday', s: 'Takes 10 minutes' }, { t: 'Cook 2 dinners at home', s: 'Plan them tonight' }],
-  },
-  Month: {
-    title: 'November wrap', range: '1 to 30 November', big: 'You showed up 26 of 30 days.', sub: 'Best streak yet. 2 books done.',
-    stats: [{ n: '87%', t: 'habits' }, { n: '+40m', t: 'sleep vs Oct' }, { n: '6h less', t: 'screen time' }],
-    care: [{ t: 'Office habit slipped', s: 'Missed 6 of 20 days' }, { t: 'Vitamin D missed 4 times', s: 'Make it a full alarm' }, { t: 'Car PUC ends soon', s: 'Expires 26 December' }],
-    focus: [{ t: 'Gym streak to 30 days', s: '16 days to go' }, { t: 'Finish book 10', s: 'Page 112 of 280' }, { t: 'Call Nani every week', s: 'She noticed. In a good way' }],
-  },
+export type RecapSnapshot = BaseRecord & Computed & {
+  period: Period;
+  startDay: Day;
+  endDay: Day;
+  scheduledFor: Ms;
+  deliveredAt: Ms | null;
+  seenAt: Ms | null;
+  interstitialShownAt: Ms | null;
+  /** Line keys already turned into tasks: key -> task id. */
+  plans: Record<string, string>;
 };
-
-type RecapData = {
-  recaps: Record<Period, Recap>;
-  /** Ping text on the lock screen. */
-  ping: { title: string; body: string };
-  seen: boolean;
-  /** Focus lines turned into tasks, by title. */
-  planned: string[];
-  scheduled: string[];
-};
-type RecapActions = {
-  markSeen: () => void;
-  plan: (title: string) => void;
-  setScheduled: (ids: string[]) => void;
-};
+export type RecapPrefs = { weeklyMin: Min; monthlyMin: Min; hideNamesInCopy: boolean | null; firstRunAt: Ms | null };
+export type RecapData = { snapshots: RecapSnapshot[]; prefs: RecapPrefs };
 
 declare module '@/lib/store' {
-  interface StoreDataMap {
-    recap: RecapData;
-  }
+  interface StoreDataMap { recap: RecapData }
 }
 
-const BLANK: Recap = { title: '', range: '', big: '', sub: '', stats: [], care: [], focus: [] };
-
-/** A fresh install: no recap yet. */
-export const empty = (): RecapData => ({ recaps: { Week: BLANK, Month: BLANK }, ping: { title: '', body: '' }, seen: false, planned: [], scheduled: [] });
-
-/** The artboard's week and month recap. */
-export const seed = (): RecapData => ({
-  recaps: SAMPLE,
-  ping: { title: 'Your week just dropped', body: 'Best week this month. 24 day streak. See what to fix and what to focus on.' },
-  seen: false,
-  planned: [],
-  scheduled: [],
+export const DEFAULT_PREFS: RecapPrefs = { weeklyMin: 1200, monthlyMin: 540, hideNamesInCopy: null, firstRunAt: null };
+export const empty = (): RecapData => ({ snapshots: [], prefs: { ...DEFAULT_PREFS } });
+/** The artboard's week recap, so day one looks like the design. Later recaps are computed from the user's own data. */
+export const seed = (at: Ms = 0): RecapData => ({
+  prefs: { ...DEFAULT_PREFS },
+  snapshots: [{
+    id: seedId('recap', 'week'), createdAt: at, updatedAt: at, deletedAt: null,
+    period: 'Week', startDay: '2026-11-30' as Day, endDay: '2026-12-06' as Day, scheduledFor: at, deliveredAt: at, seenAt: null, interstitialShownAt: null, plans: {},
+    kind: 'full', title: 'The recap', range: '30 Nov to 6 Dec', big: 'Best week this month. You ate.', sub: '24 day streak. Gym 5 times.',
+    tiles: [{ n: '91%', t: 'habits' }, { n: '7h 5m', t: 'sleep' }, { n: '2.1 L', t: 'water' }],
+    care: [{ key: 'sleep', t: 'Sleep dipped Friday', s: '5h 40m. Screens after 11 pm' }, { key: 'food', t: 'Ate out 4 times', s: 'Up from 2 last week' }, { key: 'call', t: 'Asha is waiting', s: 'No call in 21 days' }],
+    focus: [{ key: 'lights', t: 'Lights out by 11 pm', s: 'Phone charges outside the room' }, { key: 'call', t: 'Call Asha by Wednesday', s: 'Takes 10 minutes' }, { key: 'cook', t: 'Cook 2 dinners at home', s: 'Plan them tonight' }],
+    ping: { title: 'Your week just dropped', body: 'Best week this month. 24 day streak. See what to fix and what to focus on.' },
+  }],
 });
 
+export const snapshotKey = (s: Pick<RecapSnapshot, 'period' | 'endDay'>) => `${s.period === 'Week' ? 'week' : 'month'}:${s.endDay}`;
+
+type Actions = {
+  add: (c: Computed, w: { period: Period; startDay: Day; endDay: Day }, scheduledFor: Ms, at: Ms) => RecapSnapshot | null;
+  markSeen: (id: string, at: Ms) => void;
+  interstitialShown: (id: string, at: Ms) => void;
+  setPlan: (id: string, lineKey: string, taskId: string | null) => void;
+  setWeeklyMin: (m: Min) => void;
+  setMonthlyMin: (m: Min) => void;
+  setHideNames: (v: boolean) => void;
+  setFirstRun: (at: Ms) => void;
+  prune: () => void;
+};
+
 export const useRecap = persisted('recap', {
-  version: 2,
+  version: 3,
   empty,
   seed,
-  migrations: { 2: dropSeedStep(seed, empty) },
-  actions: (set): RecapActions => ({
-    markSeen: () => set({ seen: true }),
-    plan: (title) => set((s) => ({ planned: s.planned.includes(title) ? s.planned : [...s.planned, title] })),
-    setScheduled: (scheduled) => set({ scheduled }),
+  migrations: { 2: dropSeedStep(() => seed(now()), empty, ['createdAt', 'updatedAt', 'scheduledFor', 'deliveredAt']), 3: (old) => (Array.isArray((old as { snapshots?: unknown }).snapshots) ? old : empty()) as never },
+  actions: (set, get): Actions => ({
+    add: (c, w, scheduledFor, at) => {
+      if (get().snapshots.some((s) => s.period === w.period && s.endDay === w.endDay && s.deletedAt === null)) return null;
+      const snap: RecapSnapshot = { id: newId(), createdAt: at, updatedAt: at, deletedAt: null, ...c, ...w, scheduledFor, deliveredAt: at, seenAt: null, interstitialShownAt: null, plans: {} };
+      set((d) => ({ snapshots: [snap, ...d.snapshots] }));
+      return snap;
+    },
+    markSeen: (id, at) => set((d) => ({ snapshots: d.snapshots.map((s) => (s.id === id && s.seenAt === null ? touch(s, { seenAt: at }) : s)) })),
+    interstitialShown: (id, at) => set((d) => ({ snapshots: d.snapshots.map((s) => (s.id === id ? touch(s, { interstitialShownAt: at }) : s)) })),
+    setPlan: (id, lineKey, taskId) => set((d) => ({
+      snapshots: d.snapshots.map((s) => {
+        if (s.id !== id) return s;
+        const plans = { ...s.plans };
+        if (taskId) plans[lineKey] = taskId; else delete plans[lineKey];
+        return touch(s, { plans });
+      }),
+    })),
+    setWeeklyMin: (m) => set((d) => ({ prefs: { ...d.prefs, weeklyMin: m } })),
+    setMonthlyMin: (m) => set((d) => ({ prefs: { ...d.prefs, monthlyMin: m } })),
+    setHideNames: (v) => set((d) => ({ prefs: { ...d.prefs, hideNamesInCopy: v } })),
+    setFirstRun: (at) => set((d) => ({ prefs: { ...d.prefs, firstRunAt: d.prefs.firstRunAt ?? at } })),
+    prune: () => set((d) => {
+      const keep = (p: Period, n: number) => d.snapshots.filter((s) => s.period === p).sort((a, b) => b.endDay.localeCompare(a.endDay)).slice(0, n).map((s) => s.id);
+      const ids = new Set([...keep('Week', 26), ...keep('Month', 12)]);
+      return { snapshots: d.snapshots.filter((s) => ids.has(s.id)) };
+    }),
   }),
 });
 
-/** A ready prompt for any AI agent, built from the recap on screen. */
-export function forAI(r: Recap, period: Period) {
-  const lines = [
-    `Here is my ${period === 'Week' ? 'weekly' : 'monthly'} recap from lokin (${r.range}).`,
-    `${r.big} ${r.sub}`,
-    `Key numbers: ${r.stats.map((x) => `${x.n} ${x.t}`).join(', ')}.`,
-    'Take care:',
-    ...r.care.map((x) => `- ${x.t}: ${x.s}`),
-    'Focus next:',
-    ...r.focus.map((x) => `- ${x.t}: ${x.s}`),
-    'Give me a short pep talk and a simple plan for the next ' + (period === 'Week' ? 'week' : 'month') + '.',
-  ];
-  return lines.join('\n');
-}
+export const latest = (snaps: readonly RecapSnapshot[], period?: Period): RecapSnapshot | undefined =>
+  [...snaps].filter((s) => s.deletedAt === null && (!period || s.period === period)).sort((a, b) => b.endDay.localeCompare(a.endDay) || b.createdAt - a.createdAt)[0];

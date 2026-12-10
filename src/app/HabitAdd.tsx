@@ -1,70 +1,131 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { saveAlarm } from '@/features/alarms/actions';
+import { pauseAlarmsOfHabit, saveAlarm } from '@/features/alarms/actions';
 import { newAlarm, useAlarms } from '@/features/alarms/store';
 import { useHabit, useHabits } from '@/features/habits/store';
 import { ICONS, type HabitIcon, type Mode } from '@/features/habits/types';
 import { daysCount, EVERY_DAY, type Days } from '@/features/today/dates';
 import { Lead, TimeCard } from '@/features/today/parts';
-import { back, go, path } from '@/lib/routes';
+import { formatTime, plural } from '@/lib/format';
+import { useNotifyStatus } from '@/lib/notify';
+import { back, go } from '@/lib/routes';
 import { HERO } from '@/theme';
-import { Btn, Chips, Group, Header, NameCard, NavBtn, Screen, T } from '@/ui';
+import { Btn, Checks, Chips, ConfirmSheet, Field, Group, Header, NameCard, NavBtn, Screen, Sheet, T, TimeField, toast } from '@/ui';
 
 /** Artboard: design/screens/HabitAdd.dc.html. Add and edit. */
 
 const PAUSE: readonly Exclude<Mode, 'Normal'>[] = ['Sick', 'Travel', 'Fasting', 'Holiday'];
+export const NAME_MAX = 40;
+export const SHORT_MAX = 8;
+const ALARM_CHOICES = ['No alarm', 'At start', '5 min before', '10 min before', '30 min before'] as const;
+type AlarmChoice = (typeof ALARM_CHOICES)[number];
+const OFFSET: Record<AlarmChoice, number | null> = { 'No alarm': null, 'At start': 0, '5 min before': 5, '10 min before': 10, '30 min before': 30 };
+
+const shortOf = (name: string) => name.trim().split(' ')[0].slice(0, SHORT_MAX);
 
 export default function HabitAdd() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const h = useHabit(id);
+  const habits = useHabits((s) => s.habits);
+  const ticks = useHabits((s) => s.ticks);
   const add = useHabits((s) => s.add);
   const update = useHabits((s) => s.update);
-  const remove = useHabits((s) => s.remove);
-  const alarm = useAlarms((s) => s.alarms.find((a) => a.habitId === id && !!id));
+  const archive = useHabits((s) => s.archive);
+  const alarm = useAlarms((s) => s.alarms.find((a) => a.habitId === id && !!id && a.deletedAt === null));
+  const notify = useNotifyStatus();
 
   const [name, setName] = useState(h?.name ?? '');
+  const [short, setShort] = useState(h?.short ?? '');
+  const [shortTouched, setShortTouched] = useState(!!h);
   const [time, setTime] = useState(h?.time ?? 420);
   const [days, setDays] = useState<Days>(h?.days ?? [...EVERY_DAY]);
   const [pauseIn, setPauseIn] = useState<Mode[]>(h?.pauseIn ?? ['Sick', 'Travel']);
   const [counts, setCounts] = useState(h?.counts ?? true);
   const [icon, setIcon] = useState<HabitIcon>(h?.icon ?? 'Dumbbell');
-  const [withAlarm, setWithAlarm] = useState(false);
+  const [choice, setChoice] = useState<AlarmChoice>('No alarm');
+  const [picking, setPicking] = useState(false);
   const [showPause, setShowPause] = useState(false);
+  const [asking, setAsking] = useState<'delete' | 'discard' | null>(null);
 
-  const ok = name.trim().length > 0 && days.some(Boolean);
+  if (id && !h) {
+    return (
+      <Screen header={<Header title="Edit habit" back={{ label: 'The grind', to: 'Routine' }} />}>
+        <T color="sub" center>This isn't here anymore.</T>
+        <Btn label="Back" onPress={() => back('Routine')} />
+      </Screen>
+    );
+  }
+
+  const trimmed = name.trim();
+  const ok = trimmed.length > 0 && days.some(Boolean);
+  const duplicate = trimmed.length > 0 && habits.some((x) => x.id !== id && x.name.trim().toLowerCase() === trimmed.toLowerCase());
+  const noneCount = !counts && habits.every((x) => x.id === id || !x.counts);
+  const dirty = h
+    ? name !== h.name || short !== h.short || time !== h.time || days.join() !== h.days.join() || pauseIn.join() !== h.pauseIn.join() || counts !== h.counts || icon !== h.icon
+    : name !== '' || time !== 420 || choice !== 'No alarm' || days.some((d) => !d);
+  const history = h ? new Set(ticks.filter((t) => t.habitId === h.id && t.deletedAt === null).map((t) => t.day)).size : 0;
+
+  const onName = (v: string) => {
+    const next = v.slice(0, NAME_MAX);
+    setName(next);
+    if (!shortTouched) setShort(shortOf(next));
+  };
   const save = async () => {
     if (!ok) return;
-    const p = { name: name.trim(), short: name.trim().split(' ')[0], time, days, pauseIn, counts, icon };
+    const p = { name: trimmed, short: (short.trim() || shortOf(trimmed)).slice(0, SHORT_MAX), time, days, pauseIn, counts, icon };
     let hid = id;
     if (h) update(h.id, p);
     else hid = add(p);
-    back('Routine');
-    if (!h && withAlarm && hid) {
-      await saveAlarm(newAlarm({ label: p.name, minutes: (time - 10 + 1440) % 1440, days, style: 'Notification', habitId: hid }));
+    const off = OFFSET[choice];
+    if (!h && off !== null && hid) {
+      await saveAlarm(newAlarm({ label: p.name, timeMin: (time - off + 1440) % 1440, days, style: 'Notification', habitId: hid, ping: 'habit', to: 'Main' }));
     }
+    back('Routine');
+  };
+  const cancel = () => (dirty ? setAsking('discard') : back('Routine'));
+  const remove = () => {
+    if (!h) return;
+    archive(h.id);
+    void pauseAlarmsOfHabit(h.id);
+    setAsking(null);
+    toast(`${h.name} archived.`);
+    back('Routine');
   };
 
   return (
-    <Screen gap={12} header={<Header title={h ? 'Edit habit' : 'New habit'} sub={h ? h.name : 'Edit uses this screen too'} back={{ label: 'Cancel', to: 'Routine' }} right={<NavBtn label="Save" onPress={save} />} />}>
-      <NameCard label="Habit" value={name} onChangeText={setName} placeholder="Gym" bg={HERO.lime} multiline={false} />
-      <TimeCard minutes={time} onMinutes={setTime} days={days} onDays={setDays}
-        footer={<T size={15} color="sub" center style={{ marginTop: 10 }}>{`${daysCount(days)}. Rest days never break the streak.`}</T>} />
+    <Screen gap={12} header={<Header title={h ? 'Edit habit' : 'New habit'} sub={h ? h.name : 'Edit uses this screen too'} onBack={cancel} back={{ label: 'Cancel', to: 'Routine' }} right={<NavBtn label="Save" onPress={ok ? () => { void save(); } : undefined} />} />}>
+      <NameCard label="Habit" value={name} onChangeText={onName} placeholder="Gym" bg={HERO.lime} multiline={false} />
+      {duplicate ? <T size={14} lh={19} color="sub" style={{ marginHorizontal: 4 }}>{`You already have a habit called ${trimmed}.`}</T> : null}
+      <TimeCard minutes={time} onMinutes={setTime} days={days} onDays={setDays} label={formatTime}
+        footer={<T size={15} color="sub" center style={{ marginTop: 10 }}>{days.some(Boolean) ? `${daysCount(days)}. Rest days never break the streak.` : 'Pick at least one day.'}</T>} />
+      <TimeField label="Time" value={time} onChange={setTime} minuteStep={5} />
       <Group rows={[
-        { lead: <Lead name="bell" />, title: 'Alarm', trail: h ? (alarm ? 'Edit' : 'Add') : withAlarm ? '10 min before' : 'Add', to: 'AlarmEdit',
-          onPress: h ? () => go('AlarmEdit', alarm ? { id: alarm.id } : { habit: h.id }) : () => setWithAlarm((v) => !v) },
-        { title: 'Pause in', trail: pauseIn.length ? PAUSE.filter((m) => pauseIn.includes(m)).join(', ') : 'Never', to: 'Modes', onPress: () => setShowPause((v) => !v) },
+        { lead: <Lead name="bell" />, title: 'Alarm', trail: h ? (alarm ? 'Edit' : 'Add') : choice, to: 'AlarmEdit',
+          onPress: h ? () => go('AlarmEdit', alarm ? { id: alarm.id } : { habit: h.id }) : () => setPicking(true) },
+        { title: 'Short name', trail: <Field value={short} onChangeText={(v) => { setShortTouched(true); setShort(v.slice(0, SHORT_MAX)); }} accessibilityLabel="Short name" placeholder="Gym" style={{ minWidth: 80, minHeight: 44, textAlign: 'right' }} /> },
+        { title: 'Pause in', trail: pauseIn.length ? PAUSE.filter((m) => pauseIn.includes(m)).join(', ') : 'Never', onPress: () => setShowPause((v) => !v) },
         { title: 'Counts toward day streak', trail: counts ? 'Yes' : 'No', onPress: () => setCounts((v) => !v) },
         { title: 'Icon', trail: icon, onPress: () => setIcon(ICONS[(ICONS.indexOf(icon) + 1) % ICONS.length]) },
       ]} />
+      {noneCount ? <T size={14} lh={19} color="sub" style={{ marginHorizontal: 4 }}>No habit counts. Your flame stays gray.</T> : null}
+      {!h && choice !== 'No alarm' && notify.permission !== 'granted' ? <T size={14} lh={19} color="sub" style={{ marginHorizontal: 4 }}>Alarm needs notification access.</T> : null}
       {showPause ? (
         <View style={{ gap: 8 }}>
           <Chips options={PAUSE} values={pauseIn.filter((m): m is Exclude<Mode, 'Normal'> => m !== 'Normal')} onToggle={(m) => setPauseIn((v) => (v.includes(m) ? v.filter((x) => x !== m) : [...v, m]))} />
           <T size={13} lh={18} color="sub" style={{ marginHorizontal: 4 }}>Days in these modes skip this habit. The streak waits for you.</T>
         </View>
       ) : null}
-      {h ? <Btn kind="s" label="Delete habit" color="danger" onPress={() => { router.dismissTo(path('Routine') as never); remove(h.id); }} /> : null}
+      {h ? <Btn kind="s" label="Delete habit" color="danger" onPress={() => setAsking('delete')} /> : null}
+
+      <Sheet open={picking} onClose={() => setPicking(false)} title="Alarm">
+        <Checks rows={ALARM_CHOICES.map((c) => ({ title: c, on: c === choice, onChange: () => { setChoice(c); setPicking(false); } }))} />
+      </Sheet>
+      <ConfirmSheet open={asking === 'delete'} title={`Delete ${h?.name ?? 'habit'}?`}
+        body={history ? `Its ${plural(history, 'day')} of history stay in your streak. It moves to Archived in The grind.` : 'It moves to Archived in The grind.'}
+        confirmLabel="Delete" danger onConfirm={remove} onCancel={() => setAsking(null)} />
+      <ConfirmSheet open={asking === 'discard'} title="Discard changes?" confirmLabel="Discard" cancelLabel="Keep editing" danger onConfirm={() => { setAsking(null); back('Routine'); }} onCancel={() => setAsking(null)} />
     </Screen>
   );
 }

@@ -1,18 +1,17 @@
+import { isV3 } from '@/features/learn-shape';
+import { seedId } from '@/lib/id';
+import { create, type BaseRecord } from '@/lib/record';
 import { dropSeedStep, persisted } from '@/lib/store';
+import { now, type Day, type Ms } from '@/lib/time';
 
 /**
- * Screen time per app group. Reading real usage needs Android's UsageStatsManager,
- * which needs a native module this build does not include. Until then the numbers
- * are the artboard's sample day; limits are real and persist.
+ * Screen time needs Android's Usage Access, which needs a native module this build does not include (P3).
+ * Until then lokin shows no usage numbers at all. The store keeps the shapes P3 fills, and any limits typed before.
  */
-export type AppUse = { name: string; today: number; yesterday: number };
+export type AppUsageDay = BaseRecord & { day: Day; pkg: string; label: string; category: string; ms: number; source: 'usage-access' };
+export type AppLimit = BaseRecord & { pkg: string; minutes: number; lastAlertDay: Day | null };
 
-type ScreenTimeData = {
-  apps: AppUse[];
-  /** Minutes a day, by app name. */
-  limits: Record<string, number>;
-};
-type ScreenTimeActions = { cycleLimit: (name: string) => void };
+export type ScreenTimeData = { usage: AppUsageDay[]; limits: AppLimit[]; sync: { lastSyncedDay: Day | null; access: 'unsupported' | 'needsAccess' | 'granted' | 'revoked' } };
 
 declare module '@/lib/store' {
   interface StoreDataMap {
@@ -20,53 +19,50 @@ declare module '@/lib/store' {
   }
 }
 
-export const LIMIT_STEPS = [15, 30, 60, 90, 120] as const;
-
 /** A fresh install: no usage, no limits. */
-export const empty = (): ScreenTimeData => ({ apps: [], limits: {} });
+export const empty = (): ScreenTimeData => ({ usage: [], limits: [], sync: { lastSyncedDay: null, access: 'needsAccess' } });
 
-/** The artboard's sample day. */
-export const seed = (): ScreenTimeData => ({
-  apps: [
-    { name: 'Video', today: 62, yesterday: 80 },
-    { name: 'Chat', today: 41, yesterday: 47 },
-    { name: 'Photos', today: 28, yesterday: 26 },
-    { name: 'Games', today: 17, yesterday: 20 },
-    { name: 'lokin', today: 12, yesterday: 12 },
+/**
+ * The artboard's two limits (Video 1 hour, Games 30 minutes). They stay hidden until P3. The artboard's
+ * sample usage day is not shipped: no feature shows sample screen time (D31).
+ */
+export const seed = (at: Ms): ScreenTimeData => ({
+  ...empty(),
+  limits: [
+    create<AppLimit>({ id: seedId('screentime', 'video'), pkg: 'Video', minutes: 60, lastAlertDay: null }, at),
+    create<AppLimit>({ id: seedId('screentime', 'games'), pkg: 'Games', minutes: 30, lastAlertDay: null }, at),
   ],
-  limits: { Video: 60, Games: 30 },
 });
 
 export const useScreenTime = persisted('screentime', {
-  version: 2,
+  version: 3,
   empty,
   seed,
-  migrations: { 2: dropSeedStep(seed, empty) },
-  actions: (set): ScreenTimeActions => ({
-    /** No limit -> 15m -> 30m -> 1h -> 1h 30m -> 2h -> no limit. */
-    cycleLimit: (name) =>
-      set((s) => {
-        const cur = s.limits[name];
-        const i = cur == null ? -1 : LIMIT_STEPS.indexOf(cur as (typeof LIMIT_STEPS)[number]);
-        const limits = { ...s.limits };
-        if (i + 1 >= LIMIT_STEPS.length) delete limits[name];
-        else limits[name] = LIMIT_STEPS[i + 1];
-        return { limits };
-      }),
-  }),
+  migrations: {
+    2: dropSeedStep(() => seed(now()), empty, ['createdAt', 'updatedAt']),
+    // v2 kept sample usage by category and limits by category name. The usage was a sample day and goes. Limits stay, hidden.
+    3: (old, ctx) => {
+      if (isV3(old)) return old as never;
+      const limits = old.limits && typeof old.limits === 'object' ? (old.limits as Record<string, number>) : {};
+      return {
+        ...empty(),
+        limits: Object.entries(limits).map(([pkg, minutes]) => ({
+          id: `limit-${pkg}`, createdAt: ctx.now, updatedAt: ctx.now, deletedAt: null, pkg, minutes: Number(minutes), lastAlertDay: null,
+        })),
+      } as never;
+    },
+  },
+  actions: () => ({}),
 });
 
 /** 160 -> "2h 40m", 41 -> "41m". */
-export function hm(min: number) {
+export function hm(min: number): string {
   const h = Math.floor(min / 60);
-  const m = min % 60;
+  const m = Math.round(min % 60);
   return h ? `${h}h ${m}m` : `${m}m`;
 }
 
-/** 60 -> "1 hour a day", 30 -> "30 minutes a day", 90 -> "1h 30m a day". */
-export function limitLabel(min: number) {
-  if (min === 60) return '1 hour a day';
-  if (min % 60 === 0) return `${min / 60} hours a day`;
-  if (min < 60) return `${min} minutes a day`;
-  return `${hm(min)} a day`;
-}
+/** The P1 states of the screen. */
+export type Availability = 'web' | 'soon';
+export const availability = (os: string): Availability => (os === 'android' ? 'soon' : 'web');
+

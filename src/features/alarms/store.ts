@@ -1,78 +1,95 @@
-import type { PingKind } from '@/lib/inbox';
-import { dropSeedStep, persisted, uid } from '@/lib/store';
-import { daysText, EVERY_DAY, fmtTime, fmtTimeShort, type Days } from '@/features/today/dates';
+import { seedId } from '@/lib/id';
+import { create, remove, touch, unremove, type BaseRecord } from '@/lib/record';
+import type { PingKind } from '@/lib/notify';
+import { persisted } from '@/lib/store';
+import type { Min, Ms } from '@/lib/time';
+import { migrateAlarmsV1 } from './legacy';
 
 export const STYLES = ['Silent', 'Notification', 'Alarm'] as const;
 export type AlarmStyle = (typeof STYLES)[number];
-export const SOUNDS = ['Temple bells', 'Soft chime', 'Birdsong', 'Classic bell'] as const;
+/** The snooze rows of AlarmEdit (artboard copy). */
 export const SNOOZES = ['Off', '5 min, 3 times', '10 min, 3 times', '5 min, 5 times'] as const;
+export type SnoozeLabel = (typeof SNOOZES)[number];
 
 /**
  * time: rings at a time on chosen days. interval: water style, every N minutes between two times.
- * saver: streak saver, only if the day is not lit. birthday: 12 am wishes. recap: weekly and monthly recap.
+ * saver: streak saver, only when the day is not lit. The recap moved to the recap store (D18) and the
+ * birthday wishes to Squad. The two Brief times live in the Pings store.
  */
-export type AlarmKind = 'time' | 'interval' | 'saver' | 'birthday' | 'recap';
+export type AlarmKind = 'time' | 'interval' | 'saver';
 
-export type Alarm = {
-  id: string;
+export type Snooze = { gapMin: 5 | 10; times: 0 | 3 | 5 };
+
+export type Alarm = BaseRecord & {
   label: string;
   kind: AlarmKind;
   /** Minutes after midnight. For interval alarms, the start. */
-  minutes: number;
-  /** Interval alarms: gap and end, in minutes. */
-  gap?: number;
-  until?: number;
+  timeMin: Min;
+  /** Interval alarms: last ring and gap, in minutes. */
+  endMin: Min | null;
+  gapMin: number | null;
   /** Monday first. */
-  days: Days;
+  days: boolean[];
   style: AlarmStyle;
   sound: string;
-  snooze: string;
+  snooze: Snooze;
   vibrate: boolean;
   ringUntilTicked: boolean;
   quietHours: boolean;
   skipHolidays: boolean;
   on: boolean;
-  /** Which ping kind it belongs to, for the on/off switches on Pings. */
+  /** Which ping kind it belongs to. */
   ping: PingKind;
   /** Screen the notification opens. */
   to: string;
-  habitId?: string;
-  notifIds: string[];
+  habitId: string | null;
+  part: 'morning' | 'night' | null;
 };
 
-export function alarmTitle(a: Alarm): string {
-  if (a.kind === 'interval') return `Every ${a.gap ?? 90} min`;
-  if (a.kind === 'recap') return `Sunday ${fmtTimeShort(a.minutes)}`;
-  return fmtTime(a.minutes);
-}
+export type AlarmsData = {
+  alarms: Alarm[];
+  /** The old birthday alarm's switch, waiting to move to the Squad switch. Null when there is nothing to move. */
+  legacyWish: boolean | null;
+};
 
-export function alarmSub(a: Alarm): string {
-  if (a.kind === 'interval') return `${a.label}. ${fmtTimeShort(a.minutes)} to ${fmtTimeShort(a.until ?? 1200)}. ${a.style}`;
-  if (a.kind === 'saver') return `${a.label}. Only if today is not lit`;
-  if (a.kind === 'birthday') return `${a.label}. Only on birthdays`;
-  if (a.kind === 'recap') return `${a.label}. Monthly on the 1st`;
-  return `${a.label}. ${daysText(a.days)}. ${a.style}`;
-}
+export type NewAlarm = Omit<Alarm, keyof BaseRecord> & { id?: string };
 
-const base = { sound: 'Temple bells', snooze: '5 min, 3 times', vibrate: true, ringUntilTicked: true, quietHours: false, skipHolidays: false, on: true, notifIds: [] as string[] };
+const EVERY = [true, true, true, true, true, true, true];
 const MON_SAT = [true, true, true, true, true, true, false];
 
-const seedAlarms = (): Alarm[] => [
-  { ...base, id: 'wake', label: 'Wake up', kind: 'time', minutes: 360, days: EVERY_DAY, style: 'Alarm', ping: 'streak', to: 'Main', habitId: 'wake' },
-  { ...base, id: 'gym', label: 'Gym', kind: 'time', minutes: 410, days: MON_SAT, style: 'Notification', ping: 'streak', to: 'Main', habitId: 'gym' },
-  { ...base, id: 'water', label: 'Water', kind: 'interval', minutes: 540, gap: 90, until: 1200, days: EVERY_DAY, style: 'Silent', ping: 'water', to: 'Water', ringUntilTicked: false },
-  { ...base, id: 'vitd', label: 'Vitamin D', kind: 'time', minutes: 1260, days: EVERY_DAY, style: 'Alarm', ping: 'medicine', to: 'Medicine', quietHours: true },
-  { ...base, id: 'saver', label: 'Streak saver', kind: 'saver', minutes: 1260, days: EVERY_DAY, style: 'Notification', ping: 'streak', to: 'Main' },
-  { ...base, id: 'read', label: 'Read', kind: 'time', minutes: 1290, days: EVERY_DAY, style: 'Notification', ping: 'streak', to: 'Main', habitId: 'read', on: false },
-  { ...base, id: 'bday', label: 'Birthday wishes', kind: 'birthday', minutes: 0, days: EVERY_DAY, style: 'Alarm', ping: 'wish', to: 'Midnight', quietHours: true },
-  { ...base, id: 'recap', label: 'Weekly recap', kind: 'recap', minutes: 1200, days: [false, false, false, false, false, false, true], style: 'Notification', ping: 'recap', to: 'Report' },
-];
+/** A new alarm is never loud by surprise (Q-N2): a plain notification, no snooze, vibrate on. */
+export const newAlarm = (p: Partial<NewAlarm> = {}): NewAlarm => ({
+  label: '', kind: 'time', timeMin: 420, endMin: null, gapMin: null, days: [...EVERY], style: 'Notification', sound: 'default',
+  snooze: { gapMin: 5, times: 0 }, vibrate: true, ringUntilTicked: false, quietHours: false, skipHolidays: false, on: true,
+  ping: 'alarm', to: 'Main', habitId: null, part: null, ...p,
+});
 
-type AlarmsData = { alarms: Alarm[] };
+/** A fresh install: no alarms. A habit gets none until the user adds one. */
+export const empty = (): AlarmsData => ({ alarms: [], legacyWish: null });
+
+/** Sample alarms from the Alarms artboard. */
+export function seed(at: Ms): AlarmsData {
+  const mk = (slug: string, o: Partial<NewAlarm> & Pick<NewAlarm, 'label'>): Alarm => ({ ...create<Alarm>({ ...newAlarm(), ...o }, at), id: seedId('alarms', slug) });
+  return {
+    legacyWish: null,
+    alarms: [
+      mk('wake', { label: 'Wake up', timeMin: 360, style: 'Alarm', ping: 'habit', habitId: seedId('habits', 'wake'), snooze: { gapMin: 5, times: 3 }, ringUntilTicked: true }),
+      mk('gym', { label: 'Gym', timeMin: 410, days: MON_SAT, ping: 'habit', habitId: seedId('habits', 'gym') }),
+      mk('water', { label: 'Water', kind: 'interval', timeMin: 540, endMin: 1200, gapMin: 90, style: 'Silent', ping: 'water', to: 'Water' }),
+      mk('vitd', { label: 'Vitamin D', timeMin: 1260, style: 'Alarm', ping: 'medicine', to: 'Medicine', quietHours: true }),
+      mk('saver', { label: 'Streak saver', kind: 'saver', timeMin: 1260, ping: 'habit' }),
+      mk('read', { label: 'Read', timeMin: 1290, ping: 'habit', habitId: seedId('habits', 'read'), on: false }),
+    ],
+  };
+}
+
 type AlarmsActions = {
-  save: (a: Omit<Alarm, 'id'> & { id?: string }) => string;
-  patch: (id: string, p: Partial<Alarm>) => void;
+  save: (a: NewAlarm) => string;
+  patch: (id: string, p: Partial<Omit<Alarm, keyof BaseRecord>>) => void;
+  /** Soft delete. */
   remove: (id: string) => void;
+  restore: (id: string) => void;
+  clearLegacyWish: () => void;
 };
 
 declare module '@/lib/store' {
@@ -81,26 +98,59 @@ declare module '@/lib/store' {
   }
 }
 
-/** A fresh install: no alarms. */
-export const empty = (): AlarmsData => ({ alarms: [] });
-
-/** Sample alarms from the Alarms artboard. */
-export const seed = (): AlarmsData => ({ alarms: seedAlarms() });
-
 export const useAlarms = persisted('alarms', {
   version: 2,
   empty,
   seed,
-  migrations: { 2: dropSeedStep(seed, empty) },
+  migrations: { 2: migrateAlarmsV1 },
   actions: (set): AlarmsActions => ({
     save: (a) => {
-      const id = a.id ?? uid();
-      set((s) => ({ alarms: s.alarms.some((x) => x.id === id) ? s.alarms.map((x) => (x.id === id ? { ...a, id } : x)) : [...s.alarms, { ...a, id }] }));
-      return id;
+      const { id, ...data } = a;
+      let made = id;
+      set((s) => {
+        const prev = id ? s.alarms.find((x) => x.id === id) : undefined;
+        if (prev) return { alarms: s.alarms.map((x) => (x.id === id ? touch(x, data) : x)) };
+        const rec = create<Alarm>({ ...data, ...(id ? { id } : {}) });
+        made = rec.id;
+        return { alarms: [...s.alarms, rec] };
+      });
+      return made as string;
     },
-    patch: (id, p) => set((s) => ({ alarms: s.alarms.map((a) => (a.id === id ? { ...a, ...p } : a)) })),
-    remove: (id) => set((s) => ({ alarms: s.alarms.filter((a) => a.id !== id) })),
+    patch: (id, p) => set((s) => ({ alarms: s.alarms.map((a) => (a.id === id ? touch(a, p) : a)) })),
+    remove: (id) => set((s) => ({ alarms: s.alarms.map((a) => (a.id === id ? remove(a) : a)) })),
+    restore: (id) => set((s) => ({ alarms: s.alarms.map((a) => (a.id === id ? unremove(a) : a)) })),
+    clearLegacyWish: () => set({ legacyWish: null }),
   }),
 });
 
-export const newAlarm = (p: Partial<Alarm> = {}): Omit<Alarm, 'id'> => ({ ...base, label: 'Alarm', kind: 'time', minutes: 420, days: EVERY_DAY, style: 'Alarm', ping: 'streak', to: 'Main', ...p });
+export const useAlarm = (id: string | undefined) => useAlarms((s) => s.alarms.find((a) => a.id === id && a.deletedAt === null));
+
+/** The snooze row label for a snooze. */
+export function snoozeLabel(s: Snooze): SnoozeLabel {
+  if (s.times === 0) return 'Off';
+  return `${s.gapMin} min, ${s.times} times` as SnoozeLabel;
+}
+
+/** The snooze for a row label. */
+export function snoozeFrom(label: SnoozeLabel): Snooze {
+  const m = /^(\d+) min, (\d+) times$/.exec(label);
+  return m ? { gapMin: Number(m[1]) as 5 | 10, times: Number(m[2]) as 3 | 5 } : { gapMin: 5, times: 0 };
+}
+
+const dayNames = (days: readonly boolean[]) => {
+  const on = days.filter(Boolean).length;
+  if (on === 7) return 'Every day';
+  if (on === 0) return 'Off';
+  if (on === 6 && !days[6]) return 'Monday to Saturday';
+  if (on === 2 && days[5] && days[6]) return 'Weekends';
+  return `${on} days a week`;
+};
+
+export const alarmTitle = (a: Pick<Alarm, 'label'>) => a.label || 'Alarm';
+
+/** Second line of an Alarms row, from the artboard: days and style, or the interval, or the saver rule. */
+export function alarmSub(a: Alarm): string {
+  if (a.kind === 'interval') return `Every ${a.gapMin ?? 90} min`;
+  if (a.kind === 'saver') return 'Only if today is not lit';
+  return `${dayNames(a.days)}. ${a.style}`;
+}

@@ -1,0 +1,854 @@
+{
+ "notes": [
+  {
+   "id": "ded2227b-0c3b-4668-a98e-b2f42d5da84c",
+   "folder": null,
+   "tags": [
+    "trip"
+   ],
+   "pinned": true,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1796795820000,
+   "updatedAt": 1796795820000,
+   "title": "Mumbai trip",
+   "blocks": [
+    {
+     "id": "cb04a694-d105-41c4-ad50-b0f643a920b7",
+     "type": "text",
+     "text": "Two nights. Pack light. Save room for vada pav.",
+     "style": "Body",
+     "marks": []
+    },
+    {
+     "id": "c9aa377b-2db7-4731-b33d-b620cb4a70cf",
+     "type": "check",
+     "items": [
+      {
+       "id": "261d8c2e-51d7-4281-bfdc-28830d269ec7",
+       "text": "Book cab to airport",
+       "done": true
+      },
+      {
+       "id": "6d93375f-5e7a-459a-b0b5-928a27298103",
+       "text": "Print ticket",
+       "done": true
+      },
+      {
+       "id": "7eb5b0d7-5262-4e00-ae6d-7b6958402f27",
+       "text": "Pack charger",
+       "done": false
+      },
+      {
+       "id": "ccdb8cc3-1cbb-4d01-ae49-d17fb5d704a3",
+       "text": "Call Asha",
+       "done": false
+      },
+      {
+       "id": "d9370690-a5dd-4004-9f53-3ba6835afcdc",
+       "text": "Download a movie",
+       "done": false
+      }
+     ]
+    },
+    {
+     "id": "22b0bd98-bf9f-4bd3-9fc9-d7db3a62a0cf",
+     "type": "table",
+     "rows": [
+      [
+       "Day",
+       "Plan"
+      ],
+      [
+       "Monday",
+       "Land, dinner with Asha"
+      ],
+      [
+       "Tuesday",
+       "Gym, meetings"
+      ]
+     ]
+    },
+    {
+     "id": "399dfabf-361e-48c2-86c5-bc34060e7846",
+     "type": "file",
+     "name": "Hotel booking, scanned",
+     "uri": "",
+     "info": "2 pages"
+    }
+   ]
+  },
+  {
+   "id": "08ee9dd4-21cb-4120-a1a4-871ab78111aa",
+   "folder": "ideas",
+   "tags": [],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1796795940000,
+   "updatedAt": 1796795940000,
+   "title": "Sunday family quiz",
+   "blocks": [
+    {
+     "id": "97c0c796-55f3-42fa-964f-e8054962ab99",
+     "type": "text",
+     "text": "Use the flash cards",
+     "style": "Body",
+     "marks": []
+    },
+    {
+     "id": "e1b9674d-b8c4-410f-ba20-c88720a39065",
+     "type": "text",
+     "text": "Rounds: capitals, Bollywood songs, old family photos. Winner picks Sunday lunch.",
+     "style": "Body",
+     "marks": []
+    }
+   ]
+  },
+  {
+   "id": "d6b51f81-1331-47e0-81c1-bf1cd4178956",
+   "folder": "gym",
+   "tags": [],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1796795940000,
+   "updatedAt": 1796795940000,
+   "title": "Trainer tips",
+   "blocks": [
+    {
+     "id": "a8adfb64-55d4-4fba-a9c9-4855a8deb4df",
+     "type": "text",
+     "text": "Slow down on squats",
+     "style": "Body",
+     "marks": []
+    },
+    {
+     "id": "a427af91-8bf9-46e8-a40b-731efc20b4a3",
+     "type": "text",
+     "text": "Three seconds down, pause, drive up. Knees out. Breathe before each rep.",
+     "style": "Body",
+     "marks": []
+    }
+   ]
+  },
+  {
+   "id": "51d32027-21e1-40f5-b9ad-b0b345f62aa8",
+   "folder": null,
+   "tags": [],
+   "pinned": false,
+   "locked": true,
+   "shared": false,
+   "createdAt": 1796551200000,
+   "updatedAt": 1796551200000,
+   "title": "Locked note",
+   "blocks": [
+    {
+     "id": "79c89094-7b61-47a5-85f0-57321ef29d07",
+     "type": "text",
+     "text": "Bank locker number and nominee details.",
+     "style": "Body",
+     "marks": []
+    }
+   ]
+  },
+  {
+   "id": "ca8bd100-365d-4964-bcbd-a9e57f9c8a5d",
+   "folder": "home",
+   "tags": [],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1796407200000,
+   "updatedAt": 1796407200000,
+   "title": "Balcony plan",
+   "blocks": [],
+   "sketch": [
+    {
+     "d": "M34 92c90-6 200 4 290-2 4 120-4 250 2 366-100 6-196-4-292 2-6-120 4-250 0-366z",
+     "color": "#1d1d1f",
+     "width": 5
+    },
+    {
+     "d": "M200 300c30-4 60 2 84 0 2 26-2 52 0 80-28 4-56-2-84 0 0-28 2-54 0-80zM204 296c-2-20 0-38 2-52 26-2 50 0 74 0 2 16 2 34 2 52",
+     "color": "#1d1d1f",
+     "width": 5
+    },
+    {
+     "d": "M70 220c16-4 36-2 50 0l-8 48c-12 2-24 2-34 0zM94 216c-2-26-18-40-30-44M96 216c0-30 10-50 26-58M95 214c-2-28 0-50 2-70",
+     "color": "#6b4eff",
+     "width": 5
+    },
+    {
+     "d": "M70 390c16-4 36-2 50 0l-8 44c-12 2-24 2-34 0zM94 386c-4-22-16-32-28-36M96 386c2-24 12-38 24-42",
+     "color": "#6b4eff",
+     "width": 5
+    },
+    {
+     "d": "M236 150c20-14 52-8 56 10s-30 28-52 18-20-22-4-28z",
+     "color": "#ff6a13",
+     "width": 5
+    }
+   ]
+  },
+  {
+   "id": "d64911d1-d7dc-4ed2-ac08-029217a90214",
+   "folder": "ideas",
+   "tags": [],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1796076600000,
+   "updatedAt": 1796076600000,
+   "title": "Water tank alert app",
+   "blocks": [
+    {
+     "id": "7e2b6cfc-9b5d-464e-834d-66d1ab803745",
+     "type": "text",
+     "text": "A float sensor in the building tank pings everyone before it runs dry.",
+     "style": "Body",
+     "marks": []
+    }
+   ]
+  },
+  {
+   "id": "6b01d651-12cf-448c-a370-ef1965679298",
+   "folder": "ideas",
+   "tags": [],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1795909200000,
+   "updatedAt": 1795909200000,
+   "title": "Podcast with Kabir",
+   "blocks": [
+    {
+     "id": "6e4cb249-4ec2-43da-a13d-160febabd8a4",
+     "type": "text",
+     "text": "Ten episodes on first jobs. Record on Sundays.",
+     "style": "Body",
+     "marks": []
+    }
+   ]
+  },
+  {
+   "id": "58561500-799f-43ce-841e-1fbbdfbdb935",
+   "folder": "ideas",
+   "tags": [
+    "gifts"
+   ],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1795723200000,
+   "updatedAt": 1795723200000,
+   "title": "Birthday surprise for Maa",
+   "blocks": [
+    {
+     "id": "07673b45-cfcb-4d50-9844-00e448dde576",
+     "type": "check",
+     "items": [
+      {
+       "id": "694a6c38-177f-4cab-9b9a-ea5fbd202a8c",
+       "text": "Order the cake",
+       "done": true
+      },
+      {
+       "id": "fbe02512-5296-4502-8894-5dd3a8782885",
+       "text": "Call her school friends",
+       "done": false
+      },
+      {
+       "id": "3d7c56ec-4d09-4a4f-89e6-0133f47c6b9a",
+       "text": "Print the old photos",
+       "done": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c3087099-fb09-4e4d-8984-cd029e07a0e6",
+   "folder": "ideas",
+   "tags": [],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1795396500000,
+   "updatedAt": 1795396500000,
+   "title": "Short film idea",
+   "blocks": [
+    {
+     "id": "302efb6b-a977-4388-b500-ddf88372671c",
+     "type": "text",
+     "text": "Two strangers share an umbrella across one Mumbai monsoon evening.",
+     "style": "Body",
+     "marks": []
+    }
+   ]
+  },
+  {
+   "id": "9429dd9f-63ec-40e6-b738-54b83eaae67d",
+   "folder": "ideas",
+   "tags": [],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1795203000000,
+   "updatedAt": 1795203000000,
+   "title": "Café name ideas",
+   "blocks": [
+    {
+     "id": "1768bd8f-9950-425a-bbb3-d7aa26420b0b",
+     "type": "text",
+     "text": "Second Cup. Chai Theory. The Slow Pour.",
+     "style": "Body",
+     "marks": []
+    }
+   ]
+  },
+  {
+   "id": "68927b55-f9e4-46dc-8982-05e534946102",
+   "folder": "ideas",
+   "tags": [
+    "work"
+   ],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1794826800000,
+   "updatedAt": 1794826800000,
+   "title": "Weekend side project",
+   "blocks": [
+    {
+     "id": "4278db4e-9a32-4117-8c1b-e6148079ab2b",
+     "type": "text",
+     "text": "A tiny site that turns a grocery bill photo into a list.",
+     "style": "Body",
+     "marks": []
+    }
+   ]
+  },
+  {
+   "id": "6a50e446-acc6-4c8c-a3c8-c2ef4efb08a1",
+   "folder": "ideas",
+   "tags": [
+    "gifts"
+   ],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1794517500000,
+   "updatedAt": 1794517500000,
+   "title": "Gift ideas for Asha",
+   "blocks": [
+    {
+     "id": "482ddbfa-db17-4886-8cc4-8ad318c479f9",
+     "type": "check",
+     "items": [
+      {
+       "id": "af983f02-e124-498e-a4ee-a08a938e300b",
+       "text": "Pottery class voucher",
+       "done": false
+      },
+      {
+       "id": "730e15b7-b472-43cf-bebe-b843c3c4e452",
+       "text": "Kindle cover",
+       "done": false
+      },
+      {
+       "id": "472f2bea-db4b-4292-99fb-9bc4a59459be",
+       "text": "Handwritten letter",
+       "done": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "3627242a-cfc1-49ae-bd94-fdee4609c941",
+   "folder": "ideas",
+   "tags": [
+    "work"
+   ],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1793871900000,
+   "updatedAt": 1793871900000,
+   "title": "One year of notes",
+   "blocks": [
+    {
+     "id": "c4b77a6c-1058-4ce9-969a-f49c9384cfd9",
+     "type": "text",
+     "text": "What worked: small habits, one list, no guilt.",
+     "style": "Body",
+     "marks": []
+    }
+   ]
+  },
+  {
+   "id": "264b2774-0c9a-4cf4-85c7-b2bc9d4daa3a",
+   "folder": "gym",
+   "tags": [],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1796110200000,
+   "updatedAt": 1796110200000,
+   "title": "Push day numbers",
+   "blocks": [
+    {
+     "id": "9ee979c8-e6e7-44e5-bf0a-c5761352c1d4",
+     "type": "table",
+     "rows": [
+      [
+       "Lift",
+       "Weight"
+      ],
+      [
+       "Bench",
+       "60 kg x 8"
+      ],
+      [
+       "Shoulder press",
+       "22 kg x 10"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "76b4edbd-c997-4169-8bde-7bce97fde578",
+   "folder": "gym",
+   "tags": [
+    "recipes"
+   ],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1795525200000,
+   "updatedAt": 1795525200000,
+   "title": "Protein list",
+   "blocks": [
+    {
+     "id": "571e5e67-513b-4630-8a82-2800e9d5faad",
+     "type": "check",
+     "items": [
+      {
+       "id": "8a73c973-9333-4698-8028-7e00da5845aa",
+       "text": "Paneer",
+       "done": true
+      },
+      {
+       "id": "a348d48b-2dae-4569-af10-7e7d1a479dc9",
+       "text": "Greek yogurt",
+       "done": false
+      },
+      {
+       "id": "2068d837-4d7c-4a33-8089-13c2fa814f99",
+       "text": "Eggs",
+       "done": true
+      },
+      {
+       "id": "b9e6ecd1-f825-4011-85f4-1c53dfa35236",
+       "text": "Chana",
+       "done": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "21330b5e-acb8-4fd3-afd4-ce30b67e5759",
+   "folder": "gym",
+   "tags": [],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1794898200000,
+   "updatedAt": 1794898200000,
+   "title": "Stretch routine",
+   "blocks": [
+    {
+     "id": "fcf57304-8270-48a9-bcbb-67d18a8f69f7",
+     "type": "text",
+     "text": "Hip flexors, hamstrings, cat cow. Five minutes after every session.",
+     "style": "Body",
+     "marks": []
+    }
+   ]
+  },
+  {
+   "id": "376174ea-7d8e-45a2-b997-aeb006123d3b",
+   "folder": "gym",
+   "tags": [],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1793384400000,
+   "updatedAt": 1793384400000,
+   "title": "Running shoe sizes",
+   "blocks": [
+    {
+     "id": "121af3c0-08d1-4dfd-a27c-bf049ab89105",
+     "type": "text",
+     "text": "UK 9 in most brands. UK 9.5 for narrow fits.",
+     "style": "Body",
+     "marks": []
+    }
+   ]
+  },
+  {
+   "id": "7c70e4cb-53fe-480b-abe4-51ae11b5dedc",
+   "folder": "home",
+   "tags": [
+    "recipes"
+   ],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1795984200000,
+   "updatedAt": 1795984200000,
+   "title": "Paneer tikka",
+   "blocks": [
+    {
+     "id": "71594b1a-763f-4071-ad3e-196e101db6de",
+     "type": "text",
+     "text": "Hung curd, kasuri methi, mustard oil. Rest two hours. Grill on high.",
+     "style": "Body",
+     "marks": []
+    }
+   ]
+  },
+  {
+   "id": "695890f5-79ac-470f-a567-bb1831e69868",
+   "folder": "home",
+   "tags": [
+    "recipes"
+   ],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1795640400000,
+   "updatedAt": 1795640400000,
+   "title": "Dal makhani",
+   "blocks": [
+    {
+     "id": "d3da3af4-112d-4eba-a958-3e174ba0841d",
+     "type": "text",
+     "text": "Soak overnight. Slow cook four hours. Butter at the end, not the start.",
+     "style": "Body",
+     "marks": []
+    }
+   ]
+  },
+  {
+   "id": "ef5fc7c3-9c03-4b0f-ab0c-50ed5e2594e4",
+   "folder": "home",
+   "tags": [],
+   "pinned": false,
+   "locked": false,
+   "shared": true,
+   "createdAt": 1796490600000,
+   "updatedAt": 1796490600000,
+   "title": "Grocery staples",
+   "blocks": [
+    {
+     "id": "fa2a82f6-f5da-4095-85ef-9a8223392843",
+     "type": "check",
+     "items": [
+      {
+       "id": "cfa3935a-9d2d-48ea-bb1b-d842ad3a1f86",
+       "text": "Atta",
+       "done": true
+      },
+      {
+       "id": "d8f3ec7e-1538-4d8b-982b-1e5e11bed7aa",
+       "text": "Toor dal",
+       "done": false
+      },
+      {
+       "id": "d8e662ed-c9db-4802-84c8-c4745900f2b0",
+       "text": "Ghee",
+       "done": false
+      },
+      {
+       "id": "e94e8a3f-ef2f-4b7d-b3b9-5303c9b9700e",
+       "text": "Basmati",
+       "done": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "25478198-1ff7-4a26-8d87-51408345e44e",
+   "folder": "home",
+   "tags": [],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1795089600000,
+   "updatedAt": 1795089600000,
+   "title": "Wi-Fi and router",
+   "blocks": [
+    {
+     "id": "876c175d-93bd-4bc4-8876-2873c42b0603",
+     "type": "text",
+     "text": "Router is behind the TV. Restart from the plug, wait one minute.",
+     "style": "Body",
+     "marks": []
+    }
+   ]
+  },
+  {
+   "id": "a1429937-875d-46af-932f-c2d86effb64c",
+   "folder": "home",
+   "tags": [],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1794652200000,
+   "updatedAt": 1794652200000,
+   "title": "Plumber and electrician",
+   "blocks": [
+    {
+     "id": "55f1a692-afec-4ac4-986f-09c2c5686180",
+     "type": "text",
+     "text": "Raju for taps. Imran for wiring. Both come before 10 am.",
+     "style": "Body",
+     "marks": []
+    }
+   ]
+  },
+  {
+   "id": "60d10cdf-00ff-4c56-99c2-4405ca699164",
+   "folder": "home",
+   "tags": [],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1794297600000,
+   "updatedAt": 1794297600000,
+   "title": "Plant watering",
+   "blocks": [
+    {
+     "id": "d8ccd488-4c25-4386-b188-c93631fdf741",
+     "type": "text",
+     "text": "Tulsi daily. Money plant twice a week. Snake plant every two weeks.",
+     "style": "Body",
+     "marks": []
+    }
+   ]
+  },
+  {
+   "id": "6d9819c5-8dd0-4009-9dda-9cf9d033ad0d",
+   "folder": "home",
+   "tags": [],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1794153600000,
+   "updatedAt": 1794153600000,
+   "title": "Festival cleaning",
+   "blocks": [
+    {
+     "id": "86e9cb26-222a-4469-97c5-229116bd7e02",
+     "type": "check",
+     "items": [
+      {
+       "id": "3ac25ba7-9697-4b93-9cd3-043dbd705ca4",
+       "text": "Fans",
+       "done": true
+      },
+      {
+       "id": "6ff15037-2973-4e38-aadb-f7ab35c272be",
+       "text": "Kitchen tiles",
+       "done": false
+      },
+      {
+       "id": "3eb67e3e-f958-44a5-b5ad-2067e5d1fd5a",
+       "text": "Balcony",
+       "done": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "982b449f-f110-4f82-9b21-70b3a118f556",
+   "folder": "home",
+   "tags": [],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1792918800000,
+   "updatedAt": 1792918800000,
+   "title": "Rent and maintenance dates",
+   "blocks": [
+    {
+     "id": "f34b4f8a-400c-4e34-b143-fa253208a1cb",
+     "type": "text",
+     "text": "Rent on the 5th. Society maintenance every quarter.",
+     "style": "Body",
+     "marks": []
+    }
+   ]
+  },
+  {
+   "id": "ac9a70a0-cbcd-4523-9e3c-b221bb5314f8",
+   "folder": "home",
+   "tags": [],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1792360800000,
+   "updatedAt": 1792360800000,
+   "title": "Guest room ideas",
+   "blocks": [
+    {
+     "id": "d59ef926-e9f1-4b7a-8e1f-c93374c1ae4a",
+     "type": "text",
+     "text": "Sofa bed, warm lamp, one shelf of books.",
+     "style": "Body",
+     "marks": []
+    }
+   ]
+  },
+  {
+   "id": "c9823cdb-ecb1-4526-85a6-94c4144b729d",
+   "folder": null,
+   "tags": [
+    "trip"
+   ],
+   "pinned": false,
+   "locked": false,
+   "shared": true,
+   "createdAt": 1796338800000,
+   "updatedAt": 1796338800000,
+   "title": "Goa trip ideas",
+   "blocks": [
+    {
+     "id": "d10e5f58-e9bf-44ec-bee0-a5b6b8747a29",
+     "type": "text",
+     "text": "North for the first two days, then a quiet stay in the south.",
+     "style": "Body",
+     "marks": []
+    }
+   ]
+  },
+  {
+   "id": "a7145c76-5bdf-456c-88f8-021d07f3841d",
+   "folder": null,
+   "tags": [
+    "work"
+   ],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1796556600000,
+   "updatedAt": 1796556600000,
+   "title": "Monday meeting notes",
+   "blocks": [
+    {
+     "id": "723018a0-3dbd-447c-b8d8-74b5af31a800",
+     "type": "text",
+     "text": "Ship the beta by the 20th. Kabir owns testing.",
+     "style": "Body",
+     "marks": []
+    }
+   ]
+  },
+  {
+   "id": "bdf09605-9615-4c3d-b674-071f0deef1a4",
+   "folder": null,
+   "tags": [],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1795773600000,
+   "updatedAt": 1795773600000,
+   "title": "Old shopping list",
+   "deletedAt": 1796623200000,
+   "blocks": [
+    {
+     "id": "12910c28-c91b-4730-9246-e10d400a2422",
+     "type": "check",
+     "items": [
+      {
+       "id": "eb3d8500-f993-439f-9ffe-0e4af1787284",
+       "text": "Soap",
+       "done": true
+      },
+      {
+       "id": "4de678a0-37dc-4785-878f-f28617b6137a",
+       "text": "Bulbs",
+       "done": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "e5455cac-3439-4538-90e8-4be6ca6d4150",
+   "folder": null,
+   "tags": [],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1795122000000,
+   "updatedAt": 1795122000000,
+   "title": "Draft wish for Rohan",
+   "deletedAt": 1796364000000,
+   "blocks": [
+    {
+     "id": "86c4ec97-3f4f-43eb-8d70-85c8084d50a8",
+     "type": "text",
+     "text": "Happy birthday bro, have the best year yet.",
+     "style": "Body",
+     "marks": []
+    }
+   ]
+  },
+  {
+   "id": "175c1e62-221b-4ae8-b057-787ac5a940d3",
+   "folder": null,
+   "tags": [],
+   "pinned": false,
+   "locked": false,
+   "shared": false,
+   "createdAt": 1794186000000,
+   "updatedAt": 1794186000000,
+   "title": "Random thoughts",
+   "deletedAt": 1796018400000,
+   "blocks": [
+    {
+     "id": "d13e46bc-21d1-48e0-bdae-0f5e06c373c2",
+     "type": "text",
+     "text": "Maybe learn the guitar this winter.",
+     "style": "Body",
+     "marks": []
+    }
+   ]
+  }
+ ],
+ "folders": [
+  {
+   "id": "ideas",
+   "name": "Ideas",
+   "color": "lav"
+  },
+  {
+   "id": "gym",
+   "name": "Gym",
+   "color": "pink"
+  },
+  {
+   "id": "home",
+   "name": "Home",
+   "color": "yellow"
+  }
+ ],
+ "view": "List"
+}

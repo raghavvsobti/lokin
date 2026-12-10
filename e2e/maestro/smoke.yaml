@@ -3,6 +3,10 @@ appId: app.lokin
 ---
 - launchApp:
     clearState: true
-- assertVisible: "Continue with Google"
-- tapOn: "Continue with Google"
-- assertVisible: "Set up lokin"
+- assertVisible: "Start on this phone"
+- assertNotVisible: "Continue with Google"
+- tapOn: "Start on this phone"
+- tapOn: "Name"
+- inputText: "Test"
+- tapOn: "Continue"
+- assertVisible: "When do you wake up?"

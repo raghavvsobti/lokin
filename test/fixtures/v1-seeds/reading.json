@@ -1,0 +1,110 @@
+{
+ "books": [
+  {
+   "id": "now",
+   "title": "My current book",
+   "note": "",
+   "pages": 280,
+   "page": 112,
+   "status": "now"
+  },
+  {
+   "id": "kabir",
+   "title": "A book from Kabir",
+   "note": "Part two",
+   "pages": 300,
+   "page": 0,
+   "status": "next"
+  },
+  {
+   "id": "running",
+   "title": "A book on running",
+   "note": "From your wishlist",
+   "pages": 280,
+   "page": 0,
+   "status": "next"
+  },
+  {
+   "id": "done0",
+   "title": "Book 1",
+   "note": "",
+   "pages": 250,
+   "page": 250,
+   "status": "done",
+   "finishedAt": 1768435200000
+  },
+  {
+   "id": "done1",
+   "title": "Book 2",
+   "note": "",
+   "pages": 250,
+   "page": 250,
+   "status": "done",
+   "finishedAt": 1771113600000
+  },
+  {
+   "id": "done2",
+   "title": "Book 3",
+   "note": "",
+   "pages": 250,
+   "page": 250,
+   "status": "done",
+   "finishedAt": 1773532800000
+  },
+  {
+   "id": "done3",
+   "title": "Book 4",
+   "note": "",
+   "pages": 250,
+   "page": 250,
+   "status": "done",
+   "finishedAt": 1776211200000
+  },
+  {
+   "id": "done4",
+   "title": "Book 5",
+   "note": "",
+   "pages": 250,
+   "page": 250,
+   "status": "done",
+   "finishedAt": 1778803200000
+  },
+  {
+   "id": "done5",
+   "title": "Book 6",
+   "note": "",
+   "pages": 250,
+   "page": 250,
+   "status": "done",
+   "finishedAt": 1781481600000
+  },
+  {
+   "id": "done6",
+   "title": "Book 7",
+   "note": "",
+   "pages": 250,
+   "page": 250,
+   "status": "done",
+   "finishedAt": 1784073600000
+  },
+  {
+   "id": "done7",
+   "title": "Book 8",
+   "note": "",
+   "pages": 250,
+   "page": 250,
+   "status": "done",
+   "finishedAt": 1794441600000
+  },
+  {
+   "id": "done8",
+   "title": "Book 9",
+   "note": "",
+   "pages": 250,
+   "page": 250,
+   "status": "done",
+   "finishedAt": 1794528000000
+  }
+ ],
+ "yearGoal": 12
+}

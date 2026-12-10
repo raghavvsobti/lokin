@@ -1,63 +1,90 @@
+import '@/features/shell/selectors';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { useInbox, type InboxItem, type PingKind } from '@/lib/inbox';
-import { usePings } from '@/lib/notify';
+import { KIND_LOOK } from '@/features/shell/kindIcons';
+import { groupItems, recordExists, whenLabel } from '@/features/shell/inboxFormat';
+import { clearAll, markAllRead, markOpened, removeItem, unremoveItem, useInbox, type InboxItem } from '@/lib/inbox';
 import { go } from '@/lib/routes';
+import { useStat } from '@/lib/stats';
+import { useDayKey, useNow } from '@/lib/time';
 import { BADGE, useTheme } from '@/theme';
-import { Card, Group, Header, Icon, Screen, Section, T, TextBtn, type IconName } from '@/ui';
+import { Card, ConfirmSheet, EmptyState, Group, Header, Icon, Screen, Section, T, toast, type IconName } from '@/ui';
 
 /** Artboard: design/screens/Inbox.dc.html */
 
-const KIND: Record<PingKind, { bg: string; d: string }> = {
-  manifest: { bg: '#ff6a13', d: '<path d="M12 3c1 4 5 5.500 5 10a5 5 0 01-10 0c0-2.500 1.500-3.500 2-5.500 1.500 1 2 2.500 2 2.500S12 7 12 3z"/>' },
-  wish: { bg: '#ff4f8b', d: '<path d="M4 20h16v-7H4zM4 16c2 1 3-1 4 0s2 1 4 0 3-1 4 0 2 1 4 0M12 13V9M12 6.500c-1-1 0-2.500 0-3 0 .5 1 2 0 3z"/>' },
-  refill: { bg: '#8b74ff', d: '<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>' },
-  water: { bg: '#2f9bff', d: '<path d="M12 3.500c3.500 4.500 6 7.500 6 10.500a6 6 0 01-12 0c0-3 2.500-6 6-10.500z"/>' },
-  recap: { bg: '#1d1d1f', d: '<path d="M5 20V11M12 20V5M19 20v-7"/>' },
-  medicine: { bg: '#2fbf71', d: '<path d="M10.500 20.500a5 5 0 01-7-7l6-6a5 5 0 017 7zM7 10l7 7"/>' },
-  streak: { bg: '#ff6a13', d: '<path d="M12 3c1 4 5 5.500 5 10a5 5 0 01-10 0c0-2.500 1.500-3.500 2-5.500 1.500 1 2 2.500 2 2.500S12 7 12 3z"/>' },
-  sip: { bg: '#b9773f', d: '<path d="M5 8h12v6a6 6 0 01-12 0zM17 10h1.500a2.500 2.500 0 010 5H17"/>' },
-  squad: { bg: '#8b74ff', d: '<path d="M6.500 3.500l3 4-2 2c1.200 2.500 3 4.300 5.500 5.500l2-2 4 3c-.500 3-3.500 3.500-6.500 2C8 16 5.500 13.500 4 9.500c-1.500-3 -1-6 2.500-6z"/>' },
-  cards: { bg: '#1d1d1f', d: '<rect x="4" y="6" width="12" height="15" rx="2"/><path d="M8 3h10a2 2 0 012 2v12"/>' },
-};
-
-function Item({ it, first }: { it: InboxItem; first: boolean }) {
+function Item({ it, first, now }: { it: InboxItem; first: boolean; now: number }) {
   const { c } = useTheme();
-  const markRead = useInbox((s) => s.markRead);
-  // Kinds without an icon yet (D12) show the manifest one until this screen is redrawn.
-  const k = KIND[it.kind as PingKind] ?? KIND.manifest;
+  const look = KIND_LOOK[it.kind] ?? KIND_LOOK.brief;
+  const unread = it.readAt === null;
+  const when = whenLabel(it.receivedAt, now);
+
+  const open = () => {
+    markOpened(it.id);
+    if (it.params?.id && !recordExists(it.params.id)) return toast('That item is gone.');
+    go(it.to, it.params);
+  };
+  const del = () => {
+    removeItem(it.id);
+    toast('Notification removed.', { action: { label: 'Undo', onPress: () => unremoveItem(it.id) } });
+  };
+
   return (
-    <Pressable onPress={() => { markRead(it.id); go(it.to); }} accessibilityRole="link"
-      style={{ paddingVertical: 12, flexDirection: 'row', gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.line }}>
-      <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: k.bg, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon d={k.d} size={22} color="#ffffff" sw={2} />
-      </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'baseline' }}>
-          <T w={600} style={{ flex: 1 }}>{it.title}</T>
-          <T size={13} color="sub">{it.when}</T>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, borderTopWidth: first ? 0 : 1, borderTopColor: c.line }}>
+      <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`${it.title}, ${when}, ${it.body}.${unread ? ' Unread.' : ''}`}
+        style={{ flex: 1, minHeight: 64, paddingVertical: 12, flexDirection: 'row', gap: 12 }}>
+        <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: look.bg, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name={look.icon} size={22} color="#ffffff" sw={2} />
         </View>
-        <T size={15} lh={20} color="sub">{it.body}</T>
-      </View>
-      {!it.read ? <View accessibilityLabel="New" style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: BADGE, marginTop: 6 }} /> : null}
-    </Pressable>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'baseline' }}>
+            <T w={600} style={{ flex: 1 }}>{it.title}</T>
+            <T size={13} color="sub">{when}</T>
+          </View>
+          <T size={15} lh={20} color="sub">{it.body}</T>
+        </View>
+        {unread ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: BADGE, marginTop: 6 }} /> : null}
+      </Pressable>
+      <Pressable onPress={del} accessibilityRole="button" accessibilityLabel={`Remove ${it.title}`} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name="cross" size={18} color="sub" />
+      </Pressable>
+    </View>
   );
 }
 
 export default function Inbox() {
+  const { c } = useTheme();
   const items = useInbox((s) => s.items);
-  const markAllRead = useInbox((s) => s.markAllRead);
-  const unread = items.filter((i) => !i.read).length;
-  const today = items.filter((i) => !i.earlier);
-  const earlier = items.filter((i) => i.earlier);
-  const on = usePings((s) => Object.values(s.on).filter(Boolean).length);
+  const today = useDayKey();
+  const now = useNow();
+  const unread = useStat('inbox.unread') ?? 0;
+  const on = useStat('pings.onCount') ?? 0;
+  const [confirm, setConfirm] = useState(false);
+  const groups = groupItems(items, today);
+  const any = groups.length > 0;
+
   return (
-    <Screen gap={12} header={<Header title="Notifications" sub={unread ? `${unread} new` : 'All caught up'} back={{ label: 'Today', to: 'Main' }} right={<TextBtn label="Mark all read" onPress={markAllRead} />} />}>
-      {today.length ? <Section title="Today" /> : null}
-      {today.length ? <Card padH={16} padV={0}>{today.map((it, i) => <Item key={it.id} it={it} first={i === 0} />)}</Card> : null}
-      {earlier.length ? <Section title="Earlier" /> : null}
-      {earlier.length ? <Card padH={16} padV={0}>{earlier.map((it, i) => <Item key={it.id} it={it} first={i === 0} />)}</Card> : null}
-      <Group rows={[{ lead: 'gear' as IconName, title: 'Pick what pings you', trail: `${on} on`, to: 'Pings' }]} />
+    <Screen gap={12} header={<Header title="Notifications" sub={!any ? 'Nothing yet' : unread ? `${unread} new` : 'All caught up'} back={{ label: 'Today', to: 'Main' }}
+      right={(
+        <Pressable onPress={() => { markAllRead(); toast('All marked read'); }} disabled={unread === 0} accessibilityRole="button" accessibilityState={{ disabled: unread === 0 }}
+          style={{ minHeight: 44, paddingHorizontal: 4, justifyContent: 'center', opacity: unread === 0 ? 0.4 : 1 }}>
+          <T color={c.ink}>Mark all read</T>
+        </Pressable>
+      )} />}>
+      {any ? null : <EmptyState icon="bell" title="Nothing yet." body="Pings you get will show up here." action={{ label: 'Pick what pings you', to: 'Pings' }} />}
+      {groups.map((g) => (
+        <View key={g.id} style={{ gap: 12 }}>
+          <Section title={g.title} />
+          <Card padH={16} padV={0}>{g.items.map((it, i) => <Item key={it.id} it={it} first={i === 0} now={now} />)}</Card>
+        </View>
+      ))}
+      {any ? (
+        <Group rows={[
+          { lead: 'gear' as IconName, title: 'Pick what pings you', trail: `${on} on`, to: 'Pings' },
+          { lead: 'bin' as IconName, title: 'Clear all', onPress: () => setConfirm(true) },
+        ]} />
+      ) : null}
+      <ConfirmSheet open={confirm} title="Clear all notifications?" confirmLabel="Clear all" danger onConfirm={() => { setConfirm(false); clearAll(); }} onCancel={() => setConfirm(false)} />
     </Screen>
   );
 }

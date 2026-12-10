@@ -1,14 +1,21 @@
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Bottle } from '@/features/water/Bottle';
+import { addWater } from '@/features/water/actions';
+import { addButtons, fill, goalOr, leftText, reminderLine, stepGoal, validateSize } from '@/features/water/logic';
 import { BOTTLE_SIZES, GLASS_SIZES, litres, sizeOf, useWater, useWaterToday, type WaterMode } from '@/features/water/store';
-import { tapHaptic } from '@/features/glow/parts';
+import { formatTime } from '@/lib/format';
+import { openNotifySettings, requestNotifyPermission, useNotifyStatus } from '@/lib/notify/permissions';
+import { usePings } from '@/lib/notify';
+import { minOf, useDayKey } from '@/lib/time';
 import { useTheme } from '@/theme';
-import { Btn, Card, Header, Pills, Screen, Seg, T } from '@/ui';
+import { Btn, Card, Field, Header, Pills, Screen, Seg, Sheet, T, TextBtn, TimeField, Toggles, toast } from '@/ui';
 
 /** Artboard: design/screens/Water.dc.html */
 
 const MODES: WaterMode[] = ['Bottle', 'Glass'];
+const OTHER = 'Other';
 
 function AddBtn({ label, onPress }: { label: string; onPress: () => void }) {
   const { c } = useTheme();
@@ -30,51 +37,121 @@ function StepBtn({ label, a11y, onPress }: { label: string; a11y: string; onPres
   );
 }
 
+
 export default function Water() {
   const { c } = useTheme();
   const w = useWater();
+  const day = useDayKey();
   const ml = useWaterToday();
+  const goal = goalOr(w.goalHistory, day);
   const bottle = w.mode === 'Bottle';
   const size = sizeOf(w);
-  const rest = Math.max(0, w.goal - ml);
-  const k = Math.ceil((rest / size) * 4) / 4;
   const unit = bottle ? 'bottle' : 'glass';
-  const many = bottle ? 'bottles' : 'glasses';
-  const p = Math.min(1, ml / w.goal);
+  const p = fill(goal, ml);
   const marks: number[] = [];
-  if (bottle) for (let v = size; v < w.goal; v += size) marks.push(v / w.goal);
-  const add = (f: number) => { tapHaptic(); w.add(size * f); };
-  const adds: [string, number][] = bottle ? [['¼ bottle', 0.25], ['½ bottle', 0.5], ['Full bottle', 1]] : [['Half glass', 0.5], ['1 glass', 1], ['2 glasses', 2]];
+  if (bottle) for (let v = size; v < goal; v += size) marks.push(v / goal);
   const sizes = bottle ? BOTTLE_SIZES : GLASS_SIZES;
   const label = (v: number) => (bottle ? `${v / 1000} L` : `${v} ml`);
+  const todays = w.entries.filter((e) => e.deletedAt === null && e.day === day);
+  const [list, setList] = useState(false);
+  const [other, setOther] = useState(false);
+  const [custom, setCustom] = useState('');
+  const [sizeErr, setSizeErr] = useState('');
+  const perm = useNotifyStatus().permission;
+  const pingOn = usePings((s) => s.on.water !== false);
+  const [denied, setDenied] = useState(false);
+  const isOther = other || !sizes.includes(size);
+
+  const saveCustom = () => {
+    const raw = parseFloat(custom.replace(',', '.'));
+    const val = bottle ? raw * 1000 : raw;
+    const r = validateSize(w.mode, val);
+    if (!r.ok) return setSizeErr(r.error);
+    setSizeErr('');
+    w.setSize(r.ml);
+    setOther(false);
+  };
+  const toggleRemind = async (on: boolean) => {
+    w.setRemind({ on });
+    if (on && perm !== 'granted') {
+      const r = await requestNotifyPermission().catch(() => 'denied' as const);
+      setDenied(r !== 'granted');
+    } else setDenied(false);
+  };
+  const removeEntry = (id: string, amount: number) => {
+    w.remove(id);
+    toast(`Removed ${amount} ml`, { action: { label: 'Undo', onPress: () => w.restore(id) } });
+  };
+  const undo = () => {
+    const e = w.undo();
+    if (e) toast(`Removed ${e.ml} ml`, { action: { label: 'Undo', onPress: () => w.restore(e.id) } });
+  };
+  const step = (dir: 1 | -1) => w.setGoal(stepGoal(goal, dir));
+  const fmt = (m: number) => formatTime(m);
 
   return (
     <Screen tab="health" gap={10} header={<Header title="Hydration check" back={{ label: 'Glow', to: 'Health' }} />}>
-      <Seg options={MODES} value={w.mode} onChange={w.setMode} />
+      <Seg options={MODES} value={w.mode} onChange={(m) => { w.setMode(m); setOther(false); }} />
       <Card padH={16} padV={14}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <Bottle pct={p} w={112} h={243} marks={marks} label={`Water bottle, ${Math.round(p * 100)}% full`} />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <T size={44} lh={48} w={700} title em={-0.03}>{litres(ml)}</T>
-            <T color="sub">of {litres(w.goal)}</T>
-            <T w={600} lh={22} style={{ marginTop: 14, marginBottom: 16 }}>{rest ? `${k} ${k === 1 ? unit : many} to go` : 'Hydrated. Iconic.'}</T>
-            <Btn label="Undo" kind="s" onPress={w.undo} style={{ alignSelf: 'flex-start' }} />
+            <Pressable onPress={() => setList(true)} accessibilityRole="button" accessibilityLabel={`${litres(ml)} today. Open today's drinks`} style={{ minHeight: 48, justifyContent: 'center' }}>
+              <T size={44} lh={48} w={700} title em={-0.03}>{litres(ml)}</T>
+            </Pressable>
+            <T color="sub">of {litres(goal)}</T>
+            <T w={600} lh={22} style={{ marginTop: 14, marginBottom: 16 }}>{leftText(goal, ml, size, w.mode)}</T>
+            <Btn label="Undo" kind="s" disabled={todays.length === 0} onPress={undo} style={{ alignSelf: 'flex-start' }} />
           </View>
         </View>
       </Card>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        {adds.map(([l, f]) => <AddBtn key={l} label={l} onPress={() => add(f)} />)}
+        {addButtons(w.mode).map(([l, f]) => <AddBtn key={l} label={l} onPress={() => addWater(Math.round(size * f))} />)}
       </View>
       <Card padH={16} padV={14}>
         <T w={600} lh={22} style={{ marginBottom: 10 }}>{`How big is your ${unit}?`}</T>
-        <Pills options={sizes.map(label)} value={label(size)} onChange={(v) => w.setSize(sizes[sizes.map(label).indexOf(v)])} />
+        <Pills options={[...sizes.map(label), OTHER]} value={isOther ? OTHER : label(size)}
+          onChange={(v) => { if (v === OTHER) { setOther(true); setCustom(''); } else { setOther(false); setSizeErr(''); w.setSize(sizes[sizes.map(label).indexOf(v)]); } }} />
+        {isOther ? (
+          <View style={{ marginTop: 10 }}>
+            <Field value={custom} onChangeText={setCustom} onBlur={saveCustom} onSubmitEditing={saveCustom} keyboardType="decimal-pad"
+              placeholder={bottle ? 'Litres, like 1.2' : 'Millilitres, like 275'} accessibilityLabel={`Your ${unit} size`} />
+            {sizeErr ? <T size={14} lh={19} color="danger" style={{ marginTop: 4 }}>{sizeErr}</T> : null}
+          </View>
+        ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.line }}>
           <T w={600} style={{ flex: 1 }}>Daily goal</T>
-          <StepBtn label="−" a11y="Lower goal" onPress={() => w.setGoal(w.goal - 250)} />
-          <T w={600} center style={{ width: 58 }}>{litres(w.goal)}</T>
-          <StepBtn label="+" a11y="Raise goal" onPress={() => w.setGoal(w.goal + 250)} />
+          <StepBtn label="−" a11y={`Lower goal to ${litres(stepGoal(goal, -1))}`} onPress={() => step(-1)} />
+          <T w={600} center style={{ width: 58 }}>{litres(goal)}</T>
+          <StepBtn label="+" a11y={`Raise goal to ${litres(stepGoal(goal, 1))}`} onPress={() => step(1)} />
         </View>
+        <T size={13} lh={18} color="sub" style={{ marginTop: 8 }}>Told to limit fluids? Use your doctor's number.</T>
       </Card>
+      <Toggles rows={[{ title: 'Remind me', sub: w.remind.on ? reminderLine(w.remind, fmt) : 'Off', on: w.remind.on, onChange: toggleRemind }]} />
+      {w.remind.on ? (
+        <Card padH={16} padV={12}>
+          <TimeField label="From" value={w.remind.start} onChange={(m) => w.setRemind({ start: m })} minuteStep={15} />
+          <TimeField label="Until" value={w.remind.end} onChange={(m) => w.setRemind({ end: m })} minuteStep={15} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <T style={{ flex: 1 }}>{`Every ${w.remind.gapMin} min`}</T>
+            <StepBtn label="−" a11y="Shorter gap" onPress={() => w.setRemind({ gapMin: Math.max(30, w.remind.gapMin - 15) })} />
+            <StepBtn label="+" a11y="Longer gap" onPress={() => w.setRemind({ gapMin: Math.min(240, w.remind.gapMin + 15) })} />
+          </View>
+          {!pingOn ? <T size={14} lh={19} color="sub">The water ping is off in Pings.</T> : null}
+          {denied || perm === 'denied' || perm === 'blocked' ? (
+            <View><T size={14} lh={19} color="sub">Notifications are off, so reminders will not ring.</T><TextBtn label="Open settings" onPress={() => { void openNotifySettings(); }} /></View>
+          ) : null}
+        </Card>
+      ) : null}
+      <Sheet open={list} onClose={() => setList(false)} title="Today's drinks">
+        {todays.length === 0 ? <T color="sub">Nothing yet today.</T> : [...todays].sort((a, b) => b.at - a.at).map((e) => (
+          <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 }}>
+            <T style={{ flex: 1 }}>{`${formatTime(minOf(e.at))}. ${e.ml} ml`}</T>
+            <TextBtn label="Delete" onPress={() => removeEntry(e.id, e.ml)} />
+          </View>
+        ))}
+        <Btn label="Done" kind="s" onPress={() => setList(false)} />
+      </Sheet>
     </Screen>
   );
 }

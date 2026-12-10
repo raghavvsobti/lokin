@@ -1,0 +1,76 @@
+{
+ "meals": [
+  {
+   "day": "2026-12-09",
+   "slot": "Lunch",
+   "place": "Eating in",
+   "food": "Dal, rice, bhindi, curd"
+  }
+ ],
+ "sick": [
+  {
+   "id": "cold",
+   "what": "Cold",
+   "start": "2026-10-12",
+   "end": "2026-10-15",
+   "note": "Rest and steam helped"
+  },
+  {
+   "id": "fever",
+   "what": "Fever",
+   "start": "2026-07-08",
+   "end": "2026-07-10",
+   "note": "Saw Dr Mehta"
+  }
+ ],
+ "card": {
+  "blood": "",
+  "allergies": "",
+  "conditions": "",
+  "first": "",
+  "second": "",
+  "doctor": ""
+ },
+ "body": [
+  {
+   "day": "2026-12-02",
+   "sleep": 390,
+   "steps": 5000
+  },
+  {
+   "day": "2026-12-03",
+   "sleep": 432,
+   "steps": 5431
+  },
+  {
+   "day": "2026-12-04",
+   "sleep": 360,
+   "steps": 5862
+  },
+  {
+   "day": "2026-12-05",
+   "sleep": 450,
+   "steps": 6293
+  },
+  {
+   "day": "2026-12-06",
+   "sleep": 348,
+   "steps": 6724
+  },
+  {
+   "day": "2026-12-07",
+   "sleep": 480,
+   "steps": 7155
+  },
+  {
+   "day": "2026-12-08",
+   "sleep": 468,
+   "steps": 7586
+  },
+  {
+   "day": "2026-12-09",
+   "sleep": 432,
+   "steps": 6240
+  }
+ ]
+}

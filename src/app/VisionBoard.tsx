@@ -1,26 +1,34 @@
-import * as ImagePicker from 'expo-image-picker';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Alert, Modal, Platform, Pressable, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Linking, Modal, PanResponder, Pressable, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TILE_BG } from '@/features/manifest/art';
+import { useHydrated } from '@/features/manifest/hooks';
+import { AREAS, picturesLine, tileHeight, type Area, type Picture } from '@/features/manifest/logic';
 import { PictureFill } from '@/features/manifest/parts';
-import { AREAS, useManifest, type Area, type Picture } from '@/features/manifest/store';
-import { Btn, Card, Field, Header, IconBtn, Pills, Screen, T } from '@/ui';
+import { useManifest } from '@/features/manifest/store';
+import { undoable } from '@/features/manifest/undo';
+import { newId } from '@/lib/id';
+import { commitDraft, discardDraft, pickPhotos, removeMedia, type MediaFail, type MediaRef } from '@/lib/media';
+import { create } from '@/lib/record';
+import { Btn, Card, ConfirmSheet, EmptyState, Field, Header, IconBtn, Pills, Screen, Sheet, T, toast } from '@/ui';
 
 /** Artboard: design/screens/VisionBoard.dc.html */
 
 const FILTERS = ['All', ...AREAS] as const;
 type Filter = (typeof FILTERS)[number];
 const SLIDE_MS = 4000;
+const MAX_PICK = 20;
+const MAX_TITLE = 60;
 
-function Tile({ p, onLong }: { p: Picture; onLong: () => void }) {
+function Tile({ p, i, n, onOpen }: { p: Picture; i: number; n: number; onOpen: () => void }) {
   return (
-    <Pressable onLongPress={onLong} accessibilityLabel={p.title} accessibilityHint="Long press to remove"
-      style={{ height: p.tall ? 200 : 150, borderRadius: 22, backgroundColor: p.bg, overflow: 'hidden' }}>
-      <PictureFill p={p} art={p.tall ? 140 : 130} />
+    <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${p.title}, ${p.area}, picture ${i + 1} of ${n}`} accessibilityHint="Opens details"
+      style={{ minHeight: 44, height: tileHeight(p.width, p.height), borderRadius: 22, backgroundColor: p.bg, overflow: 'hidden' }}>
+      <PictureFill p={p} art={130} showTitle={false} />
       <View style={{ position: 'absolute', left: 10, right: 10, bottom: 10, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 12, backgroundColor: 'rgba(255,255,255,.85)' }}>
         <T size={14} lh={19} w={600} color="#1d1d1f">{p.title}</T>
       </View>
@@ -32,101 +40,203 @@ function Slideshow({ pics, onClose }: { pics: Picture[]; onClose: () => void }) 
   const insets = useSafeAreaInsets();
   const reduce = useReducedMotion();
   const [i, setI] = useState(0);
+  const [held, setHeld] = useState(false);
+  const n = pics.length;
+  const step = (d: number) => setI((k) => (k + d + n) % n);
+
   useEffect(() => {
-    const id = setInterval(() => setI((n) => (n + 1) % pics.length), SLIDE_MS);
+    if (held || n < 2) return undefined;
+    const id = setInterval(() => setI((k) => (k + 1) % n), SLIDE_MS);
     return () => clearInterval(id);
-  }, [pics.length]);
-  const p = pics[i % pics.length];
+  }, [held, n, i]);
+
+  useEffect(() => {
+    // Keep the screen on while the show plays. Not every device allows it, and that is fine.
+    activateKeepAwakeAsync('vision-slideshow').catch(() => undefined);
+    return () => { deactivateKeepAwake('vision-slideshow').catch(() => undefined); };
+  }, []);
+
+  const stepRef = useRef(step);
+  stepRef.current = step;
+  const pan = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 24 && Math.abs(g.dx) > Math.abs(g.dy),
+    onPanResponderRelease: (_, g) => { if (g.dx < -40) stepRef.current(1); else if (g.dx > 40) stepRef.current(-1); },
+  }), []);
+
+  const p = pics[i % n];
   return (
     <Modal visible animationType={reduce ? 'none' : 'fade'} onRequestClose={onClose} statusBarTranslucent>
-      <Pressable onPress={onClose} accessibilityLabel="Close slideshow"
-        style={{ flex: 1, backgroundColor: p.uri ? '#000000' : p.bg, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24, paddingHorizontal: 20 }}>
-        <View style={{ flexDirection: 'row', gap: 4 }}>
-          {pics.map((x, j) => <View key={x.id} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: j <= i ? '#1d1d1f' : 'rgba(0,0,0,.2)' }} />)}
+      <View {...pan.panHandlers} style={{ flex: 1, backgroundColor: p.media ? '#000000' : p.bg, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24, paddingHorizontal: 20 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
+          <T size={15} lh={20} w={600} color={p.media ? '#ffffff' : '#1d1d1f'} accessibilityLabel={`Picture ${i + 1} of ${n}`}>{`${i + 1} of ${n}`}</T>
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close slideshow" style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 }}>
+            <T w={600} color={p.media ? '#ffffff' : '#1d1d1f'}>Close</T>
+          </Pressable>
         </View>
-        <View style={{ flex: 1, marginVertical: 20, borderRadius: 28, overflow: 'hidden' }}>
-          <PictureFill p={p} art={280} />
+        <Pressable onPressIn={() => setHeld(true)} onPressOut={() => setHeld(false)} accessibilityRole="button" accessibilityLabel={`${p.title}. Hold to pause. Swipe for the next picture`}
+          style={{ flex: 1, marginVertical: 16, borderRadius: 28, overflow: 'hidden' }}>
+          <PictureFill p={p} art={280} showTitle={false} />
+        </Pressable>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <View style={{ flexShrink: 1, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 16, backgroundColor: 'rgba(255,255,255,.85)' }}>
+            <T size={26} lh={32} w={800} title color="#1d1d1f">{p.title}</T>
+          </View>
+          {n > 1 ? (
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Pressable onPress={() => step(-1)} accessibilityRole="button" accessibilityLabel="Previous picture" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,.85)', alignItems: 'center', justifyContent: 'center' }}><T w={700} color="#1d1d1f">{'<'}</T></Pressable>
+              <Pressable onPress={() => step(1)} accessibilityRole="button" accessibilityLabel="Next picture" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,.85)', alignItems: 'center', justifyContent: 'center' }}><T w={700} color="#1d1d1f">{'>'}</T></Pressable>
+            </View>
+          ) : null}
         </View>
-        <View style={{ alignSelf: 'flex-start', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 16, backgroundColor: 'rgba(255,255,255,.85)' }}>
-          <T size={26} lh={32} w={800} title color="#1d1d1f">{p.title}</T>
-        </View>
-      </Pressable>
+      </View>
     </Modal>
   );
 }
 
+type Draft = { id: string; refs: MediaRef[]; title: string; area: Area };
+
 export default function VisionBoard() {
   const params = useLocalSearchParams<{ for?: string }>();
-  const pictures = useManifest((s) => s.pictures);
-  const addPictures = useManifest((s) => s.addPictures);
-  const removePicture = useManifest((s) => s.removePicture);
+  const ready = useHydrated(useManifest);
+  const all = useManifest((s) => s.pictures);
+  const items = useManifest((s) => s.items);
+  const pictures = useMemo(() => all.filter((p) => p.deletedAt === null).sort((a, b) => a.sort - b.sort), [all]);
   const [filter, setFilter] = useState<Filter>('All');
-  const [draft, setDraft] = useState<{ uris: string[]; title: string; area: Area } | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [off, setOff] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  const [edit, setEdit] = useState<{ title: string; area: Area }>({ title: '', area: 'Body' });
+  const [confirm, setConfirm] = useState<string | null>(null);
   const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const store = useManifest.getState();
 
+  const linkedTo = params.for ? items.find((m) => m.id === params.for && m.deletedAt === null) : undefined;
   const shown = filter === 'All' ? pictures : pictures.filter((p) => p.area === filter);
   const left = shown.filter((_, i) => i % 2 === 0);
   const right = shown.filter((_, i) => i % 2 === 1);
+  const current = open ? pictures.find((p) => p.id === open) : undefined;
 
-  async function pick() {
-    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, quality: 0.8 });
-    if (res.canceled || !res.assets.length) return;
-    setDraft({ uris: res.assets.map((a) => a.uri), title: '', area: filter === 'All' ? 'Body' : filter });
-  }
+  // A draft left behind when the screen closes is thrown away with its files.
+  const draftRef = useRef<Draft | null>(null);
+  draftRef.current = draft;
+  useEffect(() => () => { if (draftRef.current) void discardDraft(draftRef.current.id); }, []);
 
-  function saveDraft() {
+  const pick = async () => {
+    if (busy) return;
+    setBusy(true);
+    setOff(false);
+    const id = `vision-${newId()}`;
+    const res = await pickPhotos({ feature: 'vision', draftId: id, max: MAX_PICK });
+    setBusy(false);
+    if (res.ok) {
+      setDraft({ id, refs: res.value, title: '', area: filter === 'All' ? 'Body' : filter });
+      return;
+    }
+    const why: MediaFail = res.reason;
+    if (why === 'cancelled') return;
+    if (why === 'denied' || why === 'blocked') setOff(true);
+    else if (why === 'no-space') toast('Not enough space. Free some up and try again');
+    else toast('Those pictures could not be added');
+  };
+
+  const saveDraft = async () => {
     if (!draft) return;
-    const title = draft.title.trim() || 'My dream';
-    addPictures(draft.uris.map((uri, i) => ({
-      title, area: draft.area, uri, bg: TILE_BG[(pictures.length + i) % TILE_BG.length], tall: (pictures.length + i) % 3 === 0, for: params.for ? [params.for] : [],
-    })));
+    const title = draft.title.trim().slice(0, MAX_TITLE) || 'My dream';
+    const stored = await commitDraft(draft.id);
+    const base = Math.max(-1, ...pictures.map((p) => p.sort)) + 1;
+    store.addPictures(draft.refs.map((ref, i) => {
+      const media = stored[ref.id] ?? ref;
+      return create<Picture>({
+        title, area: draft.area, media, legacyUri: null, missing: false, art: null, bg: TILE_BG[(base + i) % TILE_BG.length],
+        width: media.w ?? 300, height: media.h ?? 300, manifestationIds: linkedTo ? [linkedTo.id] : [], sort: base + i,
+      });
+    }));
     setDraft(null);
-  }
+  };
 
-  function confirmRemove(p: Picture) {
-    if (Platform.OS === 'web') { removePicture(p.id); return; }
-    Alert.alert('Remove picture?', p.title, [{ text: 'Keep', style: 'cancel' }, { text: 'Remove', style: 'destructive', onPress: () => removePicture(p.id) }]);
-  }
+  const cancelDraft = () => {
+    if (draft) void discardDraft(draft.id);
+    setDraft(null);
+  };
 
-  function wallpaper() {
-    if (Platform.OS === 'web') { if (pictures.length) setShow(true); return; }
-    Alert.alert('Set as wallpaper', 'Android does not let apps change your wallpaper directly. Play the slideshow, take a screenshot, then set it from your gallery.', [
-      { text: 'Not now', style: 'cancel' },
-      { text: 'Play slideshow', onPress: () => pictures.length && setShow(true) },
-    ]);
-  }
+  const openTile = (p: Picture) => {
+    setEdit({ title: p.title, area: p.area });
+    setOpen(p.id);
+  };
+
+  const saveEdit = () => {
+    if (!current) return;
+    store.editPicture(current.id, { title: edit.title.trim().slice(0, MAX_TITLE) || current.title, area: edit.area });
+    setOpen(null);
+  };
+
+  const removeIt = (p: Picture) => {
+    store.removePicture(p.id);
+    setConfirm(null);
+    setOpen(null);
+    undoable('Picture removed', {
+      undo: () => useManifest.getState().restorePicture(p.id),
+      commit: () => {
+        useManifest.getState().finalizePicture(p.id);
+        if (p.media) void removeMedia(p.media);
+      },
+    });
+  };
+
+  if (!ready) return <Screen tab="learn" gap={12} header={<Header title="Vision board" back={{ label: 'Manifest it', to: 'Manifest' }} />}><View /></Screen>;
+
+  const total = pictures.length;
+  const sub = total === 0 ? 'Look at it every morning' : `${picturesLine(shown.length, total)}. Look at it every morning`;
 
   return (
-    <Screen tab="learn" gap={12} header={<Header title="Vision board" sub={`${pictures.length} dreams. Look at it every morning`} back={{ label: 'Manifest it', to: 'Manifest' }} right={<IconBtn icon="plus" label="Add a picture" onPress={pick} />} />}>
-      <Pills options={FILTERS} value={filter} onChange={setFilter} />
+    <Screen tab="learn" gap={12}
+      header={<Header title="Vision board" sub={sub} back={{ label: 'Manifest it', to: 'Manifest' }} right={<IconBtn icon="plus" label="Add pictures" onPress={() => void pick()} />} />}>
+      {total > 0 ? <Pills options={FILTERS} value={filter} onChange={setFilter} wrap /> : null}
+
+      {off ? (
+        <Card>
+          <T accessibilityRole="alert">Photos are off</T>
+          <T size={15} lh={20} color="sub" style={{ marginTop: 4 }}>Allow photos for lokin in Settings to add pictures.</T>
+          <Btn kind="s" label="Open Settings" style={{ marginTop: 10 }} onPress={() => void Linking.openSettings()} />
+        </Card>
+      ) : null}
 
       {draft ? (
         <Card>
-          <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>{draft.uris.length === 1 ? 'New picture' : `${draft.uris.length} new pictures`}</T>
-          <Field value={draft.title} onChangeText={(t) => setDraft({ ...draft, title: t })} placeholder="What is this dream?" size={22} lh={28} accessibilityLabel="What is this dream?" />
+          <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>{draft.refs.length === 1 ? 'New picture' : `${draft.refs.length} new pictures`}</T>
+          <Field value={draft.title} onChangeText={(t) => setDraft({ ...draft, title: t.slice(0, MAX_TITLE) })} placeholder="What is this dream?" size={22} lh={28} accessibilityLabel="What is this dream?" />
           <View style={{ height: 12 }} />
-          <Pills options={AREAS} value={draft.area} onChange={(a) => setDraft({ ...draft, area: a })} />
+          <Pills options={AREAS} value={draft.area} onChange={(a) => setDraft({ ...draft, area: a })} wrap />
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-            <Btn kind="s" label="Cancel" style={{ flex: 1 }} onPress={() => setDraft(null)} />
-            <Btn label="Add" style={{ flex: 1 }} onPress={saveDraft} />
+            <Btn kind="s" label="Cancel" style={{ flex: 1 }} onPress={cancelDraft} />
+            <Btn label="Add" style={{ flex: 1 }} onPress={() => void saveDraft()} />
           </View>
         </Card>
       ) : null}
 
       {shown.length ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 1, gap: 10 }}>{left.map((p) => <Tile key={p.id} p={p} onLong={() => confirmRemove(p)} />)}</View>
-          <View style={{ flex: 1, gap: 10 }}>{right.map((p) => <Tile key={p.id} p={p} onLong={() => confirmRemove(p)} />)}</View>
+          <View style={{ flex: 1, gap: 10 }}>{left.map((p) => <Tile key={p.id} p={p} i={shown.indexOf(p)} n={shown.length} onOpen={() => openTile(p)} />)}</View>
+          <View style={{ flex: 1, gap: 10 }}>{right.map((p) => <Tile key={p.id} p={p} i={shown.indexOf(p)} n={shown.length} onOpen={() => openTile(p)} />)}</View>
         </View>
+      ) : total === 0 ? (
+        <Card><EmptyState title="No pictures yet" body="Add photos of what you are working towards." action={{ label: 'Add pictures', onPress: () => void pick() }} /></Card>
       ) : (
-        <Card><T color="sub">{filter === 'All' ? 'No pictures yet. Tap + to add from your photos.' : `No ${filter.toLowerCase()} pictures yet.`}</T></Card>
+        <Card><T color="sub">{`No ${filter.toLowerCase()} pictures yet.`}</T></Card>
       )}
 
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Btn label="Play slideshow" style={{ flex: 1 }} disabled={!shown.length} onPress={() => setShow(true)} />
-        <Btn kind="s" label="Set as wallpaper" style={{ flex: 1 }} onPress={wallpaper} />
-      </View>
+      {shown.length ? <Btn label="Play slideshow" onPress={() => setShow(true)} /> : null}
 
+      <Sheet open={!!current} title="Picture" onClose={() => setOpen(null)}>
+        <Field value={edit.title} onChangeText={(t) => setEdit({ ...edit, title: t.slice(0, MAX_TITLE) })} placeholder="Title" accessibilityLabel="Title" size={20} lh={26}
+          style={{ minHeight: 44 }} />
+        <Pills options={AREAS} value={edit.area} onChange={(a) => setEdit({ ...edit, area: a })} wrap />
+        <Btn label="Save" onPress={saveEdit} />
+        <Btn kind="s" label="Remove" onPress={() => current && setConfirm(current.id)} />
+      </Sheet>
+      <ConfirmSheet open={!!confirm} title="Remove this picture?" body="You can undo for a few seconds." confirmLabel="Remove" cancelLabel="Keep" danger
+        onCancel={() => setConfirm(null)} onConfirm={() => { const p = pictures.find((x) => x.id === confirm); if (p) removeIt(p); else setConfirm(null); }} />
       {show && shown.length ? <Slideshow pics={shown} onClose={() => setShow(false)} /> : null}
     </Screen>
   );

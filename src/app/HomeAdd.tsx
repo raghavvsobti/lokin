@@ -1,55 +1,129 @@
+import '@/features/gadgets/selectors';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 
-import { addMonths, fmtMonth, today, type ISODay } from '@/features/home/dates';
-import { done, pickBill, type FileRef } from '@/features/home/device';
-import { DateSheet, NameInput, cycle } from '@/features/home/form';
-import { FOR, everyLine, useHome, type For } from '@/features/home/store';
+import { Gone, NameInput, PickSheet, useDiscard } from '@/features/care/form';
+import { failLine, useDraft } from '@/features/care/media';
+import { explainGate, pingGate } from '@/features/care/pings';
+import { everyLine, fullDay } from '@/features/care/util';
+import { nextDue, pingDayFor, pingIsLate } from '@/features/home/logic';
+import { FOR, KIND_LABEL, KINDS, useHome, type ChoreKind, type For } from '@/features/home/store';
+import { formatTime } from '@/lib/format';
+import { haptic } from '@/lib/haptics';
+import { pickFile, type MediaRef } from '@/lib/media';
 import { back } from '@/lib/routes';
-import { Group, Header, Labeled, NavBtn, Pills, Screen } from '@/ui';
+import { useStat } from '@/lib/stats';
+import { addMonths, now, useDayKey, type Day, type Min } from '@/lib/time';
+import { Btn, ConfirmSheet, DateField, Field, Group, Header, Labeled, NavBtn, Pills, Screen, Sheet, T, TimeField, Toggles, toast } from '@/ui';
 
 /** Artboard: design/screens/HomeAdd.dc.html */
 
-const REPEATS = [1, 2, 3, 4, 6, 12] as const;
-const BEFORE = [7, 14, 30] as const;
-const beforeLine = (d: number) => (d === 7 ? '1 week before' : d === 14 ? '2 weeks before' : '1 month before');
+const REPEATS = [{ label: 'Every month', value: 1 }, { label: 'Every 2 months', value: 2 }, { label: 'Every 3 months', value: 3 }, { label: 'Every 4 months', value: 4 }, { label: 'Every 6 months', value: 6 }, { label: 'Every year', value: 12 }, { label: 'Every 2 years', value: 24 }];
+const BEFORE = [{ label: 'On the day', value: 0 }, { label: '1 week before', value: 7 }, { label: '2 weeks before', value: 14 }, { label: '1 month before', value: 30 }];
+const beforeLine = (d: number) => BEFORE.find((b) => b.value === d)?.label ?? `${d} days before`;
+const KIND_OPTIONS = KINDS.map((k) => KIND_LABEL[k]);
+const labelKind = (l: string): ChoreKind => KINDS.find((k) => KIND_LABEL[k] === l) ?? 'other';
 
 export default function HomeAdd() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const old = useHome((s) => s.chores.find((c) => c.id === id));
-  const saveChore = useHome((s) => s.save);
+  const today = useDayKey();
+  const old = useHome((s) => s.chores.find((c) => c.id === id && c.deletedAt === null));
+  const gadgets = useStat('gadgets.names') ?? [];
+  const draft = useDraft();
+  const missing = !!id && !old;
 
   const [name, setName] = useState(old?.name ?? '');
-  const [kind, setKind] = useState<For>(old?.for ?? 'Home');
-  const [every, setEvery] = useState<number>(old?.everyMonths ?? 4);
-  const [last, setLast] = useState<ISODay>(old?.lastDone ?? today());
-  const [before, setBefore] = useState<number>(old?.remindDays ?? 14);
-  const [bill, setBill] = useState<FileRef | undefined>(old?.bill);
-  const [picking, setPicking] = useState(false);
+  const [forWhat, setForWhat] = useState<For>(old?.for ?? 'Home');
+  const [kind, setKind] = useState<ChoreKind>(old?.kind ?? 'other');
+  const [gadgetId, setGadgetId] = useState<string | undefined>(old?.gadgetId);
+  const [every, setEvery] = useState(old?.everyMonths ?? 4);
+  const [never, setNever] = useState(old ? !old.lastDone : false);
+  const [last, setLast] = useState<Day>(old?.lastDone ?? today);
+  const [before, setBefore] = useState(old?.remindDays ?? 14);
+  const [at, setAt] = useState<Min>(old?.remindMin ?? 540);
+  const [note, setNote] = useState(old?.note ?? '');
+  const [bill, setBill] = useState<MediaRef | undefined>(old?.bill);
+  const [sheet, setSheet] = useState<'repeat' | 'before' | 'bill' | 'gadget' | null>(null);
+  const [problem, setProblem] = useState('');
+  const [asking, setAsking] = useState(false);
+
+  const dirty = name !== (old?.name ?? '') || forWhat !== (old?.for ?? 'Home') || kind !== (old?.kind ?? 'other') || every !== (old?.everyMonths ?? 4) || last !== (old?.lastDone ?? today)
+    || never !== (old ? !old.lastDone : false) || before !== (old?.remindDays ?? 14) || at !== (old?.remindMin ?? 540) || note !== (old?.note ?? '') || bill?.id !== old?.bill?.id || gadgetId !== old?.gadgetId;
+  const discard = useDiscard(dirty, 'Home');
+  if (missing) return <Gone title="Adulting item" line="This chore is gone." back={{ label: 'Adulting', to: 'Home' }} />;
+
+  const draftChore = { everyMonths: every, lastDone: never ? undefined : last, firstDue: never ? (old?.firstDue && every === old.everyMonths ? old.firstDue : addMonths(today, every)) : undefined, createdAt: old?.createdAt ?? 0 };
+  const due = nextDue(draftChore);
 
   const save = async () => {
-    const nm = name.trim();
-    if (!nm) return;
-    await saveChore({ name: nm, for: kind, everyMonths: every, lastDone: last, remindDays: before, note: old?.note, bill }, old?.id);
-    done();
+    if (!name.trim()) return setProblem('Give it a name');
+    if (!never && last > today) return setProblem('That date has not happened yet');
+    const kept = await draft.commit(bill ? [bill] : []);
+    const input = {
+      name: name.trim(), for: forWhat, kind: forWhat === 'Car' ? kind : 'other', gadgetId: forWhat === 'Gadget' ? gadgetId : undefined, everyMonths: every,
+      lastDone: draftChore.lastDone, firstDue: draftChore.firstDue, remindDays: before, remindMin: at, note: note.trim() || undefined, bill: kept[0],
+    } as const;
+    const full = { ...input, createdAt: old?.createdAt ?? now() };
+    const ping = pingDayFor(full);
+    if (old) useHome.getState().update(old.id, input);
+    else useHome.getState().add(input);
+    haptic.success();
+    if (ping) {
+      const ok = explainGate(await pingGate('home'), 'home');
+      if (ok && pingIsLate(full)) toast('Saved. The reminder day has passed, so we will ping you at the next time you chose.');
+      else if (!ok) toast('Saved. Pings are off');
+    }
     back('Home');
   };
+  const del = () => {
+    if (!old) return;
+    setAsking(false);
+    useHome.getState().remove(old.id);
+    toast(`${old.name} deleted`, { ms: 6000, action: { label: 'Undo', onPress: () => useHome.getState().restore(old.id) } });
+    back('Home');
+  };
+  const pickBill = async () => {
+    const r = await pickFile({ feature: 'home', draftId: draft.draftId, types: ['application/pdf', 'image/*'] });
+    setSheet(null);
+    if (r.ok) setBill(r.value);
+    else if (failLine(r.reason, 'file')) toast(failLine(r.reason, 'file') as string);
+  };
+  const gadgetName = gadgets.find((g) => g.gadgetId === gadgetId)?.name;
 
   return (
     <Screen tab="stuff" gap={12}
-      header={<Header title="Adulting item" back={{ label: 'Cancel', to: 'Home' }} right={<NavBtn label="Save" onPress={save} />} />}>
-      <NameInput label="What needs doing" value={name} onChangeText={setName} placeholder="AC cleaning" />
-      <Labeled label="For">
-        <Pills options={FOR} value={kind} onChange={setKind} />
-      </Labeled>
+      header={<Header title="Adulting item" back={{ label: 'Cancel', to: 'Home' }} onBack={discard.onBack} right={<NavBtn label="Save" onPress={() => void save()} />} />}>
+      <NameInput label="What needs doing" value={name} onChangeText={(t) => { setName(t); setProblem(''); }} placeholder="AC cleaning" error={problem} />
+      <Labeled label="For"><Pills options={FOR} value={forWhat} onChange={setForWhat} /></Labeled>
+      {forWhat === 'Car' ? <Labeled label="Type"><Pills options={KIND_OPTIONS} value={KIND_LABEL[kind]} onChange={(l) => setKind(labelKind(l))} wrap /></Labeled> : null}
+      {forWhat === 'Gadget' ? (
+        <Group rows={[{ title: 'Gadget', trail: gadgetName ?? (gadgets.length ? 'Pick one' : 'No gadgets yet'), onPress: gadgets.length ? () => setSheet('gadget') : undefined }]} />
+      ) : null}
+      <Group rows={[{ title: 'Repeats', trail: everyLine(every), onPress: () => setSheet('repeat') }]} />
+      <Toggles rows={[{ title: 'Not done yet', on: never, onChange: setNever }]} minH={52} />
+      {never ? null : <DateField label="Last done" value={last} onChange={setLast} max={today} />}
       <Group rows={[
-        { title: 'Repeats', trail: everyLine(every), onPress: () => setEvery(cycle<number>(REPEATS, every)) },
-        { title: 'Last done', trail: fmtMonth(last), onPress: () => setPicking(true) },
-        { title: 'Next due', trail: fmtMonth(addMonths(last, every)) },
-        { lead: 'bell', title: 'Remind me', trail: beforeLine(before), onPress: () => setBefore(cycle<number>(BEFORE, before)) },
-        { lead: 'lock', title: 'Bill or warranty', trail: bill ? bill.name : 'From vault', to: 'Vault', onPress: async () => { const b = await pickBill(); if (b) setBill(b); } },
+        { title: 'Next due', trail: fullDay(due, 'long') },
+        { lead: 'bell', title: 'Remind me', trail: beforeLine(before), onPress: () => setSheet('before') },
       ]} />
-      <DateSheet open={picking} title="Last done" value={last} onClose={() => setPicking(false)} onPick={setLast} />
+      <TimeField label="Remind at" value={at} onChange={setAt} minuteStep={5} />
+      <Labeled label="Note"><Field value={note} onChangeText={setNote} placeholder="Add a note" multiline accessibilityLabel="Note" style={{ minHeight: 44 }} /></Labeled>
+      <Group rows={[{ lead: 'lock', title: 'Bill or warranty', trail: bill?.name ?? 'Add', onPress: () => setSheet('bill') }]} />
+      {old ? <Btn label="Delete this chore" kind="s" onPress={() => setAsking(true)} /> : null}
+
+      <PickSheet open={sheet === 'repeat'} title="Repeats" options={REPEATS} current={every} onClose={() => setSheet(null)} onPick={(v) => { setEvery(v); setSheet(null); }}
+        custom={{ label: 'Or type your own', units: [{ label: 'months', factor: 1 }, { label: 'years', factor: 12 }], min: 1, max: 240, set: (n) => n }} />
+      <PickSheet open={sheet === 'before'} title="Remind me" options={BEFORE} current={before} onClose={() => setSheet(null)} onPick={(v) => { setBefore(v); setSheet(null); }} />
+      <PickSheet open={sheet === 'gadget'} title="Gadget" options={gadgets.map((g) => ({ label: g.name, value: g.gadgetId }))} current={gadgetId} onClose={() => setSheet(null)} onPick={(v) => { setGadgetId(v); setSheet(null); }} />
+      <Sheet open={sheet === 'bill'} onClose={() => setSheet(null)} title="Bill or warranty">
+        <T color="sub">Pick a photo or PDF. It stays on this phone.</T>
+        <Btn label="Pick a file" onPress={() => void pickBill()} />
+        {bill ? <Btn label="Remove file" kind="s" onPress={() => { setBill(undefined); setSheet(null); }} /> : null}
+      </Sheet>
+      <ConfirmSheet open={asking} title="Delete this chore?" confirmLabel="Delete" danger onConfirm={del} onCancel={() => setAsking(false)} />
+      {discard.sheet}
+      <View />
     </Screen>
   );
 }

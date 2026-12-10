@@ -1,0 +1,92 @@
+import { live } from '@/lib/record';
+import { defineStat, registerStats } from '@/lib/stats';
+import { dayKey, eachDay, type Day, type DayRange } from '@/lib/time';
+import { dayIn, daysUntil, dueIn } from './logic';
+import type { Birthday, CallLog, Person, SquadData } from './store';
+
+declare module '@/lib/stats' {
+  interface StatMap {
+    'squad.overdueCalls': { arg: void; value: { personId: string; daysLate: number }[] };
+    'squad.nextBirthday': { arg: void; value: { personId: string; inDays: number } };
+    'squad.birthdaysOn': { arg: Day; value: string[] };
+    'squad.tonightBirthdays': { arg: void; value: string[] };
+    /** Birthdays and anniversaries inside a range, with the person to open. Calendar reads it. */
+    'squad.specialDaysIn': { arg: DayRange; value: SpecialDay[] };
+    'squad.callLogs': { arg: string; value: CallLog[] };
+    'squad.sharingWithMe': { arg: void; value: number };
+    'squad.iAmSharing': { arg: void; value: number };
+  }
+}
+
+export type SpecialDay = { personId: string; name: string; kind: 'birthday' | 'anniversary'; day: Day; /** Age or years, when the birth year is known. */ turns: number | null };
+
+/** Birthdays and anniversaries of live people that fall inside `range`, sorted by day then name. */
+export function specialDaysIn(s: SquadData, range: DayRange): SpecialDay[] {
+  const years = [...new Set(eachDay(range).map((d) => Number(d.slice(0, 4))))];
+  const out: SpecialDay[] = [];
+  for (const p of live(s.people)) {
+    for (const y of years) {
+      if (p.birthday) {
+        const day = dayIn(p.birthday, y);
+        if (day >= range.from && day <= range.to) out.push({ personId: p.id, name: p.name, kind: 'birthday', day, turns: p.birthday.y ? y - p.birthday.y : null });
+      }
+      if (p.anniversary) {
+        const day = dayIn(p.anniversary, y);
+        if (day >= range.from && day <= range.to) out.push({ personId: p.id, name: p.name, kind: 'anniversary', day, turns: null });
+      }
+    }
+  }
+  return out.sort((a, b) => (a.day === b.day ? a.name.localeCompare(b.name) : a.day < b.day ? -1 : 1));
+}
+
+const withBirthday = (people: Person[]) => live(people).filter((p): p is Person & { birthday: Birthday } => !!p.birthday);
+
+export const overdueCalls = (s: SquadData, today: Day) =>
+  live(s.people)
+    .map((p) => ({ personId: p.id, n: dueIn(p, s.calls, p.id, today) }))
+    .filter((x): x is { personId: string; n: number } => x.n != null && x.n < 0)
+    .map((x) => ({ personId: x.personId, daysLate: -x.n }))
+    .sort((a, b) => b.daysLate - a.daysLate);
+
+export const birthdaysOn = (s: SquadData, day: Day): string[] =>
+  withBirthday(s.people)
+    .filter((p) => dayIn(p.birthday, Number(day.slice(0, 4))) === day)
+    .map((p) => p.name.trim().split(/\s+/)[0]!)
+    .sort();
+
+registerStats([
+  defineStat({ id: 'squad.overdueCalls', needs: ['squad'], fn: (s, at) => overdueCalls(s.squad, dayKey(at)) }),
+  defineStat({
+    id: 'squad.nextBirthday',
+    needs: ['squad'],
+    fn: (s, at) => {
+      const today = dayKey(at);
+      const all = withBirthday(s.squad.people).map((p) => ({ p, n: daysUntil(p.birthday, today) }));
+      all.sort((a, b) => a.n - b.n || a.p.name.localeCompare(b.p.name));
+      return all[0] ? { personId: all[0].p.id, inDays: all[0].n } : null;
+    },
+  }),
+  defineStat({ id: 'squad.specialDaysIn', needs: ['squad'], fn: (s, _at, range) => specialDaysIn(s.squad, range) }),
+  defineStat({ id: 'squad.birthdaysOn', needs: ['squad'], fn: (s, _at, day) => birthdaysOn(s.squad, day) }),
+  // First names of people whose birthday starts at the coming midnight.
+  defineStat({
+    id: 'squad.tonightBirthdays',
+    needs: ['squad'],
+    fn: (s, at) => {
+      const today = dayKey(at);
+      return withBirthday(s.squad.people)
+        .filter((p) => daysUntil(p.birthday, today) === 1)
+        .map((p) => p.name.trim().split(/\s+/)[0]!)
+        .sort();
+    },
+  }),
+  defineStat({
+    id: 'squad.callLogs',
+    needs: ['squad'],
+    daily: false,
+    fn: (s, _at, id) => live(s.squad.calls).filter((c) => c.personId === id).sort((a, b) => b.at - a.at),
+  }),
+  // Squad accounts arrive in P2. Until then nobody shares with you and you share with nobody.
+  defineStat({ id: 'squad.sharingWithMe', needs: ['squad'], daily: false, fn: () => 0 }),
+  defineStat({ id: 'squad.iAmSharing', needs: ['squad'], daily: false, fn: () => 0 }),
+]);

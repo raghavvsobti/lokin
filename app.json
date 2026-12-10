@@ -15,11 +15,14 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
+      "allowBackup": false,
       "package": "app.lokin",
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
         "CAMERA",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_MEDIA_PLAYBACK",
         "POST_NOTIFICATIONS",
         "RECEIVE_BOOT_COMPLETED",
         "RECORD_AUDIO",
@@ -42,7 +45,7 @@
           "imageWidth": 76
         }
       ],
-      "expo-audio",
+      ["expo-audio", { "enableBackgroundPlayback": true }],
       "expo-sqlite",
       "expo-secure-store",
       "@react-native-community/datetimepicker",

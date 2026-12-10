@@ -1,103 +1,201 @@
-import { useEffect, useMemo } from 'react';
-import { View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, View } from 'react-native';
 
-import { scheduleManifestation } from '@/features/manifest/schedule';
-import { daysBetween, dayKey, partOfDay, shortTime } from '@/features/manifest/time';
-import { describe, nextPending, slotsOf, streakOf, useManifest } from '@/features/manifest/store';
+import { useHydrated } from '@/features/manifest/hooks';
+import { describe, nextPending, partOfDay, tilesOf, type CameTrue, type Manifestation } from '@/features/manifest/logic';
+import '@/features/manifest/selectors';
+import { RemindersOff } from '@/features/manifest/parts';
+import { useManifest } from '@/features/manifest/store';
+import { undoable } from '@/features/manifest/undo';
+import { formatDay, formatTime, plural } from '@/lib/format';
 import { go } from '@/lib/routes';
+import { diffDays, useDayKey } from '@/lib/time';
+import { useStat } from '@/lib/stats';
+import { haptic } from '@/lib/haptics';
 import { HERO, useTheme } from '@/theme';
-import { Btn, Flame, Group, Header, Hero, Icon, IconBtn, Screen, Section, T } from '@/ui';
+import { Btn, Card, ConfirmSheet, DateField, Field, Flame, Group, Header, Hero, Icon, IconBtn, Screen, Section, Sheet, T } from '@/ui';
+import { manifestedDays, manifestedLine } from '@/features/manifest/logic';
 
 /** Artboard: design/screens/Manifest.dc.html */
 
-/** Manifestations whose first-run pings are being scheduled, so a re-render does not schedule twice. */
-const inFlight = new Set<string>();
+const DOTS = '<path d="M5 12h.01M12 12h.01M19 12h.01"/>';
+
+type Menu = { kind: 'options'; m: Manifestation } | { kind: 'delete'; m: Manifestation } | { kind: 'true'; m: Manifestation } | { kind: 'win'; c: CameTrue } | null;
+
+const sub = (m: Manifestation) => describe(m, (min) => formatTime(min));
+
+function ItemRow({ m, today, first, onOpen, onMenu }: { m: Manifestation; today: string; first: boolean; onOpen: () => void; onMenu: () => void }) {
+  const { c } = useTheme();
+  const paused = m.pausedAt !== null;
+  return (
+    <View style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: first ? 0 : 1, borderTopColor: c.line }}>
+      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${m.title}, ${sub(m)}${paused ? ', paused' : ''}`}
+        style={({ pressed }) => ({ flex: 1, minHeight: 50, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.6 : 1 })}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <T lh={22}>{m.title}</T>
+          <T size={14} lh={19} color="sub">{paused ? 'Paused' : sub(m)}</T>
+        </View>
+        <T size={15} lh={20} color="sub" style={{ textAlign: 'right', maxWidth: '40%' }}>{`Day ${diffDays(m.since, today) + 1}`}</T>
+      </Pressable>
+      <Pressable onPress={onMenu} accessibilityRole="button" accessibilityLabel={`Options for ${m.title}`} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon d={DOTS} size={22} sw={3} />
+      </Pressable>
+    </View>
+  );
+}
 
 export default function Manifest() {
   const { c } = useTheme();
+  const ready = useHydrated(useManifest);
   const items = useManifest((s) => s.items);
   const marks = useManifest((s) => s.marks);
   const lit = useManifest((s) => s.lit);
-  const pictures = useManifest((s) => s.pictures.length);
   const cameTrue = useManifest((s) => s.cameTrue);
-  const setNotifs = useManifest((s) => s.setNotifs);
+  const today = useDayKey();
+  const [menu, setMenu] = useState<Menu>(null);
+  const [day, setDay] = useState<string | null>(null);
+  const [note, setNote] = useState('');
 
-  const today = dayKey();
-  const slots = useMemo(() => slotsOf(items, marks, today), [items, marks, today]);
+  const live = useMemo(() => items.filter((m) => m.deletedAt === null && m.cameTrueAt === null), [items]);
+  const wins = useMemo(() => cameTrue.filter((x) => x.deletedAt === null).sort((a, b) => (a.day < b.day ? 1 : -1)), [cameTrue]);
+  const tiles = useMemo(() => tilesOf(items, marks, today), [items, marks, today]);
   const next = useMemo(() => nextPending(items, marks, today), [items, marks, today]);
+  const streak = useStat('manifest.streak') ?? 0;
+  const best = useStat('manifest.best') ?? 0;
+  const pictures = useStat('manifest.pictureCount') ?? 0;
   const litToday = lit.includes(today);
-  const streak = streakOf(lit);
-  const left = slots.filter((s) => !s.done).length;
+  const left = tiles.filter((t) => !t.done).length;
+  const total = tiles.length;
 
-  // First run: schedule the seeded manifestations' daily pings once.
-  useEffect(() => {
-    for (const m of items) {
-      if (m.scheduled || !m.times.length || inFlight.has(m.id)) continue;
-      inFlight.add(m.id);
-      scheduleManifestation(m).then((ids) => setNotifs(m.id, ids)).catch(() => {}).finally(() => inFlight.delete(m.id));
-    }
-  }, [items, setNotifs]);
+  if (!ready) {
+    return (
+      <Screen tab="learn" gap={12} header={<Header title="Manifest it" sub="Say it. See it. Live it." back={{ label: 'Level up', to: 'Grow' }} />}>
+        <Hero bg={HERO.lav} pad={18}><View accessibilityLabel="Loading" style={{ height: 120 }} /></Hero>
+      </Screen>
+    );
+  }
 
-  const status = slots.length === 0
-    ? 'Add a reminder time to start'
-    : litToday || left === 0
-      ? `Lit today. All ${slots.length} done`
-      : `Lights up after all ${slots.length} today. ${left} to go`;
+  const status = live.length === 0
+    ? 'Write the first one'
+    : total === 0
+      ? 'Nothing to say today'
+      : litToday || left === 0
+        ? `Lit today. All ${total} done`
+        : `Lights up after all ${total} today. ${left} to go`;
+
+  const open = (m: Manifestation) => {
+    const p = nextPending([m], marks, today);
+    go('ManifestSession', p ? { id: m.id, slotId: p.slot.id, time: String(p.slot.minutes) } : { id: m.id });
+  };
+
+  const remove = (m: Manifestation) => {
+    useManifest.getState().removeItem(m.id);
+    undoable('Deleted', { undo: () => useManifest.getState().restoreItem(m.id), commit: () => useManifest.getState().finalizeItem(m.id) });
+  };
+
+  const saveTrue = (m: Manifestation) => {
+    const when = day ?? today;
+    const id = useManifest.getState().markCameTrue(m.id, when, note);
+    haptic.success();
+    setMenu(null);
+    setNote('');
+    setDay(null);
+    if (id) undoable('Moved to Came true', { undo: () => useManifest.getState().undoCameTrue(id), commit: () => undefined });
+  };
 
   return (
-    <Screen tab="learn" gap={12} header={<Header title="Manifest it" sub="Say it. See it. Live it." back={{ label: 'Level up', to: 'Grow' }} right={<IconBtn icon="plus" label="New manifestation" to="ManifestAdd" />} />}>
+    <Screen tab="learn" gap={12} header={<Header title="Manifest it" sub="Say it. See it. Live it." back={{ label: 'Level up', to: 'Grow' }} right={live.length ? <IconBtn icon="plus" label="New manifestation" to="ManifestAdd" /> : undefined} />}>
+      <RemindersOff />
       <Hero bg={HERO.lav} pad={18}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 }} accessible accessibilityLabel={`${litToday ? 'Flame lit' : 'Flame not lit'}, ${plural(streak, 'day')}${total ? `, ${left === 1 ? '1 session' : `${left} sessions`} to go` : ''}`}>
           {litToday ? <Flame size={48} /> : <Flame size={48} outer="rgba(0,0,0,.15)" inner="rgba(0,0,0,.1)" />}
           <View style={{ flex: 1 }}>
-            <T size={26} lh={30} w={800} title>{`${streak} ${streak === 1 ? 'day' : 'days'}`}</T>
+            <T size={26} lh={30} w={800} title accessibilityRole="header">{plural(streak, 'day')}</T>
             <T size={15} lh={20}>{status}</T>
+            {best > 0 && best >= streak ? <T size={14} lh={19}>{`Best ${best}`}</T> : null}
           </View>
         </View>
-        {slots.length ? (
+        {tiles.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
-            {slots.map((s) => (
-              <View key={s.time} accessibilityLabel={`${s.time}, ${s.done ? 'done' : 'pending'}`}
-                style={{ flexGrow: 1, flexBasis: 0, minWidth: 92, borderRadius: 18, paddingVertical: 10, paddingHorizontal: 8, alignItems: 'center', backgroundColor: s.done ? '#1d1d1f' : 'rgba(255,255,255,.55)' }}>
+            {tiles.map((t) => (
+              <View key={t.minutes} accessible accessibilityLabel={`${formatTime(t.minutes)}, ${partOfDay(t.minutes).toLowerCase()}, ${t.done ? 'done' : 'to do'}`}
+                style={{ flexGrow: 1, flexBasis: 0, minWidth: 92, borderRadius: 18, paddingVertical: 10, paddingHorizontal: 8, alignItems: 'center', backgroundColor: t.done ? '#1d1d1f' : 'rgba(255,255,255,.55)' }}>
                 <View style={{ height: 22, justifyContent: 'center' }}>
-                  {s.done ? <Icon name="check" size={20} color={HERO.lime} sw={2.6} /> : <Icon name="clock" size={20} color="#1d1d1f" />}
+                  {t.done ? <Icon name="check" size={20} color={HERO.lime} sw={2.6} /> : <Icon name="clock" size={20} color="#1d1d1f" />}
                 </View>
-                <T size={15} lh={20} w={600} color={s.done ? '#ffffff' : '#1d1d1f'} center>{s.time}</T>
-                <T size={13} lh={18} color={s.done ? '#ffffff' : '#1d1d1f'} center style={{ opacity: 0.75 }}>{partOfDay(s.time)}</T>
+                <T size={15} lh={20} w={600} color={t.done ? '#ffffff' : '#1d1d1f'} center>{formatTime(t.minutes)}</T>
+                <T size={14} lh={19} color={t.done ? '#ffffff' : '#1d1d1f'} center style={{ opacity: 0.75 }}>{partOfDay(t.minutes)}</T>
               </View>
             ))}
           </View>
         ) : null}
         {next ? (
-          <Btn label={`Start ${shortTime(next.time)} session now`} style={{ minHeight: 64 }} onPress={() => go('ManifestSession', { id: next.m.id, time: next.time })} />
+          <Btn label={`Start ${formatTime(next.slot.minutes).replace(':00 ', ' ')} session now`} style={{ minHeight: 64 }}
+            onPress={() => go('ManifestSession', { id: next.m.id, slotId: next.slot.id, time: String(next.slot.minutes) })} />
+        ) : live.length === 0 ? (
+          <Btn label="New manifestation" onPress={() => go('ManifestAdd')} />
         ) : (
-          <Btn label={slots.length ? 'All sessions done today' : 'New manifestation'} disabled={!!slots.length} onPress={() => go('ManifestAdd')} />
+          <Btn label={total ? 'All sessions done today' : 'No sessions today'} disabled />
         )}
       </Hero>
 
-      <Section title="Manifesting" />
-      {items.length ? (
-        <Group rows={items.map((m) => {
-          const pending = nextPending([m], marks, today);
-          return {
-            key: m.id,
-            title: m.title,
-            sub: describe(m, partOfDay),
-            trail: `Day ${daysBetween(m.since, today) + 1}`,
-            to: 'ManifestSession',
-            onPress: () => go('ManifestSession', pending ? { id: m.id, time: pending.time } : { id: m.id }),
-          };
-        })} />
-      ) : (
-        <Group rows={[{ title: 'Nothing yet', sub: 'Write your first one', to: 'ManifestAdd' }]} />
-      )}
-
-      <Group rows={[{ lead: <Icon name="grow" size={22} />, title: 'Vision board', sub: `${pictures} pictures`, to: 'VisionBoard' }]} />
-
-      {cameTrue.length ? <Section title="Came true" /> : null}
-      {cameTrue.length ? (
-        <Group rows={cameTrue.map((x) => ({ key: x.id, lead: <Icon name="check" size={22} color={c.tint} sw={2.4} />, title: x.title, sub: x.sub, trail: x.when, to: x.to }))} />
+      {live.length ? <Section title="Manifesting" /> : null}
+      {live.length ? (
+        <Card padH={16} padV={2}>
+          {live.map((m, i) => <ItemRow key={m.id} m={m} today={today} first={i === 0} onOpen={() => open(m)} onMenu={() => setMenu({ kind: 'options', m })} />)}
+        </Card>
       ) : null}
+
+      <Group rows={[{ lead: <Icon name="grow" size={22} />, title: 'Vision board', sub: pictures === 0 ? 'No pictures' : plural(pictures, 'picture'), to: 'VisionBoard' }]} />
+
+      {wins.length ? <Section title="Came true" /> : null}
+      {wins.length ? (
+        <Group rows={wins.map((x) => ({
+          key: x.id, lead: <Icon name="check" size={22} color={c.tint} sw={2.4} />, title: x.title,
+          sub: x.startedOn ? manifestedLine(manifestedDays(x.startedOn, x.day)) : x.note || undefined, trail: formatDay(x.day, 'short'), onPress: () => setMenu({ kind: 'win', c: x }),
+        }))} />
+      ) : null}
+
+      <Sheet open={menu?.kind === 'options'} onClose={() => setMenu(null)} title={menu?.kind === 'options' ? menu.m.title : ''}>
+        {menu?.kind === 'options' ? (
+          <View style={{ gap: 8 }}>
+            <Btn kind="s" label="Edit" onPress={() => { const m = menu.m; setMenu(null); go('ManifestAdd', { id: m.id }); }} />
+            <Btn kind="s" label={menu.m.pausedAt === null ? 'Pause' : 'Resume'} onPress={() => {
+              const m = menu.m;
+              setMenu(null);
+              useManifest.getState().setPaused(m.id, m.pausedAt === null);
+            }} />
+            <Btn kind="s" label="It came true" onPress={() => setMenu({ kind: 'true', m: menu.m })} />
+            <Btn kind="s" label="Delete" onPress={() => setMenu({ kind: 'delete', m: menu.m })} />
+          </View>
+        ) : null}
+      </Sheet>
+
+      <ConfirmSheet open={menu?.kind === 'delete'} title="Delete this manifestation?" body="Its recording stays until you remove it" confirmLabel="Delete" cancelLabel="Keep" danger
+        onCancel={() => setMenu(null)} onConfirm={() => { if (menu?.kind === 'delete') remove(menu.m); setMenu(null); }} />
+
+      <Sheet open={menu?.kind === 'true'} onClose={() => setMenu(null)} title="It came true">
+        {menu?.kind === 'true' ? (
+          <View style={{ gap: 12 }}>
+            <DateField label="Day it came true" value={day ?? today} max={today} onChange={setDay} />
+            <Field value={note} onChangeText={setNote} placeholder="Add a note (optional)" accessibilityLabel="Note" multiline style={{ minHeight: 60 }} />
+            <Btn label="Save" onPress={() => saveTrue(menu.m)} />
+          </View>
+        ) : null}
+      </Sheet>
+
+      <Sheet open={menu?.kind === 'win'} onClose={() => setMenu(null)} title={menu?.kind === 'win' ? menu.c.title : ''}>
+        {menu?.kind === 'win' ? (
+          <View style={{ gap: 12 }}>
+            <T color="sub">{`${formatDay(menu.c.day, 'long')}${menu.c.startedOn ? `. ${manifestedLine(manifestedDays(menu.c.startedOn, menu.c.day))}` : ''}`}</T>
+            {menu.c.note ? <T>{menu.c.note}</T> : null}
+            {menu.c.manifestationId ? (
+              <Btn kind="s" label="Undo, still manifesting" onPress={() => { useManifest.getState().undoCameTrue(menu.c.id); setMenu(null); }} />
+            ) : null}
+            <Btn label="Close" onPress={() => setMenu(null)} />
+          </View>
+        ) : null}
+      </Sheet>
     </Screen>
   );
 }

@@ -1,0 +1,9 @@
+# STASH-GadgetItem-16 On a phone with a screen lock, the serial number asks first and stays hidden on cancel.
+appId: app.lokin
+---
+- launchApp
+- openLink: "lokin:///GadgetItem?id=gadget-a"
+- tapOn: "Serial number"
+- assertVisible: ".*(PIN|pattern|fingerprint|Confirm).*"
+- pressKey: back
+- assertNotVisible: "C02XK4R8MD6T"

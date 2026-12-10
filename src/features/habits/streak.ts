@@ -1,117 +1,391 @@
 /**
- * Streak rules (docs/SCOPE.md > Rules > Streaks), as pure functions.
- * - A habit's flame lights when it is done. Rest days and paused days never break it.
+ * Streak rules (docs/SCOPE.md > Rules > Streaks, docs/specs/today.md > Streak), as pure functions.
+ * - A habit's flame lights when it is done. Rest days, paused days and frozen days never break it.
  * - The main flame lights when the day reaches the daily target (1, 3 or all habits).
- * - A frozen day (a streak freeze was spent) is skipped, not broken.
+ * - A closed day is a `DaySnapshot`. Editing a habit or the target never changes a closed day.
+ * - `replay` walks the snapshots and decides which missed days a freeze saved (all or nothing per run).
  */
-import { addDays, monthCells, today as todayKey, wd } from '@/features/today/dates';
-import type { Habit, HabitsData, Mode } from './types';
+import { eachDay, addDays, dayKey, weekday, type Day } from '@/lib/time';
+import { create } from '@/lib/record';
+import type { Celebration, DaySnapshot, DayState, Habit, HabitsData, HabitTick, Modes } from './types';
 
 export const MILESTONES = [7, 14, 30, 50, 100, 365] as const;
+/** Freezes in hand never go above this. */
+export const MAX_FREEZES = 2;
+/** Lit days in a row that earn one freeze. */
+export const FREEZE_EVERY = 7;
+const MAX_WALK = 4000;
 
-export const isDone = (d: HabitsData, id: string, k: string) => (d.log[k] ?? []).includes(id);
+/** What the streak maths reads. A test can pass just these. */
+export type Hist = Pick<HabitsData, 'habits' | 'ticks' | 'snapshots' | 'target'> & Partial<Pick<HabitsData, 'celebrations' | 'settledThrough'>>;
 
-export function isPaused(h: Habit, k: string, modeDays: Record<string, Mode>) {
-  const m = modeDays[k];
+const todayKey = (): Day => dayKey();
+
+/* ---------- indexes, rebuilt only when the arrays change ---------- */
+
+const byHabit = new WeakMap<HabitTick[], Map<string, Set<Day>>>();
+const byDay = new WeakMap<HabitTick[], Map<Day, Set<string>>>();
+const bySnap = new WeakMap<DaySnapshot[], Map<Day, DaySnapshot>>();
+
+function indexTicks(ticks: HabitTick[]): void {
+  if (byHabit.has(ticks)) return;
+  const h = new Map<string, Set<Day>>();
+  const d = new Map<Day, Set<string>>();
+  for (const t of ticks) {
+    if (t.deletedAt !== null) continue;
+    if (!h.has(t.habitId)) h.set(t.habitId, new Set());
+    h.get(t.habitId)!.add(t.day);
+    if (!d.has(t.day)) d.set(t.day, new Set());
+    d.get(t.day)!.add(t.habitId);
+  }
+  byHabit.set(ticks, h);
+  byDay.set(ticks, d);
+}
+
+export const isDone = (d: Pick<Hist, 'ticks'>, id: string, day: Day): boolean => {
+  indexTicks(d.ticks);
+  return byHabit.get(d.ticks)!.get(id)?.has(day) ?? false;
+};
+
+/** Ids of the habits ticked on a day. */
+export function doneOn(d: Pick<Hist, 'ticks'>, day: Day): Set<string> {
+  indexTicks(d.ticks);
+  return byDay.get(d.ticks)!.get(day) ?? new Set();
+}
+
+export function snapshotOf(d: Pick<Hist, 'snapshots'>, day: Day): DaySnapshot | undefined {
+  let m = bySnap.get(d.snapshots);
+  if (!m) {
+    m = new Map(d.snapshots.filter((s) => s.deletedAt === null).map((s) => [s.day, s]));
+    bySnap.set(d.snapshots, m);
+  }
+  return m.get(day);
+}
+
+/* ---------- days ---------- */
+
+export function isPaused(h: Habit, k: Day, modes: Modes): boolean {
+  const m = modes[k];
   return !!m && h.pauseIn.includes(m);
 }
 
-/** The habit is planned for that day: its weekday, after it was made, not paused by a day mode. */
-export function scheduledOn(h: Habit, k: string, modeDays: Record<string, Mode>) {
-  return k >= h.since && !!h.days[wd(k)] && !isPaused(h, k, modeDays);
+/** The habit is planned for that day: made by then, its weekday, not archived, not paused by a day mode. */
+export function scheduledOn(h: Habit, k: Day, modes: Modes): boolean {
+  return h.archivedAt === null && k >= h.activeFrom && !!h.days[weekday(k)] && !isPaused(h, k, modes);
 }
 
-export function habitStreak(d: HabitsData, h: Habit, modeDays: Record<string, Mode>, now = todayKey()): number {
-  let n = isDone(d, h.id, now) ? 1 : 0;
-  let k = addDays(now, -1);
-  for (let i = 0; i < 2000 && k >= h.since; i++, k = addDays(k, -1)) {
-    if (isDone(d, h.id, k)) n++;
-    else if (!scheduledOn(h, k, modeDays) || d.frozen.includes(k)) continue;
-    else break;
-  }
-  return n;
+export type DayInfo = { planned: string[]; counting: string[]; done: string[]; needed: number; target: Hist['target']; mode: NonNullable<Modes[string]>; state: DayState };
+
+const needOf = (target: Hist['target'], counting: number): number => (target === 'all' ? counting : Math.min(target, counting));
+
+function stateOf(needed: number, counted: number): DayState {
+  if (needed === 0) return 'rest';
+  return counted >= needed ? 'lit' : 'open';
+}
+
+/** A day worked out from today's habits and ticks. */
+export function liveDay(d: Hist, k: Day, modes: Modes): DayInfo {
+  const planned = d.habits.filter((h) => scheduledOn(h, k, modes));
+  const counting = planned.filter((h) => h.counts && k >= h.flameFrom);
+  const done = doneOn(d, k);
+  const needed = needOf(d.target, counting.length);
+  const counted = counting.filter((h) => done.has(h.id)).length;
+  return {
+    planned: planned.map((h) => h.id),
+    counting: counting.map((h) => h.id),
+    done: [...done],
+    needed,
+    target: d.target,
+    mode: modes[k] ?? 'Normal',
+    state: stateOf(needed, counted),
+  };
+}
+
+/** A closed day reads its snapshot. Today and unsettled days are worked out live. */
+export function dayInfo(d: Hist, k: Day, modes: Modes): DayInfo {
+  const s = snapshotOf(d, k);
+  return s ? { planned: s.planned, counting: s.counting, done: s.done, needed: s.needed, target: s.target, mode: s.mode, state: s.state } : liveDay(d, k, modes);
 }
 
 /** Habits planned for a day that count toward the main flame. */
-export function plannedFor(d: HabitsData, k: string, modeDays: Record<string, Mode>) {
-  return d.habits.filter((h) => h.counts && scheduledOn(h, k, modeDays));
+export function plannedFor(d: Hist, k: Day, modes: Modes): Habit[] {
+  return d.habits.filter((h) => scheduledOn(h, k, modes) && h.counts && k >= h.flameFrom);
 }
 
-export function needed(d: HabitsData, k: string, modeDays: Record<string, Mode>) {
-  const n = plannedFor(d, k, modeDays).length;
-  return d.target === 'all' ? n : Math.min(d.target, n);
-}
+export const needed = (d: Hist, k: Day, modes: Modes): number => dayInfo(d, k, modes).needed;
 
-export function doneCount(d: HabitsData, k: string, modeDays: Record<string, Mode>) {
-  return plannedFor(d, k, modeDays).filter((h) => isDone(d, h.id, k)).length;
+export function doneCount(d: Hist, k: Day, modes: Modes): number {
+  const i = dayInfo(d, k, modes);
+  const done = new Set(i.done);
+  return i.counting.filter((id) => done.has(id)).length;
 }
 
 /** Day state for the main flame. */
-export function dayState(d: HabitsData, k: string, modeDays: Record<string, Mode>): 'lit' | 'rest' | 'open' {
-  const need = needed(d, k, modeDays);
-  if (need === 0) return 'rest';
-  return doneCount(d, k, modeDays) >= need ? 'lit' : 'open';
+export const dayState = (d: Hist, k: Day, modes: Modes): DayState => dayInfo(d, k, modes).state;
+
+/** First day any habit existed, or today. */
+export function firstDay(d: Hist): Day {
+  const days = [...d.habits.map((h) => h.activeFrom), ...d.snapshots.filter((s) => s.deletedAt === null).map((s) => s.day)];
+  return days.reduce((a, b) => (b < a ? b : a), todayKey());
 }
 
-export const firstDay = (d: HabitsData) => d.habits.reduce((a, h) => (h.since < a ? h.since : a), todayKey());
+/* ---------- replay ---------- */
 
-/** Main streak and the day it started. */
-export function mainStreak(d: HabitsData, modeDays: Record<string, Mode>, now = todayKey()): { n: number; since: string } {
+export type DayStatus = 'lit' | 'rest' | 'frozen' | 'missed';
+export type Replay = {
+  status: Map<Day, DayStatus>;
+  frozen: Day[];
+  /** Freezes in hand after the last closed day. */
+  freezes: number;
+  /** Lit days in a row since the last break. */
+  litRun: number;
+  /** Longest main streak the closed days gave. */
+  best: number;
+  /** Main streak at the end of the last closed day. */
+  current: number;
+};
+
+const replays = new WeakMap<DaySnapshot[], Replay>();
+
+/**
+ * Walk the closed days in order. A run of open days is resolved as a whole: a freeze for each
+ * day when the streak is alive and enough freezes are in hand, otherwise the streak breaks and
+ * no freeze is spent. One freeze is earned for every 7 lit days in a row, 2 at most.
+ * Pure, and the same answer however often it runs.
+ */
+export function replay(snapshots: readonly DaySnapshot[]): Replay {
+  const cached = replays.get(snapshots as DaySnapshot[]);
+  if (cached) return cached;
+  const list = snapshots.filter((s) => s.deletedAt === null).sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+  const status = new Map<Day, DayStatus>();
+  const frozen: Day[] = [];
+  let freezes = 0;
+  let litRun = 0;
+  let current = 0;
+  let best = 0;
+  let alive = false;
+  let run: Day[] = [];
+
+  const resolve = () => {
+    if (!run.length) return;
+    if (alive && run.length <= freezes) {
+      freezes -= run.length;
+      for (const k of run) {
+        status.set(k, 'frozen');
+        frozen.push(k);
+      }
+    } else {
+      for (const k of run) status.set(k, 'missed');
+      if (alive) {
+        alive = false;
+        litRun = 0;
+        current = 0;
+      }
+    }
+    run = [];
+  };
+
+  for (const s of list) {
+    if (s.state === 'rest') {
+      status.set(s.day, 'rest');
+    } else if (s.state === 'open') {
+      run.push(s.day);
+    } else {
+      resolve();
+      status.set(s.day, 'lit');
+      alive = true;
+      litRun += 1;
+      current += 1;
+      best = Math.max(best, current);
+      if (litRun % FREEZE_EVERY === 0) freezes = Math.min(MAX_FREEZES, freezes + 1);
+    }
+  }
+  resolve();
+  const out: Replay = { status, frozen, freezes, litRun, best, current };
+  replays.set(snapshots as DaySnapshot[], out);
+  return out;
+}
+
+/** Status of a closed or unsettled day for the main flame. Days with no snapshot read their live state. */
+function statusOf(d: Hist, k: Day, modes: Modes): DayStatus {
+  const r = replay(d.snapshots).status.get(k);
+  if (r) return r;
+  const s = liveDay(d, k, modes).state;
+  return s === 'lit' ? 'lit' : s === 'rest' ? 'rest' : 'missed';
+}
+
+const isFrozen = (d: Hist, k: Day): boolean => replay(d.snapshots).status.get(k) === 'frozen';
+
+/** Main streak and the day it started. Today counts when lit and never ends the run while open. */
+export function mainStreak(d: Hist, modes: Modes, now: Day = todayKey()): { n: number; since: Day } {
   let n = 0;
   let since = now;
-  if (dayState(d, now, modeDays) === 'lit') n = 1;
+  if (dayInfo(d, now, modes).state === 'lit') n = 1;
   const start = firstDay(d);
   let k = addDays(now, -1);
-  for (let i = 0; i < 2000 && k >= start; i++, k = addDays(k, -1)) {
-    const s = dayState(d, k, modeDays);
-    if (s === 'lit') { n++; since = k; }
-    else if (s === 'rest' || d.frozen.includes(k)) continue;
+  for (let i = 0; i < MAX_WALK && k >= start; i++, k = addDays(k, -1)) {
+    const s = statusOf(d, k, modes);
+    if (s === 'lit') {
+      n++;
+      since = k;
+    } else if (s === 'missed') break;
+  }
+  return { n, since: n ? since : now };
+}
+
+/** Best main streak ever: the longest run in the closed days, or today's run when that is longer. */
+export function mainBest(d: Hist, modes: Modes, now: Day = todayKey()): number {
+  return Math.max(replay(d.snapshots).best, mainStreak(d, modes, now).n);
+}
+
+/** Was the habit planned on that day? A closed day answers from its snapshot. */
+export const scheduledThen = (d: Hist, h: Habit, k: Day, modes: Modes): boolean => {
+  const s = snapshotOf(d, k);
+  return s ? s.planned.includes(h.id) : scheduledOn(h, k, modes);
+};
+
+/** A habit's run and the day it started. A tick on a day it was not planned still adds 1. */
+export function habitRun(d: Hist, h: Habit, modes: Modes, now: Day = todayKey()): { n: number; since: Day } {
+  let n = 0;
+  let since = now;
+  if (isDone(d, h.id, now)) n = 1;
+  let k = addDays(now, -1);
+  for (let i = 0; i < MAX_WALK && k >= h.activeFrom; i++, k = addDays(k, -1)) {
+    if (isDone(d, h.id, k)) {
+      n++;
+      since = k;
+    } else if (!scheduledThen(d, h, k, modes) || isFrozen(d, k)) continue;
     else break;
   }
   return { n, since: n ? since : now };
 }
 
-export const nextMilestone = (n: number) => MILESTONES.find((m) => m > n) ?? n + 100;
+export const habitStreak = (d: Hist, h: Habit, modes: Modes, now: Day = todayKey()): number => habitRun(d, h, modes, now).n;
 
-/** Done share of planned days this month, so far. 'Gym: 6 of 7 so far'. */
-export function monthScore(d: HabitsData, h: Habit, modeDays: Record<string, Mode>, now = todayKey()) {
-  const [y, m] = now.split('-').map(Number);
+/** Longest run of one habit. Derived, so unticking a mis-tap lowers it again. */
+export function habitBest(d: Hist, h: Habit, modes: Modes, now: Day = todayKey()): number {
+  let run = 0;
+  let best = 0;
+  for (let k = h.activeFrom, i = 0; k < now && i < MAX_WALK; k = addDays(k, 1), i++) {
+    if (isDone(d, h.id, k)) {
+      run++;
+      best = Math.max(best, run);
+    } else if (scheduledThen(d, h, k, modes) && !isFrozen(d, k)) run = 0;
+  }
+  if (isDone(d, h.id, now)) run++;
+  return Math.max(best, run);
+}
+
+/** The next milestone above `n`. After 365 it is the next multiple of 365 (open question 3). */
+export function nextMilestone(n: number): number {
+  return MILESTONES.find((m) => m > n) ?? (Math.floor(n / 365) + 1) * 365;
+}
+
+/** Done share of the planned days this month so far. `pct` is null before any planned day closed. */
+export function monthScore(d: Hist, h: Habit, modes: Modes, now: Day = todayKey()): { planned: number; done: number; pct: number | null } {
   let planned = 0;
   let done = 0;
-  for (const k of monthCells(y, m - 1)) {
-    if (!k || k > now) continue;
+  const first = `${now.slice(0, 7)}-01`;
+  for (const k of eachDay({ from: first, to: now })) {
     const did = isDone(d, h.id, k);
     if (did) done++;
-    if (did || (scheduledOn(h, k, modeDays) && k !== now)) planned++;
+    if (did || (k !== now && k >= h.activeFrom && scheduledThen(d, h, k, modes))) planned++;
   }
-  return { planned, done, pct: planned ? Math.round((done / planned) * 100) : 0 };
+  return { planned, done, pct: planned ? Math.round((done / planned) * 100) : null };
 }
 
 export type CellState = { fill: boolean; missed: boolean; label: string };
+const BLANK: CellState = { fill: false, missed: false, label: '' };
 
 /** Calendar cell for one habit. */
-export function habitCell(d: HabitsData, h: Habit, k: string, modeDays: Record<string, Mode>, now = todayKey()): CellState {
+export function habitCell(d: Hist, h: Habit, k: Day, modes: Modes, now: Day = todayKey()): CellState {
   if (isDone(d, h.id, k)) return { fill: true, missed: false, label: '' };
-  if (k > now || k < h.since) return { fill: false, missed: false, label: '' };
-  if (isPaused(h, k, modeDays)) return { fill: false, missed: false, label: modeDays[k].toLowerCase() };
-  if (!h.days[wd(k)]) return { fill: false, missed: false, label: 'rest' };
-  if (k === now) return { fill: false, missed: false, label: '' };
-  if (d.frozen.includes(k)) return { fill: false, missed: false, label: 'freeze' };
+  if (k > now || k < h.activeFrom) return BLANK;
+  if (!scheduledThen(d, h, k, modes)) {
+    const mode = snapshotOf(d, k)?.mode ?? modes[k];
+    return { fill: false, missed: false, label: mode && h.pauseIn.includes(mode) ? mode.toLowerCase() : 'rest' };
+  }
+  if (k === now) return BLANK;
+  if (isFrozen(d, k)) return { fill: false, missed: false, label: 'freeze' };
   return { fill: false, missed: true, label: '' };
 }
 
 /** Calendar cell for the main flame. */
-export function mainCell(d: HabitsData, k: string, modeDays: Record<string, Mode>, now = todayKey()): CellState {
-  if (k > now || k < firstDay(d)) return { fill: false, missed: false, label: '' };
-  const s = dayState(d, k, modeDays);
+export function mainCell(d: Hist, k: Day, modes: Modes, now: Day = todayKey()): CellState {
+  if (k > now || k < firstDay(d)) return BLANK;
+  const s = k === now ? dayInfo(d, k, modes).state : statusOf(d, k, modes);
   if (s === 'lit') return { fill: true, missed: false, label: '' };
   if (s === 'rest') return { fill: false, missed: false, label: 'rest' };
-  if (k === now) return { fill: false, missed: false, label: '' };
-  if (d.frozen.includes(k)) return { fill: false, missed: false, label: 'freeze' };
+  if (k === now || s === 'open') return BLANK;
+  if (s === 'frozen') return { fill: false, missed: false, label: 'freeze' };
   return { fill: false, missed: true, label: '' };
 }
 
-export function celebrateLine(n: number) {
+/** Days in a range whose main flame was lit. */
+export function litDays(d: Hist, range: { from: Day; to: Day }, modes: Modes, now: Day = todayKey()): Day[] {
+  return eachDay(range).filter((k) => k <= now && (k === now ? dayInfo(d, k, modes).state === 'lit' : statusOf(d, k, modes) === 'lit'));
+}
+
+/** Habit ticks over habit days planned, 0 to 1. Null when nothing was planned. */
+export function habitRate(d: Hist, range: { from: Day; to: Day }, modes: Modes, now: Day = todayKey()): number | null {
+  let planned = 0;
+  let done = 0;
+  for (const k of eachDay(range)) {
+    if (k > now) break;
+    const i = dayInfo(d, k, modes);
+    const did = new Set(i.done);
+    planned += i.planned.length;
+    done += i.planned.filter((id) => did.has(id)).length;
+  }
+  return planned ? done / planned : null;
+}
+
+/* ---------- closing days ---------- */
+
+/** A snapshot of one day, from the habits and ticks as they are now. */
+export function snapshotDay(d: Hist, k: Day, modes: Modes, at: number): DaySnapshot {
+  const i = liveDay(d, k, modes);
+  return create<DaySnapshot>({ day: k, planned: i.planned, counting: i.counting, done: i.done, needed: i.needed, target: i.target, mode: i.mode, state: i.state }, at);
+}
+
+/** Recompute `done` and `state` of a closed day after a late tick. `needed` and `counting` stay as they were. */
+export function refreshSnapshot(d: Hist, s: DaySnapshot, at: number): DaySnapshot {
+  const done = [...doneOn(d, s.day)];
+  const counted = s.counting.filter((id) => done.includes(id)).length;
+  return { ...s, done, state: stateOf(s.needed, counted), updatedAt: at };
+}
+
+const firstActive = (d: Hist): Day | null => d.habits.reduce<Day | null>((a, h) => (a === null || h.activeFrom < a ? h.activeFrom : a), null);
+
+/**
+ * Snapshots for every day up to yesterday that has none. Null when nothing is due: a second call
+ * returns null, and a clock that moved back changes nothing, because `settledThrough` never moves back.
+ */
+export function closeDays(d: Hist & { settledThrough: Day }, modes: Modes, today: Day, at: number): { snapshots: DaySnapshot[]; settledThrough: Day } | null {
+  const last = addDays(today, -1);
+  if (d.settledThrough >= last) return null;
+  const first = firstActive(d);
+  const from = d.settledThrough ? addDays(d.settledThrough, 1) : first;
+  const made: DaySnapshot[] = [];
+  if (from && first) {
+    const start = [from, first, addDays(last, -MAX_WALK)].reduce((a, b) => (b > a ? b : a));
+    for (const k of eachDay({ from: start, to: last })) if (!snapshotOf(d, k)) made.push(snapshotDay(d, k, modes, at));
+  }
+  return { snapshots: [...d.snapshots, ...made], settledThrough: last };
+}
+
+/* ---------- milestones ---------- */
+
+export const isMilestone = (n: number): boolean => (MILESTONES as readonly number[]).includes(n);
+
+const same = (c: Celebration, scope: string, runStart: Day, n: number) => c.deletedAt === null && c.scope === scope && c.runStart === runStart && c.n === n;
+
+/** True once per scope, run and milestone. A shown or queued celebration blocks a second one. */
+export function shouldCelebrate(d: Pick<Hist, 'celebrations'>, scope: string, runStart: Day, n: number): boolean {
+  return isMilestone(n) && !(d.celebrations ?? []).some((c) => same(c, scope, runStart, n));
+}
+
+export function celebrateLine(n: number): string {
   const words: Record<number, string> = {
     7: 'One week straight. You ate.',
     14: 'Two weeks straight. You ate.',
@@ -120,5 +394,5 @@ export function celebrateLine(n: number) {
     100: 'Triple digits. Legend behaviour.',
     365: 'A full year. Iconic.',
   };
-  return words[n] ?? `${n} days straight. You ate.`;
+  return words[n] ?? `${n} days straight. Keep going.`;
 }

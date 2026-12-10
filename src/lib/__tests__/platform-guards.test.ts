@@ -118,13 +118,17 @@ describe('PLATFORM guards', () => {
     expect(load(undefined).global.lines).toBe(0);
   });
 
-  it('PLATFORM-Test-02 CI runs the type check and the whole jest suite in the check job and a failing step fails the push', () => {
+  it('PLATFORM-Test-02 CI runs the type check and jest in the check job, a failing step fails the push, and test setup changes run the whole suite', () => {
     const ci = fs.readFileSync(path.join(repo, '.github/workflows/ci.yml'), 'utf8');
     const check = ci.slice(ci.indexOf('  check:'), ci.indexOf('  e2e-web:'));
     expect(check).toContain('npx tsc --noEmit');
     expect(check).toContain('npx jest');
     expect(check).not.toContain('continue-on-error');
-    expect(ci.slice(ci.indexOf('  e2e-web:'), ci.indexOf('  apk:'))).toContain('needs: check');
+    // A push runs the tests related to what changed; changes to test setup or packages run them all.
+    expect(check).toContain('--changedSince');
+    expect(check).toMatch(/test\/\|jest/);
+    // The APK still type-checks before it builds, even though it runs beside the tests.
+    expect(ci.slice(ci.indexOf('  apk:'), ci.indexOf('  e2e-android:'))).toContain('npx tsc --noEmit');
   });
 
   it('PLATFORM-Test-01 npm test is plain jest and the Store and Stats suites exist', () => {

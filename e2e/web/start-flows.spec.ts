@@ -62,7 +62,10 @@ test('START-Login-07, START-Demo-13 and START-Demo-11 sample data shows the artb
   await page.goto('/');
   await page.getByText('Try with sample data').click();
   await expect(page.getByText('Office').first()).toBeVisible({ timeout: 15_000 });
-  expect(JSON.parse((await page.evaluate(() => localStorage.getItem('lokin.settings'))) ?? '{}').state.demo).toBe(true);
+  // Settings save after a short debounce: wait for the write instead of reading at once.
+  await expect
+    .poll(async () => JSON.parse((await page.evaluate(() => localStorage.getItem('lokin.settings'))) ?? '{}').state?.demo, { timeout: 5_000 })
+    .toBe(true);
   await page.getByRole('button', { name: 'Profile and settings' }).click();
   await page.getByText('Sample data').last().click();
   await expect(page.getByText('Anything you added while trying it goes too.')).toBeVisible();
@@ -118,7 +121,9 @@ test('START-Settings-19 Dark appearance survives a reload', async ({ page }) => 
   await page.waitForTimeout(600);
   await page.reload();
   await expect(page.getByRole('button', { name: 'Appearance Dark' })).toBeVisible();
-  expect(JSON.parse((await page.evaluate(() => localStorage.getItem('lokin.settings'))) ?? '{}').state.appearance).toBe('dark');
+  await expect
+    .poll(async () => JSON.parse((await page.evaluate(() => localStorage.getItem('lokin.settings'))) ?? '{}').state?.appearance, { timeout: 5_000 })
+    .toBe('dark');
 });
 
 test('START-TabHeader-13 keyboard focus moves logo, bell, avatar', async ({ app }) => {

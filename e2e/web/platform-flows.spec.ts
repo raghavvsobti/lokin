@@ -20,7 +20,9 @@ test('PLATFORM-Store-07 Try with sample data shows the artboard habits and Setti
   await page.getByRole('button', { name: 'Profile and settings' }).click();
   await expect(page).toHaveURL(/\/Settings$/);
   await expect(page.getByText('Sample data', { exact: true }).first()).toBeVisible();
-  expect(JSON.parse((await page.evaluate(() => localStorage.getItem('lokin.settings'))) ?? '{}').state.demo).toBe(true);
+  await expect
+    .poll(async () => JSON.parse((await page.evaluate(() => localStorage.getItem('lokin.settings'))) ?? '{}').state?.demo, { timeout: 5_000 })
+    .toBe(true);
 });
 
 test('PLATFORM-Stats-20 adding a habit, ticking it and adding a task and a skill move the Today header, the streak and the Brain trail together', async ({ app }) => {

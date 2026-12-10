@@ -28,9 +28,19 @@ export async function seed(page: Page, stores: Stores) {
  */
 export const signedIn: Stores = { settings: { mode: 'local', onboarded: true, signedIn: true, appLock: false, name: 'Test' } };
 
+/** Land debounced saves before a full page navigation, the way backgrounding does on a phone. */
+async function flushSaves(page: Page) {
+  if (page.url() === 'about:blank') return;
+  await page.evaluate(() => (window as unknown as { __lokinFlush?: () => Promise<void> }).__lokinFlush?.()).catch(() => undefined);
+}
+
 export const test = base.extend<{ app: Page }>({
   app: async ({ page }, use) => {
     await seed(page, signedIn);
+    const goto = page.goto.bind(page);
+    const reload = page.reload.bind(page);
+    page.goto = async (...args: Parameters<Page['goto']>) => (await flushSaves(page), goto(...args));
+    page.reload = async (...args: Parameters<Page['reload']>) => (await flushSaves(page), reload(...args));
     await use(page);
   },
 });

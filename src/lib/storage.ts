@@ -83,3 +83,10 @@ export const storage: Storage = {
     await Promise.all([...pending.keys()].map(write));
   },
 };
+
+// Web has no app background event for a reload or a closed tab. Flush when the page hides, and
+// expose the flush so e2e flows can land pending writes before they navigate.
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('pagehide', () => void storage.flush());
+  (window as unknown as { __lokinFlush?: () => Promise<void> }).__lokinFlush = () => storage.flush();
+}

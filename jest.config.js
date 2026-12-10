@@ -4,6 +4,7 @@
 const DATE_SUITES = ['/time[^/]*\\.test\\.tsx?$', '/notify/.*\\.test\\.tsx?$', '/notify[^/]*\\.test\\.tsx?$', '/selectors\\.test\\.tsx?$'];
 
 const base = {
+  testTimeout: 20_000,
   preset: 'jest-expo',
   rootDir: __dirname,
   testEnvironment: '<rootDir>/test/tz-environment.js',

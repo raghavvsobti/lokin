@@ -306,6 +306,6 @@ jest.mock('@shopify/react-native-skia', () => {
     useFont: () => null,
     useRSXformBuffer: () => ({ value: [] }),
     BlendMode: { Modulate: 13, SrcIn: 5 },
-    Skia: {},
+    Skia: { Path: { Make: () => ({}), MakeFromSVGString: () => ({}) } },
   };
 });

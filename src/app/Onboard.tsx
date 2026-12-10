@@ -10,7 +10,7 @@ import { authenticate } from '@/lib/gate';
 import { litres } from '@/lib/format';
 import { go } from '@/lib/routes';
 import { setSettings, useSettings, type OnboardingState, type OnboardingStep } from '@/lib/settings';
-import { useTheme } from '@/theme';
+import { HERO, useTheme } from '@/theme';
 import { Card, Field, Header, Icon, Screen, T, TextBtn, TimeField, Toggles } from '@/ui';
 
 /** Artboard: design/screens/Onboard.dc.html. Steps before the permissions screen (Setup). */
@@ -103,7 +103,14 @@ export default function Onboard() {
   const step1 = TITLE[step];
   return (
     <Screen
-      header={<Header title={step1.title} sub={`${idx + 1} of ${STEPS.length}. ${step1.sub}`} back={idx > 0 ? { label: 'Previous' } : undefined} onBack={back} />}
+      header={
+        <View>
+          <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 20, paddingTop: 12 }}>
+            {STEPS.map((k, i) => <View key={k} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: i <= idx ? HERO.lime : c.fill }} />)}
+          </View>
+          <Header title={step1.title} sub={`${idx + 1} of ${STEPS.length}. ${step1.sub}`} back={idx > 0 ? { label: 'Previous' } : undefined} onBack={back} />
+        </View>
+      }
       footer={<Footer><BigBtn label="Next" onPress={next} /><View style={{ alignItems: 'center' }}><TextBtn label="Skip" onPress={skip} /></View></Footer>}>
       <View ref={title as never} accessible accessibilityRole="header" accessibilityLabel={step1.title} style={{ height: 1 }} />
       {step === 'wake' ? (

@@ -90,7 +90,7 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
 - Spec for real behaviour:
   1. First run shows an empty Today. Card copy: "No habits yet. Add your first one." with a primary button "Add a habit" (opens HabitAdd). Rows below still show Tasks and Reminders with "0 open" and "0 today". Demo switch (P1 S1 in REVIEW) fills the artboard values.
   2. The header streak chip reads `mainStreak().n`. When `n` is 0 the flame is gray. Accessibility label: "Streak, 24 days, lit" or "Streak, 23 days, not lit". Tap opens Streak.
-  3. The right counter reads `done of planned`. When the target is 1 or 3 and the target is below planned, the sub line under the date reads "3 lights your flame". When target is All, nothing. `planned` excludes habits with `counts` false only for the flame math, not for the list.
+  3. The right counter reads `done of planned`. When the target is 1 or 3 and the target is below planned, the sub line under the date reads "Do 3 to light your flame." and, once lit, "Flame lit. The rest is a bonus.". When target is All, nothing. `planned` excludes habits with `counts` false only for the flame math, not for the list.
   4. Habit rows render in time order, not insertion order. Ties break by Routine order. Row uses `minHeight: 54` and wraps long names. The time cell is `minWidth: 72`, no `numberOfLines`. Touch target 44 minimum, whole row is the tap area.
   5. Tick toggles. Second tap unticks with no confirm. After an untick that lowers a lit flame, show a snackbar "Flame unlit. Undo" for 4 seconds.
   6. Ticking today's last needed habit lights the flame. If the new main streak or the habit streak hits a milestone, open Celebrate once per streak run (see Streak spec rule S9).
@@ -124,7 +124,7 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
 | TODAY-Main-10 | P1 | unit | Fake timers at 23:59:59 on 2026-12-10 | Advance 2 seconds | `useDayKey()` returns 2026-12-11 and settle ran once |
 | TODAY-Main-11 | P1 | unit | Clock jumps over DST (Europe/Berlin 2027-03-28) | Advance across 02:00 | Day key changes exactly once at local midnight |
 | TODAY-Main-12 | P1 | component | App state goes to active after 2 days | Event fires | Habit list, date and counts match the new day |
-| TODAY-Main-13 | P1 | component | Target 3, 5 planned | Render | Sub line shows "3 lights your flame" |
+| TODAY-Main-13 | P1 | component | Target 3, 5 planned | Render | Sub line shows "Do 3 to light your flame." |
 | TODAY-Main-14 | P1 | component | Water goal 2.5 L, 1.2 L drunk | Render | Row "Water, 1.2 of 2.5 L" shown |
 | TODAY-Main-15 | P1 | component | No overdue calls | Render | No Calls row |
 | TODAY-Main-16 | P1 | component | Store hydration throws | Render | Shows error card with Retry, store not overwritten |

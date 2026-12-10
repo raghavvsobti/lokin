@@ -123,18 +123,18 @@ describe('Main', () => {
     expect(screen.getByLabelText('0 of 1 done, open routine')).toBeTruthy();
   });
 
-  it('TODAY-Main-13 target 3 with 5 planned says "3 lights your flame"', async () => {
+  it('TODAY-Main-13 target 3 with 5 planned says "Do 3 to light your flame."', async () => {
     ['A', 'B', 'C', 'D', 'E'].forEach((n, i) => addHabit(n, 360 + i * 30));
     useHabits.setState({ target: 3 });
     await renderScreen(<Main />);
-    expect(screen.getByText('3 lights your flame')).toBeTruthy();
+    expect(screen.getByText('Do 3 to light your flame.')).toBeTruthy();
   });
 
   it('TODAY-Main-13 target All says nothing about lights', async () => {
     ['A', 'B'].forEach((n, i) => addHabit(n, 360 + i * 30));
     useHabits.setState({ target: 'all' });
     await renderScreen(<Main />);
-    expect(screen.queryByText(/lights your flame/)).toBeNull();
+    expect(screen.queryByText(/light your flame/)).toBeNull();
   });
 
   it('TODAY-Main-14 a water goal shows what is drunk of it', async () => {

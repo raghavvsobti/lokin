@@ -24,7 +24,7 @@ test('SQUAD-PersonAdd-19 adding Asha with a birthday tomorrow opens Person and t
   await expect(app.getByText('No call logged yet')).toBeVisible();
   await app.goto('/squad');
   await expect(app.getByText('Asha’s birthday')).toBeVisible();
-  await expect(app.getByText('Tonight at 12:00 am')).toBeVisible();
+  await expect(app.getByText('At midnight')).toBeVisible();
 });
 
 test('SQUAD-Person-13 Edit, change the name, Save shows the new name on Person', async ({ app }) => {

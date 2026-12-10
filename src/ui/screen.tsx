@@ -28,8 +28,8 @@ import { T } from './text';
 export function Header({ title, sub, back, right, onBack }: { title: string; sub?: ReactNode; back?: { label: string; to?: string }; right?: ReactNode; onBack?: () => void }) {
   const h = (
     <View style={{ minWidth: 0, flexShrink: 1 }}>
-      <T size={38} lh={40} w={800} title em={-0.02}>{title}</T>
-      {sub ? typeof sub === 'string' ? <T size={15} lh={20} color="sub">{sub}</T> : sub : null}
+      <T size={38} lh={42} w={800} title em={-0.02}>{title}</T>
+      {sub ? typeof sub === 'string' ? <T size={15} lh={20} color="sub" style={{ marginTop: 4 }}>{sub}</T> : sub : null}
     </View>
   );
   if (back) {

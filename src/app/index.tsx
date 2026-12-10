@@ -1,19 +1,23 @@
 import '@/features';
+import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { tickHabit } from '@/features/habits/actions';
 import { useHabits, type Habit } from '@/features/habits/store';
 import { dayState, habitStreak, isDone, mainStreak, scheduledOn } from '@/features/habits/streak';
 import { FirstContent } from '@/app/First';
+import { candidates, pickOne, type OneThing } from '@/features/today/oneThing';
+import { OneThingSheet } from '@/features/today/OneThingSheet';
 import { Lead } from '@/features/today/parts';
 import { MODE_CHIP, useMode, useToday } from '@/features/today/store';
+import { haptic } from '@/lib/haptics';
 import { useStoreHealth } from '@/lib/registry';
 import { formatDay, formatTime, litres, plural, relDay } from '@/lib/format';
 import { go } from '@/lib/routes';
 import { useStat } from '@/lib/stats';
-import { addDays, useDayKey } from '@/lib/time';
+import { addDays, minOf, now as nowMs, useDayKey } from '@/lib/time';
 import { useTheme } from '@/theme';
-import { Card, EmptyState, Flame, Group, Icon, IconBtn, Screen, Section, T, TabHeader, toast, type RowSpec } from '@/ui';
+import { Card, DayRing, EmptyState, Flame, Group, Icon, IconBtn, Screen, Section, T, TabHeader, toast, useShake, type RowSpec } from '@/ui';
 
 /** Artboard: design/screens/Main.dc.html */
 
@@ -70,7 +74,20 @@ export default function Main() {
   const streak = mainStreak(data, modeDays, now).n;
   const target = data.target;
   const counting = list.filter((h) => h.counts).length;
-  const lights = target !== 'all' && target < counting ? `${target} lights your flame` : null;
+  const lights = target !== 'all' && target < counting ? (lit ? 'Flame lit. The rest is a bonus.' : `Do ${target} to light your flame.`) : null;
+
+  // One thing: shake the phone, or tap the row, and lokin picks one small thing to do now.
+  const [one, setOne] = useState<{ open: boolean; n: number }>({ open: false, n: 0 });
+  const things = candidates({
+    nowMin: minOf(nowMs()),
+    habits: list.filter((h) => !isDone(data, h.id, now)).map((h) => ({ id: h.id, name: h.name, time: h.time })),
+    waterMl, goalMl,
+    dosesLeft: doses ? doses.reduce((k, d) => k + Math.max(0, d.planned - d.taken), 0) : 0,
+    overdueCalls: (overdue ?? []).map((o) => o.name),
+    openTasks: open,
+  });
+  const openOne = useCallback(() => { haptic.select(); setOne((o) => (o.open ? { open: true, n: o.n + 1 } : { open: true, n: 0 })); }, []);
+  useShake(openOne, data.habits.length > 0 && !unreadable);
 
   if (unreadable) {
     // The saved habits could not be read. Nothing is written until they can be (the store is read-only).
@@ -84,6 +101,7 @@ export default function Main() {
   const press = (h: Habit) => {
     const wasLit = lit;
     const r = tickHabit(h.id, now);
+    if (r && r.on && !wasLit && dayState(useHabits.getState(), now, modeDays) === 'lit') haptic.success();
     if (r && !r.on && wasLit && dayState(useHabits.getState(), now, modeDays) !== 'lit') {
       toast('Flame unlit.', { action: { label: 'Undo', onPress: () => { tickHabit(h.id, now); } } });
     }
@@ -100,6 +118,13 @@ export default function Main() {
     { lead: <Lead name="bell" />, title: 'Reminders', sub: 'Things to remember', trail: `${dueToday} today`, to: 'Tasks' },
   );
   if (waterMl !== null && goalMl) rows.push({ lead: <Lead name="cup" />, title: 'Water', trail: `${litres(waterMl).replace(' L', '')} of ${litres(goalMl)}`, to: 'Water' });
+  const doOne = (p: OneThing) => {
+    setOne({ open: false, n: 0 });
+    if (p.kind === 'habit' && p.id) {
+      const h = list.find((x) => x.id === p.id);
+      if (h) press(h);
+    } else if (p.to) go(p.to);
+  };
   const dosesLeft = doses ? doses.reduce((k, d) => k + Math.max(0, d.planned - d.taken), 0) : 0;
   if (dosesLeft > 0) rows.push({ lead: <Lead name="pill" />, title: 'Medicine', trail: `${plural(dosesLeft, 'dose')} left today`, to: 'Medicine' });
   if (overdue && overdue.length > 0) rows.push({ lead: <Lead name="call" />, title: 'Calls', sub: `${overdue.length} overdue`, to: 'Squad' });
@@ -121,10 +146,14 @@ export default function Main() {
           </View>
         }
         right={
-          <Pressable onPress={() => go('Routine')} accessibilityRole="link" accessibilityLabel={`${done} of ${list.length} done, open routine`} style={{ flexDirection: 'row', alignItems: 'baseline', minHeight: 44 }}>
-            <T size={34} lh={40} w={700} title em={-0.02}>{String(done)}</T>
-            <T size={15} lh={20} color="sub">{` of ${list.length}`}</T>
-          </Pressable>
+          data.habits.length === 0 ? null : (
+            <Pressable onPress={() => go('Routine')} accessibilityRole="link" accessibilityLabel={`${done} of ${list.length} done, open routine`} style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <DayRing size={68} done={done} total={list.length}>
+                <T size={24} lh={26} w={800} title em={-0.02}>{String(done)}</T>
+                <T size={12} lh={14} color="sub">{` of ${list.length}`}</T>
+              </DayRing>
+            </Pressable>
+          )
         }
       />
     }>
@@ -137,8 +166,12 @@ export default function Main() {
           )) : <T color="sub" style={{ padding: 8 }}>{mode === 'Normal' ? 'Rest day. Nothing planned.' : `${MODE_CHIP[mode]}. Habits are paused.`}</T>}
         </Card>
       )}
+      {data.habits.length > 0 ? (
+        <Group rows={[{ lead: <Icon d='<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>' />, title: 'Pick one thing for me', sub: 'Or shake your phone', onPress: openOne }]} />
+      ) : null}
       <Section title="Next up" />
       <Group rows={rows} />
+      <OneThingSheet open={one.open} pick={pickOne(things, one.n)} more={things.length > 1} onClose={() => setOne({ open: false, n: 0 })} onDo={doOne} onAnother={() => { haptic.select(); setOne((o) => ({ open: true, n: o.n + 1 })); }} />
     </Screen>
   );
 }

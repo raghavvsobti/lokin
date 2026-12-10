@@ -103,7 +103,7 @@ export function nudgeTime(p: Pick<Person, 'tz'>, at: Ms): { at: Ms; label: strin
 export function birthdayWhen(dm: Birthday, today: Day): string {
   const n = daysUntil(dm, today);
   if (n === 0) return 'Today';
-  if (n === 1) return 'Tonight at 12:00 am';
+  if (n === 1) return 'At midnight';
   if (n < 7) return `In ${n} days`;
   return fmtDM(dm);
 }

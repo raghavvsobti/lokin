@@ -6,3 +6,5 @@ export * from './pickers';
 export * from './feedback';
 export { Sheet } from './sheet';
 export * from './keyboard';
+export * from './ring';
+export * from './shake';

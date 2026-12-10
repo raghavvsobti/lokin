@@ -91,7 +91,7 @@ describe('Main', () => {
     addHabit('A', 360); addHabit('B', 400); addHabit('C', 420); addHabit('D', 440);
     useHabits.setState({ target: 3 });
     await renderScreen(<Main />);
-    expect(screen.getByText('3 lights your flame')).toBeTruthy();
+    expect(screen.getByText('Do 3 to light your flame.')).toBeTruthy();
     const row = () => screen.getAllByRole('checkbox')[0];
     await fireEvent.press(row());
     expect(row().props.accessibilityState.checked).toBe(true);

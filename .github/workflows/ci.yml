@@ -111,10 +111,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${{ steps.apk.outputs.tag }}" "${{ steps.apk.outputs.file }}" \
-            --title "lokin ${{ steps.apk.outputs.tag }}" \
-            --notes "Built from ${{ github.sha }}. Install on Android: download the APK, open it, allow installs from this source." \
-            --prerelease
+          for i in 1 2 3 4 5; do
+            gh release create "${{ steps.apk.outputs.tag }}" "${{ steps.apk.outputs.file }}" \
+              --title "lokin ${{ steps.apk.outputs.tag }}" \
+              --notes "Built from ${{ github.sha }}. Install on Android: download the APK, open it, allow installs from this source." \
+              --prerelease && exit 0
+            sleep 15
+          done
+          exit 1
 
   e2e-android:
     needs: apk

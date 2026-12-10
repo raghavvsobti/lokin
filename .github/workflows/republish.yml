@@ -1,0 +1,42 @@
+name: republish
+
+# Attaches a finished build from an earlier CI run to a GitHub release,
+# without building again. Runs only when the commit message contains
+# "republish:<run-id>".
+
+on: push
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  republish:
+    if: contains(github.event.head_commit.message, 'republish:')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read the run id
+        id: run
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: echo "id=$(printf '%s' "$MSG" | grep -o 'republish:[0-9]*' | head -1 | cut -d: -f2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          run-id: ${{ steps.run.outputs.id }}
+          github-token: ${{ github.token }}
+          path: out
+      - name: Attach to a GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          f=$(ls out/*.apk | head -1)
+          tag=$(basename "$f" .apk | sed 's/^lokin-/apk-/')
+          for i in 1 2 3 4 5; do
+            gh release create "$tag" "$f" --title "lokin $tag" \
+              --notes "Install on Android: download the APK, open it, allow installs from this source." \
+              --prerelease && exit 0
+            sleep 15
+          done
+          exit 1

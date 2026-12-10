@@ -1,9 +1,8 @@
 import * as Notifications from 'expo-notifications';
 
-import { deviceTz as phoneTz } from '../time';
-import { dayOf, inWindow, type Ms } from './dates';
+import { dayKey, deviceTz as phoneTz, inWindow, type Ms } from '../time';
 import { chainSpec, expand, nextOccurrence } from './expand';
-import { KINDS, type ChannelId } from './kinds';
+import { KINDS, type ChannelId, type PingKind } from './kinds';
 import { applyQuiet, bypassesQuiet, summaryContent } from './quiet';
 import type { Occurrence, OsTrigger, PingRequest, TriggerCtx } from './types';
 
@@ -22,12 +21,17 @@ export const expoWeekday = (d: number): number => ((d + 1) % 7) + 1;
 
 const PRIORITY: Record<ChannelId, string> = { alarm: 'max', alarm_novib: 'max', medicine: 'max', reminder: 'high', digest: 'default', silent: 'low' };
 
+/** Kinds whose text stays off the lock screen unless the user allows it (F6.3 item 11). */
+const PRIVATE_KINDS: ReadonlySet<PingKind> = new Set(['medicine', 'wish']);
+/** Lock screen title when a planner forgot `publicTitle`. Never the medicine name. */
+const PUBLIC_FALLBACK = 'Reminder';
+
 /** Content for the OS, with lock screen privacy for medicine and wishes. */
 function contentOf(r: PingRequest, fireAt: Ms, ctx: TriggerCtx): Record<string, unknown> {
   const channel = channelOf(r);
-  const hide = (r.kind === 'medicine' || r.kind === 'wish') && !ctx.showOnLock && r.publicTitle !== undefined;
+  const hide = PRIVATE_KINDS.has(r.kind) && !ctx.showOnLock;
   return {
-    title: hide ? r.publicTitle : r.title,
+    title: hide ? (r.publicTitle?.trim() || PUBLIC_FALLBACK) : r.title,
     body: hide ? '' : r.body,
     data: { key: r.key, kind: r.kind, to: r.to, params: r.params, fireAt, ...(hide ? { visibility: 'private', title: r.title, body: r.body } : {}) },
     sound: channel === 'silent' ? false : 'default',
@@ -97,18 +101,23 @@ export function toTriggers(reqs: readonly PingRequest[], ctx: TriggerCtx): OsTri
   const chain: Occurrence[] = [];
   for (const r of reqs) {
     if (ctx.briefOn && digestOf(r)) continue;
-    const repeating = native(r, ctx, deviceTz);
-    if (repeating) out.push(...repeating);
-    else {
-      const spec = chainSpec(r.when);
-      chain.push(...expand(r, ctx.at, spec.horizonDays, { tz: ctx.tz, max: spec.max }));
+    try {
+      const repeating = native(r, ctx, deviceTz);
+      if (repeating) out.push(...repeating);
+      else {
+        const spec = chainSpec(r.when);
+        chain.push(...expand(r, ctx.at, spec.horizonDays, { tz: ctx.tz, max: spec.max }));
+      }
+    } catch {
+      // One bad request (a zone Hermes cannot resolve) must not cost every other ping.
+      console.warn('NOTIFY_REQUEST_FAIL', r.kind);
     }
   }
   const { ring, summaries } = applyQuiet(chain, ctx.quiet, ctx.tz);
   out.push(...ring.map((o) => dateTrigger(o, ctx)));
   for (const s of summaries) {
     const { title, body } = summaryContent(s.items);
-    const key = `digest:quiet:${dayOf(s.at, ctx.tz)}`;
+    const key = `digest:quiet:${dayKey(s.at, ctx.tz)}`;
     const req: PingRequest = { key, kind: 'brief', ownerId: 'quiet', when: { type: 'once', at: s.at }, title, body, to: 'Inbox', channel: 'digest', quiet: 'bypass', priority: 10 };
     out.push(dateTrigger({ key, at: s.at, req }, ctx));
   }

@@ -63,15 +63,21 @@ const NONDETERMINISTIC = [
   { selector: "CallExpression[callee.object.name='Math'][callee.property.name='random']", message: 'Use newId() from @/lib/id, or a seeded generator in tests.' },
 ];
 
-/** Stand-in so existing `eslint-disable react-hooks/exhaustive-deps` comments resolve. Replace with eslint-plugin-react-hooks when it is installed. */
-const reactHooksStub = { rules: { 'exhaustive-deps': { meta: { schema: [] }, create: () => ({}) } } };
+/**
+ * Plugins that are not installed yet, stubbed with no-op rules so the `eslint-disable` comments in
+ * the code resolve. Replace each with the real plugin (eslint-plugin-react-hooks, typescript-eslint)
+ * when it is added to package.json, and delete the stub.
+ */
+const stubPlugin = (...ruleNames) => ({ rules: Object.fromEntries(ruleNames.map((n) => [n, { meta: { schema: [] }, create: () => ({}) }])) });
+const reactHooksStub = stubPlugin('exhaustive-deps', 'rules-of-hooks');
+const typescriptStub = stubPlugin('no-empty-object-type', 'no-require-imports', 'no-explicit-any', 'no-unused-vars');
 
 module.exports = [
   { ignores: ['dist/**', 'node_modules/**', 'android/**', 'ios/**', '.expo/**', 'coverage/**', 'test-results/**', 'playwright-report/**', 'design/**', 'docs/**'] },
   {
     files: ['**/*.{ts,tsx}'],
     languageOptions: { parser: tsParser, sourceType: 'module' },
-    plugins: { 'react-hooks': reactHooksStub },
+    plugins: { 'react-hooks': reactHooksStub, '@typescript-eslint': typescriptStub },
     linterOptions: { reportUnusedDisableDirectives: 'off' },
   },
   { files: ['**/*.{ts,tsx}'], rules: { 'no-empty': ['error', { allowEmptyCatch: false }] } },

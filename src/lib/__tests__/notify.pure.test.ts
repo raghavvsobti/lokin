@@ -121,4 +121,13 @@ describe('notify pure planning', () => {
     expect(JSON.stringify([content.title, content.body])).not.toMatch(/Metformin/);
     expect(content.data.visibility).toBe('private');
   });
+
+  it('FOUND-Notify-27 a medicine or wish without a publicTitle still hides its text on the lock screen', () => {
+    for (const kind of ['medicine', 'wish'] as const) {
+      const r: PingRequest = { ...base, key: `${kind}:x:1`, kind, title: 'Metformin 500', body: 'With food', when: { type: 'daily', min: 480 } };
+      const content = toTriggers([r], ctx({ showOnLock: false }))[0].content as { title: string; body: string };
+      expect(JSON.stringify([content.title, content.body])).not.toMatch(/Metformin|food/);
+      expect(content.title).not.toBe('');
+    }
+  });
 });

@@ -3,13 +3,15 @@ import { Platform } from 'react-native';
 
 import type { PingKind } from '../inbox';
 import { ensureChannels } from './channels';
+import { getEnv } from './env';
 import { requestNotifyPermission } from './permissions';
 import { usePings } from './pings';
 
 /**
  * Deprecated entry points of the old `notify.ts`. Screens and features still
  * call them. They schedule outside the engine (no ledger, no quiet hours, no
- * Inbox backfill) until each feature registers a planner.
+ * Inbox backfill) until each feature registers a planner. `cancelAll` still
+ * removes what they schedule, and the engine's budget counts it.
  */
 
 /** @deprecated Use `requestNotifyPermission`. */
@@ -34,7 +36,7 @@ export function parseTime(t: string): { hour: number; minute: number } {
  * null when that kind is off.
  */
 export async function scheduleDaily(kind: PingKind, title: string, body: string, time: string, to: string): Promise<string | null> {
-  if (!usePings.getState().on[kind]) return null;
+  if (!usePings.getState().on[kind] || getEnv().demo()) return null;
   if (Platform.OS === 'web') return null;
   const { hour, minute } = parseTime(time);
   return Notifications.scheduleNotificationAsync({

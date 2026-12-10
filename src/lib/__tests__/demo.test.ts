@@ -55,6 +55,20 @@ describe('demo', () => {
     expect(useSettings.getState()).toMatchObject({ demo: false, name: 'Sam' });
   });
 
+  it('FOUND-Demo-04 with demo on the engine schedules nothing and reports demo', async () => {
+    const { applyDemo } = await load();
+    const { registerPlanner, reconcile } = require('../notify') as typeof import('../notify');
+    const { scheduled } = require('../../../test/mocks') as typeof import('../../../test/mocks');
+    registerPlanner('demo-test', [], (_snap, at) => [
+      { key: 'task:t:1', kind: 'task', ownerId: 't', when: { type: 'once', at: at + 3_600_000 }, title: 'Call', body: 'Now', to: 'Tasks' },
+    ]);
+    expect((await reconcile()).scheduled).toBe(1);
+    expect(applyDemo(true)).toEqual({ ok: true });
+    const res = await reconcile();
+    expect(res.problems).toContain('demo');
+    expect(scheduled()).toHaveLength(0);
+  });
+
   it('FOUND-Demo-05 a demo build starts in demo on first launch only', async () => {
     process.env.EXPO_PUBLIC_DEMO = '1';
     const { habits, useSettings, bootDemo, demoFromBuild } = await load();

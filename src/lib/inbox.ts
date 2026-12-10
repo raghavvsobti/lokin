@@ -1,6 +1,7 @@
 import type { Raw } from './deep';
 import { newId, type Id } from './id';
-import { clock12, dayOf, diffDays, DAY_MS, MIN_MS, type Day, type Ms } from './notify/dates';
+import { formatTime } from './format';
+import { DAY_MS, dayKey, diffDays, MIN_MS, minOf, type Day, type Ms } from './time';
 import { getEnv } from './notify/env';
 import { isKind, type PingKind as NotifyKind } from './notify/kinds';
 import { usePings } from './notify/pings';
@@ -111,7 +112,7 @@ export function inboxAdd(i: Omit<InboxItem, keyof BaseRecord | 'readAt' | 'opene
   if (current.some((x) => x.key === i.key && Math.abs(x.fireAt - i.fireAt) < SAME_FIRE_MS)) return null;
   const item: InboxItem = {
     ...i, id: newId(), createdAt: at, updatedAt: at, deletedAt: null,
-    receivedAt: i.receivedAt ?? at, readAt: null, openedAt: null, read: false, when: i.when ?? clock12(at, getEnv().tz()),
+    receivedAt: i.receivedAt ?? at, readAt: null, openedAt: null, read: false, when: i.when ?? formatTime(minOf(at, getEnv().tz()), '12h'),
   };
   const kept = current.filter((x) => x.deletedAt === null || at - x.deletedAt <= KEEP_REMOVED_MS);
   const next = [item, ...kept];
@@ -166,7 +167,7 @@ export function selectUnread(s: { items: readonly InboxItem[] }): number {
 
 /** Which group of the Notifications list an item belongs in, by the day it arrived. */
 export function dayBucket(i: InboxItem, today: Day): 'today' | 'yesterday' | 'week' | 'earlier' {
-  const age = diffDays(dayOf(i.receivedAt, getEnv().tz()), today);
+  const age = diffDays(dayKey(i.receivedAt, getEnv().tz()), today);
   if (age <= 0) return 'today';
   if (age === 1) return 'yesterday';
   return age <= 6 ? 'week' : 'earlier';

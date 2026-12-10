@@ -1,4 +1,4 @@
-import { addDays, atMin, dayOf, inWindow, minOf, type Ms } from './dates';
+import { addDays, atMin, dayKey, inWindow, minOf, type Ms } from '../time';
 import { KINDS } from './kinds';
 import type { Occurrence, PingRequest, QuietCfg } from './types';
 
@@ -7,7 +7,7 @@ export const bypassesQuiet = (req: PingRequest): boolean => (req.quiet ?? KINDS[
 
 /** The end of the quiet window that contains `at`. */
 function windowEnd(at: Ms, q: QuietCfg, tz: string): Ms {
-  const day = dayOf(at, tz);
+  const day = dayKey(at, tz);
   const spans = q.from > q.to;
   return atMin(spans && minOf(at, tz) >= q.from ? addDays(day, 1) : day, q.to, tz);
 }

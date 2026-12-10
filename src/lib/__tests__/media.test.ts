@@ -51,7 +51,8 @@ function fakeManipulator(src: { w: number; h: number }, opts: { fail?: boolean }
   return resizes;
 }
 
-const entry = (refs: MediaRef[], hydrated = true) => ({ mediaRefs: () => refs, hydrated: () => hydrated }) as unknown as StoreEntry;
+const entry = (refs: MediaRef[], hydrated = true, health: ReturnType<StoreEntry['health']> = 'ok') =>
+  ({ mediaRefs: () => refs, hydrated: () => hydrated, health: () => health }) as unknown as StoreEntry;
 const referencing = (...refs: MediaRef[]) => jest.spyOn(registry, 'list').mockReturnValue([entry(refs)]);
 
 beforeEach(() => { clock.set(T0); fakeManipulator({ w: 800, h: 600 }); });
@@ -255,6 +256,16 @@ describe('FOUND-Media housekeeping', () => {
     jest.spyOn(registry, 'list').mockReturnValue([entry([], false)]);
     expect(await sweepMedia(T0)).toEqual({ removed: 0 });
     jest.spyOn(registry, 'list').mockReturnValue([]);
+    expect(await sweepMedia(T0)).toEqual({ removed: 0 });
+    expect(mediaFiles()).toContain(f.path);
+  });
+  it('FOUND-Media-07 sweepMedia keeps every file while a store is read-only or recovered', async () => {
+    const f = await add('vault', 10);
+    // A read-only store holds pre-migration data its media() may not understand, a recovered one lost its data
+    // to a corrupt copy that may still refer to files. Either way an orphan sweep could delete real photos.
+    jest.spyOn(registry, 'list').mockReturnValue([entry([]), entry([], true, 'readonly')]);
+    expect(await sweepMedia(T0)).toEqual({ removed: 0 });
+    jest.spyOn(registry, 'list').mockReturnValue([entry([], true, 'recovered')]);
     expect(await sweepMedia(T0)).toEqual({ removed: 0 });
     expect(mediaFiles()).toContain(f.path);
   });

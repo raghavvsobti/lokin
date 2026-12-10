@@ -1,17 +1,15 @@
 import { registry } from '../registry';
+import type { StoreName } from '../store';
 import { isSignedIn, useSettings } from '../settings';
-import { activeTz, deviceTz, now } from '../time';
-import type { Ms } from './dates';
+import { activeTz, deviceTz, now, type Ms } from '../time';
 import type { QuietCfg, Snap } from './types';
 
 /**
- * Everything the engine reads from the rest of the app, behind one seam so the
- * engine can be tested with a fixed clock. The defaults read the real modules.
+ * Everything the engine reads from the rest of the app, behind one seam so the engine can be
+ * tested with a fixed clock. The defaults read the real modules.
  *
- * TODO(consolidate): `snapshot` reads `registry.snapshotAll()` and `subscribe` does
- * nothing, because the registry has no store subscription yet. When F5 `Snap` and a
- * registry `subscribe(names, cb)` land, point both at them. `isLocked` and `isRoute`
- * wait for the Gate lock state and `ROUTES` in `src/lib/routes.ts`.
+ * `isLocked` and `isRoute` default to "unlocked" and "every name is a route" until the Gate
+ * exposes its lock state and `src/lib/routes.ts` lists `ROUTES`. Wire them with `configureNotify`.
  */
 export type NotifyEnv = {
   now: () => Ms;
@@ -47,7 +45,13 @@ const defaults: NotifyEnv = {
     const all = registry.snapshotAll();
     return Object.fromEntries(needs.filter((n) => n in all).map((n) => [n, all[n]]));
   },
-  subscribe: () => () => undefined,
+  subscribe: (needs, cb) => {
+    const offs = needs.flatMap((n) => {
+      const entry = registry.get(n as StoreName);
+      return entry ? [entry.subscribe(cb)] : [];
+    });
+    return () => offs.forEach((off) => off());
+  },
 };
 
 let current: NotifyEnv = defaults;

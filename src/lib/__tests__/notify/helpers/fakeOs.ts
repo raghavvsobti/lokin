@@ -44,6 +44,10 @@ export const notificationsMock = {
     os.cancelCalls.push(id);
     os.scheduled.delete(id);
   }),
+  cancelAllScheduledNotificationsAsync: jest.fn(async () => {
+    os.cancelCalls.push(...os.scheduled.keys());
+    os.scheduled.clear();
+  }),
   getAllScheduledNotificationsAsync: jest.fn(async () => [...os.scheduled.values()]),
   getPermissionsAsync: jest.fn(async () => os.permission),
   requestPermissionsAsync: jest.fn(async () => os.permission),

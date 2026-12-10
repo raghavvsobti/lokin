@@ -165,6 +165,61 @@ describe('notify engine', () => {
     jest.useRealTimers();
   });
 
+  it('FOUND-Notify-24 a change in a needed store reconciles through the registry', async () => {
+    jest.useFakeTimers();
+    let calls = 0;
+    resetPlanners();
+    registerPlanner('inbox-reader', ['inbox'], () => {
+      calls += 1;
+      return [];
+    });
+    const stop = startNotify();
+    await jest.advanceTimersByTimeAsync(0);
+    const afterLaunch = calls;
+    useInbox.setState({ items: [] });
+    await jest.advanceTimersByTimeAsync(600);
+    expect(calls - afterLaunch).toBe(1);
+    stop();
+    useInbox.setState({ items: [] });
+    await jest.advanceTimersByTimeAsync(600);
+    expect(calls - afterLaunch).toBe(1);
+    jest.useRealTimers();
+  });
+
+  it('FOUND-Notify-18 notifications scheduled outside the engine count against the budget', async () => {
+    for (let i = 0; i < 100; i += 1) os.scheduled.set(`legacy-${i}`, { identifier: `legacy-${i}`, content: {}, trigger: {} });
+    plan(...Array.from({ length: 500 }, (_, i) => req({ key: `water:${i}`, when: { type: 'once', at: NOW + (i + 1) * MIN } })));
+    const res = await reconcile();
+    expect(os.scheduled.size).toBe(450);
+    expect(res.dropped).toHaveLength(150);
+  });
+
+  it('FOUND-Notify-40 a request with an impossible time is dropped as invalid and never hangs', async () => {
+    plan(
+      req({ key: 'water:a', when: { type: 'daily', min: 1500 } }),
+      req({ key: 'water:b', when: { type: 'interval', fromMin: 540, toMin: 1200, gapMin: 0 } }),
+      req({ key: 'water:c', when: { type: 'weekly', days: [], min: 480 } }),
+      req({ key: 'water:d', when: { type: 'monthly', day: 0, min: 480 } }),
+      req({ key: 'water:e', when: { type: 'yearly', month: 13, day: 1, min: 480 } }),
+      req({ key: 'water:ok' }),
+    );
+    const res = await reconcile();
+    expect(res.problems).toContain('invalid-request');
+    expect([...os.scheduled.keys()]).toEqual(['lokin:water:ok']);
+  });
+
+  it('FOUND-Notify-41 the deprecated scheduleDaily schedules nothing while demo is on', async () => {
+    const { scheduleDaily } = require('../notify') as typeof import('../notify');
+    const { setSettings } = require('../settings') as typeof import('../settings');
+    setSettings({ demo: true });
+    try {
+      expect(await scheduleDaily('water', 'Water', 'Drink', '9:00 am', 'Water')).toBeNull();
+      expect(os.scheduled.size).toBe(0);
+    } finally {
+      setSettings({ demo: false });
+    }
+  });
+
   it('FOUND-Notify-34 on web nothing is scheduled and problems is web', async () => {
     (Platform as { OS: string }).OS = 'web';
     plan(req());

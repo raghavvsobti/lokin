@@ -52,6 +52,24 @@ describe('notify foreground handler', () => {
     expect(useInbox.getState().items.filter((i) => i.kind === 'water')).toHaveLength(1);
     stop();
   });
+
+  it('FOUND-Inbox-05 a ping the OS delivered late is in the tray and the ledger once, not twice', async () => {
+    jest.useFakeTimers();
+    const due = NOW - 2 * 3_600_000;
+    // Inexact delivery: the OS showed it 20 minutes after its planned time.
+    os.presented = [{ ...note('water', { fireAt: due }), date: due + 20 * 60_000 }];
+    const { useLedger } = require('../notify/ledger') as typeof import('../notify/ledger');
+    useLedger.setState({ rows: { 'lokin:water:1': { key: 'water:1', kind: 'water', title: 'T water', body: 'B', to: 'Main', fingerprint: 'f', nextFireAt: due, scheduledAt: NOW - 86_400_000 } }, lastRunAt: NOW - 86_400_000 });
+    const stop = startNotify();
+    try {
+      await jest.advanceTimersByTimeAsync(0);
+      await reconcile();
+      expect(useInbox.getState().items.filter((i) => i.kind === 'water')).toHaveLength(1);
+    } finally {
+      stop();
+      jest.useRealTimers();
+    }
+  });
 });
 
 describe('notify taps', () => {

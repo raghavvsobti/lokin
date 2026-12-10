@@ -268,7 +268,8 @@ const isSidecar = (path: string) => path.endsWith(`/${SIDECAR}`);
 
 /**
  * Removes drafts older than 24 hours and, once every store has loaded, files no store refers to.
- * Records deleted less than 30 days ago still refer to their files, so those stay.
+ * Records deleted less than 30 days ago still refer to their files, so those stay. While any store
+ * is read-only or recovered its data is not the whole truth, so no referenced-looking file is touched.
  */
 export async function sweepMedia(at: Ms): Promise<{ removed: number }> {
   const stores = registry.list();
@@ -282,7 +283,7 @@ export async function sweepMedia(at: Ms): Promise<{ removed: number }> {
       doomed.push(...all.filter((f) => f.path.startsWith(`media/tmp/${id}/`)).map((f) => f.path));
     }
   }
-  if (stores.length > 0 && stores.every((s) => s.hydrated())) {
+  if (stores.length > 0 && stores.every((s) => s.hydrated() && s.health() === 'ok')) {
     const keep = new Set(stores.flatMap((s) => s.mediaRefs().map((r) => r.path)));
     for (const f of all) {
       if (f.path.startsWith('media/tmp/') || keep.has(f.path)) continue;

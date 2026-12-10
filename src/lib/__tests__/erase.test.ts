@@ -29,14 +29,13 @@ async function load() {
 
 describe('eraseThisPhone', () => {
   it('FOUND-Erase-01 clears stores, pings, files, secure keys and every lokin key', async () => {
-    const { habits, water, registry, storage, as, eraseThisPhone, registerEraser, setSettings } = await load();
+    const { habits, water, registry, storage, as, eraseThisPhone, setSettings } = await load();
     habits.getState().add('a');
     water.getState().add('b');
     setSettings({ name: 'Sam', mode: 'local', onboarded: true });
     await storage.flush();
     await (require('expo-secure-store') as typeof import('expo-secure-store')).setItemAsync('lokin.recovery-phrase', 'one two');
     expect(secureKeys()).toContain('lokin.recovery-phrase');
-    registerEraser('notifications', (require('../notify') as typeof import('../notify')).cancelAll);
     const Notifications = require('expo-notifications') as typeof import('expo-notifications');
     for (const title of ['a', 'b', 'c']) {
       await Notifications.scheduleNotificationAsync({ identifier: `lokin:${title}`, content: { title }, trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 600 } });
@@ -60,6 +59,36 @@ describe('eraseThisPhone', () => {
     expect((await as.getAllKeys()).filter((k) => k.startsWith('lokin.'))).toEqual([]);
     expect(report).toMatchObject({ notifications: 3, files: 2 });
     expect(report.stores).toBe(registry.list().length);
+  });
+
+  it('FOUND-Erase-04 cancels notifications scheduled outside the engine too', async () => {
+    const { eraseThisPhone } = await load();
+    const { scheduleDaily } = require('../notify') as typeof import('../notify');
+    await scheduleDaily('medicine', 'Time for it', 'Take it', '9:00 pm', 'Medicine');
+    expect(scheduled()).toHaveLength(1);
+    const report = await eraseThisPhone();
+    expect(scheduled()).toHaveLength(0);
+    expect(report.notifications).toBe(1);
+  });
+
+  it('FOUND-Erase-05 a store left read-only by a failed migration saves again after the erase', async () => {
+    jest.resetModules();
+    const as = (require('@react-native-async-storage/async-storage') as { default: { clear(): Promise<void>; setItem(k: string, v: string): Promise<void>; getItem(k: string): Promise<string | null> } }).default;
+    await as.clear();
+    await as.setItem('lokin.habits', JSON.stringify({ state: { items: ['old'] }, version: 1 }));
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { persisted } = require('../store') as { persisted: (n: never, s: StoreSpec<D, A>) => Store };
+    const habits = persisted('habits' as never, { ...spec, migrations: { 2: () => { throw new Error('boom'); } } });
+    const { registry } = require('../registry') as typeof import('../registry');
+    const { storage } = require('../storage') as typeof import('../storage');
+    const { eraseThisPhone } = require('../erase') as typeof import('../erase');
+    await registry.whenHydrated();
+    expect(registry.get('habits' as never)?.health()).toBe('readonly');
+    await eraseThisPhone();
+    expect(registry.get('habits' as never)?.health()).toBe('ok');
+    habits.getState().add('new');
+    await storage.flush();
+    expect(JSON.parse((await as.getItem('lokin.habits')) ?? '{}').state).toEqual({ items: ['new'] });
   });
 
   it('FOUND-Erase-02 a change after the erase never brings old data back', async () => {

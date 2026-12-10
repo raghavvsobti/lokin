@@ -4,12 +4,18 @@
  * Day arithmetic is calendar arithmetic and never adds 86,400,000 ms. Zone maths uses the
  * device zone through `Date` and any other zone through `Intl.DateTimeFormat({ timeZone })`.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
-import { useSettings } from './settings';
+
+// Type only: settings.ts imports this module, so a value import back would be a cycle.
+import type { SettingsData } from './settings';
 
 /** Epoch milliseconds. */
 export type Ms = number;
+/** One minute in milliseconds. */
+export const MIN_MS = 60_000;
+/** One calendar day in milliseconds. Only for durations, never for day arithmetic. */
+export const DAY_MS = 86_400_000;
 /** A local calendar day, `YYYY-MM-DD`. */
 export type Day = string;
 /** Minutes after local midnight, 0 to 1439. */
@@ -18,9 +24,6 @@ export type Min = number;
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 /** An inclusive run of days. */
 export type DayRange = { from: Day; to: Day };
-
-const MIN_MS = 60_000;
-const DAY_MS = 86_400_000;
 
 let override: Ms | null = null;
 
@@ -37,9 +40,29 @@ export function now(): Ms {
 
 // --- zones ---------------------------------------------------------------------------------
 
-type TzSettings = { travelTime?: boolean; homeTz?: string | null };
-const tzSettings = (s: object): TzSettings => s as TzSettings;
-const activeTzOf = (s: TzSettings): string => (s.travelTime === false && s.homeTz ? s.homeTz : deviceTz());
+/** The settings the active zone depends on (D35). */
+export type ZoneSettings = Pick<SettingsData, 'travelTime' | 'homeTz'>;
+
+/** Where `activeTz` reads the zone settings from. `settings.ts` installs the real one when it loads. */
+export type ZoneSource = { get(): ZoneSettings; subscribe(onChange: () => void): () => void };
+
+let zoneSource: ZoneSource | null = null;
+
+/**
+ * Connect the zone settings. Called once by `settings.ts`, which keeps this module free of a
+ * runtime import of settings (settings needs `persisted`, which needs this module). Until it is
+ * called, and after `setZoneSource(null)`, the active zone is the phone zone.
+ */
+export function setZoneSource(source: ZoneSource | null): void {
+  zoneSource = source;
+}
+
+/** The active zone for given settings: the phone zone, or the home zone when travel time is off. */
+export function activeTzOf(s: ZoneSettings): string {
+  return !s.travelTime && s.homeTz ? s.homeTz : deviceTz();
+}
+
+const subscribeZone = (onChange: () => void): (() => void) => zoneSource?.subscribe(onChange) ?? (() => undefined);
 
 /** The phone's IANA zone, `UTC` when the runtime cannot say. */
 export function deviceTz(): string {
@@ -52,7 +75,7 @@ export function deviceTz(): string {
 
 /** The zone reminders and day keys use: the phone zone, or the home zone when travel time is off (D35). */
 export function activeTz(): string {
-  return activeTzOf(tzSettings(useSettings.getState()));
+  return zoneSource ? activeTzOf(zoneSource.get()) : deviceTz();
 }
 
 /** True when this runtime can do `Intl.DateTimeFormat` with a `timeZone` (Hermes may not). */
@@ -248,7 +271,6 @@ export function parseClock(text: string): Min | null {
     if (h < 1 || h > 12) return null;
     return ((h % 12) + (mer === 'pm' ? 12 : 0)) * 60 + mm;
   }
-  if (m[2] === undefined && m[1].length > 0 && h > 23) return null;
   return h > 23 ? null : h * 60 + mm;
 }
 
@@ -263,7 +285,7 @@ function onResume(fn: () => void): () => void {
 
 /** The local day, re-rendering at local midnight, when the app resumes and when the zone changes. */
 export function useDayKey(): Day {
-  const zone = useSettings((s) => activeTzOf(tzSettings(s)));
+  const zone = useSyncExternalStore(subscribeZone, activeTz, activeTz);
   const [day, setDay] = useState<Day>(() => dayKey());
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;

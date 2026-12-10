@@ -26,6 +26,8 @@ export type StoreEntry = {
   restore(data: unknown): void;
   mediaRefs(): MediaRef[];
   health(): StoreHealth;
+  /** Call `fn` after every change to the store's state. Returns the unsubscribe. Feeds `useStat` (F5). */
+  subscribe(fn: () => void): () => void;
 };
 
 /** Settings keys that say who the user is, not what they have made. */

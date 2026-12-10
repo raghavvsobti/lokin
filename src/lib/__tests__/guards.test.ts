@@ -45,6 +45,14 @@ describe('FOUND guards', () => {
     expect(ok).toHaveLength(0);
   });
 
+  it('FOUND-Notify-01 only src/lib/notify may import expo-notifications', async () => {
+    const code = "import * as N from 'expo-notifications';\nexport const x = N;\n";
+    for (const file of ['src/features/alarms/schedule.ts', 'src/lib/inbox.ts', 'src/ui/x.tsx', 'src/app/Pings.tsx']) {
+      expect((await lint(code, file)).map((m) => m.ruleId)).toEqual(['no-restricted-imports']);
+    }
+    expect(await lint(code, 'src/lib/notify/engine.ts')).toHaveLength(0);
+  });
+
   it('FOUND-Guard-02 blocks Date.now, new Date() and Math.random in a feature', async () => {
     const code = 'export const a = Date.now();\nexport const b = new Date();\nexport const c = Math.random();\nexport const d = new Date(5);\n';
     const msgs = await lint(code, 'src/features/notes/x.ts');

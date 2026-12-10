@@ -3,72 +3,15 @@
  * numbers and currency follow the device locale and the user's overrides in settings.
  * Hermes may lack parts of `Intl`, so every function that uses it has a plain English fallback.
  */
-import { getCalendars, getLocales } from 'expo-localization';
-import { useSettings } from './settings';
-import { dayKey, diffDays, parseDay, weekday, type Day, type Min, type Ms, type Weekday } from './time';
+import { localePrefs } from './settings';
+import { dayKey, diffDays, parseDay, weekday, type Day, type Min, type Ms } from './time';
+
+export { localePrefs, type LocalePrefs } from './settings';
 
 /** An amount in integer minor units with an ISO 4217 code. */
 export type Money = { minor: number; currency: string };
 /** Distance unit, chosen per vehicle. */
 export type DistanceUnit = 'km' | 'mi';
-/** How the device and the user want numbers and dates written. */
-export type LocalePrefs = {
-  locale: string;
-  region: string;
-  currency: string;
-  hour12: boolean;
-  weekStart: Weekday;
-  distanceUnit: DistanceUnit;
-  decimal: string;
-};
-
-// --- locale --------------------------------------------------------------------------------
-
-type Overrides = {
-  timeFormat?: 'system' | '12h' | '24h';
-  weekStart?: 'system' | 'mon' | 'sun';
-  region?: string | null;
-  currency?: string | null;
-  distanceUnit?: 'system' | 'km' | 'mi';
-};
-
-const REGION_CURRENCY: Record<string, string> = {
-  IN: 'INR', US: 'USD', GB: 'GBP', DE: 'EUR', FR: 'EUR', IT: 'EUR', ES: 'EUR', NL: 'EUR', IE: 'EUR',
-  JP: 'JPY', CA: 'CAD', AU: 'AUD', SG: 'SGD', AE: 'AED',
-};
-
-const intlHour12 = (locale: string): boolean => {
-  try {
-    return new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hour12 ?? true;
-  } catch {
-    return true;
-  }
-};
-
-const intlDecimal = (locale: string): string | null => {
-  try {
-    return new Intl.NumberFormat(locale).formatToParts(1.1).find((p) => p.type === 'decimal')?.value ?? null;
-  } catch {
-    return null;
-  }
-};
-
-/** Resolves device locale and the user's overrides. Reads settings every call, so it is always current. */
-export function localePrefs(): LocalePrefs {
-  const o = useSettings.getState() as Overrides;
-  const dev = getLocales()[0];
-  const cal = getCalendars()[0];
-  const tagRegion = /^[a-z]{2,3}-(?:[A-Za-z]{4}-)?([A-Z]{2})$/.exec(dev.languageTag)?.[1];
-  const deviceRegion = dev.regionCode ?? tagRegion ?? 'US';
-  const region = o.region ?? deviceRegion;
-  const locale = o.region && o.region !== deviceRegion ? `${dev.languageCode ?? 'en'}-${o.region}` : dev.languageTag;
-  const currency = o.currency ?? (o.region && o.region !== deviceRegion ? REGION_CURRENCY[o.region] : undefined) ?? dev.currencyCode ?? 'USD';
-  const hour12 = o.timeFormat === '12h' ? true : o.timeFormat === '24h' ? false : cal.uses24hourClock === null ? intlHour12(locale) : !cal.uses24hourClock;
-  const weekStart: Weekday = o.weekStart === 'sun' ? 6 : o.weekStart === 'mon' ? 0 : cal.firstWeekday === null ? 0 : (((cal.firstWeekday - 2 + 7) % 7) as Weekday);
-  const sys = dev.measurementSystem;
-  const distanceUnit: DistanceUnit = o.distanceUnit === 'km' || o.distanceUnit === 'mi' ? o.distanceUnit : sys === 'us' || sys === 'uk' ? 'mi' : 'km';
-  return { locale, region, currency, hour12, weekStart, distanceUnit, decimal: intlDecimal(locale) ?? dev.decimalSeparator ?? '.' };
-}
 
 // --- numbers -------------------------------------------------------------------------------
 

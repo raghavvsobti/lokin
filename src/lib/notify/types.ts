@@ -1,4 +1,4 @@
-import type { Day, Min, Ms, Weekday } from './dates';
+import type { Day, Min, Ms, Weekday } from '../time';
 import type { ChannelId, PingKind } from './kinds';
 
 export type { Day, Min, Ms, Weekday };

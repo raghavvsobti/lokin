@@ -1,12 +1,13 @@
 import * as Notifications from 'expo-notifications';
 import { AppState, Platform } from 'react-native';
 
-import { inboxAdd } from '../inbox';
+import { inboxAdd, useInbox } from '../inbox';
+import { registry } from '../registry';
 import { ensureChannels } from './channels';
-import { addDays, atMin, dayOf, type Ms } from './dates';
+import { addDays, atMin, dayKey, MIN_MS, type Ms } from '../time';
 import { getEnv } from './env';
-import { nextOccurrence } from './expand';
-import { handleNotification, recordToInbox, resetMutes } from './handler';
+import { isValidWhen, nextOccurrence } from './expand';
+import { handleNotification, LATE_MS, recordToInbox, resetMutes } from './handler';
 import { emptyLedger, useLedger, type LedgerRow } from './ledger';
 import { openFromNotification, resetOpenState } from './open';
 import { readExact, readPermission, resetStatus, setStatus } from './permissions';
@@ -51,7 +52,7 @@ function collect(at: Ms): Collected {
       invalid = true;
     }
     for (const r of out) {
-      const ok = r.key !== '' && r.title.trim() !== '' && env.isRoute(r.to) && (r.when.type !== 'once' || r.when.at > at);
+      const ok = r.key !== '' && r.title.trim() !== '' && env.isRoute(r.to) && isValidWhen(r.when) && (r.when.type !== 'once' || r.when.at > at);
       if (!ok) invalid = true;
       else if (on[r.kind]) requests.push(r);
     }
@@ -71,25 +72,34 @@ export function planPreview(at: Ms = getEnv().now()): { key: string; at: Ms; tit
 
 const IDENTIFIER_PREFIX = 'lokin:';
 
-async function scheduledIds(): Promise<Set<string>> {
-  const all = await Notifications.getAllScheduledNotificationsAsync();
-  return new Set(all.map((n) => n.identifier).filter((id) => id.startsWith(IDENTIFIER_PREFIX)));
+/** What the OS holds: the engine's identifiers, and how many others (the deprecated `scheduleDaily`). */
+async function scheduledIds(): Promise<{ ours: Set<string>; foreign: number }> {
+  const all = (await Notifications.getAllScheduledNotificationsAsync()).map((n) => n.identifier);
+  const ours = new Set(all.filter((id) => id.startsWith(IDENTIFIER_PREFIX)));
+  return { ours, foreign: all.length - ours.size };
 }
 
-/** Cancel every notification the engine scheduled and forget the ledger. Returns how many. */
+/**
+ * Cancel every notification lokin has scheduled, the engine's and those of the deprecated
+ * `scheduleDaily`, and forget the ledger. Used by demo, erase and sign out. Returns how many.
+ */
 export async function cancelAll(): Promise<number> {
   if (Platform.OS === 'web') return 0;
-  const ids = new Set([...Object.keys(useLedger.getState().rows), ...(await scheduledIds())]);
-  await Promise.all([...ids].map((id) => Notifications.cancelScheduledNotificationAsync(id)));
+  const all = await Notifications.getAllScheduledNotificationsAsync();
+  await Notifications.cancelAllScheduledNotificationsAsync();
   useLedger.setState(emptyLedger());
-  return ids.size;
+  return all.length;
 }
+
+/** True when the Inbox already holds this ping, delivered on time or up to `LATE_MS` late. */
+const inInbox = (key: string, fireAt: Ms): boolean =>
+  useInbox.getState().items.some((i) => i.key === key && i.fireAt >= fireAt - MIN_MS && i.fireAt <= fireAt + LATE_MS);
 
 /** Add missed fires to the Inbox: ledger rows whose time passed while the app was closed. */
 function backfill(at: Ms): void {
   const on = usePings.getState().on;
   const missed = Object.values(useLedger.getState().rows)
-    .filter((r) => r.nextFireAt <= at && on[r.kind])
+    .filter((r) => r.nextFireAt <= at && on[r.kind] && !inInbox(r.key, r.nextFireAt))
     .sort((a, b) => b.nextFireAt - a.nextFireAt)
     .slice(0, BACKFILL_MAX)
     .reverse();
@@ -101,10 +111,10 @@ const rowOf = (t: OsTrigger, at: Ms, params?: Record<string, string>): LedgerRow
   fingerprint: fingerprint(t), nextFireAt: t.at, scheduledAt: at,
 });
 
-/** Keep the most important `BUDGET` triggers (D16). */
-function budget(all: readonly OsTrigger[]): { kept: OsTrigger[]; dropped: string[] } {
+/** Keep the most important triggers that fit in `room` (D16). */
+function budget(all: readonly OsTrigger[], room: number): { kept: OsTrigger[]; dropped: string[] } {
   const sorted = [...all].sort((a, b) => a.priority - b.priority || a.at - b.at);
-  return { kept: sorted.slice(0, BUDGET), dropped: [...new Set(sorted.slice(BUDGET).map((t) => t.key))] };
+  return { kept: sorted.slice(0, room), dropped: [...new Set(sorted.slice(room).map((t) => t.key))] };
 }
 
 const empty = (problems: Problem[]): ReconcileResult => ({ scheduled: 0, cancelled: 0, kept: 0, repairs: 0, dropped: [], problems, nextFire: null });
@@ -130,7 +140,9 @@ async function run(reason: string): Promise<ReconcileResult> {
   const pings = usePings.getState();
   const { requests, invalid } = collect(at);
   const triggers = toTriggers(requests, { at, tz: env.tz(), deviceTz: env.deviceTz(), quiet: env.quiet(), briefOn: pings.briefOn, exact: exact === 'granted', showOnLock: pings.showOnLock });
-  const { kept: wanted, dropped } = budget(triggers);
+  const os = await scheduledIds();
+  // Android refuses an app's 501st alarm, so notifications scheduled outside the engine use up room too.
+  const { kept: wanted, dropped } = budget(triggers, Math.max(0, BUDGET - os.foreign));
 
   const problems = new Set<Problem>();
   if (invalid) problems.add('invalid-request');
@@ -138,27 +150,31 @@ async function run(reason: string): Promise<ReconcileResult> {
   if (exact === 'denied' && wanted.some((t) => t.wantsExact)) problems.add('exact-denied');
 
   const desired = new Map(wanted.map((t) => [t.identifier, t]));
-  const os = await scheduledIds();
   const rows = { ...useLedger.getState().rows };
   const res = { scheduled: 0, cancelled: 0, kept: 0, repairs: 0 };
 
   const drop = async (id: string) => {
-    await Notifications.cancelScheduledNotificationAsync(id);
-    delete rows[id];
-    res.cancelled += 1;
+    try {
+      await Notifications.cancelScheduledNotificationAsync(id);
+      delete rows[id];
+      res.cancelled += 1;
+    } catch {
+      console.warn('NOTIFY_CANCEL_FAIL', rows[id]?.kind ?? 'unknown');
+      problems.add('schedule-failed');
+    }
   };
-  for (const id of new Set([...Object.keys(rows), ...os])) if (!desired.has(id)) await drop(id);
+  for (const id of new Set([...Object.keys(rows), ...os.ours])) if (!desired.has(id)) await drop(id);
 
   for (const t of wanted) {
     const row = rows[t.identifier];
     const same = row?.fingerprint === fingerprint(t);
-    if (same && os.has(t.identifier)) {
+    if (same && os.ours.has(t.identifier)) {
       res.kept += 1;
       rows[t.identifier] = { ...row, nextFireAt: t.at };
       continue;
     }
     try {
-      if (row || os.has(t.identifier)) await Notifications.cancelScheduledNotificationAsync(t.identifier);
+      if (row || os.ours.has(t.identifier)) await Notifications.cancelScheduledNotificationAsync(t.identifier);
       await Notifications.scheduleNotificationAsync({ identifier: t.identifier, content: t.content, trigger: t.trigger } as Notifications.NotificationRequestInput);
       rows[t.identifier] = rowOf(t, at, (t.content.data as { params?: Record<string, string> }).params);
       res.scheduled += 1;
@@ -223,6 +239,27 @@ export function resetEngine(): void {
   resetStatus();
 }
 
+/** Hydration cap, as for the Gate (D33). */
+const HYDRATE_CAP_MS = 2000;
+
+/** Resolves when the ledger has loaded, or after the cap. */
+function ledgerHydrated(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    if (useLedger.persist.hasHydrated()) return resolve();
+    const cap = setTimeout(resolve, HYDRATE_CAP_MS);
+    const off = useLedger.persist.onFinishHydration(() => {
+      clearTimeout(cap);
+      off();
+      resolve();
+    });
+  });
+}
+
+/** Resolves when the stores the engine writes have loaded, or after the cap. */
+function hydrated(): Promise<unknown> {
+  return Promise.all([registry.whenHydrated(['inbox', 'pings', 'settings'], HYDRATE_CAP_MS), ledgerHydrated()]);
+}
+
 /**
  * Start the engine: handler, channels, listeners, store subscriptions, the
  * midnight timer, and a first reconcile. Call once from the root layout.
@@ -243,7 +280,7 @@ export function startNotify(): () => void {
     midnight = setTimeout(() => {
       void reconcile('midnight');
       armMidnight();
-    }, atMin(addDays(dayOf(at, tz), 1), 0, tz) - at + 1000);
+    }, atMin(addDays(dayKey(at, tz), 1), 0, tz) - at + 1000);
   };
 
   if (Platform.OS !== 'web') {
@@ -252,7 +289,6 @@ export function startNotify(): () => void {
     stops.push(Notifications.addNotificationReceivedListener((n) => void recordToInbox(n, 'delivered')).remove);
     stops.push(Notifications.addNotificationResponseReceivedListener(handleResponse).remove);
     void Notifications.getLastNotificationResponseAsync().then((r) => r && handleResponse(r));
-    void Notifications.getPresentedNotificationsAsync().then((list) => list.forEach((n) => recordToInbox(n, 'tray')));
   }
   const needs = [...new Set([...planners.values()].flatMap((p) => [...p.needs]).concat('settings'))];
   stops.push(env.subscribe(needs, later), usePings.subscribe(later));
@@ -261,7 +297,15 @@ export function startNotify(): () => void {
   });
   stops.push(() => app.remove());
   armMidnight();
-  void reconcile('launch');
+  // Wait for the saved Inbox, switches and ledger: a write before they load would be lost, and a
+  // reconcile on an empty ledger would reschedule everything. Then the tray goes to the Inbox
+  // before the launch backfill, so a ping the OS showed late is not added twice.
+  void hydrated()
+    .then(() => (Platform.OS === 'web' ? [] : Notifications.getPresentedNotificationsAsync().catch(() => [])))
+    .then((list) => {
+      list.forEach((n) => recordToInbox(n, 'tray'));
+      return reconcile('launch');
+    });
   return () => {
     clearTimeout(debounce);
     clearTimeout(midnight);

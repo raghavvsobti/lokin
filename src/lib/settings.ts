@@ -1,9 +1,10 @@
 import { getCalendars, getLocales } from 'expo-localization';
 import { useMemo } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 
 import type { Raw } from './deep';
 import { persisted } from './store';
-import { now, parseClock, type Min, type Ms, type Weekday } from './time';
+import { now, parseClock, setZoneSource, type Min, type Ms, type Weekday } from './time';
 
 /** How lokin looks: follow the phone or force a theme. */
 export type Appearance = 'system' | 'light' | 'dark';
@@ -142,6 +143,8 @@ export const useSettings = persisted('settings', {
   }),
 });
 
+setZoneSource({ get: () => useSettings.getState(), subscribe: (onChange) => useSettings.subscribe(onChange) });
+
 // --- validation ------------------------------------------------------------------------------
 
 const BAD = Symbol('bad');
@@ -238,47 +241,75 @@ useSettings.subscribe((s) => {
 
 // --- locale ----------------------------------------------------------------------------------
 
-/** The device locale with the user's overrides applied. */
+/** The device locale with the user's overrides applied. Every formatter in `format.ts` reads this. */
 export type LocalePrefs = {
+  /** BCP 47 tag for `Intl`, with the region override applied (`en-DE`). */
   locale: string;
   region: string;
   currency: string;
   hour12: boolean;
   weekStart: Weekday;
   distanceUnit: 'km' | 'mi';
+  /** The decimal mark of `locale`. */
   decimal: string;
 };
 
-const REGION_CURRENCY: Record<string, string> = {
+/** The settings `localePrefs` reads. */
+export type LocaleSettings = Pick<SettingsData, 'region' | 'currency' | 'timeFormat' | 'weekStart' | 'distanceUnit'>;
+
+/** Currency of a region the user picked in place of the device region. */
+const REGION_CURRENCY: Readonly<Record<string, string>> = {
   IN: 'INR', US: 'USD', GB: 'GBP', CA: 'CAD', AU: 'AUD', NZ: 'NZD', AE: 'AED', SG: 'SGD', JP: 'JPY', CN: 'CNY',
   DE: 'EUR', FR: 'EUR', ES: 'EUR', IT: 'EUR', NL: 'EUR', IE: 'EUR', BR: 'BRL', MX: 'MXN', ZA: 'ZAR', CH: 'CHF',
 };
 
-/** Resolve `'system'` and null settings from the phone (expo-localization). */
-export function localePrefs(s: SettingsData = useSettings.getState()): LocalePrefs {
-  const loc = getLocales()[0];
+/** What `Intl` says about 12 hour clocks for a locale. True when Hermes cannot say. */
+function intlHour12(locale: string): boolean {
+  try {
+    return new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hour12 ?? true;
+  } catch {
+    return true;
+  }
+}
+
+/** The decimal mark `Intl` uses for a locale, null when Hermes cannot say. */
+function intlDecimal(locale: string): string | null {
+  try {
+    return new Intl.NumberFormat(locale).formatToParts(1.1).find((p) => p.type === 'decimal')?.value ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Resolve `'system'` and null settings from the phone (expo-localization). Reads the live settings
+ * when called without an argument, so it is always current. Every value has a fallback for a
+ * device that reports nothing.
+ */
+export function localePrefs(s: LocaleSettings = useSettings.getState()): LocalePrefs {
+  const dev = getLocales()[0];
   const cal = getCalendars()[0];
-  const deviceRegion = loc?.regionCode ?? 'US';
-  const region = s.region ?? deviceRegion;
-  const regionCurrency = s.region && s.region !== deviceRegion ? REGION_CURRENCY[s.region] : undefined;
-  const firstWeekday = cal?.firstWeekday ?? 1;
-  const deviceWeek = ((firstWeekday + 5) % 7) as Weekday;
+  const tag = dev?.languageTag ?? 'en-US';
+  const tagRegion = /^[a-z]{2,3}-(?:[A-Za-z]{4}-)?([A-Z]{2})$/.exec(tag)?.[1];
+  const deviceRegion = dev?.regionCode ?? tagRegion ?? 'US';
+  const otherRegion = s.region !== null && s.region !== deviceRegion ? s.region : null;
+  const locale = otherRegion ? `${dev?.languageCode ?? 'en'}-${otherRegion}` : tag;
+  const deviceHour12 = cal?.uses24hourClock == null ? intlHour12(locale) : !cal.uses24hourClock;
+  const deviceWeek = cal?.firstWeekday == null ? 0 : (((cal.firstWeekday + 5) % 7) as Weekday); // Expo: 1 is Sunday
+  const system = dev?.measurementSystem;
   return {
-    locale: loc?.languageTag ?? 'en-US',
-    region,
-    currency: s.currency ?? regionCurrency ?? loc?.currencyCode ?? 'USD',
-    hour12: s.timeFormat === 'system' ? !(cal?.uses24hourClock ?? false) : s.timeFormat === '12h',
+    locale,
+    region: otherRegion ?? deviceRegion,
+    currency: s.currency ?? (otherRegion ? REGION_CURRENCY[otherRegion] : undefined) ?? dev?.currencyCode ?? 'USD',
+    hour12: s.timeFormat === 'system' ? deviceHour12 : s.timeFormat === '12h',
     weekStart: s.weekStart === 'mon' ? 0 : s.weekStart === 'sun' ? 6 : deviceWeek,
-    distanceUnit: s.distanceUnit === 'system' ? (loc?.measurementSystem === 'metric' ? 'km' : 'mi') : s.distanceUnit,
-    decimal: loc?.decimalSeparator ?? '.',
+    distanceUnit: s.distanceUnit !== 'system' ? s.distanceUnit : system === 'us' || system === 'uk' ? 'mi' : 'km',
+    decimal: intlDecimal(locale) ?? dev?.decimalSeparator ?? '.',
   };
 }
 
 /** `localePrefs` that re-renders when the settings it reads change. */
 export function useLocalePrefs(): LocalePrefs {
-  const { region, currency, timeFormat, weekStart, distanceUnit } = useSettings();
-  return useMemo(
-    () => localePrefs({ ...empty(), region, currency, timeFormat, weekStart, distanceUnit }),
-    [region, currency, timeFormat, weekStart, distanceUnit],
-  );
+  const s = useSettings(useShallow((x): LocaleSettings => ({ region: x.region, currency: x.currency, timeFormat: x.timeFormat, weekStart: x.weekStart, distanceUnit: x.distanceUnit })));
+  return useMemo(() => localePrefs(s), [s]);
 }

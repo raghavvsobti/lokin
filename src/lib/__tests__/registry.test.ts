@@ -23,7 +23,7 @@ describe('registry', () => {
     const { persisted, registry } = await load();
     persisted('zen' as never, spec());
     persisted('water' as never, spec());
-    expect(registry.list().map((e) => e.name).sort()).toEqual(['settings', 'water', 'zen']);
+    expect(registry.list().map((e) => e.name).sort()).toEqual(['water', 'zen']);
     expect(registry.get('zen' as never)?.version).toBe(2);
     expect(registry.get('zen' as never)?.hasSeed).toBe(true);
   });
@@ -63,7 +63,7 @@ describe('registry', () => {
         name: 'slow' as never, version: 2, sync: 'records', hasSeed: false,
         hydrated: () => false, whenHydrated: () => new Promise<void>(() => undefined),
         isEmpty: () => true, reset: () => undefined, applySeed: () => undefined,
-        snapshot: () => ({}), restore: () => undefined, mediaRefs: () => [], health: () => 'ok',
+        snapshot: () => ({}), restore: () => undefined, mediaRefs: () => [], health: () => 'ok', subscribe: () => () => undefined,
       });
       let out: string | null = null;
       void registry.whenHydrated(undefined, 2000).then((r) => { out = r; });

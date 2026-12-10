@@ -1,7 +1,7 @@
 import type { Notification, NotificationBehavior } from 'expo-notifications';
 
 import { inboxAdd, type InboxItem } from '../inbox';
-import { MIN_MS } from './dates';
+import { MIN_MS, type Ms } from '../time';
 import { getEnv } from './env';
 import { isKind, type PingKind } from './kinds';
 
@@ -39,13 +39,28 @@ export function behaviorFor(kind: PingKind | null): NotificationBehavior {
   return { shouldShowBanner: loud, shouldShowList: true, shouldPlaySound: sound, shouldSetBadge: false };
 }
 
+/**
+ * How late the OS may show a ping (inexact delivery, Doze) and still count as its planned slot.
+ * The engine's backfill uses the same window, so one ping never lands in the Inbox twice.
+ */
+export const LATE_MS = 60 * MIN_MS;
+
+/**
+ * The fire time an Inbox item records: the planned time when the OS showed it a little late,
+ * else the delivery minute (a repeating trigger keeps the `fireAt` of its first ring).
+ */
+export function fireTimeOf(deliveredAt: Ms, planned: unknown): Ms {
+  if (typeof planned === 'number' && deliveredAt >= planned && deliveredAt - planned <= LATE_MS) return planned;
+  return Math.round(deliveredAt / MIN_MS) * MIN_MS;
+}
+
 /** Write a delivered or tray notification to the Inbox. Duplicates are ignored. */
 export function recordToInbox(n: Notification, source: InboxItem['source']): InboxItem | null {
   const content = n.request.content;
   const data = (content.data ?? {}) as Record<string, unknown>;
   const kind = kindOf(data.kind);
   if (!kind) return null;
-  const fireAt = Math.round(n.date / MIN_MS) * MIN_MS;
+  const fireAt = fireTimeOf(n.date, data.fireAt);
   const hidden = data.visibility === 'private';
   return inboxAdd({
     key: typeof data.key === 'string' ? data.key : n.request.identifier,

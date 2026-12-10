@@ -1,14 +1,13 @@
-import { create, type StateCreator, type StoreApi, type UseBoundStore } from 'zustand';
+import { create, type StoreApi, type UseBoundStore } from 'zustand';
 import { persist, type PersistOptions, type PersistStorage, type StorageValue } from 'zustand/middleware';
 import type { Mutate } from 'zustand/vanilla';
 
 import { deepEqual, deepMergeDefaults, isPlain, pick, type Raw } from './deep';
+import { newId } from './id';
 import type { MediaRef } from './media';
 import { registry, setHealth } from './registry';
-import versions from './store-versions.json';
-// storage and time come last: time reads settings, settings calls persisted, so everything
-// persisted() touches while a store module loads must be imported above these two lines.
 import { storage } from './storage';
+import versions from './store-versions.json';
 import { now, type Ms } from './time';
 
 /** Each feature store adds its data type here: `declare module '@/lib/store' { interface StoreDataMap { habits: HabitsData } }`. */
@@ -94,12 +93,29 @@ export function dropSeedStep<D extends object>(v1Seed: () => D, empty: () => D, 
 
 type Control = {
   options: <S extends object>(parts: { empty: () => Raw; keys: () => string[] }) => PersistOptions<S, Raw>;
+  /** Make a read-only store writable again. Only after its data was replaced (erase, demo off). */
+  unlock: () => void;
 };
 
-/** The persist options every store shares: hydration, backup, migration, corruption, read-only. */
+/**
+ * Write one value straight to disk, past the debounce, and read it back.
+ * @returns true when the value is stored
+ */
+async function writeNow(key: string, value: string): Promise<boolean> {
+  await storage.set(key, value);
+  await storage.flush();
+  return (await storage.get(key)) === value;
+}
+
+/**
+ * The persist options every store shares: hydration, backup, migration, corruption, read-only.
+ * Nothing is written before the saved value has been read, so a listener that changes a store
+ * during launch can never replace the user's data with `empty()`.
+ */
 function control(name: string, version: number, migrations: Record<number, Migration>): Control {
   const key = `lokin.${name}`;
   let readonly = false;
+  let loaded = false;
   let lastRaw: string | null = null;
 
   const lock = (log: string) => {
@@ -110,42 +126,63 @@ function control(name: string, version: number, migrations: Record<number, Migra
 
   const pstorage: PersistStorage<Raw> = {
     getItem: async (k) => {
-      // A store can be created while storage.ts is still loading (time.ts reads settings).
-      // Waiting one tick makes sure `storage` exists by the time hydration reads it.
-      await Promise.resolve();
-      const raw = await storage.get(k);
-      if (raw === null) return null;
+      let raw: string | null;
       try {
-        const parsed = JSON.parse(raw) as StorageValue<Raw>;
-        if (!isPlain(parsed) || !isPlain(parsed.state)) throw new Error('shape');
+        raw = await storage.get(k);
+      } catch {
+        lock(`STORE_READ_FAIL ${name}`);
+        return null;
+      } finally {
+        loaded = true;
+      }
+      if (raw === null) return null;
+      let parsed: StorageValue<Raw> | null = null;
+      try {
+        const value = JSON.parse(raw) as StorageValue<Raw>;
+        if (isPlain(value) && isPlain(value.state)) parsed = value;
+      } catch {
+        parsed = null;
+      }
+      if (parsed) {
         lastRaw = raw;
         return parsed;
-      } catch {
-        await storage.set(`${k}.corrupt.${now()}`, raw);
-        await storage.remove(k);
-        setHealth(name, 'recovered');
+      }
+      // Keep the unreadable value before anything can overwrite it. If the copy cannot be
+      // written, stay read-only so the original stays on disk.
+      if (!(await writeNow(`${k}.corrupt.${now()}`, raw))) {
+        lock(`STORE_CORRUPT_COPY_FAIL ${name}`);
         return null;
       }
+      await storage.remove(k);
+      setHealth(name, 'recovered');
+      return null;
     },
     setItem: async (k, value) => {
-      if (readonly) return;
+      if (readonly || !loaded) return;
       await storage.set(k, JSON.stringify(value));
     },
     removeItem: (k) => storage.remove(k),
   };
 
   return {
+    unlock: () => {
+      readonly = false;
+      setHealth(name, 'ok');
+    },
     options: ({ empty, keys }) => ({
       name: key,
       version,
       storage: pstorage as never,
       partialize: (s) => pick(s, keys()) as never,
-      migrate: (saved, from) => {
+      migrate: async (saved, from) => {
         if (from > version) {
           lock(`STORE_NEWER ${name} v${from}`);
           return saved as never;
         }
-        if (lastRaw !== null) void storage.set(`${key}.bak`, lastRaw);
+        if (lastRaw !== null && !(await writeNow(`${key}.bak`, lastRaw))) {
+          lock(`MIGRATE_BACKUP_FAIL ${name} v${from}`);
+          return saved as never;
+        }
         let data = JSON.parse(JSON.stringify(saved)) as Raw;
         const c = ctx(now());
         try {
@@ -165,10 +202,9 @@ function control(name: string, version: number, migrations: Record<number, Migra
 const dataOf = (state: object, keys: readonly string[], leave: readonly string[] = []) =>
   pick(state, keys.filter((k) => !leave.includes(k)));
 
-function assertDev(name: string, version: number | null): void {
+function assertDev(name: string, version: number): void {
   if (!__DEV__) return;
   if (registry.has(name)) throw new Error(`Store "${name}" is registered twice`);
-  if (version === null) return;
   const want = (versions as Record<string, number>)[name];
   if (want !== version) throw new Error(`Store "${name}" has version ${version} but store-versions.json says ${want}`);
 }
@@ -183,6 +219,7 @@ type EntryParts = {
   keys: string[];
   local: readonly string[];
   api: Persisted<Raw>;
+  unlock: () => void;
 };
 
 function register(p: EntryParts): void {
@@ -203,7 +240,11 @@ function register(p: EntryParts): void {
         });
       }),
     isEmpty: (ignore = []) => deepEqual(dataOf(api.getState(), shared, ignore), dataOf(p.empty(), shared, ignore)),
-    reset: () => api.setState(p.empty() as never),
+    reset: () => {
+      // The old data is gone, so whatever made the store read-only no longer applies.
+      p.unlock();
+      api.setState(p.empty() as never);
+    },
     applySeed: (at) => {
       if (p.seed) api.setState(p.seed(at) as never);
     },
@@ -211,6 +252,7 @@ function register(p: EntryParts): void {
     restore: (data) => api.setState(dataOf(data as object, shared) as never),
     mediaRefs: () => (p.media ? p.media(dataOf(api.getState(), p.keys)) : []),
     health: () => registry.healthOf(p.name),
+    subscribe: (fn) => api.subscribe(() => fn()),
   });
 }
 
@@ -218,24 +260,16 @@ function register(p: EntryParts): void {
  * A zustand store saved on the phone under `lokin.<name>`. Declare `empty`, `seed`, `migrations`
  * and `actions` (F1.4). Hydration, backup, migration and recovery are handled here.
  */
-export function persisted<N extends StoreName, A extends object>(
-  name: N,
-  spec: StoreSpec<StoreDataMap[N], A>,
-): Bound<StoreDataMap[N] & A>;
-/**
- * @deprecated The old form: `persisted(name, init)`. Registers the store as version 1 with no seed.
- * Convert to the `StoreSpec` form.
- */
-export function persisted<T extends object>(name: string, init: StateCreator<T, [], []>): Bound<T>;
-export function persisted(name: string, arg: StateCreator<object, [], []> | StoreSpec<object, object>): Bound<object> {
-  return typeof arg === 'function' ? legacy(name, arg) : build(name, arg);
+export function persisted<N extends StoreName, A extends object>(name: N, spec: StoreSpec<StoreDataMap[N], A>): Bound<StoreDataMap[N] & A> {
+  return build(name, spec as unknown as StoreSpec<object, object>) as unknown as Bound<StoreDataMap[N] & A>;
 }
 
 function build(name: string, spec: StoreSpec<object, object>): Bound<object> {
   assertDev(name, spec.version);
   const keys = Object.keys(spec.empty());
   const local = (spec.local ?? []) as readonly string[];
-  const opts = control(name, spec.version, spec.migrations ?? {}).options<object>({ empty: spec.empty as () => Raw, keys: () => keys });
+  const ctl = control(name, spec.version, spec.migrations ?? {});
+  const opts = ctl.options<object>({ empty: spec.empty as () => Raw, keys: () => keys });
   const store = create<object>()(
     persist((set, get) => ({ ...spec.empty(), ...spec.actions(set as never, get as never) }), opts as never),
   ) as unknown as Persisted<Raw> & Bound<object>;
@@ -249,22 +283,10 @@ function build(name: string, spec: StoreSpec<object, object>): Bound<object> {
     keys,
     local,
     api: store,
+    unlock: ctl.unlock,
   });
   return store;
 }
 
-function legacy(name: string, init: StateCreator<object, [], []>): Bound<object> {
-  assertDev(name, null);
-  let keys: string[] = [];
-  let initial: Raw = {};
-  const empty = () => ({ ...initial });
-  const opts = control(name, 1, {}).options<object>({ empty, keys: () => keys });
-  const store = create<object>()(persist(init as never, opts as never)) as unknown as Persisted<Raw> & Bound<object>;
-  initial = pick(store.getInitialState(), Object.keys(store.getInitialState()).filter((k) => typeof (store.getInitialState() as Raw)[k] !== 'function'));
-  keys = Object.keys(initial);
-  register({ name, version: 1, sync: 'records', empty, keys, local: [], api: store });
-  return store;
-}
-
-/** @deprecated Use `newId()` from `@/lib/id`. Kept so existing screens compile. */
-export const uid = (): string => Math.random().toString(36).slice(2, 10) + now().toString(36);
+/** @deprecated Use `newId()` from `@/lib/id`. Kept until the last screen that calls it is converted. */
+export const uid = (): string => newId();

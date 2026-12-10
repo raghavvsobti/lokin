@@ -1,4 +1,4 @@
-import { atMin, dayOf, daysInMonth, eachDay, isLeap, MIN_MS, DAY_MS, parseDay, weekdayOf, type Day, type Min, type Ms } from './dates';
+import { atMin, dayKey, daysInMonth, DAY_MS, eachDay, isLeap, MIN_MS, parseDay, weekday, type Day, type Min, type Ms } from '../time';
 import { getEnv } from './env';
 import type { Occurrence, PingRequest, When } from './types';
 
@@ -10,6 +10,33 @@ export type ExpandOpts = {
   max?: number;
 };
 
+const isMin = (m: unknown): boolean => Number.isInteger(m) && (m as number) >= 0 && (m as number) <= 1439;
+const isWeekday = (d: unknown): boolean => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6;
+
+/**
+ * True when a `When` can be scheduled: minutes are whole and inside a day, weekday lists are not
+ * empty, months run 1 to 12, days exist in some year, and an interval moves forward. A planner
+ * bug that breaks this must cost one request, never the whole reconcile (or a hang).
+ */
+export function isValidWhen(w: When): boolean {
+  switch (w.type) {
+    case 'once':
+      return Number.isFinite(w.at);
+    case 'daily':
+      return isMin(w.min);
+    case 'weekly':
+      return isMin(w.min) && w.days.length > 0 && w.days.every(isWeekday);
+    case 'monthly':
+      return isMin(w.min) && Number.isInteger(w.day) && w.day >= 1 && w.day <= 31;
+    case 'yearly':
+      return isMin(w.min) && Number.isInteger(w.month) && w.month >= 1 && w.month <= 12 && Number.isInteger(w.day) && w.day >= 1 && w.day <= daysInMonth(2028, w.month);
+    case 'interval':
+      return isMin(w.fromMin) && isMin(w.toMin) && w.fromMin <= w.toMin && Number.isInteger(w.gapMin) && w.gapMin >= 1 && (w.days === undefined || (w.days.length > 0 && w.days.every(isWeekday)));
+    default:
+      return false;
+  }
+}
+
 /** The times of day a `When` rings on `day`, in minutes. Empty when it does not ring that day. */
 function minutesOn(w: When, day: Day): Min[] {
   const { y, m, d } = parseDay(day);
@@ -19,7 +46,7 @@ function minutesOn(w: When, day: Day): Min[] {
     case 'daily':
       return [w.min];
     case 'weekly':
-      return w.days.includes(weekdayOf(day)) ? [w.min] : [];
+      return w.days.includes(weekday(day)) ? [w.min] : [];
     case 'monthly':
       return d === Math.min(w.day, daysInMonth(y, m)) ? [w.min] : [];
     case 'yearly': {
@@ -28,7 +55,7 @@ function minutesOn(w: When, day: Day): Min[] {
       return m === target.m && d === target.d ? [w.min] : [];
     }
     case 'interval': {
-      if (w.days && !w.days.includes(weekdayOf(day))) return [];
+      if (w.days && !w.days.includes(weekday(day))) return [];
       const out: Min[] = [];
       for (let t = w.fromMin; t <= w.toMin; t += w.gapMin) out.push(t);
       return out;
@@ -49,7 +76,7 @@ export function expand(req: PingRequest, at: Ms, horizonDays: number, opts: Expa
     if (w.at > at) found.push({ key: req.key, at: w.at, req });
   } else {
     const skip = new Set(req.skip ?? []);
-    for (const day of eachDay(dayOf(at, tz), dayOf(end, tz))) {
+    for (const day of eachDay({ from: dayKey(at, tz), to: dayKey(end, tz) })) {
       if (skip.has(day)) continue;
       for (const min of minutesOn(w, day)) {
         const t = atMin(day, min, tz);

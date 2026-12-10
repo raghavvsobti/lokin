@@ -35,6 +35,12 @@ export function ensureChannels(): Promise<void> {
         sound: s.sound ? 'default' : null,
       });
     }),
-  ).then(() => undefined);
+  ).then(
+    () => undefined,
+    (e: unknown) => {
+      ready = null; // try again on the next call instead of caching the failure
+      throw e;
+    },
+  );
   return ready;
 }

@@ -104,4 +104,15 @@ describe('settings', () => {
     expect(useSettings.getState().mode).toBe('none');
     expect(useSettings.getState().signedIn).toBe(false);
   });
+
+  it('FOUND-Settings-07 format.ts and settings.ts share one localePrefs', async () => {
+    const { localePrefs } = await load();
+    expect((require('../format') as typeof import('../format')).localePrefs).toBe(localePrefs);
+  });
+
+  it('FOUND-Settings-08 a region override changes the locale, currency and decimal mark', async () => {
+    const { localePrefs, empty } = await load();
+    setLocale({ languageTag: 'en-IN', regionCode: 'IN', currencyCode: 'INR' });
+    expect(localePrefs({ ...empty(), region: 'DE' })).toMatchObject({ locale: 'en-DE', region: 'DE', currency: 'EUR', decimal: ',' });
+  });
 });

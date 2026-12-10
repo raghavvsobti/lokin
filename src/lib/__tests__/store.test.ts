@@ -152,24 +152,66 @@ describe('persisted', () => {
     expect(JSON.parse(raw)).toEqual({ state: { items: [], n: 1, scheduled: [], fresh: 'new' }, version: 2 });
   });
 
+  it('FOUND-Store-03 the v1 backup is on disk before the migrated data is written', async () => {
+    const v1 = JSON.stringify({ state: { items: [], n: 1 }, version: 1 });
+    const { persisted, as: AsyncStorage } = await load(v1);
+    persisted('zen' as never, spec({ migrations: { 2: (old) => ({ ...old, n: 100 }) } }));
+    await settle();
+    // No flush: the backup must not sit in the 300 ms debounce while the migrated state can land first.
+    expect(await AsyncStorage.getItem('lokin.zen.bak')).toBe(v1);
+  });
+
+  it('FOUND-Store-06 the corrupt copy is on disk before the original key is removed', async () => {
+    const { persisted, as: AsyncStorage } = await load('{not json');
+    persisted('zen' as never, spec());
+    await settle();
+    const keys = await AsyncStorage.getAllKeys();
+    const corrupt = keys.find((k) => k.startsWith('lokin.zen.corrupt.'));
+    expect(corrupt).toBeDefined();
+    expect(await AsyncStorage.getItem(corrupt as string)).toBe('{not json');
+  });
+
+  it('FOUND-Store-11 a write before hydration never replaces the saved data', async () => {
+    const saved = JSON.stringify({ state: { items: [{ id: 'mine', v: 1 }], n: 7 }, version: 2 });
+    const { persisted, storage, as: AsyncStorage } = await load(saved);
+    const use = persisted('zen' as never, spec());
+    use.getState().bump(); // a launch listener writing before the saved state is read
+    await settle();
+    expect(use.getState().items).toEqual([{ id: 'mine', v: 1 }]);
+    expect(use.getState().n).toBe(7);
+    await storage.flush();
+    expect(JSON.parse((await AsyncStorage.getItem('lokin.zen')) ?? '{}').state.items).toEqual([{ id: 'mine', v: 1 }]);
+  });
+
+  it('FOUND-Store-12 the registry entry reports changes to subscribers', async () => {
+    const { persisted, registry } = await load();
+    const use = persisted('zen' as never, spec());
+    await settle();
+    const seen = jest.fn();
+    const off = registry.get('zen' as never)?.subscribe(seen);
+    use.getState().bump();
+    off?.();
+    use.getState().bump();
+    expect(seen).toHaveBeenCalledTimes(1);
+  });
+
+  it('FOUND-Store-13 store, storage and time load without settings (no import cycle)', () => {
+    jest.resetModules();
+    jest.doMock('../settings', () => {
+      throw new Error('settings was imported');
+    });
+    try {
+      expect(() => require('../store')).not.toThrow();
+      expect(() => require('../time')).not.toThrow();
+    } finally {
+      jest.dontMock('../settings');
+    }
+  });
+
   it('a store registered twice throws in dev', async () => {
     const { persisted } = await load();
     persisted('zen' as never, spec());
     expect(() => persisted('zen' as never, spec())).toThrow(/twice/);
   });
 
-  it('the old two argument form still works as version 1 with no seed', async () => {
-    const { persisted, registry } = await load();
-    const old = persisted as unknown as (n: string, init: (set: (p: object) => void) => object) => import('zustand').UseBoundStore<import('zustand').StoreApi<{ n: number; inc: () => void }>>;
-    const use = old('pings', (set) => ({ n: 1, inc: () => set({ n: 2 }) }));
-    await settle();
-    use.getState().inc();
-    expect(use.getState().n).toBe(2);
-    const e = registry.get('pings' as never);
-    expect(e?.version).toBe(1);
-    expect(e?.hasSeed).toBe(false);
-    e?.reset();
-    expect(use.getState().n).toBe(1);
-    expect(e?.isEmpty()).toBe(true);
-  });
 });

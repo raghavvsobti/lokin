@@ -1,9 +1,10 @@
-import { expect, test } from './fixtures';
+import { expect, saved, test } from './fixtures';
 
 test('DRIP-Things-17 one piece and one shopping item show as 1 and 1 to buy on Stash', async ({ app }) => {
   await app.goto('/ClothAdd');
   await app.getByLabel('Name', { exact: true }).fill('White tee');
   await app.getByLabel('Save').click();
+  await saved(app, 'wardrobe', 'White tee');
   await app.goto('/ListAdd');
   await app.getByLabel('Item').fill('Milk');
   await app.getByLabel('Save').click();
@@ -17,6 +18,7 @@ test('DRIP-Outfit-17 two pieces, log a fit, and Fit check shows the fit', async 
     await app.goto('/ClothAdd');
     await app.getByLabel('Name', { exact: true }).fill(n);
     await app.getByLabel('Save').click();
+    await saved(app, 'wardrobe', n);
   }
   await app.goto('/FitAdd');
   await app.getByLabel('White tee').click();

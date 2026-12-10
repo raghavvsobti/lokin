@@ -35,3 +35,13 @@ export const test = base.extend<{ app: Page }>({
   },
 });
 export { expect };
+
+/**
+ * Wait until a store's saved copy contains `text`. Saves land after a short debounce, and
+ * `page.goto` reloads the page, so navigating straight after Save can drop the last write.
+ */
+export async function saved(page: Page, store: string, text: string) {
+  await expect
+    .poll(async () => (await page.evaluate((k) => localStorage.getItem(k) ?? '', `lokin.${store}`)).includes(text), { timeout: 10_000 })
+    .toBe(true);
+}

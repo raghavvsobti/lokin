@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { expect, saved, test } from './fixtures';
 
 test('DRIP-Things-16 a fresh web export shows no stranger names and no sample counts', async ({ app }) => {
   await app.goto('/stash');
@@ -10,6 +10,7 @@ test('DRIP-ClothAdd-21 a piece with a name shows in the Wardrobe tile count', as
   await app.goto('/ClothAdd');
   await app.getByLabel('Name', { exact: true }).fill('White tee');
   await app.getByLabel('Save').click();
+  await saved(app, 'wardrobe', 'White tee');
   await app.goto('/Wardrobe');
   await expect(app.getByLabel('Shirts, 1 piece')).toBeVisible();
 });
@@ -29,6 +30,7 @@ test('DRIP-FitAdd-20 and DRIP-Outfit-17 two pieces, tag both, pick Home, Save sh
     await app.goto('/ClothAdd');
     await app.getByLabel('Name', { exact: true }).fill(n);
     await app.getByLabel('Save').click();
+    await saved(app, 'wardrobe', n);
   }
   await app.goto('/FitAdd');
   await app.getByLabel('White tee').click();

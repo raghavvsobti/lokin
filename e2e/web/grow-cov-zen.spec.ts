@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer';
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, saved, test } from './fixtures';
 
 /** A silent mono WAV, long enough to pass the length rules and to play for a few seconds. */
 function wav(secs: number): Buffer {
@@ -64,6 +64,7 @@ test('GROW-Meditate-20 a session played to the goal lights the streak, and the s
   // 596 of the 600 seconds are already in, so a few seconds of real listening reach the 10 minute goal.
   await seedZen(app, 596);
   await addSession(app);
+  await saved(app, 'zen', 'Morning calm');
   await app.goto('/Meditate');
   await expect(app.getByText('0 days')).toBeVisible();
   await app.getByLabel(/^Morning calm, /).click();
@@ -71,6 +72,7 @@ test('GROW-Meditate-20 a session played to the goal lights the streak, and the s
   await app.waitForTimeout(6500);
   await app.getByLabel('Pause').click();
   await expect(app.getByText(/^Goal done\. Streak 1 day$/)).toBeVisible();
+  await expect.poll(() => logSecs(app), { timeout: 10_000 }).toBeGreaterThanOrEqual(600);
   await app.goto('/Meditate');
   await expect(app.getByText('1 day', { exact: true })).toBeVisible();
   await app.reload();

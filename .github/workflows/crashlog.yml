@@ -1,0 +1,53 @@
+name: Crash log
+
+# Diagnose a crash at launch: build the release APK, start it on an Android
+# emulator and print what Android and React Native logged. Runs only when the
+# pushed commit message contains "crashlog". It skips the test jobs on purpose.
+on:
+  push:
+    branches: [main]
+
+jobs:
+  crashlog:
+    if: contains(github.event.head_commit.message, 'crashlog')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - name: Generate the native Android project
+        run: npx expo prebuild --platform android --no-install
+      - name: Build release APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Launch on an emulator and capture the log
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          script: |
+            adb install -r android/app/build/outputs/apk/release/app-release.apk
+            adb logcat -c
+            adb shell monkey -p app.lokin -c android.intent.category.LAUNCHER 1
+            sleep 25
+            adb logcat -d -v time > logcat.txt || true
+            echo "===== CRASH ====="; grep -nE "FATAL EXCEPTION|AndroidRuntime|ReactNativeJS|Hermes|JavascriptException|Error:|TypeError|ReferenceError|RangeError|Invariant" logcat.txt | head -150 || true
+            echo "===== PROCESS ====="; adb shell pidof app.lokin || echo "lokin is not running"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logcat
+          path: logcat.txt

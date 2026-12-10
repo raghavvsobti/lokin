@@ -1,5 +1,5 @@
 import { addDays, clock, dayKey } from '@/features/glow/dates';
-import { persisted, uid } from '@/lib/store';
+import { dropSeedStep, persisted, uid } from '@/lib/store';
 import { TINT } from '@/theme';
 
 /* ---------- caffeine (SCOPE: Logic to test first) ---------- */
@@ -49,16 +49,24 @@ export const cupTint = (d: Drink) => ({ coffee: TINT[3], milky: TINT[5], chai: T
 export type Cup = { id: string; name: string; drink: Drink; size: Size; milk: Milk; sugar: Sugar; where: Where; place: string; price: number | null; at: number; mg: number };
 export type Usual = Omit<Cup, 'id' | 'at' | 'mg'> & { id: string; note: string };
 
-type Sips = {
+type SipsData = {
   cups: Cup[];
   usuals: Usual[];
   limit: number;
   lastCup: string;
+};
+type SipsActions = {
   add: (c: Omit<Cup, 'id' | 'mg'>) => void;
   addUsual: (u: Omit<Usual, 'id'>) => void;
   setLimit: (mg: number) => void;
   setLastCup: (t: string) => void;
 };
+
+declare module '@/lib/store' {
+  interface StoreDataMap {
+    sips: SipsData;
+  }
+}
 
 /** 'Flat white, oat' */
 export const cupName = (d: Drink, milk: Milk) => (milk === 'Oat' || milk === 'Almond' ? `${d}, ${milk.toLowerCase()}` : d);
@@ -74,19 +82,20 @@ const filter = (d: number) => mk('Filter coffee', 'Filter kaapi', at(d, 7, 40));
 const chai = (d: number, h: number) => mk('Masala chai', 'Masala chai', at(d, h, 0), { milk: 'Dairy', sugar: '1 spoon' });
 const flat = (d: number) => mk('Flat white, oat', 'Flat white', at(d, 11, 15), { milk: 'Oat', where: 'Cafe', place: 'Blue Tokai, HSR Layout', price: 290 });
 
-/** Last 6 days: 3, 4, 2, 5, 3, 1 cups. Today: filter coffee and a flat white. */
-const seedCups: Cup[] = [
-  filter(6), chai(6, 11), chai(6, 17),
-  filter(5), chai(5, 11), chai(5, 17), mk('Green tea', 'Green tea', at(5, 15, 0)),
-  filter(4), chai(4, 17),
-  filter(3), flat(3), chai(3, 13), chai(3, 17), mk('Cold brew', 'Cold brew', at(3, 15, 30), { where: 'Cafe', place: 'Third Wave', price: 260 }),
-  filter(2), chai(2, 11), chai(2, 17),
-  filter(1),
-  filter(0), flat(0),
-];
+/** A fresh install: no cups, the 400 mg limit, last cup at 3 pm. */
+export const empty = (): SipsData => ({ cups: [], usuals: [], limit: 400, lastCup: '3:00 pm' });
 
-export const useSips = persisted<Sips>('sips', (set) => ({
-  cups: seedCups,
+/** Last 6 days: 3, 4, 2, 5, 3, 1 cups. Today: filter coffee and a flat white. Plus three usual drinks. */
+export const seed = (): SipsData => ({
+  cups: [
+    filter(6), chai(6, 11), chai(6, 17),
+    filter(5), chai(5, 11), chai(5, 17), mk('Green tea', 'Green tea', at(5, 15, 0)),
+    filter(4), chai(4, 17),
+    filter(3), flat(3), chai(3, 13), chai(3, 17), mk('Cold brew', 'Cold brew', at(3, 15, 30), { where: 'Cafe', place: 'Third Wave', price: 260 }),
+    filter(2), chai(2, 11), chai(2, 17),
+    filter(1),
+    filter(0), flat(0),
+  ],
   usuals: [
     { id: 'u1', name: 'Flat white, oat', drink: 'Flat white', size: 'Medium', milk: 'Oat', sugar: 'None', where: 'Cafe', place: 'Blue Tokai, HSR Layout', price: 290, note: 'Blue Tokai. Usually ₹290' },
     { id: 'u2', name: 'Masala chai, less sugar', drink: 'Masala chai', size: 'Medium', milk: 'Dairy', sugar: '1 spoon', where: 'Home', place: '', price: null, note: 'Home. 2 a day' },
@@ -94,11 +103,21 @@ export const useSips = persisted<Sips>('sips', (set) => ({
   ],
   limit: 400,
   lastCup: '3:00 pm',
-  add: (c) => set((s) => ({ cups: [...s.cups.filter((x) => x.at > Date.now() - 60 * 86400000), { ...c, id: uid(), mg: caffeine(c.drink, c.size) }] })),
-  addUsual: (u) => set((s) => (s.usuals.some((x) => x.name === u.name && x.place === u.place) ? {} : { usuals: [...s.usuals, { ...u, id: uid() }] })),
-  setLimit: (limit) => set({ limit }),
-  setLastCup: (lastCup) => set({ lastCup }),
-}));
+});
+
+export const useSips = persisted('sips', {
+  version: 2,
+  empty,
+  seed,
+  // The v1 seed made up cup ids and used times relative to install day.
+  migrations: { 2: dropSeedStep(seed, empty, ['id', 'at']) },
+  actions: (set): SipsActions => ({
+    add: (c) => set((s) => ({ cups: [...s.cups.filter((x) => x.at > Date.now() - 60 * 86400000), { ...c, id: uid(), mg: caffeine(c.drink, c.size) }] })),
+    addUsual: (u) => set((s) => (s.usuals.some((x) => x.name === u.name && x.place === u.place) ? {} : { usuals: [...s.usuals, { ...u, id: uid() }] })),
+    setLimit: (limit) => set({ limit }),
+    setLastCup: (lastCup) => set({ lastCup }),
+  }),
+});
 
 export const cupsOn = (cups: Cup[], d: Date) => cups.filter((c) => dayKey(new Date(c.at)) === dayKey(d));
 

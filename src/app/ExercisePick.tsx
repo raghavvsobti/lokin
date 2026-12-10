@@ -5,7 +5,7 @@ import { Pressable, TextInput, View } from 'react-native';
 import { weekday } from '@/features/glow/dates';
 import { GLOW_ICONS, tapHaptic } from '@/features/glow/parts';
 import { LIBRARY, MUSCLES, type Muscle } from '@/features/gym/library';
-import { dayTitle, useGym } from '@/features/gym/store';
+import { dayTitle, useGym, planDay } from '@/features/gym/store';
 import { back, go } from '@/lib/routes';
 import { F, useTheme } from '@/theme';
 import { Header, Icon, NavBtn, Note, Pills, Screen, T } from '@/ui';
@@ -20,8 +20,8 @@ export default function ExercisePick() {
   const [q, setQ] = useState('');
 
   let day = p.day != null && !Number.isNaN(+p.day) ? Math.max(0, Math.min(6, +p.day)) : weekday();
-  if (p.day == null) for (let i = 0; i < 7 && g.days[day].type === 'Rest'; i++) day = (day + 1) % 7;
-  const plan = g.days[day];
+  if (p.day == null) for (let i = 0; i < 7 && planDay(g.days, day).type === 'Rest'; i++) day = (day + 1) % 7;
+  const plan = planDay(g.days, day);
   const swap = p.swap && plan.ex.includes(p.swap) ? p.swap : null;
 
   const query = q.trim().toLowerCase();

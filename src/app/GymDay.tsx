@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 
 import { weekday } from '@/features/glow/dates';
 import { tapHaptic } from '@/features/glow/parts';
-import { cfgOf, dayTitle, FOCUS, sessionKey, setsText, useGym } from '@/features/gym/store';
+import { cfgOf, dayTitle, FOCUS, sessionKey, setsText, useGym, planDay } from '@/features/gym/store';
 import { mmss, useRestTimer } from '@/features/gym/timer';
 import { back, go } from '@/lib/routes';
 import { useTheme } from '@/theme';
@@ -16,7 +16,7 @@ export default function GymDay() {
   const params = useLocalSearchParams<{ day?: string }>();
   const day = params.day != null && !Number.isNaN(+params.day) ? Math.max(0, Math.min(6, +params.day)) : weekday();
   const g = useGym();
-  const plan = g.days[day];
+  const plan = planDay(g.days, day);
   const done = g.session?.key === sessionKey(day) ? g.session.done : {};
   const timer = useRestTimer(g.rest);
   const total = plan.ex.reduce((a, n) => a + cfgOf(g.cfg, n).sets, 0);

@@ -1,4 +1,4 @@
-import { persisted, uid } from '@/lib/store';
+import { dropSeedStep, persisted, uid } from '@/lib/store';
 import type { ArtKey } from './art';
 import { addDays, dayKey, minutesOf, sortTimes } from './time';
 
@@ -52,7 +52,7 @@ export type CameTrue = { id: string; title: string; sub: string; when: string; t
 export type Mark = { read: boolean; heard: boolean; done: boolean };
 const EMPTY: Mark = { read: false, heard: false, done: false };
 
-type State = {
+type ManifestData = {
   items: Manifestation[];
   pictures: Picture[];
   cameTrue: CameTrue[];
@@ -60,6 +60,8 @@ type State = {
   marks: Record<string, Record<string, Mark>>;
   /** Days on which every session was done. */
   lit: string[];
+};
+type ManifestActions = {
   setMark: (day: string, key: string, patch: Partial<Mark>) => void;
   /** Marks a session done. Returns true when that lights the day. */
   complete: (day: string, key: string) => boolean;
@@ -69,6 +71,13 @@ type State = {
   addPictures: (p: Omit<Picture, 'id'>[]) => void;
   removePicture: (id: string) => void;
 };
+type State = ManifestData & ManifestActions;
+
+declare module '@/lib/store' {
+  interface StoreDataMap {
+    manifest: ManifestData;
+  }
+}
 
 /* ---------- pure helpers ---------- */
 
@@ -147,63 +156,72 @@ export function titleFrom(body: string): string {
 
 /* ---------- seed ---------- */
 
-const today = new Date();
-const since = (days: number) => dayKey(addDays(today, -(days - 1)));
-const T = dayKey(today);
-
-const seedItems: Manifestation[] = [
-  { id: 'run', title: 'Run 10 km', text: 'I am strong, calm and ready for my 10 km run.', mode: 'Both', times: ['6:30 am', '1:00 pm', '10:00 pm'], recording: { uri: null, name: 'run-10k.m4a', secs: 72 }, since: since(64), notifs: [], scheduled: false },
-  { id: 'home', title: 'Home with a balcony', text: 'I am at home in my bright flat with a balcony.', mode: 'Read', times: ['6:30 am'], recording: null, since: since(342), notifs: [], scheduled: false },
-  { id: 'japan', title: 'See Japan in spring', text: 'I am walking under the cherry blossoms in Kyoto.', mode: 'Listen', times: ['10:00 pm'], recording: { uri: null, name: 'japan-spring.m4a', secs: 64 }, since: since(281), notifs: [], scheduled: false },
-];
-
-const seedPictures: Picture[] = [
-  { id: 'p1', title: 'See Japan in spring', area: 'Travel', art: 'mountain', bg: '#ffd6e7', tall: true, for: ['japan', 'run'] },
-  { id: 'p2', title: 'Run 10 km', area: 'Body', art: 'shoe', bg: '#e2f0e8', tall: false, for: ['run'] },
-  { id: 'p3', title: 'Home with a balcony', area: 'Home', art: 'house', bg: '#fff1bd', tall: false, for: ['home', 'run'] },
-  { id: 'p4', title: 'Lead my own team', area: 'Work', art: 'laptop', bg: '#dfeefa', tall: true, for: [] },
-  { id: 'p5', title: 'Family trip every year', area: 'Travel', art: 'family', bg: '#ffe7d6', tall: false, for: [] },
-  { id: 'p6', title: 'A garden that grows', area: 'Home', art: 'plant', bg: '#ddf1e6', tall: false, for: [] },
-];
-
 const done: Mark = { read: true, heard: true, done: true };
 
-export const useManifest = persisted<State>('manifest', (set, get) => ({
-  items: seedItems,
-  pictures: seedPictures,
-  cameTrue: [
-    { id: 'c1', title: 'Promotion at work', sub: 'Manifested for 7 months', when: '3 Aug' },
-    { id: 'c2', title: 'Bought my first car', sub: 'Manifested for 1 year', when: 'Mar 2024', to: 'CarCheck' },
-  ],
-  marks: {
-    [T]: {
-      [sessionKey('run', '6:30 am')]: done,
-      [sessionKey('home', '6:30 am')]: { read: true, heard: false, done: true },
-      [sessionKey('run', '1:00 pm')]: done,
-      [sessionKey('japan', '10:00 pm')]: { read: false, heard: true, done: true },
+/** A fresh install: nothing to manifest yet. */
+export const empty = (): ManifestData => ({ items: [], pictures: [], cameTrue: [], marks: {}, lit: [] });
+
+/** Sample manifestations, vision board, wins and a 12 day streak from the Manifest artboards. */
+export const seed = (): ManifestData => {
+  const today = new Date();
+  const since = (days: number) => dayKey(addDays(today, -(days - 1)));
+  const T = dayKey(today);
+  return {
+    items: [
+      { id: 'run', title: 'Run 10 km', text: 'I am strong, calm and ready for my 10 km run.', mode: 'Both', times: ['6:30 am', '1:00 pm', '10:00 pm'], recording: { uri: null, name: 'run-10k.m4a', secs: 72 }, since: since(64), notifs: [], scheduled: false },
+      { id: 'home', title: 'Home with a balcony', text: 'I am at home in my bright flat with a balcony.', mode: 'Read', times: ['6:30 am'], recording: null, since: since(342), notifs: [], scheduled: false },
+      { id: 'japan', title: 'See Japan in spring', text: 'I am walking under the cherry blossoms in Kyoto.', mode: 'Listen', times: ['10:00 pm'], recording: { uri: null, name: 'japan-spring.m4a', secs: 64 }, since: since(281), notifs: [], scheduled: false },
+    ],
+    pictures: [
+      { id: 'p1', title: 'See Japan in spring', area: 'Travel', art: 'mountain', bg: '#ffd6e7', tall: true, for: ['japan', 'run'] },
+      { id: 'p2', title: 'Run 10 km', area: 'Body', art: 'shoe', bg: '#e2f0e8', tall: false, for: ['run'] },
+      { id: 'p3', title: 'Home with a balcony', area: 'Home', art: 'house', bg: '#fff1bd', tall: false, for: ['home', 'run'] },
+      { id: 'p4', title: 'Lead my own team', area: 'Work', art: 'laptop', bg: '#dfeefa', tall: true, for: [] },
+      { id: 'p5', title: 'Family trip every year', area: 'Travel', art: 'family', bg: '#ffe7d6', tall: false, for: [] },
+      { id: 'p6', title: 'A garden that grows', area: 'Home', art: 'plant', bg: '#ddf1e6', tall: false, for: [] },
+    ],
+    cameTrue: [
+      { id: 'c1', title: 'Promotion at work', sub: 'Manifested for 7 months', when: '3 Aug' },
+      { id: 'c2', title: 'Bought my first car', sub: 'Manifested for 1 year', when: 'Mar 2024', to: 'CarCheck' },
+    ],
+    marks: {
+      [T]: {
+        [sessionKey('run', '6:30 am')]: done,
+        [sessionKey('home', '6:30 am')]: { read: true, heard: false, done: true },
+        [sessionKey('run', '1:00 pm')]: done,
+        [sessionKey('japan', '10:00 pm')]: { read: false, heard: true, done: true },
+      },
     },
-  },
-  lit: Array.from({ length: 12 }, (_, i) => dayKey(addDays(today, -(i + 1)))),
+    lit: Array.from({ length: 12 }, (_, i) => dayKey(addDays(today, -(i + 1)))),
+  };
+};
 
-  setMark: (day, key, patch) =>
-    set((s) => ({ marks: { ...s.marks, [day]: { ...s.marks[day], [key]: { ...markOf(s.marks, day, key), ...patch } } } })),
+export const useManifest = persisted('manifest', {
+  version: 2,
+  empty,
+  seed,
+  migrations: { 2: dropSeedStep(seed, empty) },
+  actions: (set, get): ManifestActions => ({
+    setMark: (day, key, patch) =>
+      set((s) => ({ marks: { ...s.marks, [day]: { ...s.marks[day], [key]: { ...markOf(s.marks, day, key), ...patch } } } })),
 
-  complete: (day, key) => {
-    get().setMark(day, key, { done: true });
-    const s = get();
-    const lights = dayComplete(s.items, s.marks, day);
-    if (lights && !s.lit.includes(day)) set({ lit: [...s.lit, day] });
-    return lights;
-  },
+    complete: (day, key) => {
+      get().setMark(day, key, { done: true });
+      const s = get();
+      const lights = dayComplete(s.items, s.marks, day);
+      if (lights && !s.lit.includes(day)) set({ lit: [...s.lit, day] });
+      return lights;
+    },
 
-  save: (m) =>
-    set((s) => ({ items: s.items.some((x) => x.id === m.id) ? s.items.map((x) => (x.id === m.id ? m : x)) : [...s.items, m] })),
+    save: (m) =>
+      set((s) => ({ items: s.items.some((x) => x.id === m.id) ? s.items.map((x) => (x.id === m.id ? m : x)) : [...s.items, m] })),
 
-  setNotifs: (id, notifs) => set((s) => ({ items: s.items.map((x) => (x.id === id ? { ...x, notifs, scheduled: true } : x)) })),
+    setNotifs: (id, notifs) => set((s) => ({ items: s.items.map((x) => (x.id === id ? { ...x, notifs, scheduled: true } : x)) })),
 
-  remove: (id) => set((s) => ({ items: s.items.filter((x) => x.id !== id), pictures: s.pictures.map((p) => ({ ...p, for: p.for.filter((f) => f !== id) })) })),
+    remove: (id) => set((s) => ({ items: s.items.filter((x) => x.id !== id), pictures: s.pictures.map((p) => ({ ...p, for: p.for.filter((f) => f !== id) })) })),
 
-  addPictures: (ps) => set((s) => ({ pictures: [...s.pictures, ...ps.map((p) => ({ ...p, id: uid() }))] })),
+    addPictures: (ps) => set((s) => ({ pictures: [...s.pictures, ...ps.map((p) => ({ ...p, id: uid() }))] })),
 
-  removePicture: (id) => set((s) => ({ pictures: s.pictures.filter((p) => p.id !== id) })),
-}));
+    removePicture: (id) => set((s) => ({ pictures: s.pictures.filter((p) => p.id !== id) })),
+    }),
+  });

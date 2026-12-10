@@ -1,4 +1,4 @@
-import { persisted, uid } from '@/lib/store';
+import { dropSeedStep, persisted, uid } from '@/lib/store';
 import { addDays, dayMonShort, nextWeekday } from '@/features/stash/dates';
 
 export const CATS = ['Jacket', 'Shirt', 'Jeans', 'Shoes', 'Other'] as const;
@@ -59,11 +59,13 @@ export type Fit = {
 /** A photo picked on ClothPhotos: a real uri, or one of the sample drawings. */
 export type DraftPhoto = { uri?: string; sample?: { cat: ClothCat; tint: string } };
 
-type Wardrobe = {
+type WardrobeData = {
   items: Cloth[];
   fits: Fit[];
   /** Photos carried from ClothPhotos (step 1) to ClothAdd (step 2). */
   draft: DraftPhoto[];
+};
+type WardrobeActions = {
   setDraft: (d: DraftPhoto[]) => void;
   add: (c: Omit<Cloth, 'id' | 'wears' | 'fitChecks' | 'addedAt'>) => string;
   update: (id: string, p: Partial<Cloth>) => void;
@@ -71,6 +73,12 @@ type Wardrobe = {
   setWash: (id: string, on: boolean) => void;
   logFit: (f: { place: string; items: string[]; photo?: string; rating: string; wash: boolean }) => void;
 };
+
+declare module '@/lib/store' {
+  interface StoreDataMap {
+    wardrobe: WardrobeData;
+  }
+}
 
 export const WASH_DAYS = 3;
 
@@ -110,32 +118,42 @@ const seedFits = (): Fit[] => [
 
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
-export const useWardrobe = persisted<Wardrobe>('wardrobe', (set) => ({
-  items: seedItems(),
-  fits: seedFits(),
-  draft: [],
-  setDraft: (draft) => set({ draft }),
-  add: (c) => {
-    const id = uid();
-    set((s) => ({ items: [{ ...c, id, wears: 0, fitChecks: 0, addedAt: new Date().toISOString() }, ...s.items] }));
-    return id;
-  },
-  update: (id, p) => set((s) => ({ items: s.items.map((i) => (i.id === id ? { ...i, ...p } : i)) })),
-  remove: (id) => set((s) => ({ items: s.items.filter((i) => i.id !== id), fits: s.fits.map((f) => ({ ...f, items: f.items.filter((x) => x !== id) })).filter((f) => f.items.length) })),
-  setWash: (id, on) => set((s) => ({ items: s.items.map((i) => (i.id === id ? { ...i, washUntil: on ? addDays(new Date(), WASH_DAYS) : undefined } : i)) })),
-  logFit: ({ place, items, photo, rating, wash }) =>
-    set((s) => {
-      const now = new Date().toISOString();
-      const before = s.fits.filter((f) => sameSet(f.items, items)).length;
-      const fit: Fit = { id: uid(), date: now, place, items, photo, rating, times: before + 1 };
-      return {
-        fits: [fit, ...s.fits],
-        items: s.items.map((i) =>
-          items.includes(i.id) ? { ...i, wears: i.wears + 1, fitChecks: i.fitChecks + 1, lastWorn: now, washUntil: wash && i.cat !== 'Shoes' ? addDays(now, WASH_DAYS) : i.washUntil } : i,
-        ),
-      };
-    }),
-}));
+/** A fresh install: an empty wardrobe. */
+export const empty = (): WardrobeData => ({ items: [], fits: [], draft: [] });
+
+/** Sample pieces and logged fits from the Wardrobe artboards. */
+export const seed = (): WardrobeData => ({ items: seedItems(), fits: seedFits(), draft: [] });
+
+export const useWardrobe = persisted('wardrobe', {
+  version: 2,
+  empty,
+  seed,
+  // The v1 seed dated the newest fit and the wash from install day.
+  migrations: { 2: dropSeedStep(seed, empty, ['date', 'washUntil']) },
+  actions: (set): WardrobeActions => ({
+    setDraft: (draft) => set({ draft }),
+    add: (c) => {
+      const id = uid();
+      set((s) => ({ items: [{ ...c, id, wears: 0, fitChecks: 0, addedAt: new Date().toISOString() }, ...s.items] }));
+      return id;
+    },
+    update: (id, p) => set((s) => ({ items: s.items.map((i) => (i.id === id ? { ...i, ...p } : i)) })),
+    remove: (id) => set((s) => ({ items: s.items.filter((i) => i.id !== id), fits: s.fits.map((f) => ({ ...f, items: f.items.filter((x) => x !== id) })).filter((f) => f.items.length) })),
+    setWash: (id, on) => set((s) => ({ items: s.items.map((i) => (i.id === id ? { ...i, washUntil: on ? addDays(new Date(), WASH_DAYS) : undefined } : i)) })),
+    logFit: ({ place, items, photo, rating, wash }) =>
+      set((s) => {
+        const now = new Date().toISOString();
+        const before = s.fits.filter((f) => sameSet(f.items, items)).length;
+        const fit: Fit = { id: uid(), date: now, place, items, photo, rating, times: before + 1 };
+        return {
+          fits: [fit, ...s.fits],
+          items: s.items.map((i) =>
+            items.includes(i.id) ? { ...i, wears: i.wears + 1, fitChecks: i.fitChecks + 1, lastWorn: now, washUntil: wash && i.cat !== 'Shoes' ? addDays(now, WASH_DAYS) : i.washUntil } : i,
+          ),
+        };
+      }),
+  }),
+});
 
 /* ---------- selectors ---------- */
 

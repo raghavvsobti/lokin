@@ -1,5 +1,5 @@
 import { addDays, dayKey } from '@/features/glow/dates';
-import { persisted, uid } from '@/lib/store';
+import { dropSeedStep, persisted, uid } from '@/lib/store';
 
 export type MealPlace = 'Eating in' | 'Eating out' | 'Other';
 export const MEAL_PLACES: MealPlace[] = ['Eating in', 'Eating out', 'Other'];
@@ -23,11 +23,13 @@ export type CardKey = 'blood' | 'allergies' | 'conditions' | 'first' | 'second' 
 /** One night of sleep (minutes) and one day of steps, keyed by day. */
 export type BodyDay = { day: string; sleep: number; steps: number };
 
-type Glow = {
+type GlowData = {
   meals: Meal[];
   sick: Sickness[];
   card: Record<CardKey, string>;
   body: BodyDay[];
+};
+type GlowActions = {
   setMeal: (slot: MealSlot, p: Partial<Pick<Meal, 'place' | 'food'>>) => void;
   startSick: (what: string) => void;
   updateSick: (id: string, p: Partial<Sickness>) => void;
@@ -35,36 +37,58 @@ type Glow = {
   setCard: (k: CardKey, v: string) => void;
 };
 
-const now = new Date();
-const ago = (n: number) => dayKey(addDays(now, -n));
+declare module '@/lib/store' {
+  interface StoreDataMap {
+    glow: GlowData;
+  }
+}
+
+/** A fresh install: no meals, no sick days, an empty health card. */
+export const empty = (): GlowData => ({
+  meals: [],
+  sick: [],
+  card: { blood: '', allergies: '', conditions: '', first: '', second: '', doctor: '' },
+  body: [],
+});
 
 /**
- * Sample sleep and steps. Health Connect is not installed in this build, so
+ * Sample meal, sick days, and sleep and steps. Health Connect is not installed in this build, so
  * Recharge reads these seeded days (last 7 nights, today's steps).
  */
-const SLEEP = [390, 432, 360, 450, 348, 480, 468];
-const seedBody: BodyDay[] = SLEEP.map((sleep, i) => ({ day: ago(7 - i), sleep, steps: 5000 + i * 431 })).concat([{ day: ago(0), sleep: 432, steps: 6240 }]);
+export const seed = (): GlowData => {
+  const now = new Date();
+  const ago = (n: number) => dayKey(addDays(now, -n));
+  const SLEEP = [390, 432, 360, 450, 348, 480, 468];
+  return {
+    meals: [{ day: ago(0), slot: 'Lunch', place: 'Eating in', food: 'Dal, rice, bhindi, curd' }],
+    sick: [
+      { id: 'cold', what: 'Cold', start: '2026-10-12', end: '2026-10-15', note: 'Rest and steam helped' },
+      { id: 'fever', what: 'Fever', start: '2026-07-08', end: '2026-07-10', note: 'Saw Dr Mehta' },
+    ],
+    card: { blood: '', allergies: '', conditions: '', first: '', second: '', doctor: '' },
+    body: SLEEP.map((sleep, i) => ({ day: ago(7 - i), sleep, steps: 5000 + i * 431 })).concat([{ day: ago(0), sleep: 432, steps: 6240 }]),
+  };
+};
 
-export const useGlow = persisted<Glow>('glow', (set) => ({
-  meals: [{ day: ago(0), slot: 'Lunch', place: 'Eating in', food: 'Dal, rice, bhindi, curd' }],
-  sick: [
-    { id: 'cold', what: 'Cold', start: '2026-10-12', end: '2026-10-15', note: 'Rest and steam helped' },
-    { id: 'fever', what: 'Fever', start: '2026-07-08', end: '2026-07-10', note: 'Saw Dr Mehta' },
-  ],
-  card: { blood: '', allergies: '', conditions: '', first: '', second: '', doctor: '' },
-  body: seedBody,
-  setMeal: (slot, p) => set((s) => {
-    const day = dayKey();
-    const has = s.meals.some((m) => m.day === day && m.slot === slot);
-    const meals = has
-      ? s.meals.map((m) => (m.day === day && m.slot === slot ? { ...m, ...p } : m))
-      : [...s.meals.slice(-40), { day, slot, place: 'Eating in' as MealPlace, food: '', ...p }];
-    return { meals };
+export const useGlow = persisted('glow', {
+  version: 2,
+  empty,
+  seed,
+  migrations: { 2: dropSeedStep(seed, empty) },
+  actions: (set): GlowActions => ({
+    setMeal: (slot, p) => set((s) => {
+      const day = dayKey();
+      const has = s.meals.some((m) => m.day === day && m.slot === slot);
+      const meals = has
+        ? s.meals.map((m) => (m.day === day && m.slot === slot ? { ...m, ...p } : m))
+        : [...s.meals.slice(-40), { day, slot, place: 'Eating in' as MealPlace, food: '', ...p }];
+      return { meals };
+    }),
+    startSick: (what) => set((s) => ({ sick: [{ id: uid(), what, start: dayKey(), note: '' }, ...s.sick] })),
+    updateSick: (id, p) => set((s) => ({ sick: s.sick.map((x) => (x.id === id ? { ...x, ...p } : x)) })),
+    endSick: (id) => set((s) => ({ sick: s.sick.map((x) => (x.id === id ? { ...x, end: dayKey() } : x)) })),
+    setCard: (k, v) => set((s) => ({ card: { ...s.card, [k]: v } })),
   }),
-  startSick: (what) => set((s) => ({ sick: [{ id: uid(), what, start: dayKey(), note: '' }, ...s.sick] })),
-  updateSick: (id, p) => set((s) => ({ sick: s.sick.map((x) => (x.id === id ? { ...x, ...p } : x)) })),
-  endSick: (id) => set((s) => ({ sick: s.sick.map((x) => (x.id === id ? { ...x, end: dayKey() } : x)) })),
-  setCard: (k, v) => set((s) => ({ card: { ...s.card, [k]: v } })),
-}));
+});
 
 export const activeSick = (list: Sickness[]) => list.find((x) => !x.end);

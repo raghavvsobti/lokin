@@ -24,7 +24,8 @@ const KIND: Record<PingKind, { bg: string; d: string }> = {
 function Item({ it, first }: { it: InboxItem; first: boolean }) {
   const { c } = useTheme();
   const markRead = useInbox((s) => s.markRead);
-  const k = KIND[it.kind];
+  // Kinds without an icon yet (D12) show the manifest one until this screen is redrawn.
+  const k = KIND[it.kind as PingKind] ?? KIND.manifest;
   return (
     <Pressable onPress={() => { markRead(it.id); go(it.to); }} accessibilityRole="link"
       style={{ paddingVertical: 12, flexDirection: 'row', gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.line }}>

@@ -2,7 +2,7 @@ import { addDays, daysAgo, daysBetween, fmtShort, group, rupees, seedDay, span, 
 import { cancel, scheduleOn } from '@/features/home/device';
 import { useInbox } from '@/lib/inbox';
 import { scheduleDaily } from '@/lib/notify';
-import { persisted, uid } from '@/lib/store';
+import { dropSeedStep, persisted, uid } from '@/lib/store';
 
 export const SEGS = ['Groceries', 'Smell good', 'Pooja kit'] as const;
 export type Seg = (typeof SEGS)[number];
@@ -60,9 +60,8 @@ export const buyLine = (s: Supply) => {
   return `Bought ${fmtShort(b.date)}. ${rupees(b.price)}${b.size ? `, ${b.size}` : ''}`;
 };
 
-type State = {
-  items: Supply[];
-  trips: Trip[];
+type SuppliesData = { items: Supply[]; trips: Trip[] };
+type SuppliesActions = {
   add: (s: Omit<Supply, 'id' | 'reminder'>) => string;
   update: (id: string, p: Partial<Supply>) => void;
   /** Log a new buy. Learns the pace and clears the Remind nag. */
@@ -71,12 +70,18 @@ type State = {
   remind: (id: string) => Promise<void>;
 };
 
+declare module '@/lib/store' {
+  interface StoreDataMap {
+    supplies: SuppliesData;
+  }
+}
+
 const buy = (date: string, price: number, size = '', store = ''): Purchase => ({ id: uid(), date: seedDay(date), price, size, store });
 const item = (name: string, kind: Kind, lastsDays: number, buys: Purchase[], reminder = false): Supply => ({
   id: name.toLowerCase().replace(/[^a-z]+/g, '-'), name, kind, seg: kindSeg(kind), buys, lastsDays, remindAt: 25, reminder,
 });
 
-const seed = (): Supply[] => [
+const seedItems = (): Supply[] => [
   item('Toor dal', 'Other', 14, [buy('2025-11-28', 180, '1 kg', 'Lulu')]),
   item('Tea', 'Other', 25.5, [buy('2025-11-20', 280, '500 g', 'Lulu')]),
   item('Atta', 'Other', 21, [buy('2025-11-28', 320, '5 kg', 'Lulu')]),
@@ -91,43 +96,57 @@ const seed = (): Supply[] => [
   item('Sindoor', 'Pooja', 237, [buy('2025-08-14', 60, '', 'Pooja store, Karama')]),
 ];
 
-export const useSupplies = persisted<State>('supplies', (set, get) => ({
-  items: seed(),
+/** A fresh install: nothing tracked. */
+export const empty = (): SuppliesData => ({ items: [], trips: [] });
+
+/** Sample groceries, perfumes and pooja items from the Supplies artboards. */
+export const seed = (): SuppliesData => ({
+  items: seedItems(),
   trips: [{ id: 't1', store: 'Lulu', date: seedDay('2025-12-06'), items: 18, total: 2340 }],
-  add: (s) => {
-    const id = uid();
-    set((st) => ({ items: [...st.items, { ...s, id, reminder: false }] }));
-    return id;
-  },
-  update: (id, p) => set((st) => ({ items: st.items.map((s) => (s.id === id ? { ...s, ...p } : s)) })),
-  logBuy: (id, b) => {
-    const s = get().items.find((x) => x.id === id);
-    if (!s) return;
-    cancel(s.remindId);
-    cancel(s.autoId);
-    const buys = [{ ...b, id: uid() }, ...s.buys].sort((a, z) => (a.date < z.date ? 1 : -1));
-    const pace = learnedPace(buys);
-    const next: Supply = { ...s, buys, lastsDays: pace ? Math.round(pace) : s.lastsDays, reminder: false, remindId: null, autoId: null };
-    set((st) => ({ items: st.items.map((x) => (x.id === id ? next : x)) }));
-    scheduleLow(next).then((autoId) => get().update(id, { autoId }));
-  },
-  remind: async (id) => {
-    const s = get().items.find((x) => x.id === id);
-    if (!s) return;
-    if (s.reminder) {
-      await cancel(s.remindId);
-      get().update(id, { reminder: false, remindId: null });
-      return;
-    }
-    const last = s.buys[0];
-    const title = `Refill radar: ${s.name}`;
-    const body = `${leftLine(s)} left. ${last ? `Bought ${fmtShort(last.date)} for ${group(last.price)}.` : ''}`.trim();
-    get().update(id, { reminder: true });
-    useInbox.getState().push({ kind: 'refill', title, body, when: 'now', to: 'SupplyItem' });
-    const remindId = await scheduleDaily('refill', title, body, '6:00 pm', 'SupplyItem');
-    get().update(id, { remindId });
-  },
-}));
+});
+
+export const useSupplies = persisted('supplies', {
+  version: 2,
+  empty,
+  seed,
+  // The v1 seed made up purchase ids at random.
+  migrations: { 2: dropSeedStep(seed, empty, ['id']) },
+  actions: (set, get): SuppliesActions => ({
+    add: (s) => {
+      const id = uid();
+      set((st) => ({ items: [...st.items, { ...s, id, reminder: false }] }));
+      return id;
+    },
+    update: (id, p) => set((st) => ({ items: st.items.map((s) => (s.id === id ? { ...s, ...p } : s)) })),
+    logBuy: (id, b) => {
+      const s = get().items.find((x) => x.id === id);
+      if (!s) return;
+      cancel(s.remindId);
+      cancel(s.autoId);
+      const buys = [{ ...b, id: uid() }, ...s.buys].sort((a, z) => (a.date < z.date ? 1 : -1));
+      const pace = learnedPace(buys);
+      const next: Supply = { ...s, buys, lastsDays: pace ? Math.round(pace) : s.lastsDays, reminder: false, remindId: null, autoId: null };
+      set((st) => ({ items: st.items.map((x) => (x.id === id ? next : x)) }));
+      scheduleLow(next).then((autoId) => get().update(id, { autoId }));
+    },
+    remind: async (id) => {
+      const s = get().items.find((x) => x.id === id);
+      if (!s) return;
+      if (s.reminder) {
+        await cancel(s.remindId);
+        get().update(id, { reminder: false, remindId: null });
+        return;
+      }
+      const last = s.buys[0];
+      const title = `Refill radar: ${s.name}`;
+      const body = `${leftLine(s)} left. ${last ? `Bought ${fmtShort(last.date)} for ${group(last.price)}.` : ''}`.trim();
+      get().update(id, { reminder: true });
+      useInbox.getState().push({ kind: 'refill', title, body, when: 'now', to: 'SupplyItem' });
+      const remindId = await scheduleDaily('refill', title, body, '6:00 pm', 'SupplyItem');
+      get().update(id, { remindId });
+    },
+  }),
+});
 
 /** One ping on the day the item reaches its remind level. */
 export function scheduleLow(s: Supply) {

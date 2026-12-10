@@ -1,4 +1,4 @@
-import { persisted } from '@/lib/store';
+import { dropSeedStep, persisted } from '@/lib/store';
 
 /**
  * Screen time per app group. Reading real usage needs Android's UsageStatsManager,
@@ -7,16 +7,26 @@ import { persisted } from '@/lib/store';
  */
 export type AppUse = { name: string; today: number; yesterday: number };
 
-type ScreenTime = {
+type ScreenTimeData = {
   apps: AppUse[];
   /** Minutes a day, by app name. */
   limits: Record<string, number>;
-  cycleLimit: (name: string) => void;
 };
+type ScreenTimeActions = { cycleLimit: (name: string) => void };
+
+declare module '@/lib/store' {
+  interface StoreDataMap {
+    screentime: ScreenTimeData;
+  }
+}
 
 export const LIMIT_STEPS = [15, 30, 60, 90, 120] as const;
 
-export const useScreenTime = persisted<ScreenTime>('screentime', (set) => ({
+/** A fresh install: no usage, no limits. */
+export const empty = (): ScreenTimeData => ({ apps: [], limits: {} });
+
+/** The artboard's sample day. */
+export const seed = (): ScreenTimeData => ({
   apps: [
     { name: 'Video', today: 62, yesterday: 80 },
     { name: 'Chat', today: 41, yesterday: 47 },
@@ -25,17 +35,26 @@ export const useScreenTime = persisted<ScreenTime>('screentime', (set) => ({
     { name: 'lokin', today: 12, yesterday: 12 },
   ],
   limits: { Video: 60, Games: 30 },
-  /** No limit -> 15m -> 30m -> 1h -> 1h 30m -> 2h -> no limit. */
-  cycleLimit: (name) =>
-    set((s) => {
-      const cur = s.limits[name];
-      const i = cur == null ? -1 : LIMIT_STEPS.indexOf(cur as (typeof LIMIT_STEPS)[number]);
-      const limits = { ...s.limits };
-      if (i + 1 >= LIMIT_STEPS.length) delete limits[name];
-      else limits[name] = LIMIT_STEPS[i + 1];
-      return { limits };
-    }),
-}));
+});
+
+export const useScreenTime = persisted('screentime', {
+  version: 2,
+  empty,
+  seed,
+  migrations: { 2: dropSeedStep(seed, empty) },
+  actions: (set): ScreenTimeActions => ({
+    /** No limit -> 15m -> 30m -> 1h -> 1h 30m -> 2h -> no limit. */
+    cycleLimit: (name) =>
+      set((s) => {
+        const cur = s.limits[name];
+        const i = cur == null ? -1 : LIMIT_STEPS.indexOf(cur as (typeof LIMIT_STEPS)[number]);
+        const limits = { ...s.limits };
+        if (i + 1 >= LIMIT_STEPS.length) delete limits[name];
+        else limits[name] = LIMIT_STEPS[i + 1];
+        return { limits };
+      }),
+  }),
+});
 
 /** 160 -> "2h 40m", 41 -> "41m". */
 export function hm(min: number) {

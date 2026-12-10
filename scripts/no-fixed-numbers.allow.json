@@ -1,0 +1,7 @@
+{
+  "comment": "Texts that may hold a literal number next to a unit because the number is a true constant. A text is allowed when it contains one of these strings.",
+  "allow": [
+    "Step 1 of 2",
+    "5 min zen streak"
+  ]
+}

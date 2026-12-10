@@ -1,5 +1,5 @@
 import type { PingKind } from '@/lib/inbox';
-import { persisted, uid } from '@/lib/store';
+import { dropSeedStep, persisted, uid } from '@/lib/store';
 import { daysText, EVERY_DAY, fmtTime, fmtTimeShort, type Days } from '@/features/today/dates';
 
 export const STYLES = ['Silent', 'Notification', 'Alarm'] as const;
@@ -57,7 +57,7 @@ export function alarmSub(a: Alarm): string {
 const base = { sound: 'Temple bells', snooze: '5 min, 3 times', vibrate: true, ringUntilTicked: true, quietHours: false, skipHolidays: false, on: true, notifIds: [] as string[] };
 const MON_SAT = [true, true, true, true, true, true, false];
 
-const seed: Alarm[] = [
+const seedAlarms = (): Alarm[] => [
   { ...base, id: 'wake', label: 'Wake up', kind: 'time', minutes: 360, days: EVERY_DAY, style: 'Alarm', ping: 'streak', to: 'Main', habitId: 'wake' },
   { ...base, id: 'gym', label: 'Gym', kind: 'time', minutes: 410, days: MON_SAT, style: 'Notification', ping: 'streak', to: 'Main', habitId: 'gym' },
   { ...base, id: 'water', label: 'Water', kind: 'interval', minutes: 540, gap: 90, until: 1200, days: EVERY_DAY, style: 'Silent', ping: 'water', to: 'Water', ringUntilTicked: false },
@@ -68,22 +68,39 @@ const seed: Alarm[] = [
   { ...base, id: 'recap', label: 'Weekly recap', kind: 'recap', minutes: 1200, days: [false, false, false, false, false, false, true], style: 'Notification', ping: 'recap', to: 'Report' },
 ];
 
-type Alarms = {
-  alarms: Alarm[];
+type AlarmsData = { alarms: Alarm[] };
+type AlarmsActions = {
   save: (a: Omit<Alarm, 'id'> & { id?: string }) => string;
   patch: (id: string, p: Partial<Alarm>) => void;
   remove: (id: string) => void;
 };
 
-export const useAlarms = persisted<Alarms>('alarms', (set) => ({
-  alarms: seed,
-  save: (a) => {
-    const id = a.id ?? uid();
-    set((s) => ({ alarms: s.alarms.some((x) => x.id === id) ? s.alarms.map((x) => (x.id === id ? { ...a, id } : x)) : [...s.alarms, { ...a, id }] }));
-    return id;
-  },
-  patch: (id, p) => set((s) => ({ alarms: s.alarms.map((a) => (a.id === id ? { ...a, ...p } : a)) })),
-  remove: (id) => set((s) => ({ alarms: s.alarms.filter((a) => a.id !== id) })),
-}));
+declare module '@/lib/store' {
+  interface StoreDataMap {
+    alarms: AlarmsData;
+  }
+}
+
+/** A fresh install: no alarms. */
+export const empty = (): AlarmsData => ({ alarms: [] });
+
+/** Sample alarms from the Alarms artboard. */
+export const seed = (): AlarmsData => ({ alarms: seedAlarms() });
+
+export const useAlarms = persisted('alarms', {
+  version: 2,
+  empty,
+  seed,
+  migrations: { 2: dropSeedStep(seed, empty) },
+  actions: (set): AlarmsActions => ({
+    save: (a) => {
+      const id = a.id ?? uid();
+      set((s) => ({ alarms: s.alarms.some((x) => x.id === id) ? s.alarms.map((x) => (x.id === id ? { ...a, id } : x)) : [...s.alarms, { ...a, id }] }));
+      return id;
+    },
+    patch: (id, p) => set((s) => ({ alarms: s.alarms.map((a) => (a.id === id ? { ...a, ...p } : a)) })),
+    remove: (id) => set((s) => ({ alarms: s.alarms.filter((a) => a.id !== id) })),
+  }),
+});
 
 export const newAlarm = (p: Partial<Alarm> = {}): Omit<Alarm, 'id'> => ({ ...base, label: 'Alarm', kind: 'time', minutes: 420, days: EVERY_DAY, style: 'Alarm', ping: 'streak', to: 'Main', ...p });

@@ -1,13 +1,11 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { router } from 'expo-router';
-import * as SecureStore from 'expo-secure-store';
 import { useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
 import { ago, useAccount } from '@/features/account/store';
 import { useAuth } from '@/features/auth/store';
-import { useSquad } from '@/features/squad/store';
+import { eraseThisPhone } from '@/lib/erase';
 import { usePings } from '@/lib/notify';
 import { go } from '@/lib/routes';
 import { useSettings, type Appearance } from '@/lib/settings';
@@ -25,16 +23,9 @@ type Look = (typeof LOOKS)[number];
 const toLook: Record<Appearance, Look> = { system: 'Match phone', light: 'Light', dark: 'Dark' };
 const fromLook: Record<Look, Appearance> = { 'Match phone': 'system', Light: 'light', Dark: 'dark' };
 
-/** Wipe everything lokin saved on this phone and start fresh. */
+/** Wipe everything lokin saved on this phone and start fresh. `src/lib/erase.ts` owns the list. */
 async function deleteAll() {
-  const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith('lokin.'));
-  await AsyncStorage.multiRemove(keys);
-  if (Platform.OS !== 'web') await SecureStore.deleteItemAsync('lokin.recovery-phrase').catch(() => {});
-  useSquad.setState(useSquad.getInitialState(), true);
-  useAccount.setState(useAccount.getInitialState(), true);
-  useAuth.setState(useAuth.getInitialState(), true);
-  usePings.setState(usePings.getInitialState(), true);
-  useSettings.setState({ ...useSettings.getInitialState(), signedIn: false }, true);
+  await eraseThisPhone();
 }
 
 export default function Settings() {

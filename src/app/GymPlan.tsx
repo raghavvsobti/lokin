@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { DAY_LETTERS, DAY_NAMES, weekday } from '@/features/glow/dates';
 import { GLOW_ICONS, Stats } from '@/features/glow/parts';
 import { LIBRARY } from '@/features/gym/library';
-import { dayTitle, exList, FOCUS, splitText, tileLabel, useGym, weekStats, weight } from '@/features/gym/store';
+import { dayTitle, exList, FOCUS, splitText, tileLabel, useGym, weekStats, weight, planDay } from '@/features/gym/store';
 import { go } from '@/lib/routes';
 import { HERO, useTheme } from '@/theme';
 import { Btn, Card, Group, Header, Hero, Icon, NavBtn, Screen, Section, T, type RowSpec } from '@/ui';
@@ -14,7 +14,7 @@ export default function GymPlan() {
   const { c } = useTheme();
   const g = useGym();
   const today = weekday();
-  const plan = g.days[today];
+  const plan = planDay(g.days, today);
   const st = weekStats(g.log, g.days);
   const rest = plan.type === 'Rest';
   const minutes = Math.round((plan.ex.length * 3 * 3) / 5) * 5;
@@ -22,7 +22,7 @@ export default function GymPlan() {
   const upcoming: RowSpec[] = [];
   for (let i = 1; i < 7 && upcoming.length < 2; i++) {
     const idx = (today + i) % 7;
-    const d = g.days[idx];
+    const d = planDay(g.days, idx);
     if (d.type === 'Rest') continue;
     upcoming.push({ key: String(idx), title: `${DAY_NAMES[idx]}, ${d.type.toLowerCase()}`, sub: exList(d.ex), trail: String(d.ex.length), to: 'GymDay', onPress: () => go('GymDay', { day: String(idx) }) });
   }

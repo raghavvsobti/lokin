@@ -1,41 +1,173 @@
-import { persisted, uid } from './store';
+import type { Raw } from './deep';
+import { newId, type Id } from './id';
+import { clock12, dayOf, diffDays, DAY_MS, MIN_MS, type Day, type Ms } from './notify/dates';
+import { getEnv } from './notify/env';
+import { isKind, type PingKind as NotifyKind } from './notify/kinds';
+import { usePings } from './notify/pings';
+import type { BaseRecord } from './record';
+import { persisted } from './store';
 
-/** Kinds match the rows on the Pings screen. */
+/**
+ * @deprecated The ten kinds of the old Pings screen. Use `PingKind` from `@/lib/notify`.
+ * Kept so screens written before D12 still compile.
+ */
 export type PingKind = 'manifest' | 'wish' | 'medicine' | 'water' | 'streak' | 'refill' | 'sip' | 'recap' | 'squad' | 'cards';
 
-export type InboxItem = {
-  id: string;
-  kind: PingKind;
+/** One delivered ping or in-app event in the Notifications list. */
+export type InboxItem = BaseRecord & {
+  /** The request key, or `app:<id>` for in-app items. */
+  key: string;
+  fireAt: Ms;
+  kind: NotifyKind;
   title: string;
   body: string;
-  /** Display time, e.g. 'now', '9:40 pm', 'Sun'. */
-  when: string;
-  /** Artboard name the item opens. */
+  /** Artboard route name. */
   to: string;
-  read: boolean;
-  /** Earlier than today. */
+  params?: Record<string, string>;
+  receivedAt: Ms;
+  readAt: Ms | null;
+  openedAt: Ms | null;
+  source: 'delivered' | 'tray' | 'backfill' | 'app';
+  /** @deprecated Derived from `readAt`. Old screens read it. */
+  read?: boolean;
+  /** @deprecated Display time such as `9:40 pm`. Use `receivedAt`. */
+  when?: string;
+  /** @deprecated Use `dayBucket`. */
   earlier?: boolean;
 };
 
-type Inbox = {
-  items: InboxItem[];
-  push: (i: Omit<InboxItem, 'id' | 'read'>) => void;
+/** What the inbox saves. */
+export type InboxData = { items: InboxItem[] };
+
+declare module './store' {
+  interface StoreDataMap {
+    inbox: InboxData;
+  }
+}
+
+type InboxActions = {
+  /** @deprecated Use `inboxAdd`. */
+  push: (i: { kind: PingKind | NotifyKind; title: string; body: string; when?: string; to: string }) => void;
+  /** @deprecated Use the exported `markRead`. */
+  markRead: (id: Id) => void;
+  /** @deprecated Use the exported `markAllRead`. */
   markAllRead: () => void;
-  markRead: (id: string) => void;
 };
 
-const seed: InboxItem[] = [
-  { id: 'a', kind: 'manifest', title: 'Manifest time. 3 of 3 today', body: 'Finish the 10 pm one and your flame lights up.', when: 'now', to: 'ManifestSession', read: false },
-  { id: 'b', kind: 'wish', title: 'Rohan turns 27 at midnight', body: 'Wish is drafted. Sends at 12:00 am.', when: '9:40 pm', to: 'Midnight', read: false },
-  { id: 'c', kind: 'refill', title: 'Refill radar: Davidoff Cool Water', body: 'About 10 days left. Bought 3 Oct for 2,450.', when: '6:00 pm', to: 'SupplyItem', read: false },
-  { id: 'd', kind: 'water', title: 'Water check', body: '1.2 of 3 litres. Drink one glass now.', when: '4:00 pm', to: 'Water', read: false },
-  { id: 'e', kind: 'recap', title: 'The recap is ready', body: 'Your week: 5 of 7 days on fire.', when: 'Sun', to: 'Report', read: true, earlier: true },
-  { id: 'f', kind: 'medicine', title: 'Vitamin D taken', body: 'Logged at 9:02 am.', when: 'Sun', to: 'Medicine', read: true, earlier: true },
-];
+const CAP = 200;
+const KEEP_REMOVED_MS = 30 * DAY_MS;
+/** Two sightings of one ping (listener, tray, ledger) count as one when their times are this close. */
+const SAME_FIRE_MS = 2 * MIN_MS;
 
-export const useInbox = persisted<Inbox>('inbox', (set) => ({
-  items: seed,
-  push: (i) => set((s) => ({ items: [{ ...i, id: uid(), read: false }, ...s.items] })),
-  markAllRead: () => set((s) => ({ items: s.items.map((i) => ({ ...i, read: true })) })),
-  markRead: (id) => set((s) => ({ items: s.items.map((i) => (i.id === id ? { ...i, read: true } : i)) })),
-}));
+/** The six sample items of the first build, dropped by id in v2 (D6). */
+const V1_SEED_IDS: ReadonlySet<string> = new Set(['a', 'b', 'c', 'd', 'e', 'f']);
+
+type V1Item = { id: string; kind: string; title: string; body: string; when?: string; to: string; read?: boolean };
+
+const kindFromV1 = (k: string): NotifyKind => (k === 'streak' ? 'habit' : isKind(k) ? k : 'brief');
+
+/** Upgrade the saved v1 inbox: drop the sample items, keep everything the app pushed. */
+export function migrateInbox(saved: unknown, at: Ms): InboxData {
+  const old = ((saved as { items?: V1Item[] } | null)?.items ?? []).filter((i) => !V1_SEED_IDS.has(i.id));
+  return {
+    items: old.map((i) => ({
+      id: i.id, createdAt: at, updatedAt: at, deletedAt: null,
+      key: `app:${i.id}`, fireAt: at, kind: kindFromV1(i.kind), title: i.title, body: i.body, to: i.to,
+      receivedAt: at, readAt: i.read ? at : null, openedAt: null, source: 'app' as const, read: Boolean(i.read), when: i.when,
+    })),
+  };
+}
+
+const nowMs = (): Ms => getEnv().now();
+
+/** The Notifications list. Store `inbox`, local only. */
+export const useInbox = persisted('inbox', {
+  version: 2,
+  empty: (): InboxData => ({ items: [] }),
+  sync: 'local',
+  migrations: { 2: (old: Raw, ctx) => migrateInbox(old, ctx.now) as unknown as Raw },
+  actions: (): InboxActions => ({
+    push: (i) => {
+      const kind = i.kind === 'streak' ? 'habit' : i.kind;
+      inboxAdd({ key: `app:${newId()}`, fireAt: nowMs(), kind, title: i.title, body: i.body, to: i.to, source: 'app', when: i.when });
+    },
+    markRead: (id) => markRead(id),
+    markAllRead: () => markAllRead(),
+  }),
+});
+
+const patch = (fn: (items: InboxItem[], at: Ms) => InboxItem[]): void => {
+  useInbox.setState((s) => ({ items: fn(s.items, nowMs()) }));
+};
+
+/**
+ * Add an item. Returns null when the same ping is already there or its kind is
+ * switched off. Keeps 200 live items and purges removed ones after 30 days.
+ */
+export function inboxAdd(i: Omit<InboxItem, keyof BaseRecord | 'readAt' | 'openedAt' | 'receivedAt'> & { receivedAt?: Ms }): InboxItem | null {
+  const at = nowMs();
+  if (!usePings.getState().on[i.kind]) return null;
+  const current = useInbox.getState().items;
+  if (current.some((x) => x.key === i.key && Math.abs(x.fireAt - i.fireAt) < SAME_FIRE_MS)) return null;
+  const item: InboxItem = {
+    ...i, id: newId(), createdAt: at, updatedAt: at, deletedAt: null,
+    receivedAt: i.receivedAt ?? at, readAt: null, openedAt: null, read: false, when: i.when ?? clock12(at, getEnv().tz()),
+  };
+  const kept = current.filter((x) => x.deletedAt === null || at - x.deletedAt <= KEEP_REMOVED_MS);
+  const next = [item, ...kept];
+  const live = next.filter((x) => x.deletedAt === null);
+  const drop = new Set(live.length > CAP ? [...live].sort((a, b) => a.receivedAt - b.receivedAt).slice(0, live.length - CAP).map((x) => x.id) : []);
+  useInbox.setState({ items: next.filter((x) => !drop.has(x.id)) });
+  return item;
+}
+
+const read = (x: InboxItem, at: Ms): InboxItem => (x.readAt === null ? { ...x, readAt: at, read: true, updatedAt: at } : x);
+
+/** Mark one item read. */
+export function markRead(id: Id): void {
+  patch((items, at) => items.map((x) => (x.id === id ? read(x, at) : x)));
+}
+
+/** Mark every live item read. */
+export function markAllRead(): void {
+  patch((items, at) => items.map((x) => (x.deletedAt === null ? read(x, at) : x)));
+}
+
+/** Mark one item opened (and read). */
+export function markOpened(id: Id): void {
+  patch((items, at) => items.map((x) => (x.id === id ? { ...read(x, at), openedAt: x.openedAt ?? at } : x)));
+}
+
+/** Mark the newest item with this key opened. When `fireAt` is given, it must be the same ping. */
+export function markOpenedByKey(key: string, fireAt: Ms | null): void {
+  const hit = useInbox.getState().items.find((x) => x.key === key && x.deletedAt === null && (fireAt === null || Math.abs(x.fireAt - fireAt) < SAME_FIRE_MS));
+  if (hit) markOpened(hit.id);
+}
+
+/** Soft delete one item. */
+export function removeItem(id: Id): void {
+  patch((items, at) => items.map((x) => (x.id === id ? { ...x, deletedAt: at, updatedAt: at } : x)));
+}
+
+/** Undo `removeItem`. */
+export function unremoveItem(id: Id): void {
+  patch((items, at) => items.map((x) => (x.id === id ? { ...x, deletedAt: null, updatedAt: at } : x)));
+}
+
+/** Soft delete every live item. */
+export function clearAll(): void {
+  patch((items, at) => items.map((x) => (x.deletedAt === null ? { ...x, deletedAt: at, updatedAt: at } : x)));
+}
+
+/** Live items with no `readAt`. Feeds the `inbox.unread` stat. */
+export function selectUnread(s: { items: readonly InboxItem[] }): number {
+  return s.items.filter((x) => x.deletedAt === null && x.readAt === null).length;
+}
+
+/** Which group of the Notifications list an item belongs in, by the day it arrived. */
+export function dayBucket(i: InboxItem, today: Day): 'today' | 'yesterday' | 'week' | 'earlier' {
+  const age = diffDays(dayOf(i.receivedAt, getEnv().tz()), today);
+  if (age <= 0) return 'today';
+  if (age === 1) return 'yesterday';
+  return age <= 6 ? 'week' : 'earlier';
+}

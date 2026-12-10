@@ -1,4 +1,4 @@
-import { persisted, uid } from '@/lib/store';
+import { dropSeedStep, persisted, uid } from '@/lib/store';
 import { addDays, dayKey, fromKey, today as todayKey } from '@/features/today/dates';
 
 /* ---------- tasks (work to finish, with steps) ---------- */
@@ -87,7 +87,13 @@ export const isDoneNow = (r: Reminder, now = todayKey()) => !!r.doneOn && (r.rep
 
 /* ---------- seed (artboards Todo, TodoEdit, Tasks) ---------- */
 
-function seed() {
+type TasksData = { todos: Todo[]; reminders: Reminder[] };
+
+/** A fresh install: nothing to do yet. */
+export const empty = (): TasksData => ({ todos: [], reminders: [] });
+
+/** Sample tasks and reminders from the Todo, TodoEdit and Tasks artboards. */
+export function seed(): TasksData {
   const t = todayKey();
   const step = (title: string, done = false): Step => ({ id: uid(), title, done });
   const todos: Todo[] = [
@@ -113,9 +119,7 @@ function seed() {
   return { todos, reminders };
 }
 
-type Tasks = {
-  todos: Todo[];
-  reminders: Reminder[];
+type TasksActions = {
   addTodo: (t: Omit<Todo, 'id'>) => string;
   updateTodo: (id: string, p: Partial<Todo>) => void;
   removeTodo: (id: string) => void;
@@ -127,31 +131,43 @@ type Tasks = {
   toggleReminder: (id: string) => void;
 };
 
+declare module '@/lib/store' {
+  interface StoreDataMap {
+    tasks: TasksData;
+  }
+}
+
 const withSteps = (t: Todo, steps: Step[]): Todo => ({ ...t, steps, done: steps.length > 0 && steps.every((s) => s.done) });
 
-export const useTasks = persisted<Tasks>('tasks', (set) => ({
-  ...seed(),
-  addTodo: (t) => {
-    const id = uid();
-    set((s) => ({ todos: [...(t.main ? s.todos.map((x) => ({ ...x, main: false })) : s.todos), { ...t, id }] }));
-    return id;
-  },
-  updateTodo: (id, p) => set((s) => ({ todos: s.todos.map((t) => (t.id === id ? { ...t, ...p } : p.main ? { ...t, main: false } : t)) })),
-  removeTodo: (id) => set((s) => ({ todos: s.todos.filter((t) => t.id !== id) })),
-  toggleTodo: (id) => set((s) => ({ todos: s.todos.map((t) => (t.id === id ? { ...t, done: !t.done } : t)) })),
-  toggleStep: (id, stepId) => set((s) => ({ todos: s.todos.map((t) => (t.id === id ? withSteps(t, t.steps.map((x) => (x.id === stepId ? { ...x, done: !x.done } : x))) : t)) })),
-  addStep: (id, title) => set((s) => ({ todos: s.todos.map((t) => (t.id === id ? withSteps(t, [...t.steps, { id: uid(), title, done: false }]) : t)) })),
-  saveReminder: (r) => {
-    const id = r.id ?? uid();
-    set((s) => ({ reminders: s.reminders.some((x) => x.id === id) ? s.reminders.map((x) => (x.id === id ? { ...r, id } : x)) : [...s.reminders, { ...r, id }] }));
-    return id;
-  },
-  removeReminder: (id) => set((s) => ({ reminders: s.reminders.filter((r) => r.id !== id) })),
-  toggleReminder: (id) => {
-    const t = todayKey();
-    set((s) => ({ reminders: s.reminders.map((r) => (r.id !== id ? r : isDoneNow(r, t) ? { ...r, doneOn: undefined, date: r.repeat !== 'Never' && r.date < t ? t : r.date } : { ...r, doneOn: t })) }));
-  },
-}));
+export const useTasks = persisted('tasks', {
+  version: 2,
+  empty,
+  seed,
+  // The v1 seed made up step ids at random and dated everything from install day.
+  migrations: { 2: dropSeedStep(seed, empty, ['id', 'due', 'date']) },
+  actions: (set): TasksActions => ({
+    addTodo: (t) => {
+      const id = uid();
+      set((s) => ({ todos: [...(t.main ? s.todos.map((x) => ({ ...x, main: false })) : s.todos), { ...t, id }] }));
+      return id;
+    },
+    updateTodo: (id, p) => set((s) => ({ todos: s.todos.map((t) => (t.id === id ? { ...t, ...p } : p.main ? { ...t, main: false } : t)) })),
+    removeTodo: (id) => set((s) => ({ todos: s.todos.filter((t) => t.id !== id) })),
+    toggleTodo: (id) => set((s) => ({ todos: s.todos.map((t) => (t.id === id ? { ...t, done: !t.done } : t)) })),
+    toggleStep: (id, stepId) => set((s) => ({ todos: s.todos.map((t) => (t.id === id ? withSteps(t, t.steps.map((x) => (x.id === stepId ? { ...x, done: !x.done } : x))) : t)) })),
+    addStep: (id, title) => set((s) => ({ todos: s.todos.map((t) => (t.id === id ? withSteps(t, [...t.steps, { id: uid(), title, done: false }]) : t)) })),
+    saveReminder: (r) => {
+      const id = r.id ?? uid();
+      set((s) => ({ reminders: s.reminders.some((x) => x.id === id) ? s.reminders.map((x) => (x.id === id ? { ...r, id } : x)) : [...s.reminders, { ...r, id }] }));
+      return id;
+    },
+    removeReminder: (id) => set((s) => ({ reminders: s.reminders.filter((r) => r.id !== id) })),
+    toggleReminder: (id) => {
+      const t = todayKey();
+      set((s) => ({ reminders: s.reminders.map((r) => (r.id !== id ? r : isDoneNow(r, t) ? { ...r, doneOn: undefined, date: r.repeat !== 'Never' && r.date < t ? t : r.date } : { ...r, doneOn: t })) }));
+    },
+  }),
+});
 
 export const useTodo = (id: string | undefined) => useTasks((s) => s.todos.find((t) => t.id === id));
 export const useReminder = (id: string | undefined) => useTasks((s) => s.reminders.find((r) => r.id === id));

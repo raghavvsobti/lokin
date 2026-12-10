@@ -6,7 +6,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { weekday } from '@/features/glow/dates';
 import { EditRow, RowsCard, TileTag } from '@/features/glow/parts';
 import { byName, TARGETS, videoUrl } from '@/features/gym/library';
-import { cfgOf, dayTitle, fromKg, lastTime, toKg, useGym, weight } from '@/features/gym/store';
+import { cfgOf, dayTitle, fromKg, lastTime, toKg, useGym, weight, planDay } from '@/features/gym/store';
 import { go } from '@/lib/routes';
 import { Art, Btn, Card, Header, NavBtn, Screen, Section, T } from '@/ui';
 
@@ -35,7 +35,7 @@ export default function Exercise() {
   const p = useLocalSearchParams<{ name?: string; day?: string }>();
   const g = useGym();
   const day = p.day != null && !Number.isNaN(+p.day) ? +p.day : null;
-  const fallback = g.days[weekday()].ex[0] ?? 'Lat pulldown';
+  const fallback = planDay(g.days, weekday()).ex[0] ?? 'Lat pulldown';
   const name = p.name && byName(p.name) ? p.name : fallback;
   const ex = byName(name)!;
   const cfg = cfgOf(g.cfg, name);
@@ -54,7 +54,7 @@ export default function Exercise() {
   const saveKg = () => { const v = parseFloat(kg.replace(',', '.')); g.setCfg(name, { kg: Number.isFinite(v) && v > 0 ? toKg(v, g.units) : 0 }); };
   const saveRest = () => { const v = parseInt(rest, 10); g.setCfg(name, { rest: Number.isFinite(v) && v > 0 ? Math.min(600, v) : undefined }); };
 
-  const backTo = day != null ? { label: dayTitle(g.days[day].type), to: 'GymDay' } : { label: 'Gym era', to: 'GymPlan' };
+  const backTo = day != null ? { label: dayTitle(planDay(g.days, day).type), to: 'GymDay' } : { label: 'Gym era', to: 'GymPlan' };
   const swapDay = day ?? weekday();
 
   return (

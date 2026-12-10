@@ -1,9 +1,10 @@
-import { persisted } from '@/lib/store';
+import { dropSeedStep, persisted } from '@/lib/store';
+import { now as clockNow, type Ms } from '@/lib/time';
 
 export type KidDeck = { id: string; name: string; cards: number; stars: number };
 export type Kid = { id: string; name: string; flashCards: boolean; routine: boolean; decks: KidDeck[] };
 
-type Account = {
+type AccountData = {
   /** Habits follow local time when you travel. */
   travelTime: boolean;
   /** Time of the one-summary daily brief. */
@@ -13,19 +14,30 @@ type Account = {
   /** Last time an export was restored as a test. */
   exportTestedAt: number;
   kids: Kid[];
-  set: (p: Partial<Pick<Account, 'travelTime' | 'briefTime' | 'syncedAt' | 'exportTestedAt'>>) => void;
+};
+type AccountActions = {
+  set: (p: Partial<Pick<AccountData, 'travelTime' | 'briefTime' | 'syncedAt' | 'exportTestedAt'>>) => void;
   updateKid: (id: string, patch: Partial<Omit<Kid, 'id'>>) => void;
 };
+
+declare module '@/lib/store' {
+  interface StoreDataMap {
+    account: AccountData;
+  }
+}
 
 const MIN = 60e3;
 const DAY = 864e5;
 
-/** Seeded from the Settings and Kids artboards. */
-export const useAccount = persisted<Account>('account', (set) => ({
+/** A fresh install: no kids, nothing synced. */
+export const empty = (): AccountData => ({ travelTime: true, briefTime: '7:00 am', syncedAt: 0, exportTestedAt: 0, kids: [] });
+
+/** Sample data from the Settings and Kids artboards. */
+export const seed = (now: Ms = clockNow()): AccountData => ({
   travelTime: true,
   briefTime: '7:00 am',
-  syncedAt: Date.now() - 2 * MIN,
-  exportTestedAt: Date.now() - 6 * DAY,
+  syncedAt: now - 2 * MIN,
+  exportTestedAt: now - 6 * DAY,
   kids: [
     {
       id: 'mira', name: 'Mira', flashCards: true, routine: true,
@@ -35,9 +47,18 @@ export const useAccount = persisted<Account>('account', (set) => ({
       ],
     },
   ],
-  set: (p) => set(p),
-  updateKid: (id, patch) => set((s) => ({ kids: s.kids.map((k) => (k.id === id ? { ...k, ...patch } : k)) })),
-}));
+});
+
+export const useAccount = persisted('account', {
+  version: 2,
+  empty,
+  seed,
+  migrations: { 2: dropSeedStep(seed, empty) },
+  actions: (set): AccountActions => ({
+    set: (p) => set(p),
+    updateKid: (id, patch) => set((s) => ({ kids: s.kids.map((k) => (k.id === id ? { ...k, ...patch } : k)) })),
+  }),
+});
 
 /** '2 min ago', '6 days ago'. */
 export function ago(t: number, now = Date.now()) {

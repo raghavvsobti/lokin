@@ -1,4 +1,4 @@
-import { persisted, uid } from '@/lib/store';
+import { dropSeedStep, persisted, uid } from '@/lib/store';
 import { daysInMonth, fromIso, iso } from './dates';
 import { tithiOfDay, tithiOfEvening } from './lunar';
 
@@ -126,22 +126,12 @@ export function eventDaysInMonth(e: CalEvent, y: number, m: number): string[] {
   return out;
 }
 
-const year = new Date().getFullYear();
-
-const seedEvents: CalEvent[] = [
-  { id: 'flight-mumbai', kind: 'Flight', title: 'Flight to Mumbai', date: `${year}-12-14`, time: 7 * 60 + 20, repeat: 'Never', remind: 'Evening before', attach: 'Ticket' },
-  { id: 'office-holiday', kind: 'Day off', title: 'Office holiday', date: `${year}-12-25`, time: null, repeat: 'Never', remind: 'None', attach: 'None' },
-];
-
-const seedFasts: FastRule[] = [
-  { id: 'ekadashi', name: 'Ekadashi', basis: { type: 'tithi', tithis: [11, 26], at: 'sunrise' }, repeats: 'Every Ekadashi', have: 'Fruit', remind: 'The evening before', needsConfirm: true, confirmed: [], moved: {}, notifIds: {} },
-  { id: 'purnima', name: 'Purnima', basis: { type: 'tithi', tithis: [15], at: 'evening' }, repeats: 'Every Purnima', have: 'Fruit', meal: 'One meal after moonrise', remind: 'The evening before', needsConfirm: false, confirmed: [], moved: {}, notifIds: {} },
-];
-
-type Calendar = {
+type CalendarData = {
   events: CalEvent[];
   fasts: FastRule[];
   meds: FoodMed[];
+};
+type CalendarActions = {
   addEvent: (e: Omit<CalEvent, 'id'>) => string;
   addFast: (f: Omit<FastRule, 'id' | 'confirmed' | 'moved' | 'notifIds'>) => string;
   updateFast: (id: string, p: Partial<FastRule>) => void;
@@ -149,29 +139,57 @@ type Calendar = {
   moveFast: (id: string, raw: string, to: string) => void;
 };
 
-export const useCalendar = persisted<Calendar>('calendar', (set) => ({
-  events: seedEvents,
-  fasts: seedFasts,
-  meds: [{ name: 'Vitamin D', when: 'after dinner' }],
-  addEvent: (e) => {
-    const id = uid();
-    set((s) => ({ events: [...s.events, { ...e, id }] }));
-    return id;
-  },
-  addFast: (f) => {
-    const id = uid();
-    set((s) => ({ fasts: [...s.fasts, { ...f, id, confirmed: [], moved: {}, notifIds: {} }] }));
-    return id;
-  },
-  updateFast: (id, p) => set((s) => ({ fasts: s.fasts.map((f) => (f.id === id ? { ...f, ...p } : f)) })),
-  confirmFast: (id, date) =>
-    set((s) => ({ fasts: s.fasts.map((f) => (f.id === id && !f.confirmed.includes(date) ? { ...f, confirmed: [...f.confirmed, date] } : f)) })),
-  moveFast: (id, raw, to) =>
-    set((s) => ({
-      fasts: s.fasts.map((f) => {
-        if (f.id !== id) return f;
-        const old = f.moved[raw] ?? raw;
-        return { ...f, moved: { ...f.moved, [raw]: to }, confirmed: [...f.confirmed.filter((d) => d !== old), to] };
-      }),
-    })),
-}));
+declare module '@/lib/store' {
+  interface StoreDataMap {
+    calendar: CalendarData;
+  }
+}
+
+/** A fresh install: no events, no fasts. */
+export const empty = (): CalendarData => ({ events: [], fasts: [], meds: [] });
+
+/** Sample events, fasts and food medicine from the Calendar artboards. */
+export const seed = (): CalendarData => {
+  const year = new Date().getFullYear();
+  return {
+    events: [
+      { id: 'flight-mumbai', kind: 'Flight', title: 'Flight to Mumbai', date: `${year}-12-14`, time: 7 * 60 + 20, repeat: 'Never', remind: 'Evening before', attach: 'Ticket' },
+      { id: 'office-holiday', kind: 'Day off', title: 'Office holiday', date: `${year}-12-25`, time: null, repeat: 'Never', remind: 'None', attach: 'None' },
+    ],
+    fasts: [
+      { id: 'ekadashi', name: 'Ekadashi', basis: { type: 'tithi', tithis: [11, 26], at: 'sunrise' }, repeats: 'Every Ekadashi', have: 'Fruit', remind: 'The evening before', needsConfirm: true, confirmed: [], moved: {}, notifIds: {} },
+      { id: 'purnima', name: 'Purnima', basis: { type: 'tithi', tithis: [15], at: 'evening' }, repeats: 'Every Purnima', have: 'Fruit', meal: 'One meal after moonrise', remind: 'The evening before', needsConfirm: false, confirmed: [], moved: {}, notifIds: {} },
+    ],
+    meds: [{ name: 'Vitamin D', when: 'after dinner' }],
+  };
+};
+
+export const useCalendar = persisted('calendar', {
+  version: 2,
+  empty,
+  seed,
+  migrations: { 2: dropSeedStep(seed, empty) },
+  actions: (set): CalendarActions => ({
+    addEvent: (e) => {
+      const id = uid();
+      set((s) => ({ events: [...s.events, { ...e, id }] }));
+      return id;
+    },
+    addFast: (f) => {
+      const id = uid();
+      set((s) => ({ fasts: [...s.fasts, { ...f, id, confirmed: [], moved: {}, notifIds: {} }] }));
+      return id;
+    },
+    updateFast: (id, p) => set((s) => ({ fasts: s.fasts.map((f) => (f.id === id ? { ...f, ...p } : f)) })),
+    confirmFast: (id, date) =>
+      set((s) => ({ fasts: s.fasts.map((f) => (f.id === id && !f.confirmed.includes(date) ? { ...f, confirmed: [...f.confirmed, date] } : f)) })),
+    moveFast: (id, raw, to) =>
+      set((s) => ({
+        fasts: s.fasts.map((f) => {
+          if (f.id !== id) return f;
+          const old = f.moved[raw] ?? raw;
+          return { ...f, moved: { ...f.moved, [raw]: to }, confirmed: [...f.confirmed.filter((d) => d !== old), to] };
+        }),
+      })),
+  }),
+});

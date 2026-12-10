@@ -1,6 +1,6 @@
 import { addDays, addMonths, daysAgo, daysBetween, daysFromNow, fmtMonYear, fmtShort, group, rupees, seedDay, span, today, type ISODay } from '@/features/home/dates';
 import { cancel, scheduleOn, type FileRef } from '@/features/home/device';
-import { persisted, uid } from '@/lib/store';
+import { dropSeedStep, persisted, uid } from '@/lib/store';
 
 export const PARTS = ['Engine oil', 'Oil filter', 'Wipers', 'Tyres', 'Battery', 'Brake pads', 'AC filter'] as const;
 export type Part = (typeof PARTS)[number];
@@ -33,22 +33,31 @@ export type Visit = {
 
 export const visitTotal = (v: Visit) => v.jobs.reduce((a, j) => a + j.price, 0);
 
-type State = {
+type CarData = {
   model: string;
   odo: number;
   visits: Visit[];
   reminders: Partial<Record<Part, string | true>>;
+};
+type CarActions = {
   setOdo: (km: number) => void;
   log: (v: Omit<Visit, 'id'>) => void;
   setBill: (visitId: string, bill: FileRef) => void;
   toggleRemind: (p: Part) => Promise<void>;
 };
+type State = CarData & CarActions;
+
+declare module '@/lib/store' {
+  interface StoreDataMap {
+    car: CarData;
+  }
+}
 
 const v = (date: string, km: number, garage: string, jobs: Visit['jobs'], approx?: boolean, bill?: FileRef): Visit => ({ id: uid(), date: seedDay(date), km, garage, jobs, approx, bill });
 const LOCAL = 'Local garage';
 const MARUTI = 'Maruti service centre';
 
-const seed = (): Visit[] => [
+const seedVisits = (): Visit[] => [
   v('2025-08-14', 37180, LOCAL, [{ job: 'Brake pads', price: 2100 }], true),
   v('2025-06-20', 37100, LOCAL, [{ job: 'AC filter', price: 650 }], true),
   v('2025-06-12', 37000, MARUTI, [{ job: 'Full service', price: 4700 }, { job: 'Engine oil', price: 2450 }, { job: 'Oil filter', price: 650 }], false, { uri: '', name: 'Maruti bill', pages: 1 }),
@@ -61,28 +70,37 @@ const seed = (): Visit[] => [
 
 const byDate = (a: Visit, b: Visit) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.km - a.km);
 
-export const useCar = persisted<State>('car', (set, get) => ({
-  model: 'Swift',
-  odo: 42180,
-  visits: seed(),
-  reminders: {},
-  setOdo: (km) => set({ odo: km }),
-  log: (x) => set((s) => ({ visits: [{ ...x, id: uid() }, ...s.visits].sort(byDate), odo: Math.max(s.odo, x.km) })),
-  setBill: (id, bill) => set((s) => ({ visits: s.visits.map((x) => (x.id === id ? { ...x, bill } : x)) })),
-  toggleRemind: async (p) => {
-    const cur = get().reminders[p];
-    if (cur) {
-      await cancel(typeof cur === 'string' ? cur : null);
-      const { [p]: _, ...rest } = get().reminders;
-      set({ reminders: rest });
-      return;
-    }
-    set({ reminders: { ...get().reminders, [p]: true } });
-    const st = status(get(), p);
-    const id = await scheduleOn('refill', `${p} due`, st.dueLine, addDays(st.dueBy, -7), 'CarCheck');
-    if (get().reminders[p]) set({ reminders: { ...get().reminders, [p]: id ?? true } });
-  },
-}));
+/** A fresh install: no car. */
+export const empty = (): CarData => ({ model: '', odo: 0, visits: [], reminders: {} });
+
+/** The sample Swift and its service history from the Car artboards. */
+export const seed = (): CarData => ({ model: 'Swift', odo: 42180, visits: seedVisits(), reminders: {} });
+
+export const useCar = persisted('car', {
+  version: 2,
+  empty,
+  seed,
+  // The v1 seed made up its visit ids at random, so seed visits match on content alone.
+  migrations: { 2: dropSeedStep(seed, empty, ['id']) },
+  actions: (set, get): CarActions => ({
+    setOdo: (km) => set({ odo: km }),
+    log: (x) => set((s) => ({ visits: [{ ...x, id: uid() }, ...s.visits].sort(byDate), odo: Math.max(s.odo, x.km) })),
+    setBill: (id, bill) => set((s) => ({ visits: s.visits.map((x) => (x.id === id ? { ...x, bill } : x)) })),
+    toggleRemind: async (p) => {
+      const cur = get().reminders[p];
+      if (cur) {
+        await cancel(typeof cur === 'string' ? cur : null);
+        const { [p]: _, ...rest } = get().reminders;
+        set({ reminders: rest });
+        return;
+      }
+      set({ reminders: { ...get().reminders, [p]: true } });
+      const st = status(get(), p);
+      const id = await scheduleOn('refill', `${p} due`, st.dueLine, addDays(st.dueBy, -7), 'CarCheck');
+      if (get().reminders[p]) set({ reminders: { ...get().reminders, [p]: id ?? true } });
+    },
+  }),
+});
 
 type Car = Pick<State, 'odo' | 'visits'>;
 

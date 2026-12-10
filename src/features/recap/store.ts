@@ -1,4 +1,4 @@
-import { persisted } from '@/lib/store';
+import { dropSeedStep, persisted } from '@/lib/store';
 
 export type Period = 'Week' | 'Month';
 export type Line = { t: string; s: string };
@@ -8,7 +8,7 @@ export type Recap = { title: string; range: string; big: string; sub: string; st
  * The recap. Its numbers come from habits, sleep, water and calls, which other parts
  * of the app own; this store ships the artboard's recap as the first one.
  */
-const SEED: Record<Period, Recap> = {
+const SAMPLE: Record<Period, Recap> = {
   Week: {
     title: 'The recap', range: '30 Nov to 6 Dec', big: 'Best week this month. You ate.', sub: '24 day streak. Gym 5 times.',
     stats: [{ n: '91%', t: 'habits' }, { n: '7h 5m', t: 'sleep' }, { n: '2.1 L', t: 'water' }],
@@ -23,7 +23,7 @@ const SEED: Record<Period, Recap> = {
   },
 };
 
-type RecapStore = {
+type RecapData = {
   recaps: Record<Period, Recap>;
   /** Ping text on the lock screen. */
   ping: { title: string; body: string };
@@ -31,21 +31,44 @@ type RecapStore = {
   /** Focus lines turned into tasks, by title. */
   planned: string[];
   scheduled: string[];
+};
+type RecapActions = {
   markSeen: () => void;
   plan: (title: string) => void;
   setScheduled: (ids: string[]) => void;
 };
 
-export const useRecap = persisted<RecapStore>('recap', (set) => ({
-  recaps: SEED,
+declare module '@/lib/store' {
+  interface StoreDataMap {
+    recap: RecapData;
+  }
+}
+
+const BLANK: Recap = { title: '', range: '', big: '', sub: '', stats: [], care: [], focus: [] };
+
+/** A fresh install: no recap yet. */
+export const empty = (): RecapData => ({ recaps: { Week: BLANK, Month: BLANK }, ping: { title: '', body: '' }, seen: false, planned: [], scheduled: [] });
+
+/** The artboard's week and month recap. */
+export const seed = (): RecapData => ({
+  recaps: SAMPLE,
   ping: { title: 'Your week just dropped', body: 'Best week this month. 24 day streak. See what to fix and what to focus on.' },
   seen: false,
   planned: [],
   scheduled: [],
-  markSeen: () => set({ seen: true }),
-  plan: (title) => set((s) => ({ planned: s.planned.includes(title) ? s.planned : [...s.planned, title] })),
-  setScheduled: (scheduled) => set({ scheduled }),
-}));
+});
+
+export const useRecap = persisted('recap', {
+  version: 2,
+  empty,
+  seed,
+  migrations: { 2: dropSeedStep(seed, empty) },
+  actions: (set): RecapActions => ({
+    markSeen: () => set({ seen: true }),
+    plan: (title) => set((s) => ({ planned: s.planned.includes(title) ? s.planned : [...s.planned, title] })),
+    setScheduled: (scheduled) => set({ scheduled }),
+  }),
+});
 
 /** A ready prompt for any AI agent, built from the recap on screen. */
 export function forAI(r: Recap, period: Period) {

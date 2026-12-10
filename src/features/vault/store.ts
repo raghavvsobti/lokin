@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
-import { persisted, uid } from '@/lib/store';
+import { dropSeedStep, persisted, uid } from '@/lib/store';
 import { MONTHS, daysUntil } from '@/features/stash/dates';
 
 export const DOC_TYPES = ['ID', 'Ticket', 'Insurance', 'Bill'] as const;
@@ -30,21 +30,36 @@ export type VaultDoc = {
   addedAt: string;
 };
 
-type Vault = {
+type VaultData = {
   docs: VaultDoc[];
   lastBackup: string;
+};
+type VaultActions = {
   add: (d: Omit<VaultDoc, 'id' | 'addedAt' | 'notifId'>) => Promise<void>;
   remove: (id: string) => void;
   markBackup: () => void;
 };
 
-const seed: VaultDoc[] = [
-  { id: 'ticket', name: 'Flight DEL to BOM', type: 'Ticket', expires: '2026-12-14T07:20:00', remindMonths: 1, route: { from: 'DEL', to: 'BOM' }, addedAt: '2026-11-20T10:00:00.000Z' },
-  { id: 'puc', name: 'Car PUC', type: 'Bill', expires: '2026-12-26T00:00:00', remindMonths: 1, car: true, addedAt: '2026-06-26T10:00:00.000Z' },
-  { id: 'passport', name: 'Passport', type: 'ID', expires: '2031-03-15T00:00:00', remindMonths: 6, addedAt: '2021-03-15T10:00:00.000Z' },
-  { id: 'dl', name: 'Driving licence', type: 'ID', expires: '2034-08-02T00:00:00', remindMonths: 6, addedAt: '2014-08-02T10:00:00.000Z' },
-  { id: 'health', name: 'Health insurance', type: 'Insurance', expires: '2027-03-31T00:00:00', remindMonths: 1, addedAt: '2026-04-01T10:00:00.000Z' },
-];
+declare module '@/lib/store' {
+  interface StoreDataMap {
+    vault: VaultData;
+  }
+}
+
+/** A fresh install: an empty vault, never backed up. */
+export const empty = (): VaultData => ({ docs: [], lastBackup: '' });
+
+/** Sample documents from the Vault artboards. */
+export const seed = (): VaultData => ({
+  docs: [
+    { id: 'ticket', name: 'Flight DEL to BOM', type: 'Ticket', expires: '2026-12-14T07:20:00', remindMonths: 1, route: { from: 'DEL', to: 'BOM' }, addedAt: '2026-11-20T10:00:00.000Z' },
+    { id: 'puc', name: 'Car PUC', type: 'Bill', expires: '2026-12-26T00:00:00', remindMonths: 1, car: true, addedAt: '2026-06-26T10:00:00.000Z' },
+    { id: 'passport', name: 'Passport', type: 'ID', expires: '2031-03-15T00:00:00', remindMonths: 6, addedAt: '2021-03-15T10:00:00.000Z' },
+    { id: 'dl', name: 'Driving licence', type: 'ID', expires: '2034-08-02T00:00:00', remindMonths: 6, addedAt: '2014-08-02T10:00:00.000Z' },
+    { id: 'health', name: 'Health insurance', type: 'Insurance', expires: '2027-03-31T00:00:00', remindMonths: 1, addedAt: '2026-04-01T10:00:00.000Z' },
+  ],
+  lastBackup: '2026-12-02T10:00:00.000Z',
+});
 
 /** One expiry alert, `months` before the date, at 9 am. Skipped on web or when the day has passed. */
 async function scheduleExpiry(d: Omit<VaultDoc, 'id' | 'addedAt' | 'notifId'>) {
@@ -63,23 +78,27 @@ async function scheduleExpiry(d: Omit<VaultDoc, 'id' | 'addedAt' | 'notifId'>) {
   }
 }
 
-export const useVault = persisted<Vault>('vault', (set) => ({
-  docs: seed,
-  lastBackup: '2026-12-02T10:00:00.000Z',
-  add: async (d) => {
-    const id = uid();
-    set((s) => ({ docs: [...s.docs, { ...d, id, addedAt: new Date().toISOString(), notifId: null }] }));
-    const notifId = await scheduleExpiry(d);
-    if (notifId) set((s) => ({ docs: s.docs.map((x) => (x.id === id ? { ...x, notifId } : x)) }));
-  },
-  remove: (id) =>
-    set((s) => {
-      const d = s.docs.find((x) => x.id === id);
-      if (d?.notifId && Platform.OS !== 'web') Notifications.cancelScheduledNotificationAsync(d.notifId).catch(() => {});
-      return { docs: s.docs.filter((x) => x.id !== id) };
-    }),
-  markBackup: () => set({ lastBackup: new Date().toISOString() }),
-}));
+export const useVault = persisted('vault', {
+  version: 2,
+  empty,
+  seed,
+  migrations: { 2: dropSeedStep(seed, empty) },
+  actions: (set): VaultActions => ({
+    add: async (d) => {
+      const id = uid();
+      set((s) => ({ docs: [...s.docs, { ...d, id, addedAt: new Date().toISOString(), notifId: null }] }));
+      const notifId = await scheduleExpiry(d);
+      if (notifId) set((s) => ({ docs: s.docs.map((x) => (x.id === id ? { ...x, notifId } : x)) }));
+    },
+    remove: (id) =>
+      set((s) => {
+        const d = s.docs.find((x) => x.id === id);
+        if (d?.notifId && Platform.OS !== 'web') Notifications.cancelScheduledNotificationAsync(d.notifId).catch(() => {});
+        return { docs: s.docs.filter((x) => x.id !== id) };
+      }),
+    markBackup: () => set({ lastBackup: new Date().toISOString() }),
+  }),
+});
 
 /* ---------- selectors ---------- */
 

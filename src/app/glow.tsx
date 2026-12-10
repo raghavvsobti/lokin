@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { dayKey, group, plural, weekday } from '@/features/glow/dates';
 import { GLOW_ICONS, SoftBtn, tapHaptic } from '@/features/glow/parts';
 import { MEAL_PLACES, slotNow, useGlow } from '@/features/glow/store';
-import { dayTitle, useGym } from '@/features/gym/store';
+import { dayTitle, useGym, planDay } from '@/features/gym/store';
 import { daysLeft, scheduled, soon, takenToday, useMedicine } from '@/features/medicine/store';
 import { nextVisit, useSalon } from '@/features/salon/store';
 import { cupsOn, useSips } from '@/features/sips/store';
@@ -63,7 +63,7 @@ export default function Glow() {
   const toggleTaken = useMedicine((s) => s.toggleTaken);
   const cups = useSips((s) => cupsOn(s.cups, new Date()).length);
   const visits = useSalon((s) => s.visits);
-  const gymDay = useGym((s) => s.days[weekday()]);
+  const gymDay = useGym((s) => planDay(s.days, weekday()));
   const steps = useGlow((s) => s.body.find((b) => b.day === dayKey())?.steps);
   const next = nextVisit(visits);
   const pill = <Icon d={GLOW_ICONS.pill} size={22} />;

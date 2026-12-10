@@ -1,0 +1,68 @@
+import type { Notification, NotificationBehavior } from 'expo-notifications';
+
+import { inboxAdd, type InboxItem } from '../inbox';
+import { MIN_MS } from './dates';
+import { getEnv } from './env';
+import { isKind, type PingKind } from './kinds';
+
+/** Kinds that show a banner with sound while the app is open. */
+const LOUD: ReadonlySet<PingKind> = new Set(['medicine', 'wish', 'alarm', 'task', 'manifest']);
+/** Kinds that keep their sound while something (Zen) mutes the rest. */
+const ALWAYS: ReadonlySet<PingKind> = new Set(['medicine', 'wish', 'alarm']);
+
+const muted = new Set<string>();
+
+/** Mute banner sounds while something needs quiet, like Zen. Medicine, wishes and alarms still ring. */
+export function muteForeground(reason: string, on: boolean): void {
+  if (on) muted.add(reason);
+  else muted.delete(reason);
+}
+
+/** Clear every mute reason. Used by tests. */
+export function resetMutes(): void {
+  muted.clear();
+}
+
+const KIND_FROM_V1: Record<string, PingKind> = { streak: 'habit' };
+
+function kindOf(raw: unknown): PingKind | null {
+  if (typeof raw !== 'string') return null;
+  if (isKind(raw)) return raw;
+  return KIND_FROM_V1[raw] ?? null;
+}
+
+/** The behaviour for a notification that arrives while the app is open (F6.3 item 12). */
+export function behaviorFor(kind: PingKind | null): NotificationBehavior {
+  const mute = muted.size > 0;
+  const loud = kind !== null && LOUD.has(kind);
+  const sound = loud && (!mute || ALWAYS.has(kind));
+  return { shouldShowBanner: loud, shouldShowList: true, shouldPlaySound: sound, shouldSetBadge: false };
+}
+
+/** Write a delivered or tray notification to the Inbox. Duplicates are ignored. */
+export function recordToInbox(n: Notification, source: InboxItem['source']): InboxItem | null {
+  const content = n.request.content;
+  const data = (content.data ?? {}) as Record<string, unknown>;
+  const kind = kindOf(data.kind);
+  if (!kind) return null;
+  const fireAt = Math.round(n.date / MIN_MS) * MIN_MS;
+  const hidden = data.visibility === 'private';
+  return inboxAdd({
+    key: typeof data.key === 'string' ? data.key : n.request.identifier,
+    fireAt,
+    kind,
+    title: hidden && typeof data.title === 'string' ? data.title : (content.title ?? ''),
+    body: hidden && typeof data.body === 'string' ? data.body : (content.body ?? ''),
+    to: typeof data.to === 'string' ? data.to : 'Inbox',
+    params: data.params && typeof data.params === 'object' ? (data.params as Record<string, string>) : undefined,
+    source,
+    receivedAt: getEnv().now(),
+  });
+}
+
+/** The OS foreground handler: decides the behaviour and records the item. */
+export async function handleNotification(n: Notification): Promise<NotificationBehavior> {
+  recordToInbox(n, 'delivered');
+  const raw = (n.request.content.data as Record<string, unknown> | undefined)?.kind;
+  return behaviorFor(kindOf(raw));
+}

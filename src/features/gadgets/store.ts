@@ -1,6 +1,6 @@
 import type { FileRef } from '@/features/home/device';
 import { seedDay, type ISODay } from '@/features/home/dates';
-import { persisted, uid } from '@/lib/store';
+import { dropSeedStep, persisted, uid } from '@/lib/store';
 
 export const GADGET_TYPES = ['Phone', 'Laptop', 'Audio', 'Watch', 'Other'] as const;
 export type GadgetType = (typeof GADGET_TYPES)[number];
@@ -25,14 +25,20 @@ export type Gadget = {
   services: { date: ISODay; what: string; price: number }[];
 };
 
-type State = {
-  items: Gadget[];
+type GadgetsData = { items: Gadget[] };
+type GadgetsActions = {
   add: (g: Omit<Gadget, 'id'>) => string;
   update: (id: string, p: Partial<Gadget>) => void;
   remove: (id: string) => void;
 };
 
-const seed = (): Gadget[] => [
+declare module '@/lib/store' {
+  interface StoreDataMap {
+    gadgets: GadgetsData;
+  }
+}
+
+const seedGadgets = (): Gadget[] => [
   {
     id: 'laptop', name: 'Laptop', type: 'Laptop', note: 'Work and everything else', photos: [],
     bill: { uri: '', name: 'Croma bill', pages: 1 }, boughtOn: seedDay('2025-03-12'), price: 84990, store: 'Croma, Bandra',
@@ -53,16 +59,27 @@ const seed = (): Gadget[] => [
   },
 ];
 
-export const useGadgets = persisted<State>('gadgets', (set) => ({
-  items: seed(),
-  add: (g) => {
-    const id = uid();
-    set((s) => ({ items: [...s.items, { ...g, id }] }));
-    return id;
-  },
-  update: (id, p) => set((s) => ({ items: s.items.map((g) => (g.id === id ? { ...g, ...p } : g)) })),
-  remove: (id) => set((s) => ({ items: s.items.filter((g) => g.id !== id) })),
-}));
+/** A fresh install: no gadgets. */
+export const empty = (): GadgetsData => ({ items: [] });
+
+/** Sample gadgets from the Gadgets artboards. */
+export const seed = (): GadgetsData => ({ items: seedGadgets() });
+
+export const useGadgets = persisted('gadgets', {
+  version: 2,
+  empty,
+  seed,
+  migrations: { 2: dropSeedStep(seed, empty) },
+  actions: (set): GadgetsActions => ({
+    add: (g) => {
+      const id = uid();
+      set((s) => ({ items: [...s.items, { ...g, id }] }));
+      return id;
+    },
+    update: (id, p) => set((s) => ({ items: s.items.map((g) => (g.id === id ? { ...g, ...p } : g)) })),
+    remove: (id) => set((s) => ({ items: s.items.filter((g) => g.id !== id) })),
+  }),
+});
 
 export function useGadget(id: string | undefined) {
   return useGadgets((s) => s.items.find((g) => g.id === id) ?? s.items[0]);

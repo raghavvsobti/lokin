@@ -1,4 +1,4 @@
-import { persisted, uid } from '@/lib/store';
+import { dropSeedStep, persisted, uid } from '@/lib/store';
 import { addDays, EVERY_DAY, today as todayKey, wd } from '@/features/today/dates';
 import { dayState, habitStreak, mainStreak } from './streak';
 import type { Habit, HabitsData, Mode, Target } from './types';
@@ -20,8 +20,11 @@ const SPECS: SeedSpec[] = [
   { id: 'read', name: 'Read', short: 'Read', time: 1290, days: EVERY_DAY, pauseIn: ['Sick'], counts: true, icon: 'Book', best: 19, streak: 6 },
 ];
 
+/** A fresh install: no habits, no history, no freezes. */
+export const empty = (): HabitsData => ({ habits: [], log: {}, frozen: [], freezes: 0, target: 3, mainBest: 0, settled: '', litRun: 0 });
+
 /** Builds a history that gives the artboard's numbers on day one: Wake 24, Pooja 41, Gym 12, Office 9, Read 6, three ticked today. */
-function seed(): HabitsData {
+export function seed(): HabitsData {
   const now = todayKey();
   const since = addDays(now, -90);
   const habits: Habit[] = SPECS.map(({ streak: _s, ...h }) => ({ ...h, since }));
@@ -58,7 +61,7 @@ function seed(): HabitsData {
 
 /* ---------- store ---------- */
 
-type Habits = HabitsData & {
+type HabitsActions = {
   /** Tick or untick. Returns the habit's new streak when it was ticked. */
   toggle: (id: string, k: string, modeDays: Record<string, Mode>) => number | null;
   add: (h: Omit<Habit, 'id' | 'best' | 'since'>) => string;
@@ -70,8 +73,18 @@ type Habits = HabitsData & {
   settle: (modeDays: Record<string, Mode>) => void;
 };
 
-export const useHabits = persisted<Habits>('habits', (set, get) => ({
-  ...seed(),
+declare module '@/lib/store' {
+  interface StoreDataMap {
+    habits: HabitsData;
+  }
+}
+
+export const useHabits = persisted('habits', {
+  version: 2,
+  empty,
+  seed,
+  migrations: { 2: dropSeedStep(seed, empty) },
+  actions: (set, get): HabitsActions => ({
   toggle: (id, k, modeDays) => {
     const s = get();
     const day = s.log[k] ?? [];
@@ -103,6 +116,7 @@ export const useHabits = persisted<Habits>('habits', (set, get) => ({
   settle: (modeDays) => {
     const s = get();
     const now = todayKey();
+    if (!s.settled) return set({ settled: addDays(now, -1) });
     let { freezes, litRun } = s;
     const frozen = [...s.frozen];
     for (let k = addDays(s.settled, 1); k < now; k = addDays(k, 1)) {
@@ -116,7 +130,8 @@ export const useHabits = persisted<Habits>('habits', (set, get) => ({
     }
     set({ frozen, freezes, litRun, settled: addDays(now, -1) });
   },
-}));
+  }),
+});
 
 export const useHabit = (id: string | undefined) => useHabits((s) => s.habits.find((h) => h.id === id));
 

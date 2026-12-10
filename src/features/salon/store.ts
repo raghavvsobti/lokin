@@ -1,5 +1,5 @@
 import { addDays, dayKey, daysBetween, fromKey } from '@/features/glow/dates';
-import { persisted, uid } from '@/lib/store';
+import { dropSeedStep, persisted, uid } from '@/lib/store';
 import { TINT } from '@/theme';
 
 export const SERVICES = ['Haircut', 'Fade', 'Beard trim', 'Shave', 'Head massage', 'Facial', 'Hair colour', 'Eyebrows', 'Manicure'] as const;
@@ -24,28 +24,45 @@ export type Visit = {
   art: 'fade' | 'long';
 };
 
-type Salon = {
-  visits: Visit[];
+type SalonData = { visits: Visit[] };
+type SalonActions = {
   save: (v: Visit) => void;
   setPhoto: (id: string, k: keyof Visit['photos'], uri: string) => void;
 };
 
+declare module '@/lib/store' {
+  interface StoreDataMap {
+    salon: SalonData;
+  }
+}
+
 export const RATINGS = ['Fire', 'Good', 'Okay', 'Meh'] as const;
 
-const seed: Visit[] = [
+const seedVisits = (): Visit[] => [
   { id: 'v1', date: '2026-11-17', services: ['Fade', 'Beard trim', 'Eyebrows'], exact: 'Low skin fade, No. 2 above. Scissor top, 2 inches, pushed back. Beard at 3 mm, sharp line.', place: 'Kut Kings', barber: 'Imran', price: 650, withTip: true, rating: 'Fire', products: 'Matte clay', every: 4, photos: { before: null, after: null, ref: null }, art: 'fade' },
   { id: 'v2', date: '2026-10-20', services: ['Fade', 'Head massage'], exact: 'Low skin fade, No. 2 above. Scissor top, pushed back.', place: 'Kut Kings', barber: 'Imran', price: 700, withTip: true, rating: 'Good', products: '', every: 4, photos: { before: null, after: null, ref: null }, art: 'fade' },
   { id: 'v3', date: '2026-09-22', services: ['Haircut', 'Facial'], exact: 'Scissor cut all over, 1 inch off. Natural neckline.', place: 'Glow Studio', barber: '', price: 1800, withTip: false, rating: 'Okay', products: 'Sea salt spray', every: 4, photos: { before: null, after: null, ref: null }, art: 'long' },
 ];
 
-export const useSalon = persisted<Salon>('salon', (set) => ({
-  visits: seed,
-  save: (v) => set((s) => {
-    const list = s.visits.some((x) => x.id === v.id) ? s.visits.map((x) => (x.id === v.id ? v : x)) : [...s.visits, v];
-    return { visits: list.sort((a, b) => b.date.localeCompare(a.date)) };
+/** A fresh install: no visits. */
+export const empty = (): SalonData => ({ visits: [] });
+
+/** Three sample visits from the Salon artboards. */
+export const seed = (): SalonData => ({ visits: seedVisits() });
+
+export const useSalon = persisted('salon', {
+  version: 2,
+  empty,
+  seed,
+  migrations: { 2: dropSeedStep(seed, empty) },
+  actions: (set): SalonActions => ({
+    save: (v) => set((s) => {
+      const list = s.visits.some((x) => x.id === v.id) ? s.visits.map((x) => (x.id === v.id ? v : x)) : [...s.visits, v];
+      return { visits: list.sort((a, b) => b.date.localeCompare(a.date)) };
+    }),
+    setPhoto: (id, k, uri) => set((s) => ({ visits: s.visits.map((v) => (v.id === id ? { ...v, photos: { ...v.photos, [k]: uri } } : v)) })),
   }),
-  setPhoto: (id, k, uri) => set((s) => ({ visits: s.visits.map((v) => (v.id === id ? { ...v, photos: { ...v.photos, [k]: uri } } : v)) })),
-}));
+});
 
 export const newVisit = (from?: Visit): Visit => ({
   id: uid(), date: dayKey(), services: from?.services ?? ['Fade', 'Beard trim'], exact: from?.exact ?? '', place: from?.place ?? '', barber: from?.barber ?? '',

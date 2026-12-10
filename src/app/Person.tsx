@@ -1,9 +1,10 @@
 import '@/features/squad/selectors';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 
-import { call, daysSinceCall, firstName, fmtDM, heroSub, lastSpokeLabel, midnightLine, turnsLabel } from '@/features/squad/logic';
+import { instaUrl, whatsAppUrl } from '@/features/squad/links';
+import { call, daysSinceCall, firstName, fmtDM, heroSub, lastSpokeLabel, midnightLine, openWhatsApp, turnsLabel } from '@/features/squad/logic';
 import { Face, NotFound } from '@/features/squad/parts';
 import { usePerson, useSquad, type CallLog } from '@/features/squad/store';
 import { formatDay, relDay } from '@/lib/format';
@@ -70,6 +71,12 @@ export default function Person() {
           </Pressable>
         </View>
       </Hero>
+      {p.phone || p.insta ? (
+        <Group rows={[
+          ...(p.phone && whatsAppUrl(p.phone) ? [{ key: 'wa', lead: ic('call'), title: 'WhatsApp', sub: 'Open your chat', onPress: () => void openWhatsApp('', p.phone) }] : []),
+          ...(p.insta ? [{ key: 'ig', lead: ic('heart'), title: 'Instagram', sub: `@${p.insta}`, onPress: () => void Linking.openURL(instaUrl(p.insta!)) }] : []),
+        ]} />
+      ) : null}
       <Group rows={[
         { lead: ic('cal'), title: 'Birthday', sub: bdaySub ?? 'Their midnight, their city', ...add(p.birthday && fmtDM(p.birthday), 'birthday') },
         { lead: ic('heart'), title: 'Anniversary', ...add(p.anniversary && fmtDM(p.anniversary), 'anniversary') },

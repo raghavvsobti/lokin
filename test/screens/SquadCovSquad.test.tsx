@@ -124,11 +124,9 @@ describe('PersonAdd', () => {
     expect(state().people).toEqual([]);
   });
 
-  it('SQUAD-PersonAdd-21 there is no From contacts button in this phase', async () => {
+  it('SQUAD-PersonAdd-21 Pick from contacts is offered on a phone', async () => {
     await renderScreen(<PersonAdd />);
-    await fireEvent.press(screen.getByLabelText('Phone, Add'));
-    expect(screen.queryByText(/contacts/i)).toBeNull();
-    expect(screen.queryByLabelText(/contacts/i)).toBeNull();
+    expect(screen.getByText('Pick from contacts')).toBeTruthy();
   });
 });
 

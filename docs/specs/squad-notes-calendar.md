@@ -318,7 +318,7 @@ type CallLog = Meta & { personId: string, at: number, source: 'manual' | 'quicka
 | SQUAD-PersonAdd-18 | P1 | component | Came from Person | Save | Navigates back to Person |
 | SQUAD-PersonAdd-19 | P1 | e2e (Playwright) | Fresh install | Add "Asha" with birthday tomorrow, Save | Person screen opens and Squad hero shows "Tonight at 12:00 am" |
 | SQUAD-PersonAdd-20 | P3 | e2e (Maestro) | Contacts has Asha with a birthday | Tap From contacts, pick her | Name, phone, photo and birthday fill, nothing saved yet |
-| SQUAD-PersonAdd-21 | P1 | component | "From contacts" in P1 | Render | Button is not shown |
+| SQUAD-PersonAdd-21 | P1 | component | "Pick from contacts" on a phone | Render | Button is shown. It opens the phone contact picker and fills name, number, birthday and Instagram |
 | SQUAD-PersonAdd-22 | P1 | component | Custom gap 400 | Confirm | Input rejects, range 1 to 365 |
 | SQUAD-PersonAdd-23 | P1 | component | Screen reader on | Focus the Birthday row | Label "Birthday, 3 March. Double tap to change." and the Who pills are a radio group |
 

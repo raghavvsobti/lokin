@@ -309,3 +309,9 @@ jest.mock('@shopify/react-native-skia', () => {
     Skia: { Path: { Make: () => ({}), MakeFromSVGString: () => ({}) } },
   };
 });
+
+// The phone book is native. Tests that pick a contact mock '@/features/squad/contacts' themselves.
+jest.mock('expo-contacts/legacy', () => ({
+  requestPermissionsAsync: jest.fn(async () => ({ granted: false, status: 'denied' })),
+  presentContactPickerAsync: jest.fn(async () => null),
+}));

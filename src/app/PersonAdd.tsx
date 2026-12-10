@@ -11,11 +11,13 @@ import { back, go } from '@/lib/routes';
 import { useLocalePrefs } from '@/lib/settings';
 import { dayKey } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
+import { canPickContact, pickContact } from '@/features/squad/contacts';
+import { instaHandle } from '@/features/squad/links';
 import { Btn, Card, ConfirmSheet, DateField, Field, Header, Icon, Labeled, NameCard, NavBtn, Note, Pills, Screen, T, toast, Toggles } from '@/ui';
 
 /** Artboard: design/screens/PersonAdd.dc.html. Doubles as the edit screen with `?id=`. */
 
-type Open = 'birthday' | 'city' | 'anniversary' | 'every' | 'gifts' | 'phone' | 'about' | null;
+type Open = 'birthday' | 'city' | 'anniversary' | 'every' | 'gifts' | 'phone' | 'insta' | 'about' | null;
 const EVERY = ['Never', '3 days', '7 days', '14 days', '30 days', '90 days', 'Custom'] as const;
 type Every = (typeof EVERY)[number];
 const FEB29 = ['28 February', '1 March'] as const;
@@ -55,6 +57,7 @@ export default function PersonAdd() {
     anniversary: existing?.anniversary,
     everyDays: existing?.everyDays ?? null,
     phone: existing?.phone ?? '',
+    insta: existing?.insta ?? '',
     note: existing?.note ?? '',
     ideas: existing?.ideas ?? '',
     lastGift: existing?.lastGift ?? '',
@@ -104,11 +107,28 @@ export default function PersonAdd() {
   const chooseZone = (z: Zone) => setF((o) => ({ ...o, city: z.city, tz: z.tz }));
   const typeCity = (city: string) => setF((o) => ({ ...o, city, tz: zoneByName(city)?.tz }));
 
+  const fromPhone = async () => {
+    const got = await pickContact();
+    if (got === 'denied') return toast('Allow contacts in your phone settings to pick someone.');
+    if (!got) return;
+    setF((o) => ({
+      ...o,
+      name: got.name || o.name,
+      phone: got.phone ?? o.phone,
+      birthday: got.birthday ?? o.birthday,
+      insta: got.insta ?? o.insta,
+    }));
+    if (got.birthday) setSkipYear(!got.birthday.y);
+    setMissing(false);
+    toast(got.name ? `Filled from ${got.name}.` : 'Filled from your contacts.');
+  };
+
   const write = () => {
     const data = {
       name: f.name.trim(), rel: f.rel, pronoun: f.pronoun, photo: f.photo, birthday: f.birthday, anniversary: f.anniversary, everyDays: gap,
       city: f.city.trim() || undefined, tz: f.city.trim() ? f.tz : undefined,
       phone: f.phone.trim() ? normalizePhone(f.phone, code) : undefined,
+      insta: instaHandle(f.insta) ?? undefined,
       note: f.note.trim() || undefined, ideas: f.ideas.trim() || undefined, lastGift: f.lastGift.trim() || undefined, sizes: f.sizes.trim() || undefined,
     };
     if (existing) {
@@ -157,6 +177,7 @@ export default function PersonAdd() {
           {f.photo ? <Btn label="Remove photo" kind="s" onPress={() => set('photo', undefined)} /> : null}
         </View>
       </View>
+      {canPickContact ? <Btn label="Pick from contacts" kind="s" onPress={() => void fromPhone()} /> : null}
       <NameCard label="Name" value={f.name} onChangeText={(s) => { set('name', s); setMissing(false); }} placeholder="Their name" size={24} />
       {missing ? <Note>Add a name first.</Note> : null}
       <Labeled label="Who">
@@ -223,6 +244,10 @@ export default function PersonAdd() {
         <EditRow title="Phone" sub="For Call and WhatsApp" trail={f.phone || 'Add'} open={open === 'phone'} onToggle={() => toggle('phone')}>
           <Sub label="Phone number" value={f.phone} onChange={(v) => set('phone', v)} placeholder={code ? `+${code}` : 'With country code'} keyboard="phone-pad" />
           {f.phone.trim() && !looksLikePhone(f.phone) ? <T size={14} lh={19} color="sub" style={{ paddingBottom: 12 }}>That doesn’t look like a number.</T> : null}
+        </EditRow>
+        <EditRow title="Instagram" sub="Opens their profile" trail={instaHandle(f.insta) ? `@${instaHandle(f.insta)}` : 'Add'} open={open === 'insta'} onToggle={() => toggle('insta')}>
+          <Sub label="Handle or profile link" value={f.insta} onChange={(v) => set('insta', v)} placeholder="@handle" />
+          {f.insta.trim() && !instaHandle(f.insta) ? <T size={14} lh={19} color="sub" style={{ paddingBottom: 12 }}>That doesn’t look like a handle.</T> : null}
         </EditRow>
         <EditRow title="About" sub="One line under their name" trail={f.note || 'Add'} open={open === 'about'} onToggle={() => toggle('about')}>
           <Sub label="About" value={f.note} onChange={(v) => set('note', v)} placeholder="How you know them" />

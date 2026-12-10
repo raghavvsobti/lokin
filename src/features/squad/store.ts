@@ -26,6 +26,8 @@ export type Person = BaseRecord & {
   photoUri?: string;
   /** E.164 when it could be worked out, else what was typed. */
   phone?: string;
+  /** Instagram handle, lower case, no @. Only used to open their profile. */
+  insta?: string;
   birthday?: Birthday;
   anniversary?: DayMonth & { feb29?: 'feb28' | 'mar1' };
   /** IANA zone, for the 12 am wish. */

@@ -44,7 +44,11 @@
       ],
       "expo-audio",
       "expo-sqlite",
-      "expo-secure-store"
+      "expo-secure-store",
+      "@react-native-community/datetimepicker",
+      "expo-localization",
+      "expo-sharing",
+      "expo-background-task"
     ],
     "experiments": {
       "typedRoutes": false,

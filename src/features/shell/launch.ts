@@ -32,3 +32,14 @@ export async function onLaunch(at: Ms = now()): Promise<{ recap: boolean; swept:
   if (missed) go('RecapPing');
   return { recap: Boolean(missed), swept };
 }
+
+let launched: Promise<{ recap: boolean; swept: number }> | null = null;
+
+/**
+ * Run `onLaunch` once per app start. React may mount the root layout twice (StrictMode, web), and
+ * each mount would otherwise open the missed recap again.
+ */
+export function launchOnce(at: Ms = now()): Promise<{ recap: boolean; swept: number }> {
+  launched ??= onLaunch(at);
+  return launched;
+}

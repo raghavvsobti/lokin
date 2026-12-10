@@ -73,3 +73,13 @@ describe('onLaunch', () => {
     expect(spy).toHaveBeenCalledWith(T0);
   });
 });
+
+describe('launchOnce', () => {
+  it('START-Inbox-17b a double mount still opens the missed recap only once', async () => {
+    const { launchOnce } = require('../launch') as typeof import('../launch');
+    useRecap.setState({ snapshots: [snap()] });
+    const [a, b] = await Promise.all([launchOnce(T0), launchOnce(T0)]);
+    expect(a).toBe(b);
+    expect(router.push).toHaveBeenCalledTimes(1);
+  });
+});

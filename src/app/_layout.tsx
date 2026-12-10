@@ -10,7 +10,7 @@ import * as Clipboard from 'expo-clipboard';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { onLaunch } from '@/features/shell/launch';
+import { launchOnce } from '@/features/shell/launch';
 import { LockEmergency } from '@/features/shell/LockEmergency';
 import { Gate } from '@/lib/gate';
 import { bootDemo } from '@/lib/demo';
@@ -45,7 +45,7 @@ export default function Root() {
     void bootDemo();
     const stop = startNotify();
     // Media sweep and the missed recap, once the stores are loaded.
-    void onLaunch().catch(() => undefined);
+    void launchOnce().catch(() => undefined);
     return stop;
   }, []);
 

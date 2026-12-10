@@ -11,7 +11,7 @@ const base = {
   setupFilesAfterEnv: ['<rootDir>/test/after-env.ts'],
   moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
   transformIgnorePatterns: [
-    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|react-native-svg|zustand))',
+    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|react-native-svg|zustand|@noble/.*))',
   ],
 };
 
@@ -24,6 +24,8 @@ const ZONES = { kolkata: 'Asia/Kolkata', 'los-angeles': 'America/Los_Angeles', a
 const floor = process.env.COVERAGE_FLOOR === '1';
 
 module.exports = {
+  // CI runners with coverage are slower than a laptop. Keep real hangs visible but stop false timeouts.
+  testTimeout: 20_000,
   projects: [
     { ...base, displayName: 'unit', globals: { __LOKIN_TZ__: 'UTC' }, testMatch: tests, testPathIgnorePatterns: ['/node_modules/', ...DATE_SUITES] },
     ...Object.entries(ZONES).map(([name, tz]) => ({

@@ -64,7 +64,7 @@ test('GROW-MeditateAdd-20 a session added from a file is in the list after a rel
   await expect(app.getByLabel('Name')).toHaveValue('Morning calm');
   await expect(app.getByText(/^0:12/)).toBeVisible({ timeout: 15_000 });
   await app.getByText('Save', { exact: true }).click();
-  await expect(app.getByText('Morning calm')).toBeVisible();
+  await expect(app.getByText('Morning calm').first()).toBeVisible();
   await expect(app).toHaveURL(/\/Meditate$/);
   await app.reload();
   await expect(app.getByText('Morning calm')).toBeVisible();

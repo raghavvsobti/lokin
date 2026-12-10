@@ -3,8 +3,9 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
-import { instaUrl, whatsAppUrl } from '@/features/squad/links';
-import { call, daysSinceCall, firstName, fmtDM, heroSub, lastSpokeLabel, midnightLine, openWhatsApp, turnsLabel } from '@/features/squad/logic';
+import { openBotim } from '@/features/squad/apps';
+import { callWays, instaUrl, type CallWay } from '@/features/squad/links';
+import { daysSinceCall, firstName, fmtDM, heroSub, lastSpokeLabel, midnightLine, openWhatsApp, turnsLabel } from '@/features/squad/logic';
 import { Face, NotFound } from '@/features/squad/parts';
 import { usePerson, useSquad, type CallLog } from '@/features/squad/store';
 import { formatDay, relDay } from '@/lib/format';
@@ -26,7 +27,7 @@ export default function Person() {
   const p = usePerson(id);
   const allCalls = useSquad((s) => s.calls);
   const today = useDayKey();
-  const [sheet, setSheet] = useState<'call' | 'when' | null>(null);
+  const [sheet, setSheet] = useState<'call' | 'ways' | 'when' | null>(null);
   const [pickDay, setPickDay] = useState<string | null>(null);
   const [all, setAll] = useState(false);
   const [drop, setDrop] = useState<CallLog | null>(null);
@@ -43,6 +44,16 @@ export default function Person() {
     const logId = useSquad.getState().logCall(p.id, at);
     haptic.success();
     toast('Logged.', { ms: 6000, action: { label: 'Undo', onPress: () => useSquad.getState().removeCall(logId) } });
+  };
+
+  const ways = callWays(p.phone);
+  const reach = async (w: CallWay) => {
+    setSheet(null);
+    if (w.key === 'botim') {
+      const r = await openBotim(p.phone ?? '');
+      toast(r === 'opened' ? 'Number copied. Paste it in Botim.' : 'Botim is not on this phone.');
+    } else if (w.key === 'whatsapp') await openWhatsApp('', p.phone);
+    else if (w.url) await Linking.openURL(w.url);
   };
 
   const callDay = (at: number) => relDay(dayKey(at), today);
@@ -64,17 +75,17 @@ export default function Person() {
           </View>
         </View>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
-          <Btn label="Call" onPress={() => (p.phone ? void call(p.phone) : setSheet('call'))} style={{ flex: 1 }} />
+          <Btn label="Call" onPress={() => setSheet(ways.length ? 'ways' : 'call')} style={{ flex: 1 }} />
           <Pressable onPress={() => logOn(dayKey())} onLongPress={() => setSheet('when')} accessibilityRole="button" accessibilityLabel="We spoke" accessibilityHint="Long press to pick the day"
             style={({ pressed }) => ({ flex: 1, minHeight: 48, borderRadius: 24, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, opacity: pressed ? 0.75 : 1 })}>
             <T w={600} lh={20} color={c.ink} center>We spoke</T>
           </Pressable>
         </View>
       </Hero>
-      {p.phone || p.insta ? (
+      {ways.length || p.insta ? (
         <Group rows={[
-          ...(p.phone && whatsAppUrl(p.phone) ? [{ key: 'wa', lead: ic('call'), title: 'WhatsApp', sub: 'Open your chat', onPress: () => void openWhatsApp('', p.phone) }] : []),
-          ...(p.insta ? [{ key: 'ig', lead: ic('heart'), title: 'Instagram', sub: `@${p.insta}`, onPress: () => void Linking.openURL(instaUrl(p.insta!)) }] : []),
+          ...(ways.length ? [{ lead: ic('call'), title: 'WhatsApp', sub: 'Open your chat', onPress: () => void openWhatsApp('', p.phone) }] : []),
+          ...(p.insta ? [{ lead: ic('heart'), title: 'Instagram', sub: `@${p.insta}`, onPress: () => void Linking.openURL(instaUrl(p.insta!)) }] : []),
         ]} />
       ) : null}
       <Group rows={[
@@ -97,6 +108,14 @@ export default function Person() {
         { lead: ic('gift'), title: 'Last gift', ...add(p.lastGift, 'gifts') },
         { lead: ic('shirt'), title: 'Sizes', ...add(p.sizes, 'gifts') },
       ]} />
+      <Sheet open={sheet === 'ways'} onClose={() => setSheet(null)} title={`Call ${firstName(p.name)}`}>
+        {ways.map((w, i) => (
+          <View key={w.key} style={{ gap: 4 }}>
+            <Btn label={w.label} kind={i === 0 ? 'p' : 's'} onPress={() => void reach(w)} />
+            <T size={13} lh={18} color="sub" center>{w.hint}</T>
+          </View>
+        ))}
+      </Sheet>
       <Sheet open={sheet === 'call'} onClose={() => setSheet(null)} title="No number yet">
         <T size={15} lh={20} color="sub">{`Add a number to call ${firstName(p.name)}.`}</T>
         <Btn label="Add number" onPress={() => { setSheet(null); edit('phone'); }} />

@@ -46,3 +46,21 @@ describe('links', () => {
     expect(whatsAppUrl('')).toBeNull();
   });
 });
+
+describe('ways to call', () => {
+  const { callWays } = require('../links') as typeof import('../links');
+  it('SQUAD-Links-11 with a number: phone, WhatsApp and Botim, in that order', () => {
+    expect(callWays('+971 50 123 4567').map((w) => w.key)).toEqual(['phone', 'whatsapp', 'botim']);
+    expect(callWays('+971 50 123 4567')[0].url).toBe('tel:+971501234567');
+    expect(callWays('+971 50 123 4567')[1].url).toBe('https://wa.me/971501234567');
+  });
+  it('SQUAD-Links-12 Botim has no chat link, so it opens the app and says the number is copied', () => {
+    const b = callWays('+971501234567')[2];
+    expect(b.url).toBeNull();
+    expect(b.hint).toBe('Opens Botim. Their number is copied.');
+  });
+  it('SQUAD-Links-13 without a number there is no way to call', () => {
+    expect(callWays(undefined)).toEqual([]);
+    expect(callWays('12')).toEqual([]);
+  });
+});

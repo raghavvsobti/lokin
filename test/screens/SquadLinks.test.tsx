@@ -58,3 +58,24 @@ describe('Squad links', () => {
     expect(screen.queryByText('Instagram')).toBeNull();
   });
 });
+
+describe('Call sheet', () => {
+  it('SQUAD-Links-14 Call offers Phone call, WhatsApp and Botim, and Phone call dials', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);
+    params({ id: one({ phone: '+971501234567' }) });
+    await renderScreen(<Person />);
+    await fireEvent.press(screen.getByText('Call'));
+    expect(screen.getByText('Call Asha')).toBeTruthy();
+    expect(screen.getByText('Botim')).toBeTruthy();
+    expect(screen.getByText('Opens your chat. Tap call there.')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Phone call'));
+    expect(open).toHaveBeenCalledWith('tel:+971501234567');
+  });
+
+  it('SQUAD-Links-15 with no number Call still asks for one', async () => {
+    params({ id: one() });
+    await renderScreen(<Person />);
+    await fireEvent.press(screen.getByText('Call'));
+    expect(screen.getByText('No number yet')).toBeTruthy();
+  });
+});

@@ -137,6 +137,7 @@ describe('Person', () => {
     params({ id: one({ phone: '+91 98765-43210' }) });
     await renderScreen(<Person />);
     await fireEvent.press(screen.getByText('Call'));
+    await fireEvent.press(screen.getByText('Phone call'));
     expect(open).toHaveBeenCalledWith('tel:+919876543210');
   });
 

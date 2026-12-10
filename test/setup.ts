@@ -315,3 +315,5 @@ jest.mock('expo-contacts/legacy', () => ({
   requestPermissionsAsync: jest.fn(async () => ({ granted: false, status: 'denied' })),
   presentContactPickerAsync: jest.fn(async () => null),
 }));
+
+jest.mock('expo-intent-launcher', () => ({ startActivityAsync: jest.fn(async () => ({ resultCode: -1 })) }));

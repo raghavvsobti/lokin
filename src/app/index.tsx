@@ -66,6 +66,7 @@ export default function Main() {
   const waterMl = useStat('water.todayMl');
   const goalMl = useStat('water.goalMl');
   const overdue = useStat('squad.overdueCalls');
+  const pages = useStat('journal.pageDays', { from: now, to: now });
   const unreadable = useStoreHealth().habits === 'readonly';
 
   const list = data.habits.filter((h) => scheduledOn(h, now, modeDays)).sort((a, b) => a.time - b.time || a.order - b.order);
@@ -128,6 +129,7 @@ export default function Main() {
   const dosesLeft = doses ? doses.reduce((k, d) => k + Math.max(0, d.planned - d.taken), 0) : 0;
   if (dosesLeft > 0) rows.push({ lead: <Lead name="pill" />, title: 'Medicine', trail: `${plural(dosesLeft, 'dose')} left today`, to: 'Medicine' });
   if (overdue && overdue.length > 0) rows.push({ lead: <Lead name="call" />, title: 'Calls', sub: `${overdue.length} overdue`, to: 'Squad' });
+  rows.push({ lead: <Lead name="pen" />, title: 'Journal', sub: pages && pages.length ? 'Written today' : 'Write today’s page', to: 'Journal' });
   // A total note count says nothing about today (absurd item 21): the row has no trail.
   rows.push({ lead: <Lead name="pen" />, title: 'Notes', to: 'Notes' });
 

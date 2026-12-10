@@ -55,3 +55,22 @@ export function fromContact(c: PhoneContact): Picked {
   }
   return { name, phone, birthday, insta };
 }
+
+export const BOTIM_PACKAGE = 'im.thebot.messenger';
+
+export type CallWay = { key: 'phone' | 'whatsapp' | 'botim'; label: string; hint: string; url: string | null };
+
+/**
+ * The ways to reach someone by voice. WhatsApp and Botim have no link that
+ * starts a call: WhatsApp opens the chat, where the call button is. Botim has
+ * no chat link at all, so lokin opens the app with the number on the clipboard.
+ */
+export function callWays(phone: string | undefined): CallWay[] {
+  const wa = phone ? whatsAppUrl(phone) : null;
+  if (!phone || !wa) return [];
+  return [
+    { key: 'phone', label: 'Phone call', hint: 'Uses your SIM.', url: `tel:${phone.replace(/[^\d+]/g, '')}` },
+    { key: 'whatsapp', label: 'WhatsApp', hint: 'Opens your chat. Tap call there.', url: wa },
+    { key: 'botim', label: 'Botim', hint: 'Opens Botim. Their number is copied.', url: null },
+  ];
+}

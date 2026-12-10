@@ -45,13 +45,17 @@
           "imageWidth": 76
         }
       ],
-      ["expo-audio", { "enableBackgroundPlayback": true }],
+      [
+        "expo-audio",
+        {
+          "enableBackgroundPlayback": true
+        }
+      ],
       "expo-sqlite",
       "expo-secure-store",
       "@react-native-community/datetimepicker",
       "expo-localization",
-      "expo-sharing",
-      "expo-background-task"
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": false,

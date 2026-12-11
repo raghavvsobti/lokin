@@ -13,6 +13,7 @@ export { askPermission, cancel, parseTime, scheduleDaily } from './legacy';
 export { openFromNotification, resetOpenState, runPendingOpen } from './open';
 export { openExactAlarmSettings, openNotifySettings, requestNotifyPermission, useNotifyStatus } from './permissions';
 export { usePings, type PingsData } from './pings';
+export { sendTestPing, type TestPing } from './testping';
 export { applyQuiet, summaryContent } from './quiet';
 export { toTriggers } from './triggers';
 export type { NotifyStatus, Occurrence, OsTrigger, Planner, PingRequest, Problem, QuietCfg, ReconcileResult, Snap, TriggerCtx, When } from './types';

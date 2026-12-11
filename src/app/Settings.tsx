@@ -164,6 +164,7 @@ export default function Settings() {
         <Row title="Appearance" trail={toLook[s.appearance]} onPress={() => setOpen('looks')} />
         <Row title="Time format" trail={toClock[s.timeFormat]} onPress={() => setOpen('clock')} />
         <Row title="First day of week" trail={toWeek[s.weekStart]} onPress={() => setOpen('week')} />
+        <Row title="Take the tour" sub="The 60 second version of lokin" to="Tour" />
         <Row title="Home screen widget" sub="A preview. The real widget comes later." to="Widget" />
         <Row title="About" trail={version ? `Version ${version}` : undefined} onPress={() => void Linking.openURL('https://github.com/').catch(() => undefined)} />
       </Card>

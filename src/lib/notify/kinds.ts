@@ -38,7 +38,8 @@ export const KINDS: Record<PingKind, KindInfo> = {
   habit: k('TODAY', 'reminder', 'habits', 5),
   calendar: k('SQUAD', 'reminder', null, 6),
   manifest: k('GROW', 'reminder', 'manifest', 7, { exact: true }),
-  water: k('GLOW', 'silent', 'water', 8),
+  // On the Reminders channel: a quiet channel never pops up, and some phones hide it completely.
+  water: k('GLOW', 'reminder', 'water', 8),
   brief: k('TODAY', 'digest', null, 9),
   sip: k('GLOW', 'reminder', 'sip', 9),
   gym: k('GLOW', 'reminder', 'habits', 9),

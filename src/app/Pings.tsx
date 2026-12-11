@@ -3,12 +3,15 @@ import '@/features/water/selectors';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { pingCheck, testPingLine } from '@/features/shell/pingcheck';
 import { QuietHoursSheet, quietLine } from '@/features/shell/QuietHours';
-import { PING_ROWS, reconcile, useNotifyStatus, usePings, openNotifySettings, type PingRowId } from '@/lib/notify';
+import { formatDay, formatTime } from '@/lib/format';
+import { PING_ROWS, openExactAlarmSettings, reconcile, sendTestPing, useNotifyStatus, usePings, openNotifySettings, type PingRowId } from '@/lib/notify';
 import { useSettings } from '@/lib/settings';
+import { dayKey, minOf } from '@/lib/time';
 import { useStat } from '@/lib/stats';
 import { useTheme } from '@/theme';
-import { Card, Group, Header, Icon, Note, Screen, Switch, T, TimeField, toast } from '@/ui';
+import { Btn, Card, Group, Header, Icon, Note, Screen, Section, Switch, T, TimeField, toast } from '@/ui';
 
 /** Artboard: design/screens/Pings.dc.html. One switch per row of `PING_ROWS`. */
 
@@ -60,6 +63,10 @@ export default function Pings() {
     }
   };
 
+  const whenText = (at: number) => `${dayKey(at) === dayKey() ? 'Today' : formatDay(dayKey(at), 'short')}, ${formatTime(minOf(at))}`;
+  const checks = pingCheck(status, whenText);
+  const testPing = async () => toast(testPingLine(await sendTestPing()));
+
   const rowOn = (id: PingRowId) => PING_ROWS.find((r) => r.id === id)!.kinds.some((k) => on[k]);
   const sub = (id: PingRowId) => (blocked ? 'Allow notifications first' : id === 'water' ? (waterLine ?? 'Not set yet. Turn it on in Water.') : SUB[id]);
 
@@ -101,6 +108,23 @@ export default function Pings() {
         {briefOn ? <TimeField label="Brief time" value={briefMin} onChange={(m) => void change({ briefMin: m })} minuteStep={5} /> : null}
       </Card>
       <Note>Missed one? Everything lands in Notifications too.</Note>
+      <Section title="Not getting pings?" />
+      <Card padH={16} padV={2}>
+        {checks.map((r, i) => (
+          <Pressable key={r.id} disabled={!r.fix} onPress={() => void (r.fix === 'exact' ? openExactAlarmSettings() : openNotifySettings())} accessibilityRole={r.fix ? 'button' : 'text'}
+            accessibilityLabel={`${r.title}. ${r.sub}${r.fix ? ' Fix it.' : ''}`}
+            style={{ minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+            <View testID={`check-${r.id}-${r.ok ? 'ok' : 'bad'}`} style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: r.ok ? '#2e9e5b' : c.danger }} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T lh={22}>{r.title}</T>
+              <T size={14} lh={19} color="sub">{r.sub}</T>
+            </View>
+            {r.fix ? <T w={600}>Fix</T> : null}
+          </Pressable>
+        ))}
+      </Card>
+      <Btn label="Send a test ping" onPress={() => void testPing()} />
+      <Note>Lock the phone after you tap, then wait 5 seconds. If the test never shows, open the phone settings for lokin and set Battery to No restrictions. Some phones stop pings to save power.</Note>
       <QuietHoursSheet open={sheet} onClose={() => setSheet(false)} />
     </Screen>
   );

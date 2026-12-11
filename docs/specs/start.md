@@ -1100,3 +1100,26 @@ Settings, Make it yours, Theme. Five themes: Bodega (default), Matcha, Blueprint
 | UI-Theme-10 | P1 | component | Settings | Theme opened | Five choices, current one marked |
 | UI-Theme-11 | P1 | component | Theme sheet | Matcha picked | Saved, marked, hero colours swapped |
 | UI-Theme-12 | P1 | component | Settings saved before themes | App draws | Bodega |
+
+## Tour and ping check (11 Dec 2026)
+
+**Tour.** A six page tour opens once, right after setup, on top of Today. Pages: Today, Squad, Glow, Brain, Stash, Make it yours. Swipe or tap Next. Skip leaves at any point. Settings, "Take the tour" opens it again.
+
+**Ping check.** Pings has a section "Not getting pings?". It shows whether notifications are allowed, whether exact alarms are allowed, and when the next ping is due. "Send a test ping" schedules one ping 5 seconds out. Water pings now use the Reminders channel, since the quiet channel never pops up. With the app open, water, habit, sip, gym, calendar and zen pings show a banner without sound.
+
+| ID | Phase | Kind | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| START-Tour-01 | P1 | unit | Tour content | Read | Six steps in dock order, then Make it yours |
+| START-Tour-02 | P1 | unit | Each step | Checked | Short title, body, three tries, a real route |
+| START-Tour-10 | P1 | component | Tour | Opened | Step 1 of 6, Next and Skip, no Back |
+| START-Tour-11 | P1 | component | Tour | Next to the end | Last button leaves |
+| START-Tour-12 | P1 | component | Tour | Skip | Leaves |
+| START-Tour-13 | P1 | component | Tour | Swipe lands on page 3 | Progress shows step 3 |
+| START-Pings-30 | P1 | unit | All allowed | Check built | Three green rows with the next ping time |
+| START-Pings-31 | P1 | unit | Notifications blocked | Check built | Row offers phone settings |
+| START-Pings-32 | P1 | unit | Exact alarms off | Check built | Row says pings can run late, offers the fix |
+| START-Pings-33 | P1 | unit | Nothing planned or sample data | Check built | Row says why |
+| START-Pings-34 | P1 | unit | A test ping result | Line built | Matches the result |
+| FOUND-Notify-40 | P1 | unit | Water kind | Channel read | Reminders |
+| FOUND-Notify-41 | P1 | unit | App open | Water or habit ping | Banner, no sound |
+| FOUND-Notify-42 | P1 | unit | Zen mute on | Water ping | No banner, in the list |

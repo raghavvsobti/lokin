@@ -33,7 +33,7 @@ export const ROUTES: readonly string[] = [
   'MeditatePlay', 'Midnight', 'Modes', 'Mood', 'NoteDraw', 'NoteEdit', 'NoteList', 'Notes', 'Onboard', 'Outfit', 'Packing',
   'Passphrase', 'Person', 'PersonAdd', 'Pings', 'QuickAdd', 'Reading', 'RecapPing', 'RemindEdit', 'Report', 'Routine',
   'Salon', 'SalonAdd', 'SalonVisit', 'ScreenTime', 'Settings', 'Setup', 'Sick', 'SipAdd', 'Sips', 'Streak', 'Supplies',
-  'SupplyAdd', 'SupplyItem', 'Tasks', 'Todo', 'TodoEdit', 'Vault', 'VisionBoard', 'Wardrobe', 'Water', 'Widget',
+  'SupplyAdd', 'SupplyItem', 'Tasks', 'Todo', 'TodoEdit', 'Tour', 'Vault', 'VisionBoard', 'Wardrobe', 'Water', 'Widget',
   'WordCheck', 'Words',
 ];
 

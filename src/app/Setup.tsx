@@ -6,7 +6,7 @@ import { BigBtn, Footer } from '@/features/auth/parts';
 import { openPhoneSettings, PERMS, readPerms, request, type PermStatus } from '@/features/auth/perms';
 import type { Perm } from '@/features/auth/store';
 import { finishOnboarding } from '@/features/shell/onboarding';
-import { back } from '@/lib/routes';
+import { go, back } from '@/lib/routes';
 import { setSettings, useSettings } from '@/lib/settings';
 import { useTheme } from '@/theme';
 import { Card, Header, Note, Screen, Switch, T } from '@/ui';
@@ -59,6 +59,8 @@ export default function Setup() {
     try {
       await finishOnboarding();
       router.replace('/');
+      // New here: the tour opens once, on top of Today.
+      go('Tour');
     } finally {
       setBusy(false);
     }

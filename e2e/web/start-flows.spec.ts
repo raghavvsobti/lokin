@@ -34,6 +34,9 @@ test('START-Onb-16 walking onboarding with two habits lands on Today with those 
   await page.getByText('Next', { exact: true }).click();
   await expect(page.getByText('Permissions are for the phone app.')).toBeVisible();
   await page.getByText('Continue', { exact: true }).click();
+  // The tour opens once after setup. Skip it to reach Today.
+  await expect(page.getByText('Tick 3. Light the flame.')).toBeVisible();
+  await page.getByRole('button', { name: 'Skip the tour' }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByText('Gym').first()).toBeVisible();
   await expect(page.getByText('Read').first()).toBeVisible();
@@ -51,6 +54,9 @@ test('START-First-11 and START-Demo-12 finishing onboarding with no habits shows
   await page.getByText('Skip', { exact: true }).click();
   await expect(page.getByText('Permissions are for the phone app.')).toBeVisible();
   await page.getByText('Continue', { exact: true }).click();
+  // The tour opens once after setup. Skip it to reach Today.
+  await expect(page.getByText('Tick 3. Light the flame.')).toBeVisible();
+  await page.getByRole('button', { name: 'Skip the tour' }).click();
   await expect(page.getByText('Start with one habit. Just one.')).toBeVisible();
   await expect(page.getByText('Add another next week. No burnout era.')).toBeVisible();
   const text = await page.locator('body').innerText();

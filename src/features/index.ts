@@ -24,6 +24,7 @@ import './medicine/store';
 import './notes/store';
 import './reading/store';
 import './recap/store';
+import './places/store';
 import './salon/store';
 import './screentime/store';
 import './sips/store';

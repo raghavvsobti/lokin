@@ -1382,3 +1382,36 @@ Only decisions the product owner must make.
 - **Rings**: each face sits in a ring that fills with the share of the call gap gone by and turns green to tomato (`vibe.ts`, `spokering.native.tsx`; web and tests draw a plain ring). Avatars are stickers whose color comes from the name. Rows show a "Birthday in N days" chip inside 30 days. Tests SQUAD-Vibe-01 to 10.
 - **Motion**: rows rise in staggered, buttons spring under the thumb, "days late" counts up (`motion.tsx`). Reduced motion shows the end state.
 - Copy: empty Squad reads "Add the people you would actually text back."
+
+## Live map (11 Dec 2026)
+
+The Map screen now has a real map. It works like a ride app: the map slides under a pin that stays in the middle, and the pin names the address it lands on.
+
+Rules:
+
+1. The map is MapLibre with OpenStreetMap vector tiles from OpenFreeMap. No key and no bill. Tiles load from the internet.
+2. Opening the screen asks for nothing. The location permission is asked only when you tap Find me.
+3. Your dot pulses and glides to each new fix. Find me flies the camera to you and follows you until you drag the map.
+4. Dragging lifts the pin. Letting go drops it and looks up the address with the phone's own geocoder. Zoomed out past zoom 5 there is no address and nothing saves.
+5. A spot saves as Home, Work or a plain spot. Home and Work hold one place each. Saved places stay on this phone (`places` store).
+6. Send this spot opens the share sheet with the address and a maps link.
+7. Live sharing with the squad still needs squad accounts (P2), so Start sharing stays disabled.
+
+| ID | Phase | Kind | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| SQUAD-Map-40 | P1 | unit | Two spots | Distance asked | Great-circle metres |
+| SQUAD-Map-41 | P1 | unit | A distance | Shown | Metres under 1 km, km above, "Right here" under 25 m |
+| SQUAD-Map-42 | P1 | unit | Geocoder parts | Address line built | Street then area, no repeats, "Dropped pin" when empty |
+| SQUAD-Map-43 | P1 | unit | A spot | Share text built | Label and a maps link |
+| SQUAD-Map-44 | P1 | unit | Saved places | Pin within 60 m of one | That place names the pin |
+| SQUAD-Map-45 | P1 | unit | A new fix | Dot steps toward it | Covers part of the gap, snaps when close |
+| SQUAD-Map-46 | P1 | unit | Fix accuracy | Zoom picked | Street level when sharp, wider when rough |
+| SQUAD-Map-50 | P1 | component | Fresh map | Opened | No permission prompt, save buttons disabled |
+| SQUAD-Map-51 | P1 | component | Permission granted | Find me tapped | One prompt, camera flies to you, following on |
+| SQUAD-Map-52 | P1 | component | Permission refused | Find me tapped | A line says so, no watching |
+| SQUAD-Map-53 | P1 | component | Following | Map dragged and released | Pin lifts, address shows, following stops |
+| SQUAD-Map-54 | P1 | component | Zoomed out to a country | Map released | No address, nothing saved |
+| SQUAD-Map-55 | P1 | component | A dropped pin | Save as Home twice | One Home, listed, Remove offered on it |
+| SQUAD-Map-56 | P1 | component | A saved place | Row tapped | Camera flies there |
+| SQUAD-Map-57 | P1 | component | A dropped pin | Send this spot | Share sheet gets address and link |
+| SQUAD-Map-58 | P1 | component | Search with no match | Submitted | A line says so, map stays |

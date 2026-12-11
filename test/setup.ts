@@ -317,3 +317,11 @@ jest.mock('expo-contacts/legacy', () => ({
 }));
 
 jest.mock('expo-intent-launcher', () => ({ startActivityAsync: jest.fn(async () => ({ resultCode: -1 })) }));
+
+// The map is native. Tests draw a plain box where it goes.
+jest.mock('@maplibre/maplibre-react-native', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const box = (name: string) => ({ children, testID }: { children?: unknown; testID?: string }) => React.createElement(View, { testID: testID ?? name }, children);
+  return { Map: box('map'), Camera: () => null, Marker: box('marker') };
+});

@@ -5,6 +5,7 @@
   "dependencies": {
     "@expo-google-fonts/gabarito": "^0.4.2",
     "@expo-google-fonts/inter": "^0.4.2",
+    "@maplibre/maplibre-react-native": "11.5.2",
     "@noble/ciphers": "^2.5.0",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/datetimepicker": "9.2.1",

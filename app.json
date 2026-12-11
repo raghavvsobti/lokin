@@ -61,7 +61,8 @@
         {
           "contactsPermission": "lokin reads the one contact you pick to fill in their name, number and birthday."
         }
-      ]
+      ],
+      "@maplibre/maplibre-react-native"
     ],
     "experiments": {
       "typedRoutes": false,

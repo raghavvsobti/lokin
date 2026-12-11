@@ -34,7 +34,7 @@ sleep 12
 alive || die "Today"
 shot today
 
-for route in Water MeditatePlay Mood Journal Body Goals squad glow brain stash Streak Medicine; do
+for route in Map Water MeditatePlay Mood Journal Body Goals squad glow brain stash Streak Medicine; do
   adb shell am start -W -a android.intent.action.VIEW -d "$SCHEME:///$route" "$PKG" >/dev/null 2>&1
   sleep 5
   alive || die "$route"

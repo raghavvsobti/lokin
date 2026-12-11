@@ -3,7 +3,7 @@ import { plural } from '@/lib/format';
 import { live } from '@/lib/record';
 import type { Day } from '@/lib/time';
 import { daysSinceCall, daysUntil, dueIn, firstName } from './logic';
-import type { Birthday, CallLog, Person, Rel } from './store';
+import { RELS, type Birthday, type CallLog, type Person, type Rel } from './store';
 
 /** Pure helpers behind the friend-group look of Squad. No React, so they are easy to test. */
 
@@ -76,4 +76,14 @@ export function pingLine(name: string, since: number | null): string {
   if (since < 14) return `${since} days of silence with ${n}. Still fixable.`;
   if (since < 60) return `${n} has been waiting ${since} days. One text fixes it.`;
   return `${since} days. ${n} might think you moved cities.`;
+}
+
+export type RelTab = { key: 'All' | Rel; label: string; n: number };
+const REL_LABEL: Record<Rel, string> = { Friend: 'Friends', Family: 'Family', Relative: 'Relatives', Work: 'Work' };
+
+/** Filter tabs for the Squad lists: All, then each kind of person you have, with counts. None when everyone is one kind. */
+export function relTabs(people: readonly { rel: Rel }[]): RelTab[] {
+  const used = RELS.filter((r) => people.some((p) => p.rel === r));
+  if (used.length < 2) return [];
+  return [{ key: 'All', label: 'All', n: people.length }, ...used.map((r) => ({ key: r, label: REL_LABEL[r], n: people.filter((p) => p.rel === r).length }))];
 }

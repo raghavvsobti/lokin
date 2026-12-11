@@ -504,3 +504,30 @@ describe('PersonAdd blocked Save', () => {
     expect(screen.queryByText('Add a name first.')).toBeNull();
   });
 });
+
+describe('Squad filter tabs', () => {
+  it('SQUAD-People-40 tabs show each kind with counts; Family filters both lists and retitles Everyone', async () => {
+    one({ name: 'Asha', rel: 'Friend', everyDays: 14 });
+    one({ name: 'Kabir', rel: 'Friend' });
+    one({ name: 'Nani', rel: 'Family', everyDays: 3 });
+    await renderScreen(<People />);
+    expect(screen.getByRole('tab', { name: 'All, 3' }).props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByRole('tab', { name: 'Friends, 2' })).toBeTruthy();
+    expect(screen.queryByRole('tab', { name: /Relatives/ })).toBeNull();
+    await act(async () => { fireEvent.press(screen.getByRole('tab', { name: 'Family, 1' })); });
+    expect(screen.getByRole('tab', { name: 'Family, 1' }).props.accessibilityState).toMatchObject({ selected: true });
+    // Asha stays in the Who to ping card above the tabs; the lists below drop her.
+    expect(screen.getAllByText('Asha')).toHaveLength(1);
+    expect(screen.queryByText('Kabir')).toBeNull();
+    expect(screen.getAllByText('Nani').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Everyone')).toBeNull();
+  });
+
+  it('SQUAD-People-41 everyone of one kind: no tabs', async () => {
+    one({ name: 'Asha', rel: 'Friend' });
+    one({ name: 'Kabir', rel: 'Friend' });
+    await renderScreen(<People />);
+    expect(screen.queryAllByRole('tab', { name: /, \d+$/ })).toEqual([]);
+    expect(screen.getByText('Everyone')).toBeTruthy();
+  });
+});

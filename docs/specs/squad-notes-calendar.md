@@ -1417,3 +1417,13 @@ Rules:
 | SQUAD-Map-56 | P1 | component | A saved place | Row tapped | Camera flies there |
 | SQUAD-Map-57 | P1 | component | A dropped pin | Send this spot | Share sheet gets address and link |
 | SQUAD-Map-58 | P1 | component | Search with no match | Submitted | A line says so, map stays |
+
+## Squad filter tabs (11 Dec 2026)
+
+Under the top cards, a sideways row of tabs: All, then Friends, Family, Relatives, Work, each with its count. Only kinds you have show. One tap filters "Don’t ghost them" and the list below, which takes the tab's name. The birthday and Who to ping cards stay as they are. With everyone of one kind there are no tabs.
+
+| ID | Phase | Kind | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| SQUAD-Vibe-20 | P1 | unit | People of several kinds | Tabs built | All first, then each kind present with counts; none for one kind |
+| SQUAD-People-40 | P1 | component | 2 friends, 1 family | Tap Family | Lists show only family, list titled Family |
+| SQUAD-People-41 | P1 | component | Everyone a friend | Render | No tabs, list titled Everyone |

@@ -1,6 +1,6 @@
 // The friend-group layer on Squad: sticker colors, the spoke ring, birthday chips, who to ping.
 import { HERO } from '@/theme';
-import { bdayChip, mix, pingLine, pingPick, ringColor, spokeFrac, tintOf, warmth } from '../vibe';
+import { bdayChip, mix, pingLine, pingPick, ringColor, spokeFrac, tintOf, warmth, relTabs } from '../vibe';
 import type { CallLog, Person } from '../store';
 
 const TODAY = '2026-12-10';
@@ -74,5 +74,18 @@ describe('warmth', () => {
   it('SQUAD-Vibe-10 family is the warmest, work the coolest', () => {
     expect(warmth('Family')).toBeGreaterThan(warmth('Friend'));
     expect(warmth('Friend')).toBeGreaterThan(warmth('Work'));
+  });
+});
+
+describe('relTabs', () => {
+  it('SQUAD-Vibe-20 All first, then each kind you have, with counts; none when everyone is one kind', () => {
+    expect(relTabs([{ rel: 'Friend' }, { rel: 'Family' }, { rel: 'Friend' }, { rel: 'Work' }])).toEqual([
+      { key: 'All', label: 'All', n: 4 },
+      { key: 'Friend', label: 'Friends', n: 2 },
+      { key: 'Family', label: 'Family', n: 1 },
+      { key: 'Work', label: 'Work', n: 1 },
+    ]);
+    expect(relTabs([{ rel: 'Friend' }, { rel: 'Friend' }])).toEqual([]);
+    expect(relTabs([])).toEqual([]);
   });
 });

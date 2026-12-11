@@ -1,14 +1,14 @@
 import '@/features/squad/selectors';
 import '@/features/kids/selectors';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Linking, Pressable, View } from 'react-native';
+import { FlatList, Linking, Pressable, ScrollView, View } from 'react-native';
 
 import { birthdayWhen, daysSinceCall, daysUntil, dueIn, dueLabel, firstName, fmtDM, heroPeople, openWhatsApp, rewrite, wishOf, wishYear } from '@/features/squad/logic';
 import { openBotim } from '@/features/squad/apps';
 import { callWays } from '@/features/squad/links';
 import { Rise, Springy, useCountUp } from '@/features/squad/motion';
 import { Face, PersonRow, PersonRows, RingFace } from '@/features/squad/parts';
-import { bdayChip, pingLine, pingPick, spokeFrac, type PingPick } from '@/features/squad/vibe';
+import { bdayChip, pingLine, pingPick, relTabs, spokeFrac, type PingPick, type RelTab } from '@/features/squad/vibe';
 import { useSquad, type Birthday, type Person } from '@/features/squad/store';
 import { plural } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
@@ -135,6 +135,25 @@ function WhoToPing({ pick }: { pick: PingPick }) {
   );
 }
 
+/** Friends, Family, Relatives, Work: one tap filters both lists below. Scrolls sideways at big font sizes. */
+function RelTabs({ tabs, value, onChange }: { tabs: RelTab[]; value: RelTab['key']; onChange: (k: RelTab['key']) => void }) {
+  const { c } = useTheme();
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" style={{ marginHorizontal: -16, marginTop: 4 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
+      {tabs.map((t) => {
+        const sel = t.key === value;
+        return (
+          <Springy key={t.key} onPress={() => { if (!sel) { haptic.tap(); onChange(t.key); } }} accessibilityRole="tab" accessibilityState={{ selected: sel }} accessibilityLabel={`${t.label}, ${t.n}`}
+            style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: sel ? c.ink : c.card, borderWidth: 1.5, borderColor: sel ? c.ink : c.line }}>
+            <T size={15} lh={20} w={600} color={sel ? c.onink : c.ink}>{t.label}</T>
+            <T size={13} lh={18} w={700} color={sel ? c.onink : c.sub}>{String(t.n)}</T>
+          </Springy>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
 const MAX_HEROES = 3;
 /** Group-style lists stay plain up to this many rows. */
 const VIRTUAL_FROM = 30;
@@ -142,7 +161,13 @@ const VIRTUAL_FROM = 30;
 export default function People() {
   const store = useSquad((s) => s);
   const today = useDayKey();
-  const people = live(store.people);
+  const all = live(store.people);
+  const tabs = relTabs(all);
+  const [tab, setTab] = useState<RelTab['key']>('All');
+  // A tab whose last person was removed falls back to All.
+  const on = tabs.some((t) => t.key === tab) ? tab : 'All';
+  const people = all;
+  const shown = on === 'All' ? all : all.filter((p) => p.rel === on);
   const hero = heroPeople(people, today);
   const ping = pingPick(people, store.calls, today);
   const sharing = useStat('squad.sharingWithMe') ?? 0;
@@ -179,11 +204,11 @@ export default function People() {
     const since = daysSinceCall(store.calls, p.id, today);
     return p.everyDays || since != null ? spokeFrac(since, p.everyDays) : undefined;
   };
-  const ghost = people
+  const ghost = shown
     .map((p) => ({ p, n: dueIn(p, store.calls, p.id, today) }))
     .filter((x): x is { p: Person; n: number } => x.n != null)
     .sort((a, b) => a.n - b.n || a.p.name.localeCompare(b.p.name));
-  const everyone = [...people].sort((a, b) => a.name.localeCompare(b.name));
+  const everyone = [...shown].sort((a, b) => a.name.localeCompare(b.name));
 
   const showExact = exact === 'denied' && !store.exactNoteSeen && people.some((p) => p.birthday);
   const top = (
@@ -197,6 +222,7 @@ export default function People() {
       {next ? (
         <Group rows={[{ lead: <Icon name="gift" size={22} />, title: 'Next birthday', sub: `${next.p.name}, ${fmtDM(next.p.birthday)}`, trail: `in ${plural(next.n, 'day')}`, onPress: () => go('Person', { id: next.p.id }) }]} />
       ) : null}
+      {tabs.length ? <RelTabs tabs={tabs} value={on} onChange={setTab} /> : null}
       {ghost.length ? <Section title="Don’t ghost them" /> : null}
       {ghost.length ? (
         <PersonRows rows={ghost.map(({ p, n }) => {
@@ -206,7 +232,7 @@ export default function People() {
           return { p, sub, trail, frac: ringOf(p), chip: p.birthday ? bdayChip(p.birthday, today) : null, label: `${p.name}, ${sub.toLowerCase()}, ${trail.toLowerCase()}` };
         })} />
       ) : null}
-      <Section title="Everyone" />
+      <Section title={on === 'All' ? 'Everyone' : tabs.find((t) => t.key === on)?.label ?? 'Everyone'} />
     </>
   );
   const everyoneRows = everyone.map((p) => ({ p, sub: p.rel, frac: ringOf(p), chip: p.birthday ? bdayChip(p.birthday, today) : null, label: `${p.name}, ${p.rel}` }));

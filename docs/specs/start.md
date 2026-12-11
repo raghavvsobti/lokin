@@ -1132,3 +1132,14 @@ Settings, Make it yours, Theme. Five themes: Bodega (default), Matcha, Blueprint
 | UI-Input-01 | P1 | unit | Input style | Built | One line: centred, no line height, no font padding. Many lines: from the top |
 | UI-Input-02 | P1 | component | Field | Rendered | One line centred unless multiline |
 | UI-Input-03 | P1 | unit | Every raw one-line TextInput | Source read | Each one is centred or uses inputStyle |
+
+## Lock screen (11 Dec 2026)
+
+App lock now covers the app with a full lock screen: tomato sunrise, the lokin mark floating, a greeting with your first name, and a big fingerprint button with a breathing ring. With a fingerprint or face set up, the lock always asks for it first, with no PIN pad in the way; "Use phone PIN instead" sits under it. Cancel, leave and come back, and the fingerprint prompt opens again. A phone with only a PIN gets one "Unlock with phone PIN" button. The in-app logo is the new icon.
+
+| ID | Phase | Kind | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| START-Gate-30 | P1 | component | Lock on, fingerprint set up | Launch | Fingerprint-only prompt, lock screen with the button and greeting |
+| START-Gate-31 | P1 | component | Lock showing | Use phone PIN instead, success | Prompt allows PIN, app opens |
+| START-Gate-32 | P1 | component | Prompt cancelled | App comes back to the front | Fingerprint prompt opens again |
+| START-Gate-33 | P1 | component | Phone with only a PIN | Launch | One "Unlock with phone PIN" button, no fingerprint |

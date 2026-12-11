@@ -50,7 +50,7 @@ describe('Gate', () => {
     auth.authenticateAsync.mockImplementation(async () => ({ success: false, error: 'user_cancel' }));
     useSettings.setState({ appLock: true });
     await renderScreen(app());
-    expect(await screen.findByText('Unlock')).toBeTruthy();
+    expect(await screen.findByLabelText('Unlock with fingerprint')).toBeTruthy();
     expect(isLocked()).toBe(true);
   });
 
@@ -65,7 +65,7 @@ describe('Gate', () => {
   it('START-Gate-10 a prompt opened by Settings that sends the app to background does not re-lock or prompt again', async () => {
     useSettings.setState({ appLock: true });
     await renderScreen(app());
-    await waitFor(() => expect(screen.queryByText('Unlock')).toBeNull());
+    await waitFor(() => expect(screen.queryByLabelText('Unlock with fingerprint')).toBeNull());
     let finish: (v: { success: boolean }) => void = () => undefined;
     auth.authenticateAsync.mockImplementation(() => new Promise((r) => { finish = r; }));
     const pending = authenticate('Turn off app lock');
@@ -75,7 +75,7 @@ describe('Gate', () => {
     await act(async () => finish({ success: true }));
     await pending;
     await act(async () => { change('active'); });
-    expect(screen.queryByText('Unlock')).toBeNull();
+    expect(screen.queryByLabelText('Unlock with fingerprint')).toBeNull();
     expect(auth.authenticateAsync).toHaveBeenCalledTimes(2);
   });
 
@@ -83,7 +83,7 @@ describe('Gate', () => {
     auth.authenticateAsync.mockImplementation(async () => ({ success: false, error: 'user_cancel' }));
     useSettings.setState({ appLock: true, emergencyOnLock: false });
     await renderScreen(<Gate lockExtra={<LockEmergency />}><Text>Today screen</Text></Gate>);
-    expect(await screen.findByText('Unlock')).toBeTruthy();
+    expect(await screen.findByLabelText('Unlock with fingerprint')).toBeTruthy();
     expect(screen.queryByText('Emergency card')).toBeNull();
     await act(async () => { useSettings.setState({ emergencyOnLock: true }); });
     await fireEvent.press(await screen.findByRole('button', { name: 'Emergency card' }));
@@ -105,7 +105,7 @@ describe('Gate', () => {
   it('START-Gate-09 unlock removes the cover with one prompt', async () => {
     useSettings.setState({ appLock: true });
     await renderScreen(app());
-    await waitFor(() => expect(screen.queryByText('Unlock')).toBeNull());
+    await waitFor(() => expect(screen.queryByLabelText('Unlock with fingerprint')).toBeNull());
     expect(auth.authenticateAsync).toHaveBeenCalledTimes(1);
     expect(isLocked()).toBe(false);
   });
@@ -114,7 +114,7 @@ describe('Gate', () => {
     await renderScreen(app());
     await act(async () => { setSettings({ appLock: true }); });
     expect(auth.authenticateAsync).not.toHaveBeenCalled();
-    expect(screen.queryByText('Unlock')).toBeNull();
+    expect(screen.queryByLabelText('Unlock with fingerprint')).toBeNull();
   });
 
   it('START-Gate-11 and 12 lock again only after the grace time', async () => {
@@ -143,5 +143,47 @@ describe('Gate', () => {
     useSettings.setState({ onboarded: false, onboarding: { step: 'habits', answers: { wakeMin: null, habitKeys: [], customHabits: [], waterGoalMl: null, wantsLock: null }, startedAt: 1, finishedAt: null } });
     await renderScreen(app());
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/Onboard'));
+  });
+});
+
+describe('Gate, fingerprint first', () => {
+  const la = jest.requireMock('expo-local-authentication') as { __set: (p: { level: number | null }) => void };
+  afterEach(() => la.__set({ level: null }));
+  beforeEach(() => {
+    auth.authenticateAsync.mockImplementation(async () => ({ success: false, error: 'user_cancel' }));
+    useSettings.setState({ appLock: true, name: 'Raghav Sobti' });
+  });
+
+  it('START-Gate-30 with a fingerprint set up, the lock asks for the fingerprint only and shows the big fingerprint button', async () => {
+    await renderScreen(app());
+    expect(await screen.findByLabelText('Unlock with fingerprint')).toBeTruthy();
+    expect(screen.getByTestId('lock-screen')).toBeTruthy();
+    expect(auth.authenticateAsync).toHaveBeenCalledWith(expect.objectContaining({ disableDeviceFallback: true }));
+    expect(screen.getByText(/, Raghav\.$/)).toBeTruthy();
+  });
+
+  it('START-Gate-31 "Use phone PIN instead" asks with the PIN allowed, and success opens the app', async () => {
+    await renderScreen(app());
+    await screen.findByLabelText('Unlock with fingerprint');
+    auth.authenticateAsync.mockImplementation(async () => ({ success: true }));
+    await act(async () => { fireEvent.press(screen.getByText('Use phone PIN instead')); });
+    expect(auth.authenticateAsync).toHaveBeenLastCalledWith(expect.objectContaining({ disableDeviceFallback: false }));
+    await waitFor(() => expect(screen.queryByTestId('lock-screen')).toBeNull());
+  });
+
+  it('START-Gate-32 cancelled, left the app and came straight back: the fingerprint prompt opens again', async () => {
+    await renderScreen(app());
+    await screen.findByLabelText('Unlock with fingerprint');
+    const before = auth.authenticateAsync.mock.calls.length;
+    await act(async () => { change('active'); });
+    await waitFor(() => expect(auth.authenticateAsync.mock.calls.length).toBe(before + 1));
+  });
+
+  it('START-Gate-33 a phone with only a PIN gets one Unlock with phone PIN button and no fingerprint', async () => {
+    la.__set({ level: 1 });
+    await renderScreen(app());
+    expect(await screen.findByText('Unlock with phone PIN')).toBeTruthy();
+    expect(screen.queryByLabelText('Unlock with fingerprint')).toBeNull();
+    expect(auth.authenticateAsync).toHaveBeenCalledWith(expect.objectContaining({ disableDeviceFallback: false }));
   });
 });

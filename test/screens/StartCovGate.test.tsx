@@ -74,7 +74,7 @@ describe('Gate coverage', () => {
     useTestClock('2026-12-10T10:06');
     await act(async () => { change('active'); });
     expect(auth.authenticateAsync).toHaveBeenCalledTimes(1);
-    expect(await screen.findByText('Unlock')).toBeTruthy();
+    expect(await screen.findByLabelText('Unlock with fingerprint')).toBeTruthy();
     expect(isLocked()).toBe(true);
   });
 
@@ -82,13 +82,13 @@ describe('Gate coverage', () => {
     useSettings.setState({ appLock: true });
     auth.authenticateAsync.mockImplementation(async () => ({ success: false, error: 'user_cancel' }));
     await renderScreen(app());
-    expect(await screen.findByText('Unlock')).toBeTruthy();
+    expect(await screen.findByLabelText('Unlock with fingerprint')).toBeTruthy();
     openFromNotification({ to: 'Water', key: 'water:1' });
     expect(router.push).not.toHaveBeenCalled();
     auth.authenticateAsync.mockImplementation(async () => ({ success: true }));
-    await fireEvent.press(screen.getByText('Unlock'));
+    await fireEvent.press(screen.getByLabelText('Unlock with fingerprint'));
     await waitFor(() => expect(router.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/Water' })));
-    expect(screen.queryByText('Unlock')).toBeNull();
+    expect(screen.queryByLabelText('Unlock with fingerprint')).toBeNull();
   });
 
   it('START-Gate-19 a screen that throws shows the broken message and Retry brings the screen back', async () => {

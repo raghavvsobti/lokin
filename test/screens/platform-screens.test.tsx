@@ -111,7 +111,7 @@ describe('PLATFORM Auth component rows', () => {
     useSettings.setState({ appLock: true, lockAfterSec: 60 });
     useTestClock('2026-12-10T10:00', 'UTC');
     await renderScreen(app());
-    await waitFor(() => expect(screen.queryByText('Unlock')).toBeNull());
+    await waitFor(() => expect(screen.queryByLabelText('Unlock with fingerprint')).toBeNull());
     auth.authenticateAsync.mockClear();
     await act(async () => { change('background'); });
     useTestClock('2026-12-10T10:00:30', 'UTC');
@@ -123,7 +123,7 @@ describe('PLATFORM Auth component rows', () => {
     useSettings.setState({ appLock: true, lockAfterSec: 60 });
     useTestClock('2026-12-10T10:00', 'UTC');
     await renderScreen(app());
-    await waitFor(() => expect(screen.queryByText('Unlock')).toBeNull());
+    await waitFor(() => expect(screen.queryByLabelText('Unlock with fingerprint')).toBeNull());
     auth.authenticateAsync.mockClear();
     await act(async () => { change('background'); });
     useTestClock('2026-12-10T10:01:30', 'UTC');
@@ -135,7 +135,7 @@ describe('PLATFORM Auth component rows', () => {
     auth.authenticateAsync.mockImplementation(async () => ({ success: false, error: 'user_cancel' }));
     useSettings.setState({ appLock: true });
     await renderScreen(app());
-    expect(await screen.findByText('Unlock')).toBeTruthy();
+    expect(await screen.findByLabelText('Unlock with fingerprint')).toBeTruthy();
     expect(screen.queryByText('Private note title')).toBeNull();
     expect(screen.getByText('Private note title', { includeHiddenElements: true })).toBeTruthy();
   });
@@ -143,7 +143,7 @@ describe('PLATFORM Auth component rows', () => {
   it('PLATFORM-Auth-09 after unlock the screens are visible again', async () => {
     useSettings.setState({ appLock: true });
     await renderScreen(app());
-    await waitFor(() => expect(screen.queryByText('Unlock')).toBeNull());
+    await waitFor(() => expect(screen.queryByLabelText('Unlock with fingerprint')).toBeNull());
     expect(screen.getByText('Private note title')).toBeTruthy();
   });
 

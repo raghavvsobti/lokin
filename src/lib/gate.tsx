@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AppState, Linking, Platform, Pressable, View } from 'react-native';
 
 import { HERO, useTheme } from '@/theme';
+import { LockScreen } from '@/ui/lock-screen';
 import { T } from '@/ui/text';
 import { setLockedState } from './lock';
 import { runPendingOpen } from './notify/open';
@@ -13,24 +14,38 @@ import { isSignedIn, setSettings, useSettings } from './settings';
 import { now } from './time';
 
 /** What a lock check found. */
+/** The first word of the saved name. */
+const firstName = (n: string) => n.trim().split(/\s+/)[0] ?? '';
+
 export type LockCheck = 'ok' | 'cancelled' | 'none';
 
 /**
  * Ask the phone to unlock: fingerprint, face, or the phone's PIN or pattern.
  * `none` means the phone has no screen lock at all, so there is nothing to ask.
  */
-export async function authenticate(prompt = 'Unlock lokin'): Promise<LockCheck> {
+export async function authenticate(prompt = 'Unlock lokin', mode: 'any' | 'bio' = 'any'): Promise<LockCheck> {
   const level = await LocalAuthentication.getEnrolledLevelAsync().catch(() => LocalAuthentication.SecurityLevel.NONE);
   if (level === LocalAuthentication.SecurityLevel.NONE) return 'none';
+  // `bio` asks for the fingerprint only, so the phone never jumps straight to its PIN pad.
+  // The lock screen has its own "Use phone PIN instead" for the other way in.
+  const bio = mode === 'bio' && level >= LocalAuthentication.SecurityLevel.BIOMETRIC_WEAK;
   prompting += 1;
   try {
-    const r = await LocalAuthentication.authenticateAsync({ promptMessage: prompt, disableDeviceFallback: false });
+    const r = await LocalAuthentication.authenticateAsync(bio
+      ? { promptMessage: prompt, disableDeviceFallback: true, cancelLabel: 'Cancel', biometricsSecurityLevel: 'weak' }
+      : { promptMessage: prompt, disableDeviceFallback: false });
     return r.success ? 'ok' : 'cancelled';
   } catch {
     return 'cancelled';
   } finally {
     prompting -= 1;
   }
+}
+
+/** True when the phone has a fingerprint or face set up, not only a PIN. */
+export async function hasBiometrics(): Promise<boolean> {
+  const level = await LocalAuthentication.getEnrolledLevelAsync().catch(() => LocalAuthentication.SecurityLevel.NONE);
+  return level >= LocalAuthentication.SecurityLevel.BIOMETRIC_WEAK;
 }
 
 /**
@@ -53,6 +68,9 @@ export function Gate({ children, lockExtra }: { children: ReactNode; /** Shown u
   const [locked, setLocked] = useState(Platform.OS !== 'web');
   const [peek, setPeek] = useState(false);
   const [noLock, setNoLock] = useState(false);
+  const [bio, setBio] = useState(true);
+  const [asking, setAsking] = useState(false);
+  const lockedNow = useRef(locked);
   const seg = useSegments();
   const busy = useRef(false);
   const left = useRef<number | null>(null);
@@ -75,11 +93,14 @@ export function Gate({ children, lockExtra }: { children: ReactNode; /** Shown u
     if (target) router.replace(target as never);
   }, [target]);
 
-  const unlock = useCallback(async () => {
+  const unlock = useCallback(async (how: 'bio' | 'any' = 'bio') => {
     if (busy.current) return;
     busy.current = true;
+    setAsking(true);
     try {
-      const r = await authenticate();
+      const hasBio = await hasBiometrics();
+      setBio(hasBio);
+      const r = await authenticate('Unlock lokin', hasBio ? how : 'any');
       if (r === 'ok') {
         setNoLock(false);
         setLocked(false);
@@ -87,8 +108,10 @@ export function Gate({ children, lockExtra }: { children: ReactNode; /** Shown u
       } else if (r === 'none') setNoLock(true);
     } finally {
       busy.current = false;
+      setAsking(false);
     }
   }, []);
+  useEffect(() => { lockedNow.current = locked; }, [locked]);
 
   // At launch: lock on and signed in means ask once. Turning the switch on later never asks again here.
   useEffect(() => {
@@ -110,7 +133,8 @@ export function Gate({ children, lockExtra }: { children: ReactNode; /** Shown u
         setPeek(false);
         const at = left.current;
         left.current = null;
-        if (at === null) return;
+        // Still locked from before (the prompt was cancelled): ask for the fingerprint again.
+        if (at === null) { if (lockedNow.current && prompting === 0) void unlock(); return; }
         const grace = useSettings.getState().lockAfterSec * 1000;
         if (now() - at >= grace) {
           setLocked(true);
@@ -134,29 +158,20 @@ export function Gate({ children, lockExtra }: { children: ReactNode; /** Shown u
         </View>
       ) : null}
       {cover ? <View pointerEvents="auto" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: c.paper }} /> : null}
-      {showLock || (lockOn && peek) ? (
+      {showLock && noLock ? (
         <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: c.paper, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 32 }}>
           <T size={38} lh={40} w={800} title accessibilityRole="header">lokin</T>
-          {showLock && noLock ? (
-            <>
-              <T color="sub" center accessibilityLiveRegion="polite">Set up a screen lock in your phone settings to use app lock.</T>
-              <Pressable onPress={() => void Linking.openSettings()} accessibilityRole="button" style={{ minHeight: 54, paddingHorizontal: 28, borderRadius: 27, backgroundColor: HERO.pop, justifyContent: 'center' }}>
-                <T w={600} color="#17140f">Open settings</T>
-              </Pressable>
-              <Pressable onPress={() => { setSettings({ appLock: false }); setLocked(false); setNoLock(false); }} accessibilityRole="button" style={{ minHeight: 54, paddingHorizontal: 28, justifyContent: 'center' }}>
-                <T w={600}>Turn off app lock</T>
-              </Pressable>
-            </>
-          ) : showLock ? (
-            <>
-              <T color="sub" center>Locked. Use your fingerprint or phone PIN to open.</T>
-              <Pressable onPress={unlock} accessibilityRole="button" accessibilityLabel="Unlock" style={{ minHeight: 54, paddingHorizontal: 28, borderRadius: 27, backgroundColor: HERO.pop, justifyContent: 'center' }}>
-                <T w={600} color="#17140f">Unlock</T>
-              </Pressable>
-              {lockExtra}
-            </>
-          ) : null}
+          <T color="sub" center accessibilityLiveRegion="polite">Set up a screen lock in your phone settings to use app lock.</T>
+          <Pressable onPress={() => void Linking.openSettings()} accessibilityRole="button" style={{ minHeight: 54, paddingHorizontal: 28, borderRadius: 27, backgroundColor: HERO.pop, justifyContent: 'center' }}>
+            <T w={600} color="#17140f">Open settings</T>
+          </Pressable>
+          <Pressable onPress={() => { setSettings({ appLock: false }); setLocked(false); setNoLock(false); }} accessibilityRole="button" style={{ minHeight: 54, paddingHorizontal: 28, justifyContent: 'center' }}>
+            <T w={600}>Turn off app lock</T>
+          </Pressable>
         </View>
+      ) : showLock || (lockOn && peek) ? (
+        <LockScreen name={firstName(settings.name)} bio={bio} asking={asking} onBio={() => void unlock('bio')} onPin={() => void unlock('any')}
+          extra={showLock ? lockExtra : null} />
       ) : null}
     </View>
   );

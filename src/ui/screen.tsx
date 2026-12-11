@@ -4,7 +4,6 @@ import * as Router from 'expo-router';
 import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SvgXml } from 'react-native-svg';
 
 import { back as goBack, go, TABS, type TabKey } from '@/lib/routes';
 import { initialOf } from '@/lib/format';
@@ -17,6 +16,7 @@ import { Backdrop } from './backdrop';
 import { DockGlow } from './dock-glow';
 import { SandText } from './sand-text';
 import { Icon } from './icon';
+import { BrandMark } from './brand';
 import { T } from './text';
 
 /* ---------- headers ---------- */
@@ -56,13 +56,12 @@ export function Header({ title, sub, back, right, onBack }: { title: string; sub
   );
 }
 
-const LOGO = '<svg width="30" height="30" viewBox="0 0 30 30"><rect width="30" height="30" rx="10" fill="#ff5c39"/><path d="M10.5 13.5v-2.3a4.5 4.5 0 019 0v2.3" fill="none" stroke="#17140f" stroke-width="2.4" stroke-linecap="round"/><rect x="8" y="13" width="14" height="10" rx="3.5" fill="#17140f"/><circle cx="15" cy="18" r="1.7" fill="#ff5c39"/></svg>';
 
 /** The lokin wordmark: tomato square with a padlock, then "lokin" in Gabarito 800. */
 export function Logo() {
   return (
     <Pressable onPress={() => go('Main')} accessibilityRole="button" accessibilityLabel="lokin home" style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-      <SvgXml xml={LOGO} width={30} height={30} />
+      <BrandMark size={32} tile />
       <T size={25} lh={30} w={800} title em={-0.03}>lokin</T>
     </Pressable>
   );

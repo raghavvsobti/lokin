@@ -14,3 +14,4 @@ export { Backdrop } from './backdrop';
 export { shade } from './color';
 export * from './nudge';
 export * from './refuse';
+export * from './brand';

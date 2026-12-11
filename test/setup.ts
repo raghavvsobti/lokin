@@ -234,15 +234,17 @@ jest.mock('expo-local-authentication', () => {
   let result: { success: boolean; error?: string } = { success: true };
   let hardware = true;
   let enrolled = true;
+  /** Set to 1 for a phone with only a PIN. Null follows `enrolled`. */
+  let level: number | null = null;
   return {
     hasHardwareAsync: async () => hardware, isEnrolledAsync: async () => enrolled,
     supportedAuthenticationTypesAsync: async () => [1],
-    getEnrolledLevelAsync: async () => (enrolled ? 2 : 0),
+    getEnrolledLevelAsync: async () => (level ?? (enrolled ? 2 : 0)),
     authenticateAsync: jest.fn(async () => result),
     AuthenticationType: { FINGERPRINT: 1, FACIAL_RECOGNITION: 2, IRIS: 3 },
     SecurityLevel: { NONE: 0, SECRET: 1, BIOMETRIC_WEAK: 2, BIOMETRIC_STRONG: 3 },
-    __set: (p: { result?: { success: boolean; error?: string }; hardware?: boolean; enrolled?: boolean }) => {
-      result = p.result ?? result; hardware = p.hardware ?? hardware; enrolled = p.enrolled ?? enrolled;
+    __set: (p: { result?: { success: boolean; error?: string }; hardware?: boolean; enrolled?: boolean; level?: number | null }) => {
+      result = p.result ?? result; hardware = p.hardware ?? hardware; enrolled = p.enrolled ?? enrolled; if (p.level !== undefined) level = p.level;
     },
     __reset: () => { result = { success: true }; hardware = true; enrolled = true; },
   };

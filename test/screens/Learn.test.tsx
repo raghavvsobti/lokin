@@ -41,9 +41,8 @@ describe('Cards', () => {
   });
   it('LEARN-Cards-12 the Brain rows show no number that is not from a stat', async () => {
     await renderScreen(<Brain />);
-    expect(screen.getByText('Set up')).toBeTruthy();
+    expect(screen.getAllByText('Set up')).toHaveLength(2);
     expect(screen.getByText('Pick a book')).toBeTruthy();
-    expect(screen.getAllByText('Soon').length).toBeGreaterThan(0);
   });
 });
 

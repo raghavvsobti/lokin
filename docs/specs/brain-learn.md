@@ -863,8 +863,8 @@ type UsageSync = Base & {   // one row, id 'sync'
 | --- | --- | --- | --- | --- | --- |
 | LEARN-ScreenTime-01 | P1 | unit | Fresh install | Load store | No usage rows |
 | LEARN-ScreenTime-02 | P1 | component | Web | Render | "Screen time is Android only." and no numbers |
-| LEARN-ScreenTime-03 | P1 | component | Android, module absent | Render | "Screen time arrives with Usage Access" |
-| LEARN-ScreenTime-04 | P1 | component | Any | Render Brain | Screen time trail reads "Soon" |
+| LEARN-ScreenTime-03 | P1 | component | Android, module absent | Render | "Screen time is Android only." and no numbers |
+| LEARN-ScreenTime-04 | P1 | component | No day read yet | Render Brain | Screen time trail reads "Set up" |
 | LEARN-ScreenTime-05 | P1 | unit | Recap inputs | Build | No screen time metric present when no data |
 | LEARN-ScreenTime-06 | P3 | unit | Spans cross midnight 23:30 to 00:30 | `readDays` logic | 30 min on each day |
 | LEARN-ScreenTime-07 | P3 | unit | 25 hour DST day | Sum spans | Total equals real elapsed foreground time |
@@ -887,6 +887,15 @@ type UsageSync = Base & {   // one row, id 'sync'
 | LEARN-ScreenTime-24 | P3 | unit | Sync payload built (P2) | Serialize | No `AppUsageDay` rows included |
 | LEARN-ScreenTime-25 | P3 | unit | Zone changes from IST to PST | Read yesterday | Stored day keys unchanged |
 | LEARN-ScreenTime-26 | P3 | component | Local midnight passes | Tick | Screen shows the new day |
+| LEARN-ScreenTime-30 | P1 | unit | Apps for a day | Summarize | Total, apps by time, kinds summed, shares |
+| LEARN-ScreenTime-31 | P1 | unit | Today and yesterday totals | Compare | "25m less than yesterday. Big W.", "25m more", "About the same", "First day tracked." |
+| LEARN-ScreenTime-32 | P1 | unit | A limit on a kind or an app | Status | "22m over" or "30m left" |
+| LEARN-ScreenTime-33 | P1 | unit | Apps for a day | Rows built | One row per app per day |
+| LEARN-ScreenTime-34 | P1 | component | Android, access off | Render, tap the button | Steps shown, Usage access settings open, nothing read |
+| LEARN-ScreenTime-35 | P1 | component | Access on | Render | Total without lokin, line against yesterday, top app, today and yesterday stored |
+| LEARN-ScreenTime-36 | P1 | component | Access on | Tap Kinds | Time by kind of app |
+| LEARN-ScreenTime-37 | P1 | component | Video 1h 2m | Add a 60 minute Video limit | "2m over" and a red line |
+| LEARN-ScreenTime-38 | P1 | component | Access off | Turn it on, come back | Numbers read again, Brain row shows the total |
 
 ### RecapPing (`src/app/RecapPing.tsx`)
 

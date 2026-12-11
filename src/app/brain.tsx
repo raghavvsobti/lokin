@@ -183,7 +183,7 @@ export default function Brain() {
       <Rise index={5}><Section title="Receipts" /></Rise>
       <Rise index={6}>
         <Group rows={[
-          { lead: lead('clock'), title: 'Screen time', trail: screen == null ? 'Soon' : hm(screen), to: 'ScreenTime' },
+          { lead: lead('clock'), title: 'Screen time', trail: screen == null ? 'Set up' : hm(screen), to: 'ScreenTime' },
           { lead: lead('chart'), title: 'The recap', trail: isNew ? 'New' : range ?? 'Soon', to: 'Report' },
         ]} />
       </Rise>

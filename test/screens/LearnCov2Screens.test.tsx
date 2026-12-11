@@ -270,18 +270,17 @@ describe('ScreenTime screen', () => {
     expect(screen.queryByText(/\d+h\b|\d+m\b|\bmin\b/)).toBeNull();
     restore();
   });
-  it('LEARN-ScreenTime-03 on Android with no Usage Access module it says "Screen time arrives with Usage Access"', async () => {
+  it('LEARN-ScreenTime-03 on Android with no usage module in the build it says Android only and shows no numbers', async () => {
     const restore = asOs('android');
     await renderScreen(<ScreenTime />);
-    expect(screen.getByText('Screen time arrives with Usage Access')).toBeTruthy();
-    expect(screen.queryByText('Screen time is Android only.')).toBeNull();
+    expect(screen.getByText('Screen time is Android only.')).toBeTruthy();
     expect(screen.queryByText(/\d+h\b|\d+m\b|Big W/)).toBeNull();
     restore();
   });
-  it('LEARN-ScreenTime-04 the Screen time row on Brain has "Soon" as its trail', async () => {
+  it('LEARN-ScreenTime-04 the Screen time row on Brain reads "Set up" until a day is read', async () => {
     await renderScreen(<Brain />);
     const row = rowOf('Screen time');
-    expect(row.getByText('Soon')).toBeTruthy();
+    expect(row.getByText('Set up')).toBeTruthy();
     expect(row.queryByText(/\d+h|\d+m/)).toBeNull();
   });
 });

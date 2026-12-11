@@ -2,7 +2,9 @@ import { isV3 } from '@/features/learn-shape';
 import { seedId } from '@/lib/id';
 import { create, type BaseRecord } from '@/lib/record';
 import { dropSeedStep, persisted } from '@/lib/store';
-import { now, type Day, type Ms } from '@/lib/time';
+import { addDays, now, type Day, type Ms } from '@/lib/time';
+
+import { toRows, type AppUse } from './logic';
 
 /**
  * Screen time needs Android's Usage Access, which needs a native module this build does not include (P3).
@@ -10,6 +12,15 @@ import { now, type Day, type Ms } from '@/lib/time';
  */
 export type AppUsageDay = BaseRecord & { day: Day; pkg: string; label: string; category: string; ms: number; source: 'usage-access' };
 export type AppLimit = BaseRecord & { pkg: string; minutes: number; lastAlertDay: Day | null };
+
+export type ScreenTimeActions = {
+  /** Replace one day's usage with what the phone just reported. Keeps the last 30 days. */
+  putDay: (day: Day, apps: readonly AppUse[]) => void;
+  setAccess: (access: ScreenTimeData['sync']['access']) => void;
+  /** One limit per app or kind of app. Saving again changes its minutes. */
+  setLimit: (pkg: string, minutes: number) => void;
+  removeLimit: (id: string) => void;
+};
 
 export type ScreenTimeData = { usage: AppUsageDay[]; limits: AppLimit[]; sync: { lastSyncedDay: Day | null; access: 'unsupported' | 'needsAccess' | 'granted' | 'revoked' } };
 
@@ -52,7 +63,21 @@ export const useScreenTime = persisted('screentime', {
       } as never;
     },
   },
-  actions: () => ({}),
+  actions: (set): ScreenTimeActions => ({
+    putDay: (day, apps) => set((s) => {
+      const keep = addDays(day, -30);
+      const others = s.usage.filter((r) => r.day !== day && r.day > keep);
+      const fresh = toRows(day, apps).map((r) => create<AppUsageDay>({ ...r, id: `use:${day}:${r.pkg}` }));
+      return { usage: [...others, ...fresh], sync: { ...s.sync, lastSyncedDay: day, access: 'granted' } };
+    }),
+    setAccess: (access) => set((s) => (s.sync.access === access ? {} : { sync: { ...s.sync, access } })),
+    setLimit: (pkg, minutes) => set((s) => {
+      const old = s.limits.find((l) => l.pkg === pkg && l.deletedAt === null);
+      if (old) return { limits: s.limits.map((l) => (l === old ? { ...l, minutes, updatedAt: now() } : l)) };
+      return { limits: [...s.limits, create<AppLimit>({ pkg, minutes, lastAlertDay: null })] };
+    }),
+    removeLimit: (id) => set((s) => ({ limits: s.limits.map((l) => (l.id === id ? { ...l, deletedAt: now(), updatedAt: now() } : l)) })),
+  }),
 });
 
 /** 160 -> "2h 40m", 41 -> "41m". */
@@ -62,7 +87,6 @@ export function hm(min: number): string {
   return h ? `${h}h ${m}m` : `${m}m`;
 }
 
-/** The P1 states of the screen. */
-export type Availability = 'web' | 'soon';
-export const availability = (os: string): Availability => (os === 'android' ? 'soon' : 'web');
+/** Where the screen stands: no Android, no access yet, or reading. */
+export type Availability = 'web' | 'needsAccess' | 'granted';
 

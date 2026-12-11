@@ -1152,8 +1152,10 @@ type BodyDay = Rec & {
 
 | ID | Phase | Level | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
-| GLOW-Body-01 | P1 | component | No body data | Render | Stats "–", note "Sleep and steps show up once Health Connect is on. Until then the sky stays empty." [R1] |
-| GLOW-Body-02 | P1 | component | No body data | Render chart | Label "No sleep data yet" and no "0h 00m" [R1,R8] |
+| GLOW-Body-01 | P1 | component | No body data | Render | Stats "–" for last night, 7 night average and gym; no steps column; note says sleep is logged by hand [R1] |
+| GLOW-Body-02 | P1 | component | No body data | Render chart | Empty state "No nights logged yet", no chart, no "0h 00m" [R1,R8] |
+| GLOW-Body-20 | P1 | component | No nights | Log last night, +15m twice, Save | 8h 00m saved by hand, sky shows, button reads "Change last night" |
+| GLOW-Body-21 | P1 | component | Last night logged | Tap the day before, pick 6h, Save, then Clear | That night saves 6h, the average updates, Clear removes it |
 | GLOW-Body-03 | P1 | component | Last session Tue, 52 min | Render | "52m" with the label "gym, Tue" [R2] |
 | GLOW-Body-04 | P1 | component | Illnesses from Jul 2026 and Oct 2026 | Render | Rows show the year and inclusive day counts [R3] |
 | GLOW-Body-05 | P1 | component | Illness row | Tap, edit note, set end date | Saved, row updates [R3] |

@@ -6,6 +6,7 @@ import Emergency from '@/app/Emergency';
 import { empty as emptyGlow, useGlow, type Illness } from '@/features/glow/store';
 import { empty as emptyGym, useGym, type GymSession } from '@/features/gym/store';
 import { registry } from '@/lib/registry';
+import { addDays, dayKey } from '@/lib/time';
 import { ToastHost } from '@/ui';
 import { act, fireEvent, renderScreen, screen } from '../render';
 import { useTestClock } from '../clock';
@@ -30,20 +31,52 @@ const ill = (id: string, symptom: Illness['symptom'], start: number, end: number
 const at = (y: number, m: number, d: number, h: number) => Date.UTC(y, m - 1, d, h);
 
 describe('Body', () => {
-  it('GLOW-Body-01 with no body data the stats read "–" and the note says Health Connect is not here yet', async () => {
+  it('GLOW-Body-01 with no body data the stats read "–", there is no steps column and the note says sleep is logged by hand', async () => {
     await renderScreen(<Body />);
     expect(screen.getAllByText('–')).toHaveLength(3);
-    expect(screen.getByText('sleep')).toBeTruthy();
-    expect(screen.getByText('steps')).toBeTruthy();
+    expect(screen.getByText('last night')).toBeTruthy();
+    expect(screen.getByText('avg, 7 nights')).toBeTruthy();
+    expect(screen.queryByText('steps')).toBeNull();
     expect(screen.getByText('gym')).toBeTruthy();
-    expect(screen.getByText('Sleep and steps show up once Health Connect is on. Until then the sky stays empty.')).toBeTruthy();
+    expect(screen.getByText('Log sleep by hand for now. Tap a day under the stars to change it. Health Connect sync comes later.')).toBeTruthy();
   });
 
-  it('GLOW-Body-02 the sleep chart says "No sleep data yet" and never "0h 00m"', async () => {
+  it('GLOW-Body-02 with no nights the card shows an empty state, no fake chart, and never "0h 00m"', async () => {
     await renderScreen(<Body />);
-    expect(screen.getByText('Sky is empty. No sleep data yet')).toBeTruthy();
-    expect(screen.getByLabelText('No sleep data yet')).toBeTruthy();
+    expect(screen.getByTestId('sleep-empty')).toBeTruthy();
+    expect(screen.getByText('No nights logged yet')).toBeTruthy();
+    expect(screen.queryByLabelText(/^Sleep per night/)).toBeNull();
     expect(screen.queryByText(/0h 00m/)).toBeNull();
+  });
+
+  it('GLOW-Body-20 Log last night: + 15m twice from 7h 30m saves 8h 00m and fills the sky', async () => {
+    await renderScreen(<Body />);
+    await act(async () => { fireEvent.press(screen.getByText('Log last night')); });
+    expect(screen.getByText('Last night, how long?')).toBeTruthy();
+    expect(screen.getByText('7h 30m')).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByText('+ 15m')); });
+    await act(async () => { fireEvent.press(screen.getByText('+ 15m')); });
+    await act(async () => { fireEvent.press(screen.getByText('Save')); });
+    const night = useGlow.getState().body.find((b) => b.day === dayKey());
+    expect(night).toMatchObject({ sleepMin: 480, source: 'manual' });
+    expect(screen.getAllByText('8h 00m').length).toBeGreaterThan(0);
+    expect(screen.queryByTestId('sleep-empty')).toBeNull();
+    expect(screen.getByLabelText(/^Sleep per night/)).toBeTruthy();
+    expect(screen.getByText('Change last night')).toBeTruthy();
+  });
+
+  it('GLOW-Body-21 tapping a day under the stars edits that night; a preset sets whole hours; Clear removes it', async () => {
+    useGlow.getState().logSleep(dayKey(), 420);
+    await renderScreen(<Body />);
+    const before = addDays(dayKey(), -1);
+    await act(async () => { fireEvent.press(screen.getByLabelText(/^The night before, not logged/)); });
+    await act(async () => { fireEvent.press(screen.getByText('6h')); });
+    await act(async () => { fireEvent.press(screen.getByText('Save')); });
+    expect(useGlow.getState().body.find((b) => b.day === before)?.sleepMin).toBe(360);
+    expect(screen.getByText('6h 30m')).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByLabelText(/^The night before, 6h 00m/)); });
+    await act(async () => { fireEvent.press(screen.getByText('Clear this night')); });
+    expect(useGlow.getState().body.find((b) => b.day === before)?.sleepMin).toBeNull();
   });
 
   it('GLOW-Body-03 the last session (Tue, 52 min) reads "52m" with the label "gym, Tue"', async () => {

@@ -36,7 +36,7 @@ export type EmergencyCard = BaseRecord & {
 };
 
 /** Health Connect nights (P3). Nothing writes this in P1. */
-export type BodyDay = BaseRecord & { day: Day; sleepMin: number | null; steps: number | null; source: 'health-connect'; fetchedAt: Ms };
+export type BodyDay = BaseRecord & { day: Day; sleepMin: number | null; steps: number | null; source: 'health-connect' | 'manual'; fetchedAt: Ms };
 
 export type GlowData = { meals: Meal[]; illnesses: Illness[]; card: EmergencyCard; body: BodyDay[] };
 
@@ -49,6 +49,8 @@ export type GlowActions = {
   removeIllness: (id: string) => void;
   restoreIllness: (id: string) => void;
   saveCard: (p: Partial<Omit<EmergencyCard, keyof BaseRecord>>) => void;
+  /** Log the sleep that ended on the morning of `day`, by hand. Replaces that night. Null clears it. */
+  logSleep: (day: Day, min: number | null) => void;
 };
 
 declare module '@/lib/store' {
@@ -158,5 +160,12 @@ export const useGlow = persisted('glow', {
     removeIllness: (id) => set((s) => ({ illnesses: s.illnesses.map((x) => (x.id === id ? { ...x, deletedAt: now(), updatedAt: now() } : x)) })),
     restoreIllness: (id) => set((s) => ({ illnesses: s.illnesses.map((x) => (x.id === id ? { ...x, deletedAt: null, updatedAt: now() } : x)) })),
     saveCard: (p) => set({ card: touch(get().card, p) }),
+    logSleep: (day, min) => set((s) => {
+      const old = s.body.find((b) => b.day === day && b.deletedAt === null);
+      const sleepMin = min === null ? null : Math.max(0, Math.min(16 * 60, Math.round(min)));
+      if (old) return { body: s.body.map((b) => (b === old ? touch(b, { sleepMin, source: 'manual' as const }) : b)) };
+      if (sleepMin === null) return {};
+      return { body: [...s.body, create<BodyDay>({ day, sleepMin, steps: null, source: 'manual', fetchedAt: now() })] };
+    }),
   }),
 });

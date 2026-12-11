@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TOUR, type TourStep } from '@/features/shell/tour';
 import { haptic } from '@/lib/haptics';
-import { back } from '@/lib/routes';
+import { back, go } from '@/lib/routes';
+import { setSettings } from '@/lib/settings';
 import { HERO, ON_HERO, useTheme } from '@/theme';
 import { Btn, Hero, Icon, Press, Screen, T } from '@/ui';
 
@@ -39,6 +40,8 @@ export default function Tour() {
   const [i, setI] = useState(0);
   const last = i === TOUR.length - 1;
 
+  // Opening the tour counts as seeing it, so it never pops up on its own again.
+  useEffect(() => { setSettings({ tourSeen: true }); }, []);
   const leave = () => back('Main');
   const goTo = (n: number) => {
     const next = Math.max(0, Math.min(TOUR.length - 1, n));
@@ -70,12 +73,19 @@ export default function Tour() {
               <T size={32} lh={36} w={800} title em={-0.02} accessibilityRole="header" style={{ marginTop: 4 }}>{s.title}</T>
             </Hero>
             <T size={18} lh={26}>{s.body}</T>
-            <View style={{ gap: 10 }}>
-              {s.tries.map((t, k) => (
-                <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}><T size={14} lh={18} w={700} color={c.onink}>{String(k + 1)}</T></View>
-                  <T style={{ flex: 1 }} lh={22}>{t}</T>
-                </View>
+            <View style={{ borderRadius: 24, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.card, paddingHorizontal: 14 }}>
+              {s.features.map((f, k) => (
+                <Press key={f.name} onPress={() => go(f.to as never)} accessibilityRole="button" accessibilityLabel={`${f.name}. ${f.line} Open it`}
+                  style={{ minHeight: 64, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: k ? 1 : 0, borderTopColor: c.line }}>
+                  <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
+                    <Icon name={f.icon} size={22} />
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <T lh={22} w={600}>{f.name}</T>
+                    <T size={14} lh={19} color="sub">{f.line}</T>
+                  </View>
+                  <Icon name="go" size={18} color="sub" />
+                </Press>
               ))}
             </View>
           </ScrollView>

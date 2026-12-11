@@ -50,7 +50,7 @@ test('SQUAD-NoteEdit-39 a note with a ticked checklist, a tag and a new folder s
 
 test('SQUAD-NoteList-19 a note moved to the bin comes back with Restore', async ({ page }) => {
   await seed(page, {
-    settings: { mode: 'local', onboarded: true, signedIn: true, appLock: false, name: 'Test' },
+    settings: { mode: 'local', onboarded: true, signedIn: true, appLock: false, name: 'Test', tourSeen: true },
     notes: { notes: [note('a', 'Alpha'), note('b', 'Beta')], folders: [], attachments: [], sketches: [], view: 'List', sorts: {} },
   });
   await page.goto('/NoteList');

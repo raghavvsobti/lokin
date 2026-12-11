@@ -1110,12 +1110,15 @@ Settings, Make it yours, Theme. Five themes: Bodega (default), Matcha, Blueprint
 
 | ID | Phase | Kind | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
-| START-Tour-01 | P1 | unit | Tour content | Read | Six steps in dock order, then Make it yours |
-| START-Tour-02 | P1 | unit | Each step | Checked | Short title, body, three tries, a real route |
-| START-Tour-10 | P1 | component | Tour | Opened | Step 1 of 6, Next and Skip, no Back |
+| START-Tour-01 | P1 | unit | Tour content | Read | Eight pages: welcome, five tabs, settings, send-off |
+| START-Tour-02 | P1 | unit | Each page | Checked | Short title, body, feature rows that each open a real screen |
+| START-Tour-03 | P1 | unit | All pages | Read | Every tab root and the main tools are covered |
+| START-Tour-10 | P1 | component | Tour | Opened | Step 1 of 8, Next and Skip, no Back |
 | START-Tour-11 | P1 | component | Tour | Next to the end | Last button leaves |
 | START-Tour-12 | P1 | component | Tour | Skip | Leaves |
 | START-Tour-13 | P1 | component | Tour | Swipe lands on page 3 | Progress shows step 3 |
+| START-Tour-20 | P1 | component | Tour not seen | Opened, a feature row tapped | Marked seen, that screen opens |
+| START-Tour-21 | P1 | component | Signed in, tour not seen, no sample data | Today opens | The tour opens once; never again once seen |
 | START-Pings-30 | P1 | unit | All allowed | Check built | Three green rows with the next ping time |
 | START-Pings-31 | P1 | unit | Notifications blocked | Check built | Row offers phone settings |
 | START-Pings-32 | P1 | unit | Exact alarms off | Check built | Row says pings can run late, offers the fix |
@@ -1143,3 +1146,5 @@ App lock now covers the app with a full lock screen: tomato sunrise, the lokin m
 | START-Gate-31 | P1 | component | Lock showing | Use phone PIN instead, success | Prompt allows PIN, app opens |
 | START-Gate-32 | P1 | component | Prompt cancelled | App comes back to the front | Fingerprint prompt opens again |
 | START-Gate-33 | P1 | component | Phone with only a PIN | Launch | One "Unlock with phone PIN" button, no fingerprint |
+
+The tour now has eight pages and covers every tab and tool, each row opening its screen. It opens once by itself for anyone who has not seen it, new or existing, but not over sample data. Settings, "Take the tour" opens it again.

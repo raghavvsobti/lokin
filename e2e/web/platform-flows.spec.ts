@@ -56,7 +56,7 @@ test('PLATFORM-Notify-34 on web the Inbox shows a pushed item and the browser lo
   page.on('pageerror', (e) => errors.push(e.message));
   const at = Date.now() - 60_000;
   await seed(page, {
-    settings: { mode: 'local', onboarded: true, appLock: false, name: 'Test' },
+    settings: { mode: 'local', onboarded: true, appLock: false, name: 'Test', tourSeen: true },
     inbox: { items: [{ id: 'i1', createdAt: at, updatedAt: at, deletedAt: null, key: 'water:x', fireAt: at, kind: 'water', title: 'Water check', body: 'Drink one glass now.', to: 'Water', receivedAt: at, readAt: null, openedAt: null, source: 'delivered' }] },
   });
   await page.goto('/Inbox');

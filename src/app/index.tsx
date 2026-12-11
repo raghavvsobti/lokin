@@ -1,5 +1,5 @@
 import '@/features';
-import { useCallback, useRef, useState, type ElementRef } from 'react';
+import { useCallback, useEffect, useRef, useState, type ElementRef } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { tickHabit } from '@/features/habits/actions';
@@ -71,6 +71,13 @@ export default function Main() {
   const now = useDayKey();
   const clock = useNow();
   const name = useSettings((st) => st.name);
+  // First visit after setup, or the first launch since the tour shipped: open it once. Not over sample data.
+  const tourDue = useSettings((st) => st.onboarded && !st.tourSeen && !st.demo);
+  useEffect(() => {
+    if (!tourDue) return undefined;
+    const t = setTimeout(() => { if (!useSettings.getState().tourSeen) go('Tour'); }, 600);
+    return () => clearTimeout(t);
+  }, [tourDue]);
   const data = useHabits();
   const modeDays = useToday((st) => st.modeDays);
   const mode = useMode();

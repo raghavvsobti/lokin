@@ -18,9 +18,9 @@ beforeEach(async () => {
 const left = () => (router.back as jest.Mock).mock.calls.length + (router.replace as jest.Mock).mock.calls.length;
 
 describe('Tour', () => {
-  it('START-Tour-10 opens on step 1 of 6 with Next and Skip, and no Back', async () => {
+  it('START-Tour-10 opens on step 1 of 8 with Next and Skip, and no Back', async () => {
     await renderScreen(<Tour />);
-    expect(screen.getByLabelText('Step 1 of 6')).toBeTruthy();
+    expect(screen.getByLabelText('Step 1 of 8')).toBeTruthy();
     expect(screen.getByRole('header', { name: TOUR[0].title })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Next' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
@@ -29,7 +29,7 @@ describe('Tour', () => {
   it('START-Tour-11 Next walks to the last step, where the button says Let’s go and leaves', async () => {
     await renderScreen(<Tour />);
     for (let n = 1; n < TOUR.length; n++) await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Next' })); });
-    expect(screen.getByLabelText('Step 6 of 6')).toBeTruthy();
+    expect(screen.getByLabelText('Step 8 of 8')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
     expect(left()).toBe(0);
     await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Let’s go' })); });
@@ -46,6 +46,33 @@ describe('Tour', () => {
     await renderScreen(<Tour />);
     const { width } = Dimensions.get('window');
     await act(async () => { fireEvent(screen.getByTestId('tour-pager'), 'momentumScrollEnd', { nativeEvent: { contentOffset: { x: width * 2, y: 0 } } }); });
-    expect(screen.getByLabelText('Step 3 of 6')).toBeTruthy();
+    expect(screen.getByLabelText('Step 3 of 8')).toBeTruthy();
+  });
+});
+
+describe('Tour, everything and once', () => {
+  it('START-Tour-20 opening the tour marks it seen; a feature row opens its screen', async () => {
+    useSettings.setState({ tourSeen: false });
+    await renderScreen(<Tour />);
+    expect(useSettings.getState().tourSeen).toBe(true);
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: /^The bell\./ })); });
+    expect(router.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/Inbox' }));
+  });
+});
+
+describe('Tour opens once on its own', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+  it('START-Tour-21 Today opens the tour for a person who has not seen it, and never again after', async () => {
+    const Main = require('@/app/index').default as () => React.JSX.Element;
+    useSettings.setState({ tourSeen: false });
+    await renderScreen(<Main />);
+    await act(async () => { jest.advanceTimersByTime(700); });
+    expect(router.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/Tour' }));
+    (router.push as jest.Mock).mockClear();
+    useSettings.setState({ tourSeen: true });
+    await renderScreen(<Main />);
+    await act(async () => { jest.advanceTimersByTime(700); });
+    expect(router.push).not.toHaveBeenCalledWith(expect.objectContaining({ pathname: '/Tour' }));
   });
 });

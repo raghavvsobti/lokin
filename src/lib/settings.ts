@@ -56,6 +56,8 @@ export type SettingsData = {
   emergencyOnLock: boolean;
   crashReports: boolean;
   lastExportAt: Ms | null;
+  /** The tour has opened once on this phone. Settings can open it again any time. */
+  tourSeen: boolean;
 };
 
 /** What screens written before the new shape still read and write. Not persisted. */
@@ -100,6 +102,7 @@ export const empty = (): SettingsData => ({
   emergencyOnLock: false,
   crashReports: true,
   lastExportAt: null,
+  tourSeen: false,
 });
 
 /** Signed in is derived from `mode`, never stored (D25). */
@@ -139,7 +142,7 @@ function fromV1(old: Raw, now: Ms): Raw {
 export const useSettings = persisted('settings', {
   version: 2,
   empty,
-  local: ['demo', 'demoLoadedAt', 'appLock', 'lockAfterSec', 'hidePreviews', 'onboarding', 'lastExportAt'],
+  local: ['demo', 'demoLoadedAt', 'appLock', 'lockAfterSec', 'hidePreviews', 'onboarding', 'lastExportAt', 'tourSeen'],
   sync: 'doc',
   migrations: { 2: (old, ctx) => fromV1(old, ctx.now) },
   actions: (): SettingsActions => ({
@@ -199,6 +202,7 @@ const CHECKS: { [K in keyof SettingsData]: Check<SettingsData[K]> } = {
   emergencyOnLock: bool,
   crashReports: bool,
   lastExportAt: orNull(instant),
+  tourSeen: bool,
 };
 
 /** Check and clean a patch. Returns null when any field is invalid. */

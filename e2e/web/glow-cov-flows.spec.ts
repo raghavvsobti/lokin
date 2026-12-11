@@ -7,7 +7,7 @@ async function seedOnce(page: Page, stores: Record<string, Record<string, unknow
     for (const [name, state] of list) if (localStorage.getItem(`lokin.${name}`) === null) localStorage.setItem(`lokin.${name}`, JSON.stringify({ state, version: 2 }));
   }, Object.entries(stores));
 }
-const SIGNED_IN = { mode: 'local', onboarded: true, signedIn: true, appLock: false, name: 'Test' };
+const SIGNED_IN = { mode: 'local', onboarded: true, signedIn: true, appLock: false, name: 'Test', tourSeen: true };
 
 const plan = (types: string[], ex: Record<string, string[]>) => types.map((type) => ({ type, exercises: ex[type] ?? [] }));
 

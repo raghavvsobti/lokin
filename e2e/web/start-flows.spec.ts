@@ -35,7 +35,7 @@ test('START-Onb-16 walking onboarding with two habits lands on Today with those 
   await expect(page.getByText('Permissions are for the phone app.')).toBeVisible();
   await page.getByText('Continue', { exact: true }).click();
   // The tour opens once after setup. Skip it to reach Today.
-  await expect(page.getByText('Tick 3. Light the flame.')).toBeVisible();
+  await expect(page.getByText('Your whole life, one app.')).toBeVisible();
   await page.getByRole('button', { name: 'Skip the tour' }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByText('Gym').first()).toBeVisible();
@@ -55,7 +55,7 @@ test('START-First-11 and START-Demo-12 finishing onboarding with no habits shows
   await expect(page.getByText('Permissions are for the phone app.')).toBeVisible();
   await page.getByText('Continue', { exact: true }).click();
   // The tour opens once after setup. Skip it to reach Today.
-  await expect(page.getByText('Tick 3. Light the flame.')).toBeVisible();
+  await expect(page.getByText('Your whole life, one app.')).toBeVisible();
   await page.getByRole('button', { name: 'Skip the tour' }).click();
   await expect(page.getByText('Start with one habit. Just one.')).toBeVisible();
   await expect(page.getByText('Add another next week. No burnout era.')).toBeVisible();
@@ -117,7 +117,7 @@ test('START-Inbox-15 a pushed item shows on Inbox and a tap opens its screen', a
 test('START-Settings-19 Dark appearance survives a reload', async ({ page }) => {
   // Seed once only: the shared fixture writes settings on every load, which would undo the choice.
   await page.addInitScript(() => {
-    if (!localStorage.getItem('lokin.settings')) localStorage.setItem('lokin.settings', JSON.stringify({ state: { mode: 'local', onboarded: true, name: 'Test' }, version: 2 }));
+    if (!localStorage.getItem('lokin.settings')) localStorage.setItem('lokin.settings', JSON.stringify({ state: { mode: 'local', onboarded: true, name: 'Test', tourSeen: true }, version: 2 }));
   });
   await page.goto('/Settings');
   await page.getByText('Appearance', { exact: true }).click();

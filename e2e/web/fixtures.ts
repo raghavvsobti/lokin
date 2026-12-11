@@ -26,7 +26,7 @@ export async function seed(page: Page, stores: Stores) {
  * A user on this phone with the lock off, past onboarding. `signedIn` is the pre F2 flag. It
  * stays until settings derive signed in from `mode` (D25), so the app opens on Today either way.
  */
-export const signedIn: Stores = { settings: { mode: 'local', onboarded: true, signedIn: true, appLock: false, name: 'Test' } };
+export const signedIn: Stores = { settings: { mode: 'local', onboarded: true, signedIn: true, appLock: false, name: 'Test', tourSeen: true } };
 
 /** Land debounced saves before a full page navigation, the way backgrounding does on a phone. */
 async function flushSaves(page: Page) {

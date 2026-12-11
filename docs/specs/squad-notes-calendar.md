@@ -1443,3 +1443,17 @@ Under the top cards, a sideways row of tabs: All, then Friends, Family, Relative
 | SQUAD-Vibe-20 | P1 | unit | People of several kinds | Tabs built | All first, then each kind present with counts; none for one kind |
 | SQUAD-People-40 | P1 | component | 2 friends, 1 family | Tap Family | Lists show only family, list titled Family |
 | SQUAD-People-41 | P1 | component | Everyone a friend | Render | No tabs, list titled Everyone |
+
+## Squad, faster to use (12 Dec 2026)
+
+A row of faces sits at the top, like stories: people you owe a call first, then birthdays inside a week, then the rest. A tomato dot means a call is due, a butter dot a birthday. Tap opens the person. Hold a face or any row for quick actions: WhatsApp, Call, Botim, We spoke, Open profile. Rows under "Don’t ghost them" end in a tick button that logs a chat in one tap, with Undo. The header counts people and calls owed. The map row says how many friends are pinned.
+
+| ID | Phase | Kind | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| SQUAD-Vibe-21 | P1 | unit | Late callers, a birthday in 3 days, others | Strip built | Most late first, then birthday, then by name, with badges |
+| SQUAD-Vibe-22 | P1 | unit | People and calls | Line built | "2 people. 1 to call." or "All caught up." |
+| SQUAD-People-50 | P1 | component | One late caller, one other | Render | Strip: Add, late caller with badge, other; header counts |
+| SQUAD-People-51 | P1 | component | A person with a number | Hold their face, tap We spoke | Sheet with five actions; call logged; sheet closes |
+| SQUAD-People-52 | P1 | component | A person with no number | Hold their face | "Add their number", no dead buttons |
+| SQUAD-People-53 | P1 | component | A row under Don’t ghost them | Tap its tick | Call logged, no navigation |
+| SQUAD-People-54 | P1 | component | One person with a city | Render | "1 friend on the map" |

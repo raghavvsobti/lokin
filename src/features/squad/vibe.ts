@@ -87,3 +87,35 @@ export function relTabs(people: readonly { rel: Rel }[]): RelTab[] {
   if (used.length < 2) return [];
   return [{ key: 'All', label: 'All', n: people.length }, ...used.map((r) => ({ key: r, label: REL_LABEL[r], n: people.filter((p) => p.rel === r).length }))];
 }
+
+export type StripFace = { person: Person; badge: 'late' | 'bday' | null; frac: number | undefined };
+
+/**
+ * The row of faces at the top of Squad. People you owe a call come first (most late first),
+ * then birthdays inside a week, then everyone else by name. The badge says why someone is up front.
+ */
+export function stripFaces(people: readonly Person[], calls: readonly CallLog[], today: Day): StripFace[] {
+  const rank = (p: Person) => {
+    const due = dueIn(p, calls, p.id, today);
+    const bday = p.birthday ? daysUntil(p.birthday, today) : 999;
+    if (due != null && due <= 0) return { group: 0, key: due, badge: 'late' as const };
+    if (bday <= 7) return { group: 1, key: bday, badge: 'bday' as const };
+    return { group: 2, key: 0, badge: null };
+  };
+  return live(people as Person[])
+    .map((person) => {
+      const since = daysSinceCall(calls, person.id, today);
+      return { person, r: rank(person), frac: person.everyDays || since != null ? spokeFrac(since, person.everyDays) : undefined };
+    })
+    .sort((a, b) => a.r.group - b.r.group || a.r.key - b.r.key || a.person.name.localeCompare(b.person.name))
+    .map(({ person, r, frac }) => ({ person, badge: r.badge, frac }));
+}
+
+/** One line under the Squad title: how many people, and how many you owe a call. */
+export function squadLine(people: readonly Person[], calls: readonly CallLog[], today: Day): string {
+  const all = live(people as Person[]);
+  if (!all.length) return '';
+  const late = all.filter((p) => { const n = dueIn(p, calls, p.id, today); return n != null && n <= 0; }).length;
+  const who = plural(all.length, 'person', 'people');
+  return late ? `${who}. ${late} to call.` : `${who}. All caught up.`;
+}

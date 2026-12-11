@@ -3,12 +3,12 @@ import '@/features/kids/selectors';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Linking, Pressable, ScrollView, View } from 'react-native';
 
-import { birthdayWhen, daysSinceCall, daysUntil, dueIn, dueLabel, firstName, fmtDM, heroPeople, openWhatsApp, rewrite, wishOf, wishYear } from '@/features/squad/logic';
+import { birthdayWhen, daysSinceCall, daysUntil, dueIn, dueLabel, firstName, fmtDM, heroPeople, lastSpokeLabel, openWhatsApp, rewrite, wishOf, wishYear } from '@/features/squad/logic';
 import { openBotim } from '@/features/squad/apps';
 import { callWays } from '@/features/squad/links';
 import { Rise, Springy, useCountUp } from '@/features/squad/motion';
-import { Face, PersonRow, PersonRows, RingFace } from '@/features/squad/parts';
-import { bdayChip, pingLine, pingPick, relTabs, spokeFrac, type PingPick, type RelTab } from '@/features/squad/vibe';
+import { Face, FaceStrip, PersonRow, PersonRows, RingFace } from '@/features/squad/parts';
+import { bdayChip, pingLine, pingPick, relTabs, spokeFrac, squadLine, stripFaces, type PingPick, type RelTab } from '@/features/squad/vibe';
 import { useSquad, type Birthday, type Person } from '@/features/squad/store';
 import { plural } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
@@ -16,10 +16,10 @@ import { openExactAlarmSettings, useNotifyStatus } from '@/lib/notify';
 import { live } from '@/lib/record';
 import { go } from '@/lib/routes';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { addDays, diffDays, useDayKey } from '@/lib/time';
+import { addDays, diffDays, now, useDayKey } from '@/lib/time';
 import { useStat } from '@/lib/stats';
 import { HERO, useTheme } from '@/theme';
-import { Btn, Card, EmptyState, Field, Group, Hero, Icon, IconBtn, Screen, Section, T, TabHeader, toast } from '@/ui';
+import { Btn, Card, EmptyState, Field, Group, Hero, Icon, IconBtn, Screen, Section, Sheet, T, TabHeader, toast } from '@/ui';
 
 /** Artboard: design/screens/People.dc.html (Squad tab root). */
 
@@ -87,11 +87,7 @@ function WhoToPing({ pick }: { pick: PingPick }) {
   const n = firstName(p.name);
   const ways = callWays(p.phone);
   const label = `Who to ping: ${p.name}. ${pingLine(p.name, since)}`;
-  const spoke = () => {
-    const id = useSquad.getState().logCall(p.id, Date.now());
-    haptic.success();
-    toast(`${n} is off your guilt list.`, { ms: 6000, action: { label: 'Undo', onPress: () => useSquad.getState().removeCall(id) } });
-  };
+  const spoke = () => weSpoke(p);
   const botim = async () => {
     const r = await openBotim(p.phone ?? '');
     toast(r === 'opened' ? 'Number copied. Paste it in Botim.' : 'Botim is not on this phone.');
@@ -107,7 +103,8 @@ function WhoToPing({ pick }: { pick: PingPick }) {
       <Hero bg={HERO.pop}>
         <T size={15} lh={20} w={700}>Who to ping</T>
         <Pressable onPress={() => go('Person', { id: p.id })} accessibilityRole="link" accessibilityLabel={label} style={{ flexDirection: 'row', gap: 14, alignItems: 'center', minHeight: 64, marginTop: 8 }}>
-          <RingFace p={p} size={68} frac={1} font={26} />
+          {/* Cream with an ink edge: a sticker colour can match the hero and vanish into it. */}
+          <View style={{ borderRadius: 36, borderWidth: 2.5, borderColor: '#17140f' }}><Face p={p} size={64} font={26} bg="#fbf8f1" /></View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <T size={26} lh={30} w={700} title em={-0.02}>{p.name}</T>
             <T size={15} lh={20}>{pingLine(p.name, since)}</T>
@@ -154,6 +151,37 @@ function RelTabs({ tabs, value, onChange }: { tabs: RelTab[]; value: RelTab['key
   );
 }
 
+/** Log a call in one tap, with Undo. Shared by the hero, the row button and the quick sheet. */
+function weSpoke(p: Person) {
+  const id = useSquad.getState().logCall(p.id, now());
+  haptic.success();
+  toast(`${firstName(p.name)} is off your guilt list.`, { ms: 6000, action: { label: 'Undo', onPress: () => useSquad.getState().removeCall(id) } });
+}
+
+/** Hold a face or a row: everything you would open their page for, one tap away. */
+function QuickSheet({ p, since, onClose }: { p: Person | null; since: number | null; onClose: () => void }) {
+  const has = !!p && callWays(p.phone).length > 0;
+  const run = (fn: () => void) => () => { onClose(); fn(); };
+  return (
+    <Sheet open={p !== null} onClose={onClose} title={p?.name ?? ''}>
+      {p ? (
+        <>
+          <T size={15} lh={20} color="sub">{lastSpokeLabel(since)}</T>
+          {has ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              <Btn label="WhatsApp" onPress={run(() => void openWhatsApp('', p.phone))} style={{ flexGrow: 1 }} />
+              <Btn label="Call" kind="s" onPress={run(() => { const u = callWays(p.phone)[0]?.url; if (u) void Linking.openURL(u); })} style={{ flexGrow: 1 }} />
+              <Btn label="Botim" kind="s" onPress={run(() => void openBotim(p.phone ?? '').then((r) => toast(r === 'opened' ? 'Number copied. Paste it in Botim.' : 'Botim is not on this phone.')))} style={{ flexGrow: 1 }} />
+            </View>
+          ) : <Btn label="Add their number" onPress={run(() => go('PersonAdd', { id: p.id, open: 'phone' }))} />}
+          <Btn label="We spoke" kind="s" onPress={run(() => weSpoke(p))} />
+          <Btn label="Open profile" kind="s" onPress={run(() => go('Person', { id: p.id }))} />
+        </>
+      ) : null}
+    </Sheet>
+  );
+}
+
 const MAX_HEROES = 3;
 /** Group-style lists stay plain up to this many rows. */
 const VIRTUAL_FROM = 30;
@@ -172,7 +200,8 @@ export default function People() {
   const ping = pingPick(people, store.calls, today);
   const sharing = useStat('squad.sharingWithMe') ?? 0;
   const exact = useNotifyStatus().exact;
-  const mapRow = <Group rows={[{ lead: <Icon name="pin" size={22} />, title: 'Where y’all at', trail: sharing ? `${sharing} sharing` : 'Off', to: 'Map' }]} />;
+  const onMap = all.filter((p) => p.city?.trim()).length;
+  const mapRow = <Group rows={[{ lead: <Icon name="pin" size={22} />, title: 'Where y’all at', sub: onMap ? `${plural(onMap, 'friend')} on the map` : 'Save a city for someone to pin them', trail: sharing ? `${sharing} sharing` : undefined, to: 'Map' }]} />;
   // Kid birthdays this week (Q-D20). Kids get no wish: the row opens their profile.
   const week = useMemo(() => ({ from: today, to: addDays(today, 7) }), [today]);
   const kidDays = useStat('kids.birthdaysIn', week) ?? [];
@@ -182,7 +211,9 @@ export default function People() {
       return { key: `${k.kidId}:${k.day}`, lead: <Icon name="gift" size={22} />, title: `${firstName(k.name)}’s birthday`, sub: n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`, trail: k.turns ? `turns ${k.turns}` : undefined, to: 'Kids' };
     })} />
   ) : null;
-  const header = <TabHeader title="Squad" right={<IconBtn icon="plus" label="Add person" to="PersonAdd" />} />;
+  const [held, setHeld] = useState<Person | null>(null);
+  const header = <TabHeader title="Squad" sub={squadLine(all, store.calls, today) || undefined} right={<IconBtn icon="plus" label="Add person" to="PersonAdd" />} />;
+  const quick = <QuickSheet p={held} since={held ? daysSinceCall(store.calls, held.id, today) : null} onClose={() => setHeld(null)} />;
 
   if (people.length === 0) {
     return (
@@ -213,6 +244,7 @@ export default function People() {
   const showExact = exact === 'denied' && !store.exactNoteSeen && people.some((p) => p.birthday);
   const top = (
     <>
+      <FaceStrip faces={stripFaces(all, store.calls, today)} onHold={setHeld} />
       {showExact ? <ExactNote /> : null}
       {heroes.slice(0, MAX_HEROES).map((p) => <BirthdayHero key={p.id} p={p} today={today} />)}
       {heroes.length > MAX_HEROES ? <T size={15} lh={20} color="sub">{`and ${heroes.length - MAX_HEROES} more`}</T> : null}
@@ -229,22 +261,23 @@ export default function People() {
           const sub = everyText(p.everyDays!);
           // Says what is due, not just when: "Call today", not "Today".
           const trail = n < 0 ? dueLabel(n) : `Call ${dueLabel(n).toLowerCase()}`;
-          return { p, sub, trail, frac: ringOf(p), chip: p.birthday ? bdayChip(p.birthday, today) : null, label: `${p.name}, ${sub.toLowerCase()}, ${trail.toLowerCase()}` };
+          return { p, sub, trail, frac: ringOf(p), chip: p.birthday ? bdayChip(p.birthday, today) : null, label: `${p.name}, ${sub.toLowerCase()}, ${trail.toLowerCase()}`, onLongPress: () => setHeld(p), action: { icon: 'check' as const, label: `Log a chat with ${firstName(p.name)}`, onPress: () => weSpoke(p) } };
         })} />
       ) : null}
       <Section title={on === 'All' ? 'Everyone' : tabs.find((t) => t.key === on)?.label ?? 'Everyone'} />
     </>
   );
-  const everyoneRows = everyone.map((p) => ({ p, sub: p.rel, frac: ringOf(p), chip: p.birthday ? bdayChip(p.birthday, today) : null, label: `${p.name}, ${p.rel}` }));
+  const everyoneRows = everyone.map((p) => ({ p, sub: p.rel, frac: ringOf(p), chip: p.birthday ? bdayChip(p.birthday, today) : null, label: `${p.name}, ${p.rel}`, onLongPress: () => setHeld(p) }));
 
   // Past 30 people the Everyone list is virtualised (SQUAD-People-17).
   if (everyone.length > VIRTUAL_FROM) {
-    return <BigSquad header={header} top={top} rows={everyoneRows} />;
+    return <><BigSquad header={header} top={top} rows={everyoneRows} />{quick}</>;
   }
   return (
     <Screen tab="people" header={header}>
       {top}
       <PersonRows rows={everyoneRows} />
+      {quick}
     </Screen>
   );
 }

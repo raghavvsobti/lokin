@@ -16,6 +16,7 @@ import { useSettings } from '@/lib/settings';
 import { ToastHost } from '@/ui';
 import { useTestClock } from '../clock';
 import { act, fireEvent, renderScreen, screen } from '../render';
+import { within } from '@testing-library/react-native';
 
 const picker = jest.requireMock('@react-native-community/datetimepicker') as { __queue: (...d: (Date | null)[]) => void; __reset: () => void };
 const params = (p: Record<string, string>) => (router.useLocalSearchParams as jest.Mock).mockReturnValue(p);
@@ -529,5 +530,54 @@ describe('Squad filter tabs', () => {
     await renderScreen(<People />);
     expect(screen.queryAllByRole('tab', { name: /, \d+$/ })).toEqual([]);
     expect(screen.getByText('Everyone')).toBeTruthy();
+  });
+});
+
+describe('Squad, faster to use', () => {
+  it('SQUAD-People-50 the face strip puts the late caller first with a badge, and the header counts calls owed', async () => {
+    one({ name: 'Zoya', rel: 'Friend' });
+    const late = one({ name: 'Asha', everyDays: 7 });
+    state().logCall(late, Date.parse(NOW) - 20 * 864e5);
+    await renderScreen(<People />);
+    const strip = within(screen.getByTestId('face-strip'));
+    const faces = strip.getAllByRole('button').map((b) => b.props.accessibilityLabel);
+    expect(faces).toEqual(['Add someone', 'Asha, call due', 'Zoya']);
+    expect(screen.getByTestId(`strip-late-${late}`)).toBeTruthy();
+    expect(screen.getByText('2 people. 1 to call.')).toBeTruthy();
+  });
+
+  it('SQUAD-People-51 holding a face opens quick actions; We spoke logs a call and closes', async () => {
+    const id = one({ name: 'Asha', phone: '+971501234567' });
+    await withToasts(<People />);
+    await act(async () => { fireEvent(within(screen.getByTestId('face-strip')).getByLabelText('Asha'), 'longPress'); });
+    expect(screen.getByText('No call logged yet')).toBeTruthy();
+    for (const b of ['WhatsApp', 'Call', 'Botim', 'Open profile']) expect(screen.getByText(b)).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByText('We spoke')); });
+    expect(state().calls.filter((c) => c.deletedAt === null && c.personId === id)).toHaveLength(1);
+    expect(screen.queryByText('Open profile')).toBeNull();
+  });
+
+  it('SQUAD-People-52 quick actions for someone with no number offer Add their number, not dead buttons', async () => {
+    one({ name: 'Asha' });
+    await renderScreen(<People />);
+    await act(async () => { fireEvent(within(screen.getByTestId('face-strip')).getByLabelText('Asha'), 'longPress'); });
+    expect(screen.getByText('Add their number')).toBeTruthy();
+    expect(screen.queryByText('Botim')).toBeNull();
+  });
+
+  it('SQUAD-People-53 a row in Don’t ghost them logs a chat in one tap', async () => {
+    const id = one({ name: 'Asha', everyDays: 14 });
+    state().logCall(id, Date.parse(NOW) - 11 * 864e5);
+    await withToasts(<People />);
+    await act(async () => { fireEvent.press(screen.getByLabelText('Log a chat with Asha')); });
+    expect(state().calls.filter((c) => c.deletedAt === null)).toHaveLength(2);
+    expect(router.router.push).not.toHaveBeenCalled();
+  });
+
+  it('SQUAD-People-54 the map row says how many friends have a city', async () => {
+    one({ name: 'Asha', city: 'Dubai' });
+    one({ name: 'Zoya' });
+    await renderScreen(<People />);
+    expect(screen.getByText('1 friend on the map')).toBeTruthy();
   });
 });

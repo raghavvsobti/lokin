@@ -1,16 +1,16 @@
 import { Image } from 'expo-image';
 import { uriOf } from '@/lib/media';
 import { type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { HERO, useTheme } from '@/theme';
 import { go } from '@/lib/routes';
 import { Card, EmptyState, Header, Icon, Screen, T, type IconName } from '@/ui';
 import { Rise, Springy } from './motion';
-import { initial } from './logic';
+import { firstName, initial } from './logic';
 import { SpokeRing } from './spokering';
 import type { Person } from './store';
-import { tintOf } from './vibe';
+import { tintOf, type StripFace } from './vibe';
 
 /** Sticker avatar: the photo, or the initial on a color picked from the name (same name, same color). */
 export function Face({ p, size = 40, bg, font }: { p: Pick<Person, 'name' | 'photo' | 'photoUri'>; size?: number; bg?: string; font?: number }) {
@@ -82,14 +82,19 @@ export type PersonRowSpec = {
   frac?: number;
   /** A birthday countdown tag under the sub line. */
   chip?: { label: string; hot: boolean } | null;
+  /** Hold the row: the quick actions sheet. */
+  onLongPress?: () => void;
+  /** A round button at the end of the row, for the one thing you do most ("We spoke"). */
+  action?: { icon: IconName; label: string; onPress: () => void };
 };
 
 /** A card of person rows (canvas `group()` look). Each row opens Person. */
-export function PersonRow({ row: { p, sub, trail, label, frac, chip }, first, index = 0 }: { row: PersonRowSpec; first: boolean; index?: number }) {
+export function PersonRow({ row: { p, sub, trail, label, frac, chip, onLongPress, action }, first, index = 0 }: { row: PersonRowSpec; first: boolean; index?: number }) {
   const { c } = useTheme();
   return (
     <Rise index={index}>
-      <Springy onPress={() => go('Person', { id: p.id })} accessibilityRole="button" accessibilityLabel={label}
+      <Springy onPress={() => go('Person', { id: p.id })} onLongPress={onLongPress} delayLongPress={320} accessibilityRole="button" accessibilityLabel={label}
+        accessibilityHint={onLongPress ? 'Hold for quick actions' : undefined}
         style={{ minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.line }}>
         {frac != null ? <RingFace p={p} frac={frac} /> : <Face p={p} />}
         {/* One text column the full width of the row: name, then when and how often, then the tag.
@@ -102,7 +107,12 @@ export function PersonRow({ row: { p, sub, trail, label, frac, chip }, first, in
           </T>
           {chip ? <Pill label={chip.label} hot={chip.hot} /> : null}
         </View>
-        <Icon name="go" size={18} color="sub" />
+        {action ? (
+          <Pressable onPress={action.onPress} hitSlop={6} accessibilityRole="button" accessibilityLabel={action.label}
+            style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: c.line, backgroundColor: pressed ? c.fill : c.card, alignItems: 'center', justifyContent: 'center' })}>
+            <Icon name={action.icon} size={20} />
+          </Pressable>
+        ) : <Icon name="go" size={18} color="sub" />}
       </Springy>
     </Rise>
   );
@@ -113,5 +123,41 @@ export function PersonRows({ rows }: { rows: PersonRowSpec[] }) {
     <Card padH={16} padV={2}>
       {rows.map((row, i) => <PersonRow key={row.p.id} row={row} first={i === 0} index={i} />)}
     </Card>
+  );
+}
+
+/**
+ * The row of faces at the top of Squad, like stories: who needs you first. A tomato dot means a
+ * call is due, a butter dot means a birthday inside a week. Tap opens the person, hold opens
+ * quick actions. Scrolls sideways, so a long name never gets squeezed.
+ */
+export function FaceStrip({ faces, onHold }: { faces: StripFace[]; onHold: (p: Person) => void }) {
+  const { c } = useTheme();
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} testID="face-strip" style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 14, paddingHorizontal: 16, paddingVertical: 4 }}>
+      <Springy onPress={() => go('PersonAdd')} accessibilityRole="button" accessibilityLabel="Add someone" style={{ alignItems: 'center', gap: 6, minWidth: 68 }}>
+        <View style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderStyle: 'dashed', borderColor: c.sub, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="plus" size={26} />
+        </View>
+        <T size={13} lh={17} w={600} color="sub">Add</T>
+      </Springy>
+      {faces.map(({ person: p, badge, frac }, i) => (
+        <Rise key={p.id} index={Math.min(i, 8)}>
+          <Springy onPress={() => go('Person', { id: p.id })} onLongPress={() => onHold(p)} delayLongPress={320} accessibilityRole="button"
+            accessibilityLabel={`${p.name}${badge === 'late' ? ', call due' : badge === 'bday' ? ', birthday this week' : ''}`} accessibilityHint="Hold for quick actions"
+            style={{ alignItems: 'center', gap: 6, minWidth: 68 }}>
+            <View>
+              <RingFace p={p} size={64} frac={frac ?? 0} font={22} />
+              {badge ? (
+                <View testID={`strip-${badge}-${p.id}`} style={{ position: 'absolute', top: -2, right: -2, width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: c.paper, backgroundColor: badge === 'late' ? HERO.pop : HERO.butter, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name={badge === 'late' ? 'call' : 'gift'} size={11} color="#17140f" sw={2.2} />
+                </View>
+              ) : null}
+            </View>
+            <T size={13} lh={17} w={600} accessibilityElementsHidden importantForAccessibility="no">{firstName(p.name)}</T>
+          </Springy>
+        </Rise>
+      ))}
+    </ScrollView>
   );
 }

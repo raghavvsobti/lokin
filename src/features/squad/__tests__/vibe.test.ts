@@ -1,6 +1,6 @@
 // The friend-group layer on Squad: sticker colors, the spoke ring, birthday chips, who to ping.
 import { HERO } from '@/theme';
-import { bdayChip, mix, pingLine, pingPick, ringColor, spokeFrac, tintOf, warmth, relTabs } from '../vibe';
+import { bdayChip, mix, pingLine, pingPick, ringColor, spokeFrac, tintOf, warmth, relTabs, squadLine, stripFaces } from '../vibe';
 import type { CallLog, Person } from '../store';
 
 const TODAY = '2026-12-10';
@@ -87,5 +87,33 @@ describe('relTabs', () => {
     ]);
     expect(relTabs([{ rel: 'Friend' }, { rel: 'Friend' }])).toEqual([]);
     expect(relTabs([])).toEqual([]);
+  });
+});
+
+describe('stripFaces and squadLine', () => {
+  const P = (id: string, name: string, o: Partial<Person> = {}): Person => ({ id, name, rel: 'Friend', createdAt: 0, updatedAt: 0, deletedAt: null, ...o } as Person);
+  const TODAY = '2026-12-11';
+  const call = (personId: string, daysAgo: number) => ({ id: `c${personId}`, personId, at: new Date(2026, 11, 11 - daysAgo, 12).getTime(), source: 'manual', createdAt: 0, updatedAt: 0, deletedAt: null }) as never;
+
+  it('SQUAD-Vibe-21 late callers first (most late first), then birthdays inside a week, then the rest by name', () => {
+    const people = [
+      P('z', 'Zoya'),
+      P('b', 'Bday', { birthday: { d: 14, m: 11 } }),
+      P('l1', 'Late One', { everyDays: 7 }),
+      P('l2', 'Later', { everyDays: 3 }),
+      P('a', 'Asha'),
+    ];
+    const calls = [call('l1', 9), call('l2', 20)];
+    const out = stripFaces(people, calls, TODAY);
+    expect(out.map((x) => x.person.name)).toEqual(['Later', 'Late One', 'Bday', 'Asha', 'Zoya']);
+    expect(out.map((x) => x.badge)).toEqual(['late', 'late', 'bday', null, null]);
+    expect(out[3].frac).toBeUndefined();
+    expect(out[0].frac).toBe(1);
+  });
+
+  it('SQUAD-Vibe-22 the line counts people and calls owed', () => {
+    expect(squadLine([], [], TODAY)).toBe('');
+    expect(squadLine([P('a', 'Asha')], [], TODAY)).toBe('1 person. All caught up.');
+    expect(squadLine([P('a', 'Asha'), P('l', 'Late', { everyDays: 7 })], [call('l', 9)], TODAY)).toBe('2 people. 1 to call.');
   });
 });

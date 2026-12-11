@@ -5,7 +5,7 @@ import { search, type Word } from '../list';
 import { planWords } from '../planners';
 import { dueWords, empty, useWords } from '../store';
 
-useTestClock('2026-12-10T09:00');
+beforeEach(() => { useTestClock('2026-12-10T09:00'); });
 beforeEach(() => useWords.setState(empty()));
 
 /** A saved word with the given interval, graded once. Returns the bank row. */

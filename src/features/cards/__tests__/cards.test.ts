@@ -3,7 +3,7 @@ import { dueIn, nextInterval } from '../srs';
 import { dueCards, empty, useCards } from '../store';
 
 const fresh = () => useCards.setState(empty());
-useTestClock('2026-12-10T09:00');
+beforeEach(() => { useTestClock('2026-12-10T09:00'); });
 beforeEach(fresh);
 
 describe('cards', () => {

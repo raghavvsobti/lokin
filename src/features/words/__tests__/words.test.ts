@@ -3,7 +3,7 @@ import { search } from '../list';
 import { dropInstant } from '../planners';
 import { empty, useWords } from '../store';
 
-useTestClock('2026-12-10T09:00');
+beforeEach(() => { useTestClock('2026-12-10T09:00'); });
 beforeEach(() => useWords.setState(empty()));
 
 describe('words', () => {

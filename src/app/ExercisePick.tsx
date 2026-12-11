@@ -63,7 +63,7 @@ export default function ExercisePick() {
       <View style={{ backgroundColor: c.card, borderRadius: 26, minHeight: 50, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Icon d={GLOW_ICONS.search} size={22} />
         <TextInput value={q} onChangeText={setQ} placeholder={`Search ${LIBRARY.length} exercises`} placeholderTextColor={c.sub} accessibilityLabel={`Search ${LIBRARY.length} exercises`}
-          returnKeyType="search" style={{ flex: 1, minWidth: 0, height: 46, fontFamily: F.regular, fontSize: 17, color: c.ink }} />
+          returnKeyType="search" style={{ flex: 1, minWidth: 0, height: 46, fontFamily: F.regular, fontSize: 17, color: c.ink, textAlignVertical: 'center', includeFontPadding: false, paddingVertical: 0 }} />
       </View>
       {!query ? <Pills options={MUSCLES} value={muscle} onChange={setMuscle} /> : null}
       <View style={{ backgroundColor: c.card, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 2 }}>

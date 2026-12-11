@@ -7,14 +7,16 @@ import type { Birthday, CallLog, Person, Rel } from './store';
 
 /** Pure helpers behind the friend-group look of Squad. No React, so they are easy to test. */
 
-const STICKERS = [HERO.pop, HERO.rose, HERO.sky, HERO.butter, HERO.sand, HERO.mint] as const;
+/** Read at call time, so a new theme recolours the faces. */
+const STICKERS = () => [HERO.pop, HERO.rose, HERO.sky, HERO.butter, HERO.sand, HERO.mint] as const;
 
 /** A sticker color picked from the name, the same on every launch and on every screen. */
 export function tintOf(name: string): string {
   const s = name.trim().toLowerCase();
   let h = 7;
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-  return STICKERS[h % STICKERS.length]!;
+  const all = STICKERS();
+  return all[h % all.length]!;
 }
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));

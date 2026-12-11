@@ -184,7 +184,7 @@ type CallLog = Meta & { personId: string, at: number, source: 'manual' | 'quicka
 | SQUAD-People-15 | P1 | unit | Person deleted | `deletePerson` | All three pings cancelled |
 | SQUAD-People-16 | P1 | component | Demo on, then switched off | Confirm | People, call logs and pings are gone and empty state shows |
 | SQUAD-People-17 | P1 | component | 40 people | Render | List is virtualised, first paint under 500 ms in the test renderer |
-| SQUAD-People-18 | P1 | component | Row for "Asha" due in 3 days | Read the accessibility label | "Asha, every 14 days, in 3 days" |
+| SQUAD-People-18 | P1 | component | Row for "Asha" due in 3 days | Read the accessibility label | "Asha, every 14 days, call in 3 days" |
 | SQUAD-People-19 | P1 | unit | Wish ping delivered | Handler runs | Inbox gets one `wish` item that opens Midnight with the person id |
 | SQUAD-People-20 | P1 | e2e (Maestro) | Android 14, exact alarm denied | Open Squad | Note "Exact alarms are off. Wishes may arrive a few minutes late." shows once |
 | SQUAD-People-21 | P1 | component | Everyone section, 2 people named Asha | Render | Both rows show, each with its relationship as the sub line |

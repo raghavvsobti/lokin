@@ -15,11 +15,13 @@ import { tintOf } from './vibe';
 /** Sticker avatar: the photo, or the initial on a color picked from the name (same name, same color). */
 export function Face({ p, size = 40, bg, font }: { p: Pick<Person, 'name' | 'photo' | 'photoUri'>; size?: number; bg?: string; font?: number }) {
   const uri = p.photo ? uriOf(p.photo) : p.photoUri;
-  if (uri) return <Image source={{ uri }} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="cover" accessibilityIgnoresInvertColors />;
+  // The initial always sits underneath. A contact photo the phone no longer lets lokin read
+  // fails to load, and the face must not go blank when it does.
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg ?? tintOf(p.name), alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-4deg' }] }}>
+      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg ?? tintOf(p.name), alignItems: 'center', justifyContent: 'center', overflow: 'hidden', transform: [{ rotate: uri ? '0deg' : '-4deg' }] }}>
       <T size={font ?? Math.round(size * 0.4)} lh={Math.round((font ?? size * 0.4) * 1.25)} w={700} title color="#17140f">{initial(p.name)}</T>
+      {uri ? <Image source={{ uri }} style={{ position: 'absolute', top: 0, left: 0, width: size, height: size }} contentFit="cover" accessibilityIgnoresInvertColors /> : null}
     </View>
   );
 }
@@ -90,16 +92,16 @@ export function PersonRow({ row: { p, sub, trail, label, frac, chip }, first, in
       <Springy onPress={() => go('Person', { id: p.id })} accessibilityRole="button" accessibilityLabel={label}
         style={{ minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.line }}>
         {frac != null ? <RingFace p={p} frac={frac} /> : <Face p={p} />}
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        {/* One text column the full width of the row: name, then when and how often, then the tag.
+            A trail column beside it squeezed the text into two-word lines at large font sizes. */}
+        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
           <T lh={22} w={600}>{p.name}</T>
-          <T size={14} lh={19} color="sub">{sub}</T>
+          <T size={14} lh={19} color="sub">
+            {trail ? <T size={14} lh={19} w={700} color={frac != null && frac >= 1 ? 'danger' : 'ink'}>{trail}</T> : null}
+            {trail ? '  ·  ' : ''}{sub}
+          </T>
           {chip ? <Pill label={chip.label} hot={chip.hot} /> : null}
         </View>
-        {trail ? (
-          <View style={{ maxWidth: '45%', flexShrink: 1, alignItems: 'flex-end' }}>
-            <T size={15} lh={20} w={600} color={frac != null && frac >= 1 ? '#d93a1b' : 'sub'} style={{ textAlign: 'right' }}>{trail}</T>
-          </View>
-        ) : null}
         <Icon name="go" size={18} color="sub" />
       </Springy>
     </Rise>

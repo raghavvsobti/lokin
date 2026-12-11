@@ -54,7 +54,7 @@ export default function Dictionary() {
         <Icon name="find" size={22} />
         <TextInput value={q} onChangeText={setQ} placeholder="Search the word list" placeholderTextColor={c.sub} accessibilityLabel="Search the word list"
           autoCapitalize="none" autoCorrect={false} returnKeyType="search"
-          style={{ flex: 1, minWidth: 0, height: 48, fontFamily: F.regular, fontSize: 17, color: c.ink, padding: 0 }} />
+          style={{ flex: 1, minWidth: 0, height: 48, fontFamily: F.regular, fontSize: 17, color: c.ink, padding: 0, textAlignVertical: 'center', includeFontPadding: false, paddingVertical: 0 }} />
       </View>
 
       {q.trim() ? (

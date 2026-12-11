@@ -8,7 +8,7 @@ import { Pressable, TextInput, View, type KeyboardTypeOptions } from 'react-nati
 import { formatMoney, parseMoney, type Money } from '@/lib/format';
 import { back } from '@/lib/routes';
 import { F, useTheme } from '@/theme';
-import { Btn, Card, ConfirmSheet, EmptyState, Field, Header, Screen, Sheet, T } from '@/ui';
+import { Btn, Card, ConfirmSheet, EmptyState, Field, Header, Screen, Sheet, T, inputStyle } from '@/ui';
 
 /** Right-hand text input inside a `Group` row, styled like the row's grey value. 44 high. */
 export function InputTrail({ value, onChangeText, placeholder = 'Add', keyboardType, label, onBlur }: {
@@ -22,7 +22,7 @@ export function InputTrail({ value, onChangeText, placeholder = 'Add', keyboardT
   const { c } = useTheme();
   return (
     <TextInput value={value} onChangeText={onChangeText} onBlur={onBlur} placeholder={placeholder} placeholderTextColor={c.sub} keyboardType={keyboardType} accessibilityLabel={label}
-      style={{ fontFamily: F.regular, fontSize: 15, lineHeight: 20, color: c.ink, textAlign: 'right', minWidth: 96, minHeight: 44, padding: 0 }} />
+      style={[inputStyle(c.ink, 15, 20, false), { textAlign: 'right', minWidth: 96, minHeight: 44 }]} />
   );
 }
 

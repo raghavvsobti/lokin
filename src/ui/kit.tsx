@@ -3,7 +3,7 @@
  * so screens read like their artboards in design/screens/<Name>.dc.html.
  */
 import { Children, Fragment, useState, type ReactNode } from 'react';
-import { Pressable, TextInput, View, type LayoutChangeEvent, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { Pressable, TextInput, View, type LayoutChangeEvent, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { go } from '@/lib/routes';
@@ -381,10 +381,18 @@ export function Seg<V extends string>({ options, value, onChange }: { options: r
 /** Borderless text input, as the canvas `field()` textarea. */
 export function Field({ size = 17, lh = 24, style, ...p }: TextInputProps & { size?: number; lh?: number }) {
   const { c } = useTheme();
-  return (
-    <TextInput placeholderTextColor={c.sub} {...p}
-      style={[{ fontFamily: F.regular, fontSize: size, lineHeight: lh, color: c.ink, padding: 0, textAlignVertical: 'top' }, style]} />
-  );
+  return <TextInput placeholderTextColor={c.sub} {...p} style={[inputStyle(c.ink, size, lh, !!p.multiline), style]} />;
+}
+
+/**
+ * The base style every text input shares, so typed text and placeholder sit where the label next
+ * to them sits. One line: centred in its box, no line height (Android shifts single-line text
+ * that has one) and no extra font padding. Many lines: from the top, with the line height.
+ */
+export function inputStyle(color: string, size: number, lh: number, multiline: boolean): TextStyle {
+  return multiline
+    ? { fontFamily: F.regular, fontSize: size, lineHeight: lh, color, padding: 0, textAlignVertical: 'top', includeFontPadding: false }
+    : { fontFamily: F.regular, fontSize: size, color, padding: 0, paddingVertical: 0, textAlignVertical: 'center', includeFontPadding: false };
 }
 
 /** Card with a small label over a big input. Canvas `namec()`. Pass `bg` for a hero color. */

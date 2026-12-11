@@ -7,7 +7,7 @@ import { plural } from '@/lib/format';
 import { newId } from '@/lib/id';
 import { go } from '@/lib/routes';
 import { F, HERO, ON_HERO, useTheme } from '@/theme';
-import { Btn, ConfirmSheet, Icon, Pills, Sheet as ModalSheet, T } from '@/ui';
+import { Btn, ConfirmSheet, Icon, Pills, Sheet as ModalSheet, T, inputStyle } from '@/ui';
 import { snippet, subOf, titleOf, whenLabel } from './format';
 import { unlock, unlocked } from './lock';
 import { COLORS, IDEAS_ID, type Attachment, type Folder, type FolderColor, type Note } from './store';
@@ -55,7 +55,7 @@ export function SearchBar({ value, onChange, placeholder }: { value: string; onC
     <View style={{ backgroundColor: c.card, borderRadius: 26, minHeight: 50, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <Icon name="find" size={22} />
       <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.sub} accessibilityLabel={placeholder}
-        returnKeyType="search" style={{ flex: 1, minWidth: 0, height: 46, fontFamily: F.regular, fontSize: 17, color: c.ink, padding: 0 }} />
+        returnKeyType="search" style={[inputStyle(c.ink, 17, 24, false), { flex: 1, minWidth: 0, height: 46 }]} />
       {value ? (
         <Pressable onPress={() => onChange('')} accessibilityRole="button" accessibilityLabel="Clear search" style={{ width: 44, height: 44, marginRight: -12, alignItems: 'center', justifyContent: 'center' }}>
           <Icon d='<path d="M7 7l10 10M17 7L7 17"/>' size={20} color="sub" />
@@ -204,7 +204,7 @@ export function FolderSheet({ folder, open, onClose, onRename, onColor, onDelete
     <>
       <View style={{ minHeight: 48, paddingHorizontal: 16, borderRadius: 16, backgroundColor: c.fill, justifyContent: 'center' }}>
         <TextInput value={name} onChangeText={setName} placeholder={label} placeholderTextColor={c.sub} accessibilityLabel={label} autoFocus onSubmitEditing={onSave}
-          style={{ fontFamily: F.regular, fontSize: 17, color: c.ink, padding: 0 }} />
+          style={[inputStyle(c.ink, 17, 24, false), { minHeight: 44 }]} />
       </View>
       <Btn label="Save" onPress={onSave} disabled={!name.trim()} />
     </>
@@ -247,7 +247,7 @@ export function NameSheet({ open, title, onClose, onSave }: { open: boolean; tit
     <ModalSheet open={open} onClose={onClose} title={title}>
       <View style={{ minHeight: 48, paddingHorizontal: 16, borderRadius: 16, backgroundColor: c.fill, justifyContent: 'center' }}>
         <TextInput value={name} onChangeText={setName} placeholder="Folder name" placeholderTextColor={c.sub} accessibilityLabel="Folder name" autoFocus onSubmitEditing={save}
-          style={{ fontFamily: F.regular, fontSize: 17, color: c.ink, padding: 0 }} />
+          style={[inputStyle(c.ink, 17, 24, false), { minHeight: 44 }]} />
       </View>
       <Btn label="Save" onPress={save} disabled={!name.trim()} />
     </ModalSheet>

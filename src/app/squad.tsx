@@ -98,14 +98,14 @@ function WhoToPing({ pick }: { pick: PingPick }) {
   };
   const chip = (title: string, hint: string, run: () => void) => (
     <Springy key={title} onPress={run} accessibilityRole="button" accessibilityLabel={`${title} ${n}`} accessibilityHint={hint}
-      style={{ flex: 1, minHeight: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 }}>
+      style={{ flexGrow: 1, flexBasis: 'auto', minHeight: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 }}>
       <T w={600} lh={20} center>{title}</T>
     </Springy>
   );
   return (
     <Rise>
       <Hero bg={HERO.pop}>
-        <T size={13} lh={18} w={700} em={0.04}>WHO TO PING</T>
+        <T size={15} lh={20} w={700}>Who to ping</T>
         <Pressable onPress={() => go('Person', { id: p.id })} accessibilityRole="link" accessibilityLabel={label} style={{ flexDirection: 'row', gap: 14, alignItems: 'center', minHeight: 64, marginTop: 8 }}>
           <RingFace p={p} size={68} frac={1} font={26} />
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -119,7 +119,8 @@ function WhoToPing({ pick }: { pick: PingPick }) {
             </View>
           ) : null}
         </Pressable>
-        <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
+        {/* Buttons keep their words whole. At big font sizes they wrap to a second line. */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
           {ways.length ? [
             chip('WhatsApp', 'Opens your chat', () => void openWhatsApp('', p.phone)),
             chip('Call', 'Uses your SIM', () => void Linking.openURL(ways[0]!.url!)),
@@ -200,7 +201,8 @@ export default function People() {
       {ghost.length ? (
         <PersonRows rows={ghost.map(({ p, n }) => {
           const sub = everyText(p.everyDays!);
-          const trail = dueLabel(n);
+          // Says what is due, not just when: "Call today", not "Today".
+          const trail = n < 0 ? dueLabel(n) : `Call ${dueLabel(n).toLowerCase()}`;
           return { p, sub, trail, frac: ringOf(p), chip: p.birthday ? bdayChip(p.birthday, today) : null, label: `${p.name}, ${sub.toLowerCase()}, ${trail.toLowerCase()}` };
         })} />
       ) : null}

@@ -130,7 +130,7 @@ export default function NoteDraw() {
       <Sheet open={renaming} onClose={() => setRenaming(false)} title="Rename">
         <View style={{ minHeight: 48, paddingHorizontal: 16, borderRadius: 16, backgroundColor: c.fill, justifyContent: 'center' }}>
           <TextInput value={name} onChangeText={setName} placeholder="Title" placeholderTextColor={c.sub} accessibilityLabel="Title" autoFocus
-            style={{ fontFamily: F.regular, fontSize: 17, color: c.ink, padding: 0 }} />
+            style={{ fontFamily: F.regular, fontSize: 17, color: c.ink, padding: 0, textAlignVertical: 'center', includeFontPadding: false, paddingVertical: 0 }} />
         </View>
         <Btn label="Save" onPress={() => { useNotes.getState().update(noteId, { title: name.trim() }); setRenaming(false); }} />
       </Sheet>

@@ -26,7 +26,7 @@ export function SpokeRing({ size, frac, stroke = 3, children }: SpokeRingProps) 
   return (
     <View testID="spoke-ring" style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Canvas pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, width: size, height: size }}>
-        <Circle cx={mid} cy={mid} r={r} style="stroke" strokeWidth={stroke} color={c.fill} />
+        <Circle cx={mid} cy={mid} r={r} style="stroke" strokeWidth={stroke} color={c.line} />
         <Path path={arc} style="stroke" strokeWidth={stroke} strokeCap="round" color={ringColor(frac)} start={0} end={end} />
       </Canvas>
       {children}

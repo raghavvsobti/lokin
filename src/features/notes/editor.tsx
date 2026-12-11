@@ -182,7 +182,7 @@ const CheckRow = memo(function CheckRow({ blockId, it, index, count, api, ro, hi
         blurOnSubmit={false} returnKeyType="next" onSubmitEditing={() => api.itemEnter(blockId, it.id)} placeholder="Item" placeholderTextColor={c.sub}
         onKeyPress={(e) => { if (e.nativeEvent.key === 'Backspace' && !it.text) api.itemBackspace(blockId, it.id); }}
         accessibilityLabel="Checklist item"
-        style={{ flex: 1, minWidth: 0, minHeight: 44, fontFamily: F.regular, fontSize: 17, lineHeight: 22, color: it.done ? c.sub : c.ink, textDecorationLine: it.done ? 'line-through' : 'none', padding: 0 }} />
+        style={{ flex: 1, minWidth: 0, minHeight: 44, fontFamily: F.regular, fontSize: 17, color: it.done ? c.sub : c.ink, textDecorationLine: it.done ? 'line-through' : 'none', padding: 0, textAlignVertical: 'center', includeFontPadding: false }} />
     </View>
   );
 });

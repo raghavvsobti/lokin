@@ -82,7 +82,7 @@ function AddField({ placeholder, onAdd }: { placeholder: string; onAdd: (v: stri
   return (
     <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, alignItems: 'center' }}>
       <TextInput value={v} onChangeText={setV} placeholder={placeholder} placeholderTextColor={c.sub} onSubmitEditing={add} accessibilityLabel={placeholder}
-        style={{ flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: c.fill, fontFamily: F.regular, fontSize: 17, color: c.ink }} />
+        style={{ flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: c.fill, fontFamily: F.regular, fontSize: 17, color: c.ink, textAlignVertical: 'center', includeFontPadding: false, paddingVertical: 0 }} />
       <Btn label="Add" onPress={add} />
     </View>
   );
@@ -591,7 +591,7 @@ function Editor({ id, folder, tag }: { id: string; folder?: string; tag?: string
         <View style={{ marginHorizontal: 16, marginTop: 8, backgroundColor: c.card, borderRadius: 26, minHeight: 50, paddingLeft: 18, paddingRight: 6, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Icon name="find" size={22} />
           <TextInput value={find} onChangeText={(v) => { setFind(v); setFindAt(0); }} autoFocus placeholder="Find in note" placeholderTextColor={c.sub} accessibilityLabel="Find in note"
-            style={{ flex: 1, minWidth: 0, height: 46, fontFamily: F.regular, fontSize: 17, color: c.ink, padding: 0 }} />
+            style={{ flex: 1, minWidth: 0, height: 46, fontFamily: F.regular, fontSize: 17, color: c.ink, padding: 0, textAlignVertical: 'center', includeFontPadding: false }} />
           {find.trim() ? <T size={15} color="sub">{matchList.length ? `${at + 1} of ${matchList.length}` : 'No matches'}</T> : null}
           <IconBtn icon="back" label="Previous match" size={20} onPress={() => matchList.length && setFindAt((x) => (x - 1 + matchList.length) % matchList.length)} />
           <IconBtn icon="go" label="Next match" size={20} onPress={() => matchList.length && setFindAt((x) => (x + 1) % matchList.length)} />
@@ -722,7 +722,7 @@ function Editor({ id, folder, tag }: { id: string; folder?: string; tag?: string
       {panel === 'link' ? (
         <Sheet title="Link a note" bottom={sheetBottom}>
           <TextInput value={linkQ} onChangeText={(v) => { setLinkQ(v); setLinkMax(8); }} placeholder="Search" placeholderTextColor={c.sub} accessibilityLabel="Search notes to link"
-            style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: c.fill, fontFamily: F.regular, fontSize: 17, color: c.ink, marginBottom: 10 }} />
+            style={{ minHeight: 44, paddingHorizontal: 16, paddingVertical: 0, borderRadius: 22, backgroundColor: c.fill, fontFamily: F.regular, fontSize: 17, color: c.ink, marginBottom: 10, textAlignVertical: 'center', includeFontPadding: false }} />
           {linkables.length === 0 ? <T color="sub">No notes found.</T> : null}
           <ChipWrap>
             {linkables.slice(0, linkMax).map((o) => (

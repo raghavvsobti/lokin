@@ -66,7 +66,7 @@ describe('People', () => {
     const id = one({ everyDays: 14 });
     state().logCall(id, Date.parse(NOW) - 11 * 864e5);
     await renderScreen(<People />);
-    expect(screen.getByLabelText('Asha, every 14 days, in 3 days')).toBeTruthy();
+    expect(screen.getByLabelText('Asha, every 14 days, call in 3 days')).toBeTruthy();
   });
 
   it('SQUAD-People-21 Everyone lists two people with the same name, each with their relationship', async () => {
@@ -447,7 +447,7 @@ describe('People, friend-group layer', () => {
     const id = one({ name: 'Asha', everyDays: 14, phone: '+971501234567' });
     state().logCall(id, Date.parse(NOW) - 30 * 864e5);
     await renderScreen(<People />);
-    expect(screen.getByText('WHO TO PING')).toBeTruthy();
+    expect(screen.getByText('Who to ping')).toBeTruthy();
     expect(screen.getByLabelText(/^Who to ping: Asha\./)).toBeTruthy();
     expect(screen.queryByLabelText(/^Who to ping: Kit/)).toBeNull();
     await fireEvent.press(screen.getByLabelText('Call Asha'));
@@ -470,7 +470,7 @@ describe('People, friend-group layer', () => {
     const id = one({ everyDays: 14 });
     state().logCall(id, Date.parse(NOW) - 2 * 864e5);
     await renderScreen(<People />);
-    expect(screen.queryByText('WHO TO PING')).toBeNull();
+    expect(screen.queryByText('Who to ping')).toBeNull();
   });
 
   it('SQUAD-People-34 a person with no number gets Add their number', async () => {

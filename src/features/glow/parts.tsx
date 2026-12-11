@@ -9,7 +9,7 @@ import { BackHandler, Platform, Pressable, TextInput, View, type KeyboardTypeOpt
 import { haptic } from '@/lib/haptics';
 
 import { F, useTheme } from '@/theme';
-import { Icon, T } from '@/ui';
+import { Icon, T, inputStyle } from '@/ui';
 
 export const tapHaptic = (): void => haptic.tap();
 export const doneHaptic = (): void => haptic.success();
@@ -51,11 +51,11 @@ export function EditRow({ lead, title, sub, value, onChangeText, placeholder, pr
         <T lh={22}>{title}</T>
         {sub ? <T size={14} lh={19} color="sub">{sub}</T> : null}
       </View>
-      <View style={{ maxWidth: '55%', flexShrink: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
+      <View style={{ width: '46%', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
         {prefix && value ? <T size={15} lh={20} color="sub" style={{ marginRight: 2 }}>{prefix.trim()}</T> : null}
         <TextInput value={value} onChangeText={onChangeText} onBlur={onBlur} placeholder={placeholder} placeholderTextColor={c.sub} keyboardType={keyboardType}
-          accessibilityLabel={title} multiline={!keyboardType} numberOfLines={1}
-          style={{ flexShrink: 1, minWidth: 36, width: Math.max(36, Math.ceil((value || placeholder || '').length * 8.4) + 4), minHeight: 34, paddingVertical: 6, fontFamily: F.regular, fontSize: 15, lineHeight: 20, color: c.sub, textAlign: 'right' }} />
+          accessibilityLabel={title} numberOfLines={1}
+          style={[inputStyle(c.ink, 15, 20, false), { flex: 1, minWidth: 0, minHeight: 44, textAlign: 'right' }]} />
         {suffix && value ? <T size={15} lh={20} color="sub" style={{ marginLeft: 4 }}>{suffix.trim()}</T> : null}
       </View>
     </View>

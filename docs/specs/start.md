@@ -1124,3 +1124,11 @@ Settings, Make it yours, Theme. Five themes: Bodega (default), Matcha, Blueprint
 | FOUND-Notify-40 | P1 | unit | Water kind | Channel read | Reminders |
 | FOUND-Notify-41 | P1 | unit | App open | Water or habit ping | Banner, no sound |
 | FOUND-Notify-42 | P1 | unit | Zen mute on | Water ping | No banner, in the list |
+
+## Inputs line up (11 Dec 2026)
+
+| ID | Phase | Kind | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| UI-Input-01 | P1 | unit | Input style | Built | One line: centred, no line height, no font padding. Many lines: from the top |
+| UI-Input-02 | P1 | component | Field | Rendered | One line centred unless multiline |
+| UI-Input-03 | P1 | unit | Every raw one-line TextInput | Source read | Each one is centred or uses inputStyle |

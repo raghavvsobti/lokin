@@ -89,6 +89,11 @@ export default function HabitAdd() {
     }
     back('Routine');
   };
+  // A save that throws must say so. Before, it failed with no sign and the screen just sat there.
+  const failed = (e: unknown) => {
+    console.error('HABIT_SAVE_FAIL', e instanceof Error ? `${e.message}\n${e.stack ?? ''}` : String(e));
+    toast("Couldn't save. Try again.");
+  };
   const cancel = () => (dirty ? setAsking('discard') : back('Routine'));
   const remove = () => {
     if (!h) return;
@@ -100,7 +105,7 @@ export default function HabitAdd() {
   };
 
   return (
-    <Screen gap={12} header={<Header title={h ? 'Edit habit' : 'New habit'} sub={h ? h.name : 'Name it, set a time, pick days.'} onBack={cancel} back={{ label: 'Cancel', to: 'Routine' }} right={<NavBtn label="Save" onPress={ok ? () => { void save(); } : undefined} />} />}>
+    <Screen gap={12} header={<Header title={h ? 'Edit habit' : 'New habit'} sub={h ? h.name : 'Name it, set a time, pick days.'} onBack={cancel} back={{ label: 'Cancel', to: 'Routine' }} right={<NavBtn label="Save" onPress={ok ? () => { save().catch(failed); } : undefined} />} />}>
       <NameCard label="Habit" value={name} onChangeText={onName} placeholder="Gym" bg={HERO.pop} multiline={false} />
       {duplicate ? <T size={14} lh={19} color="sub" style={{ marginHorizontal: 4 }}>{`You already have a habit called ${trimmed}.`}</T> : null}
       <TimeCard minutes={time} onMinutes={setTime} days={days} onDays={setDays} label={formatTime}

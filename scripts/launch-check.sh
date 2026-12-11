@@ -42,6 +42,28 @@ for route in Tour Pings Map Water MeditatePlay Mood Journal Body Goals squad glo
   echo "ok $route"
 done
 
+# Make a habit the way a person does: type the name, tap Save with the keyboard still up.
+adb logcat -c
+adb shell am start -W -a android.intent.action.VIEW -d "$SCHEME:///HabitAdd" "$PKG" >/dev/null 2>&1
+sleep 5
+tap_text "Habit" || echo "WARN: habit name field not found"
+sleep 1
+adb shell input text "Stretchtest"
+sleep 1
+shot habit-typed
+tap_text "Save" || echo "WARN: Save not found"
+sleep 4
+shot habit-saved
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+if adb shell cat /sdcard/ui.xml | grep -q 'text="New habit"'; then echo "HABIT SAVE: STUCK on New habit"; else echo "HABIT SAVE: left the screen"; fi
+adb shell am start -W -a android.intent.action.VIEW -d "$SCHEME:///Routine" "$PKG" >/dev/null 2>&1
+sleep 4
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+if adb shell cat /sdcard/ui.xml | grep -q 'Stretchtest'; then echo "HABIT LIST: has Stretchtest"; else echo "HABIT LIST: no Stretchtest"; fi
+shot habit-list
+adb logcat -d -v time | grep -E "ReactNativeJS|HABIT_SAVE_FAIL|FATAL" | grep -vE "Running \"main\"" | head -40
+alive || die "HabitAdd"
+
 # Cold start again: this is what a phone with saved data does.
 adb shell am force-stop "$PKG"
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null

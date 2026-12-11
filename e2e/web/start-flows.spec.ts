@@ -67,7 +67,8 @@ test('START-Login-07, START-Demo-13 and START-Demo-11 sample data shows the artb
   test.slow();
   await page.goto('/');
   await page.getByText('Try with sample data').click();
-  await expect(page.getByText('Office').first()).toBeVisible({ timeout: 15_000 });
+  // Pooja runs every day. Office is a weekday habit, so it is missing from Today on a weekend.
+  await expect(page.getByText('Pooja').first()).toBeVisible({ timeout: 15_000 });
   // Settings save after a short debounce: wait for the write instead of reading at once.
   await expect
     .poll(async () => JSON.parse((await page.evaluate(() => localStorage.getItem('lokin.settings'))) ?? '{}').state?.demo, { timeout: 5_000 })
@@ -78,7 +79,7 @@ test('START-Login-07, START-Demo-13 and START-Demo-11 sample data shows the artb
   await page.getByRole('button', { name: 'Remove sample data' }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByText('Start with one habit. Just one.').filter({ visible: true })).toBeVisible();
-  await expect(page.getByText('Office').filter({ visible: true })).toHaveCount(0);
+  await expect(page.getByText('Pooja').filter({ visible: true })).toHaveCount(0);
 });
 
 test('START-Setup-11 the web Setup says permissions are for the phone and Done returns to Settings', async ({ app }) => {

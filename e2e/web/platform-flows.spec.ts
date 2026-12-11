@@ -15,7 +15,7 @@ test('PLATFORM-Store-07 Try with sample data shows the artboard habits and Setti
   test.slow();
   await page.goto('/');
   await page.getByText('Try with sample data').click();
-  await expect(page.getByText('Office').first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Pooja').first()).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('Pooja').first()).toBeVisible();
   await page.getByRole('button', { name: 'Profile and settings' }).click();
   await expect(page).toHaveURL(/\/Settings$/);

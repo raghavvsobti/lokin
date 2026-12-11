@@ -1085,3 +1085,18 @@ Each task is under a day. Tests listed make the task pass.
 8. Should Inbox items for recap and refill be kept when the underlying record is deleted, or removed too?
 9. Should "Delete account and data" be one action, or split into "Clear this phone" and "Delete cloud account" once P2 exists?
 10. Does the design team draw the new Onboard, QuietHours, Backup and confirm sheets, since artboards win over the scope doc?
+
+## Themes (11 Dec 2026)
+
+Settings, Make it yours, Theme. Five themes: Bodega (default), Matcha, Blueprint, Bubblegum, Newsprint. Each has a light and a dark palette and its own six hero colours. Appearance (Match phone, Light, Dark) still picks light or dark inside the theme. Picking a theme saves it on this phone and remounts the screens.
+
+| ID | Phase | Kind | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| UI-Theme-01 | P1 | unit | The theme list | Read | Five themes, Bodega first, every token present |
+| UI-Theme-02 | P1 | unit | Every theme, light and dark | Contrast measured | Ink 7:1, sub and tint 4.5:1 on paper and card |
+| UI-Theme-03 | P1 | unit | Every hero colour | Contrast with dark text | 4.5:1 or more |
+| UI-Theme-04 | P1 | unit | Unknown theme name | Resolved | Bodega |
+| UI-Theme-05 | P1 | unit | A theme applied | Hero colours read | They match the theme |
+| UI-Theme-10 | P1 | component | Settings | Theme opened | Five choices, current one marked |
+| UI-Theme-11 | P1 | component | Theme sheet | Matcha picked | Saved, marked, hero colours swapped |
+| UI-Theme-12 | P1 | component | Settings saved before themes | App draws | Bodega |

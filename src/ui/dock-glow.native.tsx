@@ -2,6 +2,7 @@ import { BlurMask, Canvas, Group, LinearGradient, RoundedRect, vec } from '@shop
 import { View } from 'react-native';
 import { useDerivedValue } from 'react-native-reanimated';
 
+import { shade } from './color';
 import { HERO } from '@/theme';
 import type { GlowProps } from './dock-glow';
 
@@ -32,7 +33,7 @@ export function DockGlow({ lead, tail, cell, pad, height }: GlowProps) {
           <BlurMask blur={12} style="normal" />
         </RoundedRect>
         <RoundedRect x={x} y={y} width={w} height={h} r={R}>
-          <LinearGradient start={vec(0, y)} end={vec(0, y + h)} colors={['#ff8a63', HERO.pop]} />
+          <LinearGradient start={vec(0, y)} end={vec(0, y + h)} colors={[shade(HERO.pop, 0.22), HERO.pop]} />
         </RoundedRect>
         <Group opacity={0.55}>
           <RoundedRect x={shineX} y={y + 2} width={shineW} height={h * 0.45} r={R - 4}>

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { HERO } from '@/theme';
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 
@@ -21,7 +22,7 @@ export function CenterPin({ lifted }: { lifted: boolean }) {
       <View style={{ height: 104, alignItems: 'center' }}>
         <Animated.View style={[{ alignItems: 'center' }, pin]}>
           <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#17140f', borderWidth: 3, borderColor: '#fbf8f1', alignItems: 'center', justifyContent: 'center' }}>
-            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#ff5c39' }} />
+            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: HERO.pop }} />
           </View>
           <View style={{ width: 3, height: 18, backgroundColor: '#17140f', borderBottomLeftRadius: 2, borderBottomRightRadius: 2 }} />
         </Animated.View>

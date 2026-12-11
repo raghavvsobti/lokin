@@ -9,6 +9,7 @@ import { Linking, Platform, Pressable, View } from 'react-native';
 import { QuietHoursSheet, quietLine } from '@/features/shell/QuietHours';
 import { exportEverything } from '@/features/shell/export';
 import { nameError, cleanName } from '@/features/shell/name';
+import { ThemePicker } from '@/features/shell/ThemePicker';
 import { applyDemo } from '@/lib/demo';
 import { eraseThisPhone } from '@/lib/erase';
 import { ago, initialOf } from '@/lib/format';
@@ -19,7 +20,7 @@ import { setSettings, useSettings, type Appearance } from '@/lib/settings';
 import { useStat } from '@/lib/stats';
 import { now } from '@/lib/time';
 import { Rise } from '@/features/today/Rise';
-import { useTheme } from '@/theme';
+import { themeOf, useTheme } from '@/theme';
 import { Btn, Card, ConfirmSheet, Field, Group, Header, Icon, Pills, Row, Screen, Section, Sheet, Switch, T, toast, type IconName } from '@/ui';
 
 /** Artboard: design/screens/Settings.dc.html */
@@ -42,7 +43,7 @@ type Week = (typeof WEEKS)[number];
 const toWeek = { system: 'Match phone', mon: 'Monday', sun: 'Sunday' } as const;
 const fromWeek: Record<Week, 'system' | 'mon' | 'sun'> = { 'Match phone': 'system', Monday: 'mon', Sunday: 'sun' };
 
-type Sheets = null | 'name' | 'quiet' | 'export' | 'signout' | 'delete' | 'sample-off' | 'looks' | 'clock' | 'week' | 'where';
+type Sheets = null | 'name' | 'quiet' | 'export' | 'signout' | 'delete' | 'sample-off' | 'looks' | 'theme' | 'clock' | 'week' | 'where';
 
 export default function Settings() {
   const { c } = useTheme();
@@ -159,7 +160,8 @@ export default function Settings() {
       </Card>
       <Section title="Make it yours" />
       <Card padH={16} padV={2}>
-        <Row first title="Appearance" trail={toLook[s.appearance]} onPress={() => setOpen('looks')} />
+        <Row first title="Theme" trail={themeOf(s.theme).label} onPress={() => setOpen('theme')} />
+        <Row title="Appearance" trail={toLook[s.appearance]} onPress={() => setOpen('looks')} />
         <Row title="Time format" trail={toClock[s.timeFormat]} onPress={() => setOpen('clock')} />
         <Row title="First day of week" trail={toWeek[s.weekStart]} onPress={() => setOpen('week')} />
         <Row title="Home screen widget" sub="A preview. The real widget comes later." to="Widget" />
@@ -189,6 +191,10 @@ export default function Settings() {
       <Sheet open={open === 'where'} onClose={close} title="Where your data lives">
         <T size={15} lh={20} color="sub">Everything is saved on this phone only. Nothing is uploaded and nothing syncs yet. Use Export everything to keep a backup.</T>
         <Btn label="Close" kind="s" onPress={close} />
+      </Sheet>
+      <Sheet open={open === 'theme'} onClose={close} title="Theme">
+        <ThemePicker />
+        <Btn label="Done" onPress={close} />
       </Sheet>
       <Sheet open={open === 'looks'} onClose={close} title="Appearance">
         <Pills options={LOOKS} value={toLook[s.appearance]} onChange={(l) => setSettings({ appearance: fromLook[l] })} />

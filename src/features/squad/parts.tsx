@@ -3,7 +3,7 @@ import { uriOf } from '@/lib/media';
 import { type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { useTheme } from '@/theme';
+import { HERO, useTheme } from '@/theme';
 import { go } from '@/lib/routes';
 import { Card, EmptyState, Header, Icon, Screen, T, type IconName } from '@/ui';
 import { Rise, Springy } from './motion';
@@ -37,7 +37,7 @@ export function RingFace({ p, size = 52, frac, font }: { p: Pick<Person, 'name' 
 export function Pill({ label, hot, color }: { label: string; hot?: boolean; color?: string }) {
   const { c } = useTheme();
   return (
-    <View style={{ backgroundColor: hot ? '#ff5c39' : color ?? c.fill, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 4, alignSelf: 'flex-start' }}>
+    <View style={{ backgroundColor: hot ? HERO.pop : color ?? c.fill, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 4, alignSelf: 'flex-start' }}>
       <T size={13} lh={18} w={600} color={hot ? '#17140f' : 'ink'}>{label}</T>
     </View>
   );

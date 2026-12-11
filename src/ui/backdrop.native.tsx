@@ -30,14 +30,14 @@ export function Backdrop() {
   const R2 = Math.max(w, 320) * 0.6;
   const a = useDerivedValue(() => [{ translateX: w * (0.15 + 0.5 * t.value) }, { translateY: h * (0.08 + 0.22 * t.value) }]);
   const b = useDerivedValue(() => [{ translateX: w * (0.95 - 0.55 * t.value) }, { translateY: h * (0.78 - 0.3 * t.value) }]);
-  const warm = dark ? '#ff5c3922' : '#ff5c3938';
+  const warm = `${HERO.pop}${dark ? '22' : '38'}`;
   const cool = dark ? '#92c7ff1c' : '#ffd44752';
 
   return (
     <View testID="backdrop" pointerEvents="none" style={FILL}>
       <Canvas pointerEvents="none" style={FILL}>
         <Group transform={a}>
-          <Circle cx={0} cy={0} r={R1}><RadialGradient c={vec(0, 0)} r={R1} colors={[warm, '#ff5c3900']} /></Circle>
+          <Circle cx={0} cy={0} r={R1}><RadialGradient c={vec(0, 0)} r={R1} colors={[warm, `${HERO.pop}00`]} /></Circle>
         </Group>
         <Group transform={b}>
           <Circle cx={0} cy={0} r={R2}><RadialGradient c={vec(0, 0)} r={R2} colors={[cool, `${dark ? HERO.sky : HERO.butter}00`]} /></Circle>

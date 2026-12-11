@@ -1,4 +1,5 @@
 import { Camera, Map, Marker, type CameraRef, type ViewStateChangeEvent } from '@maplibre/maplibre-react-native';
+import { HERO } from '@/theme';
 import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { View, type NativeSyntheticEvent } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
@@ -23,8 +24,8 @@ function MeDot() {
   const ring = useAnimatedStyle(() => ({ opacity: 0.45 * (1 - p.value), transform: [{ scale: 0.4 + p.value * 1.6 }] }));
   return (
     <View style={{ width: 64, height: 64, alignItems: 'center', justifyContent: 'center' }}>
-      <Animated.View style={[{ position: 'absolute', width: 40, height: 40, borderRadius: 20, backgroundColor: '#ff5c39' }, ring]} />
-      <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: '#ff5c39', borderWidth: 3, borderColor: '#fbf8f1', elevation: 4 }} />
+      <Animated.View style={[{ position: 'absolute', width: 40, height: 40, borderRadius: 20, backgroundColor: HERO.pop }, ring]} />
+      <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: HERO.pop, borderWidth: 3, borderColor: '#fbf8f1', elevation: 4 }} />
     </View>
   );
 }

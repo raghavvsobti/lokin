@@ -24,11 +24,12 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 const ROOTS = ['index', 'squad', 'glow', 'brain', 'stash'];
 
 function Nav() {
-  const { c, dark } = useTheme();
+  const { c, dark, theme } = useTheme();
   return (
     <>
       <StatusBar style={dark ? 'light' : 'dark'} />
-      <Stack screenOptions={({ route }) => ({ headerShown: false, contentStyle: { backgroundColor: c.paper }, animation: ROOTS.includes(route.name) ? 'fade' : 'slide_from_right', animationDuration: ROOTS.includes(route.name) ? 160 : 260 })} />
+      {/* A new theme remounts the screens so each one reads the new colours. */}
+      <Stack key={theme} screenOptions={({ route }) => ({ headerShown: false, contentStyle: { backgroundColor: c.paper }, animation: ROOTS.includes(route.name) ? 'fade' : 'slide_from_right', animationDuration: ROOTS.includes(route.name) ? 160 : 260 })} />
     </>
   );
 }

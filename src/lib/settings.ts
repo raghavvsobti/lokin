@@ -8,6 +8,9 @@ import { now, parseClock, setZoneSource, type Min, type Ms, type Weekday } from 
 
 /** How lokin looks: follow the phone or force a theme. */
 export type Appearance = 'system' | 'light' | 'dark';
+/** The colour themes. The palettes live in `@/theme/themes`, in the same order. */
+export const THEME_IDS = ['bodega', 'matcha', 'blueprint', 'bubblegum', 'newsprint'] as const;
+export type ThemeId = (typeof THEME_IDS)[number];
 export type OnboardingStep = 'name' | 'wake' | 'habits' | 'water' | 'birthdays' | 'lock' | 'perms';
 
 /** Where first-run onboarding stands and what it has collected so far. */
@@ -33,6 +36,7 @@ export type SettingsData = {
   lockAfterSec: 0 | 60 | 300;
   hidePreviews: boolean;
   appearance: Appearance;
+  theme: ThemeId;
   timeFormat: 'system' | '12h' | '24h';
   weekStart: 'system' | 'mon' | 'sun';
   /** ISO 3166 alpha-2 override. Null means the device region. */
@@ -80,6 +84,7 @@ export const empty = (): SettingsData => ({
   lockAfterSec: 0,
   hidePreviews: false,
   appearance: 'system',
+  theme: 'bodega',
   timeFormat: 'system',
   weekStart: 'system',
   region: null,
@@ -178,6 +183,7 @@ const CHECKS: { [K in keyof SettingsData]: Check<SettingsData[K]> } = {
   lockAfterSec: oneOf<0 | 60 | 300>(0, 60, 300),
   hidePreviews: bool,
   appearance: oneOf('system', 'light', 'dark'),
+  theme: oneOf<ThemeId>(...THEME_IDS),
   timeFormat: oneOf('system', '12h', '24h'),
   weekStart: oneOf('system', 'mon', 'sun'),
   region: orNull(code(/^[A-Z]{2}$/)),

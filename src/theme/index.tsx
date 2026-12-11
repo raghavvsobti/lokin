@@ -3,18 +3,25 @@ import { useColorScheme } from 'react-native';
 
 import { useSettings } from '@/lib/settings';
 import { dark, light, type Palette } from './palette';
+import { themeOf, type HeroSet } from './themes';
+
+export { THEME_NAMES, THEMES, themeOf, type ThemeDef, type ThemeName } from './themes';
 
 export { dark, light, type Palette };
 
-/** Hero block colors. Text on top of them is always dark (#17140f). */
-export const HERO = {
-  pop: '#ff5c39',
-  rose: '#f6a9bd',
-  sky: '#92c7ff',
-  butter: '#ffd447',
-  sand: '#f0c892',
-  mint: '#8fe0b0',
-} as const;
+/**
+ * Hero block colors. Text on top of them is always dark (#17140f). One shared object: picking a
+ * theme swaps its values in place (`applyHero`) and the screens remount to read them.
+ */
+export const HERO: HeroSet = { ...themeOf('bodega').hero };
+
+/** Point the shared hero colours at a theme. Returns true when they changed. */
+export function applyHero(name: string | null | undefined): boolean {
+  const next = themeOf(name).hero;
+  const changed = (Object.keys(next) as (keyof HeroSet)[]).some((k) => HERO[k] !== next[k]);
+  Object.assign(HERO, next);
+  return changed;
+}
 
 /** Soft tile backgrounds used behind illustrations (TINT in the design generator). */
 export const TINT = ['#f2e3c9', '#f9ddd3', '#dcecd3', '#fbefb8', '#d9e8f2', '#f6d9e0'] as const;
@@ -34,15 +41,22 @@ export const F = {
   heavy: 'Gabarito_800ExtraBold',
 } as const;
 
-type Theme = { c: Palette; dark: boolean; onHero: boolean };
+type Theme = { c: Palette; dark: boolean; onHero: boolean; theme: string };
 
-const Ctx = createContext<Theme>({ c: light, dark: false, onHero: false });
+const Ctx = createContext<Theme>({ c: light, dark: false, onHero: false, theme: 'bodega' });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const system = useColorScheme();
   const mode = useSettings((s) => s.appearance);
   const isDark = mode === 'dark' || (mode === 'system' && system === 'dark');
-  const value = useMemo(() => ({ c: isDark ? dark : light, dark: isDark, onHero: false }), [isDark]);
+  // Settings saved before themes existed have no name yet.
+  const name = useSettings((s) => s.theme as string | undefined) ?? 'bodega';
+  // Before the children draw, so every screen reads the right hero colours.
+  applyHero(name);
+  const value = useMemo(() => {
+    const t = themeOf(name);
+    return { c: isDark ? t.dark : t.light, dark: isDark, onHero: false, theme: name };
+  }, [isDark, name]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

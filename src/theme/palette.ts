@@ -6,7 +6,7 @@ export const light = {
  "sub": "#6a6254",
  "line": "#ddd3bf",
  "fill": "#e6dcc6",
- "tint": "#cf3a1c",
+ "tint": "#b52e0e",
  "onink": "#fbf8f1",
  "pass": "#17140f",
  "land": "#e9e4d6",

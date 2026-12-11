@@ -25,7 +25,7 @@ import { go } from '@/lib/routes';
 import { useSettings } from '@/lib/settings';
 import { useStat } from '@/lib/stats';
 import { addDays, minOf, parseDay, useDayKey, useNow } from '@/lib/time';
-import { HERO, useTheme } from '@/theme';
+import { HERO, ON_HERO, useTheme } from '@/theme';
 import { Card, DayRing, EmptyState, Flame, Group, Hero, Icon, IconBtn, Screen, Section, T, TabHeader, toast, useShake, type RowSpec } from '@/ui';
 
 /** Artboard: design/screens/Main.dc.html */
@@ -198,7 +198,7 @@ export default function Main() {
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 }}>
                       <T size={15} lh={20} color="sub">{`${formatDay(now, 'long')}.`}</T>
                       <Pressable onPress={() => go('Modes')} accessibilityRole="link" accessibilityLabel={`Day mode, ${MODE_CHIP[mode]}`} hitSlop={8} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center' }}>
-                        <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14, backgroundColor: c.fill }}><T size={14} lh={18} w={600}>{MODE_CHIP[mode]}</T></View>
+                        <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14, backgroundColor: ON_HERO }}><T size={14} lh={18} w={600} color="#fbf8f1">{MODE_CHIP[mode]}</T></View>
                       </Pressable>
                     </View>
                   </View>

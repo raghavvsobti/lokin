@@ -52,3 +52,12 @@ describe('Today voice', () => {
     expect(useToday.getState().burstDay).toBe('2026-12-10');
   });
 });
+
+it('TODAY-Main-40 the day mode chip is a dark pill with light text, in light and dark mode', async () => {
+  const src = (require('fs') as { readFileSync(p: string, e: 'utf8'): string }).readFileSync(`${__dirname}/../../src/app/index.tsx`, 'utf8');
+  const chip = src.split('\n').find((l) => l.includes('{MODE_CHIP[mode]}</T></View>')) ?? '';
+  // The chip sits on a bright hero. Screen palette colours go dark on dark there, so it uses fixed ones.
+  expect(chip).toContain('backgroundColor: ON_HERO');
+  expect(chip).toContain('color="#fbf8f1"');
+  expect(chip).not.toMatch(/backgroundColor: c\./);
+});

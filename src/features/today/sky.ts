@@ -15,5 +15,6 @@ export function skyPosition(min: number, rise: number = RISE, set: number = SET)
 
 /** A point on a half-sine arc inside w by h. y runs down, so the peak is 0. */
 export function arcPoint(t: number, w: number, h: number): { x: number; y: number } {
+  'worklet';
   return { x: t * w, y: h - Math.sin(Math.PI * t) * h };
 }

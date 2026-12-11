@@ -16,6 +16,7 @@ export const moodLook = (m: Mood | null): Look => (m ? MOOD_LOOK[m] : MOOD_LOOK.
 
 /** A smooth closed curve through the points, as an SVG path (Catmull-Rom to cubic). */
 export function blobPath(radii: readonly number[], cx: number, cy: number, r: number): string {
+  'worklet';
   const n = radii.length;
   const pts = radii.map((k, i) => {
     const a = (i / n) * Math.PI * 2 - Math.PI / 2;
@@ -31,12 +32,19 @@ export function blobPath(radii: readonly number[], cx: number, cy: number, r: nu
   return `${d} Z`;
 }
 
-export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+export function lerp(a: number, b: number, t: number): number {
+  'worklet';
+  return a + (b - a) * t;
+}
 
-const chan = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+function chan(hex: string, i: number): number {
+  'worklet';
+  return parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+}
 
 /** Blend two #rrggbb colours. `t` is clamped to 0..1. */
 export function lerpColor(a: string, b: string, t: number): string {
+  'worklet';
   const k = Math.min(1, Math.max(0, t));
   return `#${[0, 1, 2].map((i) => Math.round(lerp(chan(a, i), chan(b, i), k)).toString(16).padStart(2, '0')).join('')}`;
 }

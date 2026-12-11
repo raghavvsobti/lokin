@@ -126,6 +126,7 @@ export function fileError(secs: number, bytes: number): string | null {
 
 /** The breathing clock: one 8 second cycle, in for 4 and out for 4. Scale runs 0.78 to 1 and back. */
 export function breath(elapsedMs: number): { scale: number; phase: 'in' | 'out' } {
+  'worklet';
   const t = ((elapsedMs % 8000) + 8000) % 8000;
   const phase = t < 4000 ? 'in' : 'out';
   const k = phase === 'in' ? t / 4000 : (8000 - t) / 4000;

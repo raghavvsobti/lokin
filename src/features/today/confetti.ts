@@ -33,6 +33,7 @@ export function burst(seed: number, n: number): Piece[] {
 
 /** Position, turn and opacity of a piece `t` seconds in, thrown from (ox, oy). */
 export function pieceAt(p: Piece, t: number, ox: number, oy: number) {
+  'worklet';
   const fade = t <= SPAN * 0.6 ? 1 : Math.max(0, 1 - (t - SPAN * 0.6) / (SPAN * 0.4));
   return { x: ox + p.vx * t, y: oy + p.vy * t + 0.5 * GRAVITY * t * t, rot: p.spin * t, opacity: t >= SPAN ? 0 : fade };
 }

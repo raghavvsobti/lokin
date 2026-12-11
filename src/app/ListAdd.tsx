@@ -12,7 +12,7 @@ import { InputRow, HeadBtn, NameField, OptionSheet, RowsCard, Stepper, ValueRow,
 import { cleanLink, firstLine, nameSuggestions } from '@/features/lists/logic';
 import { AISLES, PRIORITIES, useLists, type ListSeg, type Priority } from '@/features/lists/store';
 import { useTheme } from '@/theme';
-import { Btn, ConfirmSheet, EmptyState, Field, Header, Pills, Screen, Seg, Sheet, T } from '@/ui';
+import { Btn, ConfirmSheet, EmptyState, Field, Header, Nudge, Pills, refuse, Screen, Seg, Sheet, T, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/ListAdd.dc.html */
 
@@ -32,6 +32,8 @@ export default function ListAdd() {
   const editing = shopItem ?? wishItem;
 
   const draftId = useRef(newId()).current;
+  const nameBox = useRef<NudgeRef>(null);
+  const linkBox = useRef<NudgeRef>(null);
   const saving = useRef(false);
   const saved = useRef(false);
   const [seg, setSeg] = useState<ListSeg>(wishItem ? 'Wishlist' : shopItem ? 'Shopping' : current);
@@ -107,10 +109,10 @@ export default function ListAdd() {
 
   const save = () => {
     const n = name.trim();
-    if (!n) { setError('Name it first.'); setNonce((x) => x + 1); return; }
+    if (!n) { setError('Name it first.'); refuse(nameBox); setNonce((x) => x + 1); return; }
     if (w) {
       const lk = cleanLink(link);
-      if (lk.error) { setLinkError(lk.error); return; }
+      if (lk.error) { setLinkError(lk.error); refuse(linkBox); return; }
     }
     const exists = !w && !editing && live(shopAll).some((i) => !i.done && i.name.toLowerCase() === n.toLowerCase());
     if (exists) return setDupe(true);
@@ -128,7 +130,7 @@ export default function ListAdd() {
   return (
     <Screen tab="stuff" gap={12} header={<Header title="Add to list" back={{ label: 'Cancel', to: 'Lists' }} onBack={ask} right={<HeadBtn label="Save" onPress={save} />} />}>
       {!editing ? <Seg options={SEGS} value={seg} onChange={setSeg} /> : null}
-      <NameField label="Item" value={name} onChangeText={(s) => { setDirty(true); setName(s); if (error) setError(null); }} placeholder={w ? 'Running shoes' : 'Milk'} size={26} lh={32} lines={2} maxLength={NAME_MAX} error={error} focusNonce={nonce} />
+      <Nudge ref={nameBox}><NameField label="Item" value={name} onChangeText={(s) => { setDirty(true); setName(s); if (error) setError(null); }} placeholder={w ? 'Running shoes' : 'Milk'} size={26} lh={32} lines={2} maxLength={NAME_MAX} error={error} focusNonce={nonce} /></Nudge>
       {suggestions.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {suggestions.map((s) => (
@@ -138,7 +140,7 @@ export default function ListAdd() {
           ))}
         </View>
       ) : null}
-      <RowsCard>
+      <Nudge ref={linkBox}><RowsCard>
         {w ? (
           <ValueRow first title="Link">
             <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
@@ -156,8 +158,8 @@ export default function ListAdd() {
         )}
         <ValueRow title="Photo" value={photo ? 'Added' : 'Add'} onPress={() => setPhotoOpen(true)} chevron />
         <InputRow title="Note" value={note} onChangeText={mark(setNote)} placeholder={w ? 'Size 9' : 'Full cream'} maxLength={120} />
-      </RowsCard>
-      {linkError ? <T size={14} lh={19} color="danger" accessibilityRole="alert">{linkError}</T> : null}
+      </RowsCard></Nudge>
+      {linkError ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" accessibilityRole="alert">{linkError}</T> : null}
       {problem ? <T size={14} lh={19} color="danger" accessibilityRole="alert">{problem}</T> : null}
       {photo ? <Image source={{ uri: uriOf(photo) }} style={{ width: 96, height: 96, borderRadius: 16 }} contentFit="cover" accessibilityLabel="Photo" /> : null}
       <OptionSheet open={aisleOpen} title="Aisle" options={[...aisles.map((a) => ({ value: a, label: a })), { value: NEW_AISLE, label: 'New aisle' }]} value={aisle}

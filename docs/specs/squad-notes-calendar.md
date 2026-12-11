@@ -321,6 +321,7 @@ type CallLog = Meta & { personId: string, at: number, source: 'manual' | 'quicka
 | SQUAD-PersonAdd-21 | P1 | component | "Pick from contacts" on a phone | Render | Button is shown. It opens the phone contact picker and fills name, number, birthday and Instagram |
 | SQUAD-PersonAdd-22 | P1 | component | Custom gap 400 | Confirm | Input rejects, range 1 to 365 |
 | SQUAD-PersonAdd-23 | P1 | component | Screen reader on | Focus the Birthday row | Label "Birthday, 3 March. Double tap to change." and the Who pills are a radio group |
+| SQUAD-PersonAdd-40 | P1 | component | Name empty | Press Save | Buzzes once, nothing saved, red "Add a name first.", gone once typed |
 
 ### Kids (`src/app/Kids.tsx`)
 
@@ -1003,7 +1004,7 @@ type FastDate = Meta & { ruleId: string, computed: string, date: string, confirm
 
 | ID | Phase | Level | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
-| SQUAD-EventAdd-01 | P1 | component | Title empty | Render | Save is disabled |
+| SQUAD-EventAdd-01 | P1 | component | Title empty | Render | Save looks enabled |
 | SQUAD-EventAdd-02 | P1 | component | Title empty | Tap disabled Save | Hint "Add a title first." and no record |
 | SQUAD-EventAdd-03 | P1 | component | New event | Render | No placeholder is ever saved as the title |
 | SQUAD-EventAdd-04 | P1 | component | Date row | Tap | Native date picker opens, no custom month grid, no time stepper buttons |
@@ -1035,6 +1036,7 @@ type FastDate = Meta & { ruleId: string, computed: string, date: string, confirm
 | SQUAD-EventAdd-30 | P1 | component | 2x font, 200 character title | Render | Wraps, Save reachable |
 | SQUAD-EventAdd-31 | P1 | e2e (Playwright) | Fresh install | Add "Dentist" for tomorrow 9:00 | Calendar shows it, Today shows it as next |
 | SQUAD-EventAdd-32 | P1 | e2e (Maestro) | Android emulator | Add an event 2 minutes ahead with "At the time" | A notification arrives and tapping opens Calendar |
+| SQUAD-EventAdd-40 | P1 | component | Title empty | Press Save | Buzzes once, nothing saved, red "Add a title first." under the title, gone once typed |
 
 ### Fast (`src/app/Fast.tsx`)
 

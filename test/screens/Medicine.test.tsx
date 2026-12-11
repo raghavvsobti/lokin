@@ -127,3 +127,20 @@ describe('MedAdd', () => {
     expect(router.back).not.toHaveBeenCalled();
   });
 });
+
+const refusedHaptics = () => jest.requireMock('expo-haptics') as { notificationAsync: jest.Mock };
+const flatStyle = (st: unknown): Record<string, unknown> => Object.assign({}, ...[st].flat(9).filter(Boolean));
+const isDanger = (text: string | RegExp) => flatStyle(screen.getByText(text).props.style).color === '#b3261e';
+
+describe('MedAdd blocked Save', () => {
+  it('GLOW-MedAdd-40 no name: Save buzzes, saves nothing and the line is red', async () => {
+    await renderScreen(<MedAdd />);
+    refusedHaptics().notificationAsync.mockClear();
+    await fireEvent.press(screen.getByText('Save'));
+    expect(useMedicine.getState().meds).toHaveLength(0);
+    expect(refusedHaptics().notificationAsync).toHaveBeenCalledTimes(1);
+    expect(isDanger('Add the name on the label first.')).toBe(true);
+    await fireEvent.changeText(screen.getByLabelText('Name on the label'), 'Calpol');
+    expect(screen.queryByText('Add the name on the label first.')).toBeNull();
+  });
+});

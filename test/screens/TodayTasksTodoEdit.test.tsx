@@ -185,3 +185,21 @@ describe('TodoEdit', () => {
     expect(screen.queryByText('Discard this task?')).toBeNull();
   });
 });
+
+const refusedHaptics = () => jest.requireMock('expo-haptics') as { notificationAsync: jest.Mock };
+const flatStyle = (st: unknown): Record<string, unknown> => Object.assign({}, ...[st].flat(9).filter(Boolean));
+const isDanger = (text: string | RegExp) => flatStyle(screen.getByText(text).props.style).color === '#b3261e';
+
+describe('TodoEdit blocked Save', () => {
+  it('TODAY-TodoEdit-40 no title: Save buzzes, saves nothing and shows Name it first in red', async () => {
+    await renderScreen(<TodoEdit />);
+    expect(screen.queryByText('Name it first.')).toBeNull();
+    refusedHaptics().notificationAsync.mockClear();
+    await fireEvent.press(screen.getByText('Save'));
+    expect(A().todos).toHaveLength(0);
+    expect(refusedHaptics().notificationAsync).toHaveBeenCalledTimes(1);
+    expect(isDanger('Name it first.')).toBe(true);
+    await fireEvent.changeText(screen.getByLabelText('Task'), 'Pay rent');
+    expect(screen.queryByText('Name it first.')).toBeNull();
+  });
+});

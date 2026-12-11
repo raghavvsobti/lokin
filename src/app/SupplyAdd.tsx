@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { Gone, InputTrail, MoneyTrail, PickSheet, readMoney, useDiscard } from '@/features/care/form';
@@ -13,7 +13,7 @@ import { live } from '@/lib/record';
 import { back, go } from '@/lib/routes';
 import { useDayKey, type Day } from '@/lib/time';
 import { HERO } from '@/theme';
-import { DateField, Group, Header, Labeled, NameCard, NavBtn, Note, Pills, Screen, T } from '@/ui';
+import { DateField, Group, Header, Labeled, NameCard, NavBtn, Note, Nudge, Pills, refuse, Screen, T, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/SupplyAdd.dc.html */
 
@@ -41,7 +41,11 @@ export default function SupplyAdd() {
   const [lasts, setLasts] = useState<number | null>(old?.lastsManual ? old.lastsDays : null);
   const [remindAt, setRemindAt] = useState(old?.remindAt ?? 25);
   const [sheet, setSheet] = useState<'lasts' | 'level' | null>(null);
-  const [problem, setProblem] = useState('');
+  // What Save is missing and which block it belongs to, so the red line sits under that block.
+  const [fault, setFault] = useState<{ at: 'name' | 'date' | 'paid'; text: string } | null>(null);
+  const nameBox = useRef<NudgeRef>(null);
+  const dateBox = useRef<NudgeRef>(null);
+  const paidBox = useRef<NudgeRef>(null);
   const [warned, setWarned] = useState(false);
 
   const dirty = name !== (old?.name ?? '') || kind !== startKind || paid !== '' || size !== '' || store !== '' || lasts !== (old?.lastsManual ? old.lastsDays : null) || remindAt !== (old?.remindAt ?? 25) || when !== 'A date' || date !== today;
@@ -51,13 +55,17 @@ export default function SupplyAdd() {
   const shownLasts = lasts ?? old?.lastsDays ?? DEFAULT_LASTS[kind];
   const dup = live(all).find((s) => s.id !== old?.id && s.kind === kind && s.name.trim().toLowerCase() === name.trim().toLowerCase());
 
+  const boxes = { name: nameBox, date: dateBox, paid: paidBox };
+  const refuseAt = (at: 'name' | 'date' | 'paid', text: string) => { setFault({ at, text }); refuse(boxes[at]); };
+  const line = (at: 'name' | 'date' | 'paid') => (fault?.at === at ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite">{fault.text}{at === 'name' && dup && warned ? '. Save again to add it anyway.' : ''}</T> : null);
+
   const save = () => {
     const nm = name.trim();
-    if (!nm) return setProblem('Give it a name');
-    if (date > today && when === 'A date') return setProblem('That date has not happened yet');
+    if (!nm) return refuseAt('name', 'Give it a name');
+    if (date > today && when === 'A date') return refuseAt('date', 'That date has not happened yet');
     const money = readMoney(paid, currency);
-    if (money.state === 'bad') return setProblem('That is not an amount');
-    if (dup && !warned) { setWarned(true); return setProblem(`You already track ${dup.name}`); }
+    if (money.state === 'bad') return refuseAt('paid', 'That is not an amount');
+    if (dup && !warned) { setWarned(true); return refuseAt('name', `You already track ${dup.name}`); }
     const { add, update, addPurchase } = useSupplies.getState();
     if (old) {
       update(old.id, { name: nm, kind, ...(lasts !== null ? { lastsDays: lasts, lastsManual: true } : {}), remindAt });
@@ -73,8 +81,8 @@ export default function SupplyAdd() {
   return (
     <Screen gap={12}
       header={<Header title={old ? 'Edit item' : 'New item'} back={{ label: 'Cancel', to: 'Supplies' }} onBack={discard.onBack} right={<NavBtn label="Save" onPress={save} />} />}>
-      <NameCard label="Name" value={name} onChangeText={(t) => { setName(t); setProblem(''); setWarned(false); }} bg={HERO.butter} placeholder="Kesar" />
-      {problem ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite">{problem}{dup && warned ? '. Save again to add it anyway.' : ''}</T> : null}
+      <Nudge ref={nameBox}><NameCard label="Name" value={name} onChangeText={(t) => { setName(t); setFault((f) => (f?.at === 'name' ? null : f)); setWarned(false); }} bg={HERO.butter} placeholder="Kesar" /></Nudge>
+      {line('name')}
       {dup && warned ? <T size={15} lh={20} w={600} onPress={() => go('SupplyItem', { id: dup.id })} accessibilityRole="link" style={{ minHeight: 44 }}>Open it</T> : null}
       <Labeled label="Kind">
         <Pills options={KINDS} value={kind} onChange={setKind} wrap />
@@ -85,12 +93,14 @@ export default function SupplyAdd() {
           <Labeled label="Bought on"><Pills options={WHEN} value={when} onChange={setWhen} wrap /></Labeled>
           {when === 'A date' ? (
             <>
-              <DateField label="Date" value={date} onChange={setDate} max={today} />
-              <Group rows={[
-                { title: 'Paid', trail: <MoneyTrail label="Paid" value={paid} onChangeText={setPaid} currency={currency} /> },
+              <Nudge ref={dateBox}><DateField label="Date" value={date} onChange={(d) => { setDate(d); setFault((f) => (f?.at === 'date' ? null : f)); }} max={today} /></Nudge>
+              {line('date')}
+              <Nudge ref={paidBox}><Group rows={[
+                { title: 'Paid', trail: <MoneyTrail label="Paid" value={paid} onChangeText={(v) => { setPaid(v); setFault((f) => (f?.at === 'paid' ? null : f)); }} currency={currency} /> },
                 { title: 'Size', trail: <InputTrail label="Size" value={size} onChangeText={setSize} /> },
                 { title: 'Buy from', trail: <InputTrail label="Buy from" value={store} onChangeText={setStore} /> },
-              ]} />
+              ]} /></Nudge>
+              {line('paid')}
             </>
           ) : null}
         </>

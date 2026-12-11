@@ -246,6 +246,7 @@ type GadgetService = Meta & { gadgetId: string, date: string, what: string, pric
 | STASH-GadgetAdd-21 | P1 | e2e (Playwright) | Fresh install | Fill name "Camera body", pick Camera, Save | GadgetItem opens with "Camera body" and appears in Tech flex (R1, R6) |
 | STASH-GadgetAdd-22 | P3 | e2e (Maestro) | Device with document scanner | Tap Scan bill | Scanner opens, result saved as 1 page bill (R4) |
 | STASH-GadgetAdd-23 | P1 | unit | Legacy record `price: 84990` | Migrate store v1 to v2 | `price` is `{ minor: 8499000, currency: 'INR' }` (R3) |
+| STASH-GadgetAdd-24 | P1 | component | Warranty before the bought day | Save | Buzz once, nothing saved, the red warranty line stays |
 
 ### Supplies (`src/app/Supplies.tsx`)
 
@@ -431,6 +432,7 @@ type Purchase = Meta & { supplyId: string, date: string, price?: Money, size?: s
 | STASH-SupplyAdd-17 | P1 | unit | Currency JPY, text "1500" | Parse | minor 1500, no decimals (R12) |
 | STASH-SupplyAdd-18 | P1 | e2e (Playwright) | Fresh install | Add "Milk" kind Groceries, not bought | Milk on Refill radar and on Lists (R2) |
 | STASH-SupplyAdd-19 | P1 | unit | Legacy supply with buys array | Migrate v1 to v2 | Buys become `Purchase` records with `supplyId`, price Money INR (R4, M1) |
+| STASH-SupplyAdd-20 | P1 | component | No name | Save | Buzz once, nothing saved, red "Give it a name", clears when typed |
 
 ### Home (`src/app/Home.tsx`)
 
@@ -554,6 +556,7 @@ type Warranty = Meta & { name: string, until: string, note?: string, gadgetId?: 
 | STASH-HomeAdd-18 | P1 | component | Form | A11y audit | Labels and 44 targets (R13) |
 | STASH-HomeAdd-19 | P1 | unit | Yearly, last done 2024-02-29 | Next due | 2025-02-28 (R14) |
 | STASH-HomeAdd-20 | P1 | unit | Legacy chore with no `kind` | Migrate | Name "Car PUC" becomes kind `puc`, "Car service" becomes `service` (R7) |
+| STASH-HomeAdd-21 | P1 | component | No name | Save | Buzz once, nothing saved, red "Give it a name", clears when typed |
 
 ### CarCheck (`src/app/CarCheck.tsx`)
 
@@ -624,6 +627,7 @@ type OdometerReading = Meta & { vehicleId: string, on: string, value: number }  
 | STASH-CarCheck-18 | P1 | component | Part row | A11y audit | Label, bar value, 44 target (R13) |
 | STASH-CarCheck-19 | P1 | unit | Reading 999,999 then 1,000,010 | Format in en-US | "1,000,010 mi" (R14) |
 | STASH-CarCheck-20 | P1 | unit | Legacy `odo` 42180 and model "Swift" | Migrate | Vehicle "Swift", unit km, one reading dated migration day (R2, M1) |
+| STASH-CarCheck-21 | P1 | component | Add your car sheet empty | Save | Buzz once, nothing saved, red "Name your car." and "Add the odometer.", each clears when fixed |
 
 ### CarPart (`src/app/CarPart.tsx`)
 
@@ -750,6 +754,7 @@ type Visit = Meta & {
 | STASH-CarLogAdd-22 | P1 | unit | Visits on 2026-03-01 at 100 km and 2026-02-29 invalid | Sort and validate | Leap day invalid in 2026, valid in 2028, sort by date then km (R14) |
 | STASH-CarLogAdd-23 | P1 | e2e (Playwright) | Car added | Log Engine oil and Wipers with total 3,000 | CarCheck rows update, history shows visit total (R9) |
 | STASH-CarLogAdd-24 | P3 | e2e (Maestro) | Scanner available | Tap Scan bill | Scanner opens, visit saved with bill (R7) |
+| STASH-CarLogAdd-25 | P1 | component | No job, no odometer | Save | Buzz once, nothing saved, red "Pick at least one job" and "Add the odometer" |
 
 ## Cross-feature contracts
 

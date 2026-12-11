@@ -219,3 +219,21 @@ describe('AlarmEdit', () => {
     expect(sub.props.numberOfLines).toBeUndefined();
   });
 });
+
+const refusedHaptics = () => jest.requireMock('expo-haptics') as { notificationAsync: jest.Mock };
+const flatStyle = (st: unknown): Record<string, unknown> => Object.assign({}, ...[st].flat(9).filter(Boolean));
+const isDanger = (text: string | RegExp) => flatStyle(screen.getByText(text).props.style).color === '#b3261e';
+
+describe('AlarmEdit blocked Save', () => {
+  it('TODAY-AlarmEdit-40 no days: Save buzzes, saves nothing and the day line is red', async () => {
+    await renderScreen(<AlarmEdit />);
+    for (const d of ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) await fireEvent.press(screen.getByLabelText(d));
+    refusedHaptics().notificationAsync.mockClear();
+    await fireEvent.press(screen.getByText('Save'));
+    expect(mine()).toHaveLength(0);
+    expect(refusedHaptics().notificationAsync).toHaveBeenCalledTimes(1);
+    expect(isDanger('Pick at least one day')).toBe(true);
+    await fireEvent.press(screen.getByLabelText('Mon'));
+    expect(screen.queryByText('Pick at least one day')).toBeNull();
+  });
+});

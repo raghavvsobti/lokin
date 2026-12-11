@@ -12,7 +12,7 @@ import { useClothDraft } from '@/features/wardrobe/draft';
 import { SHOE_RANGE, SHOE_SYSTEMS, parseShoe, shoeSize, sizeChoices, type ShoeSystem } from '@/features/wardrobe/sizes';
 import { CATS, COLORS, MORE_COLORS, SEASONS, useWardrobe, type ClothCat, type Season } from '@/features/wardrobe/store';
 import { TINT, useTheme } from '@/theme';
-import { Btn, Card, EmptyState, Field, Header, Labeled, Pills, Screen, Sheet, T } from '@/ui';
+import { Btn, Card, EmptyState, Field, Header, Labeled, Nudge, Pills, refuse, Screen, Sheet, T, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/ClothAdd.dc.html */
 
@@ -98,6 +98,7 @@ function Form({ editing }: { editing?: ReturnType<typeof useWardrobe.getState>['
   const [nonce, setNonce] = useState(0);
   const [sizeOpen, setSizeOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const nameBox = useRef<NudgeRef>(null);
   const saving = useRef(false);
   const saved = useRef(false);
 
@@ -138,6 +139,7 @@ function Form({ editing }: { editing?: ReturnType<typeof useWardrobe.getState>['
     const trimmed = name.trim();
     if (!trimmed) {
       setError('Give it a name.');
+      refuse(nameBox);
       setNonce((n) => n + 1);
       return;
     }
@@ -192,7 +194,7 @@ function Form({ editing }: { editing?: ReturnType<typeof useWardrobe.getState>['
         <T size={15} color="sub" style={{ marginTop: 8 }}>{caption}</T>
         {problem ? <T size={14} lh={19} color="danger" accessibilityRole="alert">{problem}</T> : null}
       </Card>
-      <NameField label="Name" value={name} onChangeText={(s) => { setName(s); if (error) setError(null); }} placeholder="Name" maxLength={NAME_MAX} error={error} focusNonce={nonce} />
+      <Nudge ref={nameBox}><NameField label="Name" value={name} onChangeText={(s) => { setName(s); if (error) setError(null); }} placeholder="Name" maxLength={NAME_MAX} error={error} focusNonce={nonce} /></Nudge>
       <Labeled label="Type">
         <Pills options={CATS} value={cat} onChange={changeCat} wrap />
       </Labeled>

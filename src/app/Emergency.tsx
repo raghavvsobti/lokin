@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
 import { cleanPhone, dialNumber, dialString, followsCountry, hasNumber, regionName, validNumber } from '@/features/glow/emergency';
@@ -10,7 +10,7 @@ import { useMedicine } from '@/features/medicine/store';
 import { localePrefs } from '@/lib/format';
 import { useNow } from '@/lib/time';
 import { useTheme } from '@/theme';
-import { Btn, ConfirmSheet, Field, Header, Icon, Note, Screen, Section, Sheet, T } from '@/ui';
+import { Btn, ConfirmSheet, Field, Header, Icon, Note, Screen, Section, Sheet, T, Nudge, refuse, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/Emergency.dc.html. `?ro=1` is the read only card shown on the lock screen. */
 
@@ -53,6 +53,7 @@ export default function Emergency() {
   const [edit, setEdit] = useState<Edit | null>(null);
   const [dirty, setDirty] = useState(false);
   const [keep, setKeep] = useState(false);
+  const numberBox = useRef<NudgeRef>(null);
 
   const current = currentMeds(meds, doses, at).map(currentLine);
   const number = dialNumber(card);
@@ -65,15 +66,17 @@ export default function Emergency() {
   const close = () => { setEdit(null); setDirty(false); setKeep(false); };
   const ask = () => (dirty ? setKeep(true) : close());
   const patch = (p: Partial<Edit>) => { setEdit((e) => (e ? ({ ...e, ...p } as Edit) : e)); setDirty(true); };
+  const numberBad = edit?.kind === 'number' && edit.text.trim() !== '' && !validNumber(edit.text);
   const done = () => {
     if (!edit) return;
+    // A bad number is never saved: buzz and shake the field. The red line under it says why.
+    if (numberBad) return refuse(numberBox);
     if (edit.kind === 'list') save({ [edit.key]: lines(edit.text) });
     else if (edit.kind === 'other') save({ otherMeds: edit.text.trim() });
     else if (edit.kind === 'number') save({ numberOverride: edit.text.trim() === '' ? null : edit.text.trim() });
     else if (edit.kind === 'contact') save({ contacts: { ...card.contacts, [edit.key]: { name: edit.name.trim(), phone: edit.phone.trim() } } });
     close();
   };
-  const numberBad = edit?.kind === 'number' && edit.text.trim() !== '' && !validNumber(edit.text);
   const dial = (n: string) => { Linking.openURL(`tel:${n}`).catch(() => {}); };
 
   const rowFor = (k: ContactKey, title: string, i: number) => {
@@ -138,8 +141,8 @@ export default function Emergency() {
         ) : null}
         {edit?.kind === 'number' ? (
           <>
-            <Field value={edit.text} onChangeText={(t) => patch({ text: t.replace(/\D/g, '') })} keyboardType="number-pad" placeholder={emergencyHint(region)} accessibilityLabel="Emergency number" />
-            {numberBad ? <T size={14} lh={19} color={c.danger}>Use 2 to 5 digits.</T> : <T size={14} lh={19} color="sub">Leave it empty to use the number of the country you are in.</T>}
+            <Nudge ref={numberBox} testID="number-box"><Field value={edit.text} onChangeText={(t) => patch({ text: t.replace(/\D/g, '') })} keyboardType="number-pad" placeholder={emergencyHint(region)} accessibilityLabel="Emergency number" /></Nudge>
+            {numberBad ? <T size={14} lh={19} color={c.danger} accessibilityLiveRegion="polite">Use 2 to 5 digits.</T> : <T size={14} lh={19} color="sub">Leave it empty to use the number of the country you are in.</T>}
           </>
         ) : null}
         {edit?.kind === 'contact' ? (
@@ -148,7 +151,7 @@ export default function Emergency() {
             <Field value={edit.phone} onChangeText={(t) => patch({ phone: cleanPhone(t) })} keyboardType="phone-pad" placeholder="Add" accessibilityLabel="Phone" />
           </>
         ) : null}
-        {edit && edit.kind !== 'blood' ? <Btn label="Done" onPress={done} disabled={numberBad} /> : null}
+        {edit && edit.kind !== 'blood' ? <Btn label="Done" onPress={done} /> : null}
       </Sheet>
       <ConfirmSheet open={keep} title="Keep your changes?" confirmLabel="Keep" cancelLabel="Discard"
         onConfirm={() => { setKeep(false); done(); }} onCancel={close} />

@@ -184,3 +184,21 @@ describe('SipAdd', () => {
     expect(radio('Medium').props.accessibilityState).toMatchObject({ selected: false });
   });
 });
+
+const refusedHaptics = () => jest.requireMock('expo-haptics') as { notificationAsync: jest.Mock };
+const flatStyle = (st: unknown): Record<string, unknown> => Object.assign({}, ...[st].flat(9).filter(Boolean));
+const isDanger = (text: string | RegExp) => flatStyle(screen.getByText(text).props.style).color === '#b3261e';
+
+describe('SipAdd blocked Save', () => {
+  it('GLOW-SipAdd-40 a price that is not a number: Save buzzes, saves nothing and the line is red', async () => {
+    await renderScreen(<SipAdd />);
+    await fireEvent.changeText(screen.getByLabelText('Paid'), '..');
+    refusedHaptics().notificationAsync.mockClear();
+    await fireEvent.press(screen.getByText('Save'));
+    expect(live()).toHaveLength(0);
+    expect(refusedHaptics().notificationAsync).toHaveBeenCalledTimes(1);
+    expect(isDanger('Enter the price as a number.')).toBe(true);
+    await fireEvent.changeText(screen.getByLabelText('Paid'), '4');
+    expect(screen.queryByText('Enter the price as a number.')).toBeNull();
+  });
+});

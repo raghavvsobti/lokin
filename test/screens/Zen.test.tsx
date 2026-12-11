@@ -194,3 +194,18 @@ describe('MeditateAdd', () => {
     expect(screen.getByLabelText('Name').props.maxLength).toBe(60);
   });
 });
+
+const refusedHaptics = () => jest.requireMock('expo-haptics') as { notificationAsync: jest.Mock };
+const flatStyle = (st: unknown): Record<string, unknown> => Object.assign({}, ...[st].flat(9).filter(Boolean));
+const isDanger = (text: string | RegExp) => flatStyle(screen.getByText(text).props.style).color === '#b3261e';
+
+describe('MeditateAdd blocked Save', () => {
+  it('GROW-MeditateAdd-40 no file: Save buzzes, saves nothing and the line is red', async () => {
+    await renderScreen(<MeditateAdd />);
+    refusedHaptics().notificationAsync.mockClear();
+    await fireEvent.press(screen.getByText('Save'));
+    expect(useZen.getState().sessions).toHaveLength(0);
+    expect(refusedHaptics().notificationAsync).toHaveBeenCalledTimes(1);
+    expect(isDanger('Pick an audio file from your phone first.')).toBe(true);
+  });
+});

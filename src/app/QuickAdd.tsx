@@ -11,7 +11,7 @@ import { readPermission } from '@/lib/notify/permissions';
 import { go } from '@/lib/routes';
 import { now, useNow } from '@/lib/time';
 import { useTheme } from '@/theme';
-import { Btn, Card, Field, Group, Header, Note, Screen, Section, Sheet, T, toast } from '@/ui';
+import { Btn, Card, Field, Group, Header, Note, Screen, Section, Sheet, T, toast, Nudge, refuse, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/QuickAdd.dc.html */
 
@@ -25,6 +25,9 @@ export default function QuickAdd() {
   const [text, setText] = useState('');
   const [error, setError] = useState<string>();
   const [pick, setPick] = useState<Extract<QuickIntent, { kind: 'squad' }> | null>(null);
+  // Set when Save was tapped with nothing to file, so the missing part turns red.
+  const [tried, setTried] = useState(false);
+  const inputBox = useRef<NudgeRef>(null);
   const leave = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(leave.current), []);
 
@@ -56,9 +59,13 @@ export default function QuickAdd() {
   const save = () => {
     // Read the phrase again now: midnight may have passed since the preview.
     const fresh = parse(text, ctx(now()));
-    if (!fresh.intent) return setError(fresh.error ?? undefined);
-    const bad = validate(fresh.intent);
-    if (bad) return setError(bad);
+    const bad = fresh.intent ? validate(fresh.intent) : null;
+    if (!fresh.intent || bad) {
+      setTried(true);
+      setError(fresh.error ?? bad ?? undefined);
+      refuse(inputBox);
+      return;
+    }
     if (fresh.intent.kind === 'squad' && !fresh.intent.personId) return setPick(fresh.intent);
     void file(fresh.intent);
   };
@@ -79,16 +86,16 @@ export default function QuickAdd() {
     <Screen header={<Header title="Spill it" sub="Type it. We file it." back={{ label: 'Today', to: 'Main' }} />}>
       <Card pad={20}>
         <T size={15} lh={20} color="sub" style={{ marginBottom: 8 }}>What happened?</T>
-        <Field value={text} onChangeText={(t) => { setText(t.replace(/[\r\n]+/g, ' ')); setError(undefined); }} placeholder="drank 500 ml" size={26} lh={32} autoFocus accessibilityLabel="What happened?"
-          returnKeyType="done" blurOnSubmit onSubmitEditing={save} style={{ minHeight: 64 }} />
+        <Nudge ref={inputBox} testID="input-box"><Field value={text} onChangeText={(t) => { setText(t.replace(/[\r\n]+/g, ' ')); setError(undefined); }} placeholder="drank 500 ml" size={26} lh={32} autoFocus accessibilityLabel="What happened?"
+          returnKeyType="done" blurOnSubmit onSubmitEditing={save} style={{ minHeight: 64 }} /></Nudge>
         <View style={{ marginTop: 8, marginBottom: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.line, flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
           <T color="sub">Goes to</T>
           <T w={600} style={{ flexShrink: 1, textAlign: 'right' }} accessibilityLiveRegion="polite">{line}</T>
         </View>
         {intent?.kind === 'note' && intent.reason === 'no-person' ? <Btn kind="s" label={`Add ${intent.missing} to Squad`} onPress={() => go('PersonAdd', { name: intent.missing ?? '' })} style={{ marginBottom: 10 }} /> : null}
         {intent?.kind === 'note' && intent.reason === 'no-habit' ? <Btn kind="s" label="Add habit" onPress={() => go('HabitAdd', { name: intent.missing ?? '' })} style={{ marginBottom: 10 }} /> : null}
-        {problem || error ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" style={{ marginBottom: 10 }}>{error ?? problem}</T> : null}
-        <Btn label="Save" onPress={save} disabled={!intent || Boolean(problem)} />
+        {problem || error || (tried && !text.trim()) ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" style={{ marginBottom: 10 }}>{error ?? problem ?? 'Type something first.'}</T> : null}
+        <Btn label="Save" onPress={save} />
       </Card>
       <Section title="Phrases it knows" />
       <Group rows={phrases.map(([p, d]) => ({ title: p, trail: d, onPress: () => setText(p) }))} />

@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { CALLING_CODES, firstName, fmtDM, looksLikePhone, normalizePhone } from '@/features/squad/logic';
@@ -13,7 +13,7 @@ import { dayKey } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
 import { canPickContact, pickContact } from '@/features/squad/contacts';
 import { instaHandle } from '@/features/squad/links';
-import { Btn, Card, ConfirmSheet, DateField, Field, Header, Icon, Labeled, NameCard, NavBtn, Note, Pills, Screen, T, toast, Toggles } from '@/ui';
+import { Btn, Card, ConfirmSheet, DateField, Field, Header, Icon, Labeled, NameCard, NavBtn, Note, Pills, Screen, T, toast, Toggles, Nudge, refuse, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/PersonAdd.dc.html. Doubles as the edit screen with `?id=`. */
 
@@ -71,7 +71,11 @@ export default function PersonAdd() {
   const [skipYear, setSkipYear] = useState(!!initial.birthday && !initial.birthday.y);
   const [spoke, setSpoke] = useState(false);
   const [open, setOpen] = useState<Open>((openParam as Open) ?? null);
+  // Set when Save was tapped with something missing, so the missing part turns red.
   const [missing, setMissing] = useState(false);
+  const [triedEvery, setTriedEvery] = useState(false);
+  const nameBox = useRef<NudgeRef>(null);
+  const everyBox = useRef<NudgeRef>(null);
   const [ask, setAsk] = useState<'discard' | 'delete' | 'duplicate' | null>(null);
 
   const code = CALLING_CODES[region];
@@ -141,8 +145,14 @@ export default function PersonAdd() {
   };
 
   const save = () => {
-    if (!f.name.trim()) return setMissing(true);
-    if (every === 'Custom' && !customOk) return setOpen('every');
+    const noName = !f.name.trim();
+    const noDays = every === 'Custom' && !customOk;
+    if (noName || noDays) {
+      if (noName) setMissing(true);
+      if (noDays) { setTriedEvery(true); setOpen('every'); }
+      refuse(noName && nameBox, noDays && everyBox);
+      return;
+    }
     const twin = livePeople(useSquad.getState()).some((p) => p.id !== existing?.id && p.name.trim().toLowerCase() === f.name.trim().toLowerCase());
     if (twin && (!existing || existing.name.trim().toLowerCase() !== f.name.trim().toLowerCase())) return setAsk('duplicate');
     write();
@@ -178,12 +188,12 @@ export default function PersonAdd() {
         </View>
       </View>
       {canPickContact ? <Btn label="Pick from contacts" kind="s" onPress={() => void fromPhone()} /> : null}
-      <NameCard label="Name" value={f.name} onChangeText={(s) => { set('name', s); setMissing(false); }} placeholder="Their name" size={24} />
-      {missing ? <Note>Add a name first.</Note> : null}
+      <Nudge ref={nameBox} testID="name-box"><NameCard label="Name" value={f.name} onChangeText={(s) => { set('name', s); setMissing(false); }} placeholder="Their name" size={24} /></Nudge>
+      {missing && !f.name.trim() ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>Add a name first.</T> : null}
       <Labeled label="Who">
         <Pills options={RELS} value={f.rel} onChange={(v) => set('rel', v)} />
       </Labeled>
-      <Card padH={16} padV={2}>
+      <Nudge ref={everyBox} testID="every-box"><Card padH={16} padV={2}>
         <EditRow first lead="cal" title="Birthday" trail={bdayText} label={f.birthday ? `Birthday, ${bdayText}. Double tap to change.` : 'Birthday, none. Double tap to add.'} open={open === 'birthday'} onToggle={() => toggle('birthday')}>
           <View style={{ gap: 10, paddingBottom: 12 }}>
             <DateField label="Birthday" value={f.birthday ? toDay(f.birthday) : null} onChange={pickBirthday} max={dayKey()} onClear={() => set('birthday', undefined)} />
@@ -231,7 +241,7 @@ export default function PersonAdd() {
             {every === 'Custom' ? (
               <>
                 <Sub label="Days, 1 to 365" value={custom} onChange={(s) => setCustom(s.replace(/[^\d]/g, ''))} placeholder="21" keyboard="number-pad" />
-                {custom && !customOk ? <T size={14} lh={19} color={c.danger}>Pick a number from 1 to 365.</T> : null}
+                {(custom || triedEvery) && !customOk ? <T size={14} lh={19} color={c.danger} accessibilityLiveRegion="polite">{custom ? 'Pick a number from 1 to 365.' : 'Add a number.'}</T> : null}
               </>
             ) : null}
           </View>
@@ -256,7 +266,7 @@ export default function PersonAdd() {
             <Pills options={PRONOUNS} value={f.pronoun ?? 'them'} onChange={(v: Pronoun) => set('pronoun', v === 'them' ? undefined : v)} />
           </View>
         </EditRow>
-      </Card>
+      </Card></Nudge>
       {!existing ? <Toggles rows={[{ title: 'Spoke to them recently', sub: 'Logs a call today', on: spoke, onChange: setSpoke }]} /> : null}
       {existing ? (
         <Pressable onPress={() => setAsk('delete')} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}>

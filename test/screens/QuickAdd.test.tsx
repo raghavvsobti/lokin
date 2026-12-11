@@ -28,11 +28,13 @@ beforeEach(async () => {
 });
 
 describe('QuickAdd', () => {
-  it('START-QuickAdd-02 disables Save for more than 3 L and says why', async () => {
+  it('START-QuickAdd-02 refuses more than 3 L, says why and saves nothing', async () => {
     await renderScreen(<QuickAdd />);
     await type('drank 99999 ml');
     expect(screen.getByText('That is a lot. Max 3 L at a time.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Save' }).props.accessibilityState.disabled).toBe(true);
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(water()).toBe(0);
+    expect(screen.getByText('That is a lot. Max 3 L at a time.')).toBeTruthy();
   });
 
   it('START-QuickAdd-04 says a time that does not exist cannot be used', async () => {
@@ -180,5 +182,23 @@ describe('QuickAdd', () => {
     await renderScreen(<QuickAdd />);
     expect(screen.getByText('Type it. We file it.')).toBeTruthy();
     expect(screen.queryByText(/say it/i)).toBeNull();
+  });
+});
+
+const refusedHaptics = () => jest.requireMock('expo-haptics') as { notificationAsync: jest.Mock };
+const flatStyle = (st: unknown): Record<string, unknown> => Object.assign({}, ...[st].flat(9).filter(Boolean));
+const isDanger = (text: string | RegExp) => flatStyle(screen.getByText(text).props.style).color === '#b3261e';
+
+describe('QuickAdd blocked Save', () => {
+  it('START-QuickAdd-40 nothing typed: Save buzzes, files nothing and shows Type something first in red', async () => {
+    await renderScreen(<QuickAdd />);
+    expect(screen.queryByText('Type something first.')).toBeNull();
+    refusedHaptics().notificationAsync.mockClear();
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(refusedHaptics().notificationAsync).toHaveBeenCalledTimes(1);
+    expect(isDanger('Type something first.')).toBe(true);
+    expect(water()).toBe(0);
+    await type('drank 500 ml');
+    expect(screen.queryByText('Type something first.')).toBeNull();
   });
 });

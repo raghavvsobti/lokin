@@ -14,7 +14,7 @@ import { reconcile, openNotifySettings, requestNotifyPermission } from '@/lib/no
 import { back, go } from '@/lib/routes';
 import { activeTz, dayKey, isDay, minOf, now, parseDay, weekday, type Day, type Min } from '@/lib/time';
 import { useTheme } from '@/theme';
-import { Card, ConfirmSheet, DateField, EmptyState, Field, Header, Icon, Labeled, Note, Pills, Screen, Sheet, T, TimeField, Toggles, toast } from '@/ui';
+import { Card, ConfirmSheet, DateField, EmptyState, Field, Header, Icon, Labeled, Note, Pills, Screen, Sheet, T, TimeField, Toggles, toast, Nudge, refuse, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/EventAdd.dc.html. Doubles as the edit screen: EventAdd?id=... */
 
@@ -127,7 +127,11 @@ export default function EventAdd() {
   const [rem, setRem] = useState<string>(base.rem);
   const [docId, setDocId] = useState<string | null>(existing?.vaultDocId ?? null);
   const [open, setOpen] = useState<'' | 'zone' | 'rep' | 'rem'>('');
+  // The red line sits under the block at fault: `hintAt` says which, `hint` says what.
   const [hint, setHint] = useState('');
+  const [hintAt, setHintAt] = useState<'title' | 'time'>('title');
+  const titleBox = useRef<NudgeRef>(null);
+  const timeBox = useRef<NudgeRef>(null);
   const [discard, setDiscard] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const saving = useRef(false);
@@ -175,8 +179,9 @@ export default function EventAdd() {
 
   const save = async () => {
     if (saving.current) return;
-    if (blocked) return setHint('Add a title first.');
-    if (kind === 'Flight' && time === null) return setHint('Add the flight time.');
+    // Save with something missing: buzz, shake the block at fault and say what is missing under it.
+    if (blocked) { setHintAt('title'); setHint('Add a title first.'); return refuse(titleBox); }
+    if (kind === 'Flight' && time === null) { setHintAt('time'); setHint('Add the flight time.'); return refuse(timeBox); }
     saving.current = true;
     try {
       const s = useCalendar.getState();
@@ -224,8 +229,8 @@ export default function EventAdd() {
   };
 
   const SaveBtn = (
-    <Pressable onPress={save} accessibilityRole="button" accessibilityLabel="Save" accessibilityState={{ disabled: blocked }}
-      style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: '#17140f', justifyContent: 'center', opacity: blocked ? 0.4 : pressed ? 0.75 : 1 })}>
+    <Pressable onPress={save} accessibilityRole="button" accessibilityLabel="Save" 
+      style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: '#17140f', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
       <T w={600} color="#ffffff">Save</T>
     </Pressable>
   );
@@ -239,12 +244,13 @@ export default function EventAdd() {
           <Pills options={KINDS} value={kind} onChange={pickKind} />
         </Labeled>
       ) : null}
-      <NameField value={title} onChange={(t) => { setTitle(t); setHint(''); }} placeholder={PLACEHOLDER[kind]} />
-      {hint ? <T size={15} lh={20} w={600} accessibilityLiveRegion="polite" style={{ paddingHorizontal: 4 }}>{hint}</T> : null}
+      <Nudge ref={titleBox} testID="title-box"><NameField value={title} onChange={(t) => { setTitle(t); setHint(''); }} placeholder={PLACEHOLDER[kind]} /></Nudge>
+      {hint && hintAt === 'title' ? <T size={15} lh={20} w={600} color="danger" accessibilityLiveRegion="polite" style={{ paddingHorizontal: 4 }}>{hint}</T> : null}
       {showDate ? <DateField label="Date" value={date} onChange={setDate} /> : null}
       {pastDate && showDate ? <Note>This date has passed. No reminder will ring.</Note> : null}
       {!isFast && kind !== 'Flight' ? <Toggles rows={[{ title: 'All day', on: allDay, onChange: (v) => { setAllDay(v); if (!v && time === null) setTime(nextHour()); } }]} /> : null}
-      {timeOn ? <TimeField label="Time" value={time} onChange={setTime} placeholder="Pick a time" /> : null}
+      {timeOn ? <Nudge ref={timeBox} testID="time-box"><TimeField label="Time" value={time} onChange={(m) => { setTime(m); setHint(''); }} placeholder="Pick a time" /></Nudge> : null}
+      {hint && hintAt === 'time' ? <T size={15} lh={20} w={600} color="danger" accessibilityLiveRegion="polite" style={{ paddingHorizontal: 4 }}>{hint}</T> : null}
       {kind === 'Flight' ? (
         <ChoiceRow title="Time zone" trail={cityOfZone(tz)} open={open === 'zone'} onToggle={() => toggle('zone')}>
           <ZonePick value={tz} onPick={(z) => { setTz(z); setOpen(''); }} />

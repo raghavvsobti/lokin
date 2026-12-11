@@ -12,7 +12,7 @@ import { HeadBtn, PickTile, RowsCard, SwitchRow, cameraOff, photoProblem, tick, 
 import { ClothArt } from '@/features/wardrobe/art';
 import { OCCASIONS, RATINGS, inWash, sortedFits, useWardrobe, type Cloth, type Rating } from '@/features/wardrobe/store';
 import { TINT, useTheme } from '@/theme';
-import { Btn, DateField, EmptyState, Field, Grid, Header, Labeled, Pills, Screen, T } from '@/ui';
+import { Btn, DateField, EmptyState, Field, Grid, Header, Labeled, Pills, Screen, T, Nudge, refuse, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/FitAdd.dc.html */
 
@@ -39,6 +39,8 @@ export default function FitAdd() {
   const [photo, setPhoto] = useState<MediaRef | null>(editing?.photo ?? null);
   const [washMode, setWashMode] = useState<'default' | 'on' | 'off'>('default');
   const [errors, setErrors] = useState<{ pieces?: string; where?: string }>({});
+  const piecesBox = useRef<NudgeRef>(null);
+  const whereBox = useRef<NudgeRef>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const touched = <V,>(set: (v: V) => void) => (v: V) => { setDirty(true); set(v); };
@@ -92,7 +94,8 @@ export default function FitAdd() {
     if (!liveIds.length) e.pieces = 'Tag at least one piece.';
     if (!occasion) e.where = 'Pick where you wore it.';
     setErrors(e);
-    if (e.pieces || e.where) return;
+    // Missing part: buzz and shake it. The red line under it says what is missing.
+    if (e.pieces || e.where) return refuse(!!e.pieces && piecesBox, !!e.where && whereBox);
     const committed = await commitDraft(draftId);
     const finalPhoto = photo ? committed[photo.id] ?? photo : null;
     const at = atMin(day, minOf(editing?.at ?? now()));
@@ -138,7 +141,7 @@ export default function FitAdd() {
       <RowsCard>
         <DateField label="Date" value={day} onChange={touched(setDay)} min={addDays(today, -365)} max={today} />
       </RowsCard>
-      <Labeled label="What you're wearing">
+      <Nudge ref={piecesBox} testID="pieces-box"><Labeled label="What you're wearing">
         <T size={14} lh={19} color="sub" accessibilityLiveRegion="polite" style={{ marginBottom: 8 }}>{`${on.length} tagged`}</T>
         {!items.length ? (
           <View style={{ gap: 8 }}>
@@ -161,14 +164,14 @@ export default function FitAdd() {
             </Grid>
           </>
         )}
-        {errors.pieces ? <T size={14} lh={19} color="danger" accessibilityRole="alert" style={{ marginTop: 6 }}>{errors.pieces}</T> : null}
+        {errors.pieces ? <T size={14} lh={19} color="danger" accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ marginTop: 6 }}>{errors.pieces}</T> : null}
         {lateOnes.length ? <T size={14} lh={19} color="sub" style={{ marginTop: 6 }}>Added after this date</T> : null}
-      </Labeled>
-      <Labeled label="Where to">
+      </Labeled></Nudge>
+      <Nudge ref={whereBox} testID="where-box"><Labeled label="Where to">
         <Pills options={[...OCCASIONS, OTHER]} value={occ} onChange={(v) => { setDirty(true); setOcc(v); setErrors((e) => ({ ...e, where: undefined })); }} wrap />
         {occ === OTHER ? <Field value={other} onChangeText={touched(setOther)} placeholder="Where" maxLength={40} accessibilityLabel="Where" style={{ minHeight: 44, marginTop: 8 }} /> : null}
-        {errors.where ? <T size={14} lh={19} color="danger" accessibilityRole="alert" style={{ marginTop: 6 }}>{errors.where}</T> : null}
-      </Labeled>
+        {errors.where ? <T size={14} lh={19} color="danger" accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ marginTop: 6 }}>{errors.where}</T> : null}
+      </Labeled></Nudge>
       <Labeled label="Rate the fit">
         <Pills options={RATINGS} value={(rating ?? '') as Rating} onChange={(v) => { setDirty(true); setRating(v === rating ? null : v); }} />
       </Labeled>

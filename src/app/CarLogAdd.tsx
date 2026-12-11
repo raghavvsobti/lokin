@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { logVisit } from '@/features/car/actions';
 import { currentOdo, lastJob, defaultIntervals, nextChangeAt } from '@/features/car/logic';
@@ -13,7 +13,7 @@ import { pickFile, type MediaRef } from '@/lib/media';
 import { live } from '@/lib/record';
 import { back } from '@/lib/routes';
 import { addMonths, dayKey, type Day } from '@/lib/time';
-import { Chips, ConfirmSheet, DateField, Group, Header, Labeled, NavBtn, Note, Screen, T, Toggles, toast } from '@/ui';
+import { Chips, ConfirmSheet, DateField, Group, Header, Labeled, NavBtn, Note, Nudge, refuse, Screen, T, Toggles, toast, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/CarLogAdd.dc.html. `part` starts a new log, `visitId` edits one. */
 
@@ -46,7 +46,12 @@ export default function CarLogAdd() {
   const [garage, setGarage] = useState(editing?.garage ?? '');
   const [bill, setBill] = useState<MediaRef | undefined>(editing?.bill);
   const [other, setOther] = useState(editing?.jobs.find((j) => j.job === 'Other')?.label ?? '');
+  // Set when Save was tapped with something missing, so the missing part shows its red line.
   const [tried, setTried] = useState(false);
+  const jobsBox = useRef<NudgeRef>(null);
+  const otherBox = useRef<NudgeRef>(null);
+  const dateBox = useRef<NudgeRef>(null);
+  const rowsBox = useRef<NudgeRef>(null);
   const [ask, setAsk] = useState<null | 'filter' | 'delete' | 'km'>(null);
 
   const dirty = !editing ? picked.length > 0 || !!garage || !!paid || !!bill : true;
@@ -82,7 +87,11 @@ export default function CarLogAdd() {
 
   const save = async (sure = false) => {
     setTried(true);
-    if (!picked.length || !kmN || future || money.state === 'bad' || (picked.includes('Other') && !other.trim())) return;
+    const noOther = picked.includes('Other') && !other.trim();
+    if (!picked.length || !kmN || future || money.state === 'bad' || noOther) {
+      refuse(!picked.length && jobsBox, noOther && otherBox, future && dateBox, (!kmN || money.state === 'bad') && rowsBox);
+      return;
+    }
     if (kmAsk && !sure) return setAsk('km');
     setAsk(null);
     const jobs: VisitJob[] = picked
@@ -110,26 +119,26 @@ export default function CarLogAdd() {
     <Screen gap={12}
       header={<Header title={editing ? 'Edit car work' : 'Log car work'} sub="Pick everything that was done" back={{ label: 'Cancel', to: 'CarCheck' }} onBack={discard.onBack}
         right={<NavBtn label="Save" onPress={() => void save()} />} />}>
-      <Labeled label={pickedLine}>
+      <Nudge ref={jobsBox}><Labeled label={pickedLine}>
         <Chips options={JOBS} values={picked} onToggle={toggle} />
-      </Labeled>
-      {tried && !picked.length ? <T size={14} lh={19} color="danger">Pick at least one job</T> : null}
-      {picked.includes('Other') ? <NameInput label="What was done" value={other} onChangeText={setOther} size={17} lh={22} placeholder="Name the job" error={tried && !other.trim() ? 'Name the job' : undefined} /> : null}
+      </Labeled></Nudge>
+      {tried && !picked.length ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite">Pick at least one job</T> : null}
+      {picked.includes('Other') ? <Nudge ref={otherBox}><NameInput label="What was done" value={other} onChangeText={setOther} size={17} lh={22} placeholder="Name the job" error={tried && !other.trim() ? 'Name the job' : undefined} /></Nudge> : null}
       {offerFilter ? <Chips options={['Add oil filter too'] as const} values={[]} onToggle={() => setPicked((p) => [...p, 'Oil filter'])} /> : null}
       {fullPicked && !picked.includes('Engine oil') ? <Chips options={['Reset oil and filter too?'] as const} values={[]} onToggle={() => setPicked((p) => [...p, 'Engine oil', 'Oil filter'])} /> : null}
-      <DateField label="Date" value={date} onChange={setDate} max={today} />
+      <Nudge ref={dateBox}><DateField label="Date" value={date} onChange={setDate} max={today} /></Nudge>
       {future ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite">That date has not happened yet</T> : null}
       <Toggles rows={[{ title: 'Only the month', on: month, onChange: setMonth }]} minH={52} />
-      <Group rows={[
+      <Nudge ref={rowsBox}><Group rows={[
         { title: 'Odometer', trail: <InputTrail label="Odometer" value={km} onChangeText={setKm} keyboardType="number-pad" placeholder={unit} /> },
         { title: 'Paid', trail: <MoneyTrail label="Paid" value={paid} onChangeText={setPaid} currency={currency} placeholder={picked.length ? picked.map(lastPrice).find(Boolean) ? formatMoney(picked.map(lastPrice).find(Boolean) as Money) : 'Add' : 'Add'} /> },
         { title: 'Garage', trail: <InputTrail label="Garage" value={garage} onChangeText={setGarage} placeholder="Add" /> },
         { lead: 'doc', title: 'Bill', trail: bill ? bill.name ?? 'Added' : 'Add bill', onPress: attach },
         ...(next ? [{ title: oilPart === 'Engine oil' ? 'Next oil change' : `Next ${oilPart?.toLowerCase()} change`, sub: 'Worked out for you', trail: next }] : []),
-      ]} />
+      ]} /></Nudge>
       {kmWarn ? <T size={14} lh={19} color="danger">{kmWarn}</T> : null}
-      {tried && !kmN ? <T size={14} lh={19} color="danger">Add the odometer</T> : null}
-      {tried && money.state === 'bad' ? <T size={14} lh={19} color="danger">That amount does not look right</T> : null}
+      {tried && !kmN ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite">Add the odometer</T> : null}
+      {tried && money.state === 'bad' ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite">That amount does not look right</T> : null}
       <Note>Add the total paid. Leave it empty if you do not know.</Note>
       {editing ? <NavBtn label="Delete this visit" onPress={() => setAsk('delete')} /> : null}
       <ConfirmSheet open={ask === 'km'} title={kmAsk} confirmLabel="Save anyway" cancelLabel="Fix it" onConfirm={() => void save(true)} onCancel={() => setAsk(null)} />

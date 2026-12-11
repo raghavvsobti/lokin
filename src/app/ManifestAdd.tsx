@@ -21,7 +21,7 @@ import { create, touch } from '@/lib/record';
 import { back, go } from '@/lib/routes';
 import { dayKey, minOf, now } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
-import { Art, Btn, Card, ConfirmSheet, Field, Header, Hero, NavBtn, Pills, Screen, T, TimeField, Toggles } from '@/ui';
+import { Art, Btn, Card, ConfirmSheet, Field, Header, Hero, NavBtn, Nudge, Pills, refuse, Screen, T, TimeField, Toggles, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/ManifestAdd.dc.html (also edits when opened with an id) */
 
@@ -74,7 +74,15 @@ export default function ManifestAdd() {
   const [more, setMore] = useState(!!initial.title);
   const [countToday, setCountToday] = useState(false);
   const [rec, setRec] = useState<Draft | null>(savedRec?.media ? { ref: savedRec.media, secs: savedRec.secs, label: savedRec.label, source: savedRec.source === 'imported' ? 'imported' : 'recorded', fresh: false } : null);
-  const [error, setError] = useState('');
+  // What Save is missing and which block it belongs to, so the red line sits under that block.
+  const [fault, setFault] = useState<{ at: 'body' | 'rec' | 'times'; text: string } | null>(null);
+  const setError = (text: string) => setFault(text ? { at: 'times', text } : null);
+  const bodyBox = useRef<NudgeRef>(null);
+  const recBox = useRef<NudgeRef>(null);
+  const timesBox = useRef<NudgeRef>(null);
+  const boxes = { body: bodyBox, rec: recBox, times: timesBox };
+  const refuseAt = (at: 'body' | 'rec' | 'times', text: string) => { setFault({ at, text }); refuse(boxes[at]); };
+  const line = (at: 'body' | 'rec' | 'times') => (fault?.at === at ? <T size={14} lh={19} color="danger" style={{ marginHorizontal: 4 }} accessibilityLiveRegion="polite" accessibilityRole="alert">{fault.text}</T> : null);
   const [recNote, setRecNote] = useState('');
   const [mic, setMic] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -104,6 +112,8 @@ export default function ManifestAdd() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []);
   useEffect(() => () => { void audio().stopRecording(); }, []);
+  // A recording that was missing is no longer missing once one exists or the take has stopped.
+  useEffect(() => { setFault((f) => (f?.at === 'rec' ? null : f)); }, [rec, recording]);
 
   const stopRecording = async (note = '') => {
     const r = await audio().stopRecording();
@@ -175,10 +185,10 @@ export default function ManifestAdd() {
 
   const onSave = async () => {
     const text = body.replace(/\s+/g, ' ').trim();
-    if (recording) { setError('Stop the recording first.'); return; }
-    if (!text) { setError('Write what you are manifesting.'); return; }
-    if (slots.length === 0) { setError('Add at least one time.'); return; }
-    if (mode !== 'Read' && !rec) { setError(`${mode === 'Both' ? 'Both' : 'Listen'} needs a recording. Record one or pick a file.`); return; }
+    if (recording) { refuseAt('rec', 'Stop the recording first.'); return; }
+    if (!text) { refuseAt('body', 'Write what you are manifesting.'); return; }
+    if (slots.length === 0) { refuseAt('times', 'Add at least one time.'); return; }
+    if (mode !== 'Read' && !rec) { refuseAt('rec', `${mode === 'Both' ? 'Both' : 'Listen'} needs a recording. Record one or pick a file.`); return; }
     setBusy(true);
     const store = useManifest.getState();
     const statement = statementOf(text);
@@ -233,14 +243,15 @@ export default function ManifestAdd() {
     <Screen gap={12}
       header={<Header title={existing ? 'Edit manifestation' : 'New manifestation'} sub="Write it as if it is already true" back={{ label: 'Cancel', to: 'Manifest' }}
         onBack={() => (changed || recording ? setConfirm('discard') : void discard())} right={<NavBtn label="Save" onPress={() => void onSave()} />} />}>
-      <Hero bg={HERO.sky} pad={0} style={{ paddingHorizontal: 20, paddingVertical: 16 }}>
+      <Nudge ref={bodyBox}><Hero bg={HERO.sky} pad={0} style={{ paddingHorizontal: 20, paddingVertical: 16 }}>
         <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>I am</T>
         <Field value={body} onChangeText={(s) => { setBody(s.slice(0, MAX_STATEMENT)); setError(''); }} placeholder={placeholder} size={22} lh={32} multiline maxLength={MAX_STATEMENT}
           accessibilityLabel="I am" style={{ minHeight: 64 }} />
         <T size={14} lh={19} color="sub" style={{ marginTop: 6, textAlign: 'right' }}>{`${body.length}/${MAX_STATEMENT}`}</T>
-      </Hero>
+      </Hero></Nudge>
+      {line('body')}
 
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+      <Nudge ref={recBox}><View style={{ flexDirection: 'row', gap: 8 }}>
         <Pressable onPress={() => go('VisionBoard', { for: id })} accessibilityRole="link" accessibilityLabel={`Vision board, ${linked.length === 1 ? '1 picture' : `${linked.length} pictures`}`}
           style={{ flex: 1, minHeight: 92, borderRadius: 16, backgroundColor: '#e2f0e8', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, padding: 8 }}>
           {hasPic ? null : <Art xml={cover} size={44} />}
@@ -253,7 +264,8 @@ export default function ManifestAdd() {
             <SmallBtn label="File" onPress={() => void pickFile()} disabled={recording || busy} hint="Pick an audio file" />
           </View>
         </View>
-      </View>
+      </View></Nudge>
+      {line('rec')}
 
       {rec && !recording ? (
         <Card padH={16} padV={10}>
@@ -280,7 +292,7 @@ export default function ManifestAdd() {
         <Pills options={MODES} value={mode} onChange={(v) => { setMode(v); setError(''); }} />
       </Card>
 
-      <View style={{ gap: 8 }}>
+      <Nudge ref={timesBox}><View style={{ gap: 8 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, paddingHorizontal: 4 }}>
           <T size={15} lh={20} color="sub">Remind me at</T>
           <T size={14} lh={19} color="sub" style={{ flexShrink: 1, textAlign: 'right' }}>{`${slots.length} a day. All needed for the flame`}</T>
@@ -300,7 +312,8 @@ export default function ManifestAdd() {
           style={{ minHeight: 44, borderRadius: 22, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', opacity: slots.length >= MAX_SLOTS ? 0.45 : 1 }}>
           <T w={600}>Add a time</T>
         </Pressable>
-      </View>
+      </View></Nudge>
+      {line('times')}
 
       {late ? (
         <Toggles rows={[{ title: 'Count today too', sub: 'Some of today’s times have passed. Off starts the flame tomorrow.', on: countToday, onChange: setCountToday }]} />
@@ -315,8 +328,6 @@ export default function ManifestAdd() {
           <Field value={title} onChangeText={(s) => setTitle(s.slice(0, MAX_TITLE))} placeholder={titleFrom(body) || 'Shown in lists'} maxLength={MAX_TITLE} accessibilityLabel="Short name" />
         </Card>
       ) : null}
-
-      {error ? <T size={14} lh={19} color="danger" style={{ marginHorizontal: 4 }} accessibilityRole="alert">{error}</T> : null}
 
       <ConfirmSheet open={confirm === 'discard'} title="Discard this manifestation?" confirmLabel="Discard" cancelLabel="Keep editing" danger
         onCancel={() => setConfirm(null)} onConfirm={() => { setConfirm(null); void discard(); }} />

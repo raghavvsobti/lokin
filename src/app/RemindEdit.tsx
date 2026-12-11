@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { useTasks, useReminder, useTodo } from '@/features/tasks/store';
 import { LISTS, NUDGES, REPEATS, SNOOZES, STYLES, TRIGGERS, type Reminder, type Trigger } from '@/features/tasks/types';
@@ -13,7 +13,7 @@ import { live } from '@/lib/record';
 import { back } from '@/lib/routes';
 import { dayKey, minOf, now, useDayKey, type Day } from '@/lib/time';
 import { HERO } from '@/theme';
-import { Btn, Card, Checks, ConfirmSheet, DateField, EmptyState, Field, Group, Header, NameCard, NavBtn, Screen, Seg, Sheet, T, TimeField, toast } from '@/ui';
+import { Btn, Card, Checks, ConfirmSheet, DateField, EmptyState, Field, Group, Header, NameCard, NavBtn, Screen, Seg, Sheet, T, TimeField, toast, Nudge, refuse, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/RemindEdit.dc.html. New and edit reminder. */
 
@@ -44,6 +44,12 @@ export default function RemindEdit() {
   const [asking, setAsking] = useState<'delete' | 'discard' | null>(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Set when Save was tapped with something missing, so the missing part turns red.
+  const [tried, setTried] = useState(false);
+  const nameBox = useRef<NudgeRef>(null);
+  const dateBox = useRef<NudgeRef>(null);
+  const timeBox = useRef<NudgeRef>(null);
+  const personBox = useRef<NudgeRef>(null);
   const set = (p: Partial<Draft>) => { setDirty(true); setR((x) => ({ ...x, ...p })); };
 
   if (id && !stored) {
@@ -58,6 +64,7 @@ export default function RemindEdit() {
   const passed = r.trigger === 'Time' && r.repeat === 'Never' && !stored && r.date === today && time <= minOf(now());
   const pastDay = r.trigger === 'Time' && !stored && r.date < today;
   const ok = r.title.trim().length > 0 && !passed && !pastDay && (r.trigger !== 'Person' || r.person.trim().length > 0);
+  const noPerson = r.trigger === 'Person' && r.person.trim().length === 0;
   const wontRing = r.trigger === 'Time' && r.style !== 'Silent' && notify.permission !== 'granted';
 
   const pickPhoto = async () => {
@@ -78,6 +85,11 @@ export default function RemindEdit() {
     else if (res.problems.includes('permission') || res.problems.includes('schedule-failed') || wontRing) toast('Saved. This one will not ring until alerts are on.', { action: { label: 'Open settings', onPress: () => { void openNotifySettings(); } } });
     back('Tasks');
   };
+  // Save with something missing: buzz, shake the part that needs you and say what is missing.
+  const refuseSave = () => {
+    setTried(true);
+    refuse(!r.title.trim() && nameBox, pastDay && dateBox, passed && timeBox, noPerson && personBox);
+  };
   const del = () => {
     if (!stored) return;
     A.removeReminder(stored.id);
@@ -92,17 +104,21 @@ export default function RemindEdit() {
   const names = live(people).map((p) => p.name);
 
   return (
-    <Screen tab="today" gap={14} header={<Header title={stored ? 'Edit reminder' : 'New reminder'} back={{ label: 'Reminders', to: 'Tasks' }} onBack={cancel} right={<NavBtn label="Save" onPress={ok ? () => { void save(); } : undefined} />} />}>
-      <NameCard label="Remind me to" value={r.title} onChangeText={(v) => set({ title: v })} placeholder="Pick up laundry" bg={HERO.pop} size={28} />
+    <Screen tab="today" gap={14} header={<Header title={stored ? 'Edit reminder' : 'New reminder'} back={{ label: 'Reminders', to: 'Tasks' }} onBack={cancel} right={<NavBtn label="Save" onPress={ok ? () => { void save(); } : refuseSave} />} />}>
+      <Nudge ref={nameBox} testID="name-box"><NameCard label="Remind me to" value={r.title} onChangeText={(v) => set({ title: v })} placeholder="Pick up laundry" bg={HERO.pop} size={28} /></Nudge>
+      {tried && !r.title.trim() ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>Name it first.</T> : null}
       <Seg options={SHOWN} value={r.trigger} onChange={(v: Trigger) => set({ trigger: v })} />
       {r.trigger === 'Time' ? (
         <>
-          <DateField label="Date" value={r.date} min={stored ? undefined : today} onChange={(d) => set({ date: d })} />
-          <TimeField label="Time" value={time} onChange={(m) => set({ time: m })} minuteStep={5} />
+          <Nudge ref={dateBox}><DateField label="Date" value={r.date} min={stored ? undefined : today} onChange={(d) => set({ date: d })} /></Nudge>
+          <Nudge ref={timeBox}><TimeField label="Time" value={time} onChange={(m) => set({ time: m })} minuteStep={5} /></Nudge>
           {passed || pastDay ? <T size={14} lh={19} color="danger" style={{ marginHorizontal: 4 }}>{pastDay ? 'That day has passed. Pick today or later.' : 'That time has passed. Pick a later time.'}</T> : null}
         </>
       ) : (
-        <Group rows={[{ lead: <Lead name="call" />, title: r.person ? `Next time I open ${r.person}` : 'Pick a person', sub: r.person ? `Shows on ${r.person}’s Squad page` : 'Shows on their Squad page', onPress: () => setPick('person') }]} />
+        <>
+          <Nudge ref={personBox} testID="person-box"><Group rows={[{ lead: <Lead name="call" />, title: r.person ? `Next time I open ${r.person}` : 'Pick a person', sub: r.person ? `Shows on ${r.person}’s Squad page` : 'Shows on their Squad page', onPress: () => setPick('person') }]} /></Nudge>
+          {tried && noPerson ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>Pick a person first.</T> : null}
+        </>
       )}
       <Group rows={[
         { title: 'Repeat', trail: r.repeat, onPress: () => setPick('repeat') },

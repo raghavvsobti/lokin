@@ -231,6 +231,7 @@ type CardReview = Base & {
 | LEARN-CardAdd-16 | P1 | component | Read-aloud row | Render before P3 | Row absent |
 | LEARN-CardAdd-17 | P3 | component | Speech available | Toggle on and save | Card `readAloud` true |
 | LEARN-CardAdd-18 | P1 | component | Screen reader on | Focus Front | Label is "Front" |
+| LEARN-CardAdd-20 | P1 | component | Nothing typed | Save | Buzz once, nothing saved, red "Add a front" and "Add a back", each clears when fixed |
 
 ### Words (`src/app/Words.tsx`)
 
@@ -708,6 +709,7 @@ type GoalLog = Base & { goalId: string, day: string, delta: number }
 | LEARN-GoalAdd-16 | P1 | component | Seg=Book param | Render | Book kind selected |
 | LEARN-GoalAdd-17 | P1 | component | Goals ping off | Save with nudge | Goal saved, no notification, Note "Goal pings are off" |
 | LEARN-GoalAdd-18 | P1 | component | Screen reader | Focus Target row | Label includes "Target" and the value |
+| LEARN-GoalAdd-19 | P1 | component | No name, no target | Save | Buzz once, nothing saved, red "Add a name" and "Target must be above 0", each clears when fixed |
 
 ### Reading (`src/app/Reading.tsx`)
 

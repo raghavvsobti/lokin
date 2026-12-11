@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Pressable } from 'react-native';
 
 import { EditRow, RowsCard, SquareCheck } from '@/features/glow/parts';
@@ -8,7 +8,7 @@ import { DRINKS, MILKS, SIZES, SUGARS, useSips, WHERES, type CupSpec } from '@/f
 import { formatDay, formatTime, localePrefs } from '@/lib/format';
 import { back } from '@/lib/routes';
 import { minOf, useNow, dayKey } from '@/lib/time';
-import { Btn, Card, Chips, ConfirmSheet, DateField, EmptyState, Header, Labeled, NavBtn, Note, Pills, Row, Screen, T, TimeField, toast } from '@/ui';
+import { Btn, Card, Chips, ConfirmSheet, DateField, EmptyState, Header, Labeled, NavBtn, Note, Pills, Row, Screen, T, TimeField, toast, Nudge, refuse, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/SipAdd.dc.html. `usual` prefills from a usual, `id` edits a cup. */
 
@@ -32,7 +32,11 @@ export default function SipAdd() {
   const [price, setPrice] = useState(init.spec.price ? String(init.spec.price.minor / 100) : '');
   const [day, setDay] = useState(init.day);
   const [time, setTime] = useState(init.time);
+  // The red line sits under the block at fault: `at` says which, `error` says what.
   const [error, setError] = useState('');
+  const [errAt, setAt] = useState<'price' | 'time'>('price');
+  const priceBox = useRef<NudgeRef>(null);
+  const timeBox = useRef<NudgeRef>(null);
   const [del, setDel] = useState(false);
   const auto = !cup && offerUsual(s.cups, s.usuals, f);
   const [saveUsual, setSaveUsual] = useState<boolean | null>(null);
@@ -43,9 +47,10 @@ export default function SipAdd() {
 
   const save = () => {
     const p = parsePrice(price, currency);
-    if (!p.ok) return setError(p.error);
     const t = checkCupTime(day, time, at);
-    if (!t.ok) return setError(t.error);
+    // Save with something wrong: buzz, shake the block at fault and say what is wrong under it.
+    if (!p.ok) { setAt('price'); setError(p.error); return refuse(priceBox); }
+    if (!t.ok) { setAt('time'); setError(t.error); return refuse(timeBox); }
     const spec: CupSpec = { ...f, place: f.where === 'Cafe' ? f.place.trim() : '', price: p.value };
     if (cup) s.update(cup.id, spec, t.at); else s.add(spec, t.at);
     if (wantUsual) s.saveUsual(spec);
@@ -60,6 +65,8 @@ export default function SipAdd() {
   };
   const places = recentPlaces(s.cups);
 
+  const err = (k: typeof errAt) => (error && errAt === k ? <T size={15} lh={20} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>{error}</T> : null);
+
   return (
     <Screen gap={12}
       header={<Header title={cup ? 'Edit cup' : 'Log a cup'} sub={`${day === today ? 'Today, ' : ''}${formatDay(day, 'short')}. ${formatTime(time)}`} back={{ label: 'Cancel', to: 'Sips' }} right={<NavBtn label="Save" onPress={save} />} />}>
@@ -71,13 +78,14 @@ export default function SipAdd() {
       <Labeled label="Sugar"><Pills options={SUGARS} value={f.sugar} onChange={(sugar) => up({ sugar })} /></Labeled>
       <Labeled label="Where"><Pills options={WHERES} value={f.where} onChange={(where) => up({ where })} /></Labeled>
       {f.where === 'Cafe' && places.length ? <Chips single options={places} values={places.includes(f.place) ? [f.place] : []} onToggle={(place) => up({ place })} /> : null}
-      <RowsCard>
+      <Nudge ref={priceBox} testID="price-box"><RowsCard>
         {f.where === 'Cafe' ? <EditRow first title="Cafe" value={f.place} onChangeText={(place) => up({ place })} placeholder="Cafe name" /> : null}
         <EditRow first={f.where !== 'Cafe'} title="Paid" sub="Kept as a record" value={price} prefix={currency} onChangeText={(v) => { setPrice(v.replace(/[^\d.,]/g, '')); setError(''); }} placeholder="0" keyboardType="decimal-pad" />
         <Row title="Caffeine" sub="Estimated from drink and size" trail={`${mgOf(f.drink, f.size)} mg`} />
-      </RowsCard>
-      <Card><DateField label="Date" value={day} onChange={(d) => { setDay(d); setError(''); }} min={earliestDay(today)} max={today} /><TimeField label="Time" value={time} onChange={(m) => { setTime(m); setError(''); }} /></Card>
-      {error ? <T size={15} lh={20} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>{error}</T> : null}
+      </RowsCard></Nudge>
+      {err('price')}
+      <Nudge ref={timeBox} testID="time-box"><Card><DateField label="Date" value={day} onChange={(d) => { setDay(d); setError(''); }} min={earliestDay(today)} max={today} /><TimeField label="Time" value={time} onChange={(m) => { setTime(m); setError(''); }} /></Card></Nudge>
+      {err('time')}
       <Card padH={16} padV={6}>
         <Pressable onPress={() => setSaveUsual(!wantUsual)} accessibilityRole="checkbox" accessibilityState={{ checked: wantUsual }} accessibilityLabel="Save as a usual"
           style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12 }}>

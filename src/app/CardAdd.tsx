@@ -9,7 +9,7 @@ import { live } from '@/lib/record';
 import { back } from '@/lib/routes';
 import { CARD_CAP, deckNameError, useCards } from '@/features/cards/store';
 import { HERO, useTheme } from '@/theme';
-import { Btn, ConfirmSheet, EmptyState, Field, Group, Header, Hero, NavBtn, Note, Screen, Sheet, T, toast } from '@/ui';
+import { Btn, ConfirmSheet, EmptyState, Field, Group, Header, Hero, NavBtn, Note, Nudge, refuse, Screen, Sheet, T, toast, type NudgeRef } from '@/ui';
 import { Linking } from 'react-native';
 
 /** Artboard: design/screens/CardAdd.dc.html. Doubles as the edit screen: CardAdd?id=... */
@@ -21,7 +21,7 @@ function Side({ label, bg, value, onChange, placeholder, error }: { label: strin
     <Hero bg={bg} pad={0} style={{ paddingHorizontal: 20, paddingVertical: 16 }}>
       <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>{label}</T>
       <Field value={value} onChangeText={(s: string) => onChange(Array.from(s).slice(0, MAX).join(''))} placeholder={placeholder} size={22} lh={32} multiline accessibilityLabel={label} style={{ maxHeight: 6 * 32 }} />
-      {error ? <T size={15} lh={20} w={600} accessibilityLiveRegion="polite" style={{ marginTop: 6 }}>{error}</T> : null}
+      {error ? <T size={15} lh={20} w={600} color="danger" accessibilityLiveRegion="polite" style={{ marginTop: 6 }}>{error}</T> : null}
     </Hero>
   );
 }
@@ -44,7 +44,10 @@ export default function CardAdd() {
   const [backText, setBack] = useState(existing?.back ?? '');
   const [deckId, setDeckId] = useState<string | null>(existing?.deckId ?? (liveDecks.some((d) => d.id === lastDeckId) ? lastDeckId : null) ?? liveDecks[0]?.id ?? null);
   const [picture, setPicture] = useState<MediaRef | undefined>(existing?.picture);
-  const [errs, setErrs] = useState<{ front?: string; back?: string }>({});
+  // Set when Save was tapped with something missing, so the missing side shows its red line.
+  const [tried, setTried] = useState(false);
+  const frontBox = useRef<NudgeRef>(null);
+  const backBox = useRef<NudgeRef>(null);
   const [sheet, setSheet] = useState<'deck' | null>(null);
   const [newDeck, setNewDeck] = useState('');
   const [deckErr, setDeckErr] = useState('');
@@ -91,15 +94,17 @@ export default function CardAdd() {
     haptic.success();
     if (mode === 'again') {
       saved.current = false;
-      setFront(''); setBack(''); setPicture(undefined); setErrs({});
+      setFront(''); setBack(''); setPicture(undefined); setTried(false);
       toast('Saved');
     } else back(home);
   };
 
   const attempt = (mode: 'save' | 'again', skipDupe = false) => {
-    const e = { front: front.trim() ? undefined : 'Add a front', back: backText.trim() ? undefined : 'Add a back' };
-    setErrs(e);
-    if (e.front || e.back) { haptic.warning(); return; }
+    if (!front.trim() || !backText.trim()) {
+      setTried(true);
+      refuse(!front.trim() && frontBox, !backText.trim() && backBox);
+      return;
+    }
     if (!existing && live(cards).length >= CARD_CAP) { toast('That is a lot of cards. Delete some first.'); return; }
     if (!deck) { setPending(mode); setSheet('deck'); return; }
     const same = live(cards).some((x) => x.id !== existing?.id && x.deckId === deck.id && x.front.trim().toLowerCase() === front.trim().toLowerCase());
@@ -130,8 +135,8 @@ export default function CardAdd() {
       <Header title={existing ? 'Edit card' : 'New card'} sub={`Deck: ${deck?.name ?? 'None yet'}`} back={{ label: 'Cancel', to: 'Cards' }} onBack={cancel}
         right={<NavBtn label="Save" onPress={() => attempt('save')} />} />
     }>
-      <Side label="Front" bg={HERO.pop} value={front} onChange={setFront} placeholder="Which planet has rings you can see?" error={errs.front} />
-      <Side label="Back" bg={HERO.sky} value={backText} onChange={setBack} placeholder="Saturn" error={errs.back} />
+      <Nudge ref={frontBox}><Side label="Front" bg={HERO.pop} value={front} onChange={setFront} placeholder="Which planet has rings you can see?" error={tried && !front.trim() ? 'Add a front' : undefined} /></Nudge>
+      <Nudge ref={backBox}><Side label="Back" bg={HERO.sky} value={backText} onChange={setBack} placeholder="Saturn" error={tried && !backText.trim() ? 'Add a back' : undefined} /></Nudge>
       <Group rows={[
         { title: 'Picture', trail: picture ? <Image source={{ uri: uriOf(picture) }} style={{ width: 34, height: 34, borderRadius: 8 }} accessibilityLabel="Picture added" /> : 'Add', onPress: pickPicture },
         ...(picture ? [{ key: 'rm', title: 'Remove picture', onPress: () => setPicture(undefined) }] : []),

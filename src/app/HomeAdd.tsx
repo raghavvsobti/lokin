@@ -1,6 +1,6 @@
 import '@/features/gadgets/selectors';
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { Gone, NameInput, PickSheet, useDiscard } from '@/features/care/form';
@@ -15,7 +15,7 @@ import { pickFile, type MediaRef } from '@/lib/media';
 import { back } from '@/lib/routes';
 import { useStat } from '@/lib/stats';
 import { addMonths, now, useDayKey, type Day, type Min } from '@/lib/time';
-import { Btn, ConfirmSheet, DateField, Field, Group, Header, Labeled, NavBtn, Pills, Screen, Sheet, T, TimeField, Toggles, toast } from '@/ui';
+import { Btn, ConfirmSheet, DateField, Field, Group, Header, Labeled, NavBtn, Nudge, Pills, refuse, Screen, Sheet, T, TimeField, Toggles, toast, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/HomeAdd.dc.html */
 
@@ -48,7 +48,10 @@ export default function HomeAdd() {
   const [note, setNote] = useState(old?.note ?? '');
   const [bill, setBill] = useState<MediaRef | undefined>(old?.bill);
   const [sheet, setSheet] = useState<'repeat' | 'before' | 'bill' | 'gadget' | null>(null);
-  const [problem, setProblem] = useState('');
+  // What Save is missing and which block it belongs to, so the red line sits under that block.
+  const [fault, setFault] = useState<{ at: 'name' | 'date'; text: string } | null>(null);
+  const nameBox = useRef<NudgeRef>(null);
+  const dateBox = useRef<NudgeRef>(null);
   const [asking, setAsking] = useState(false);
 
   const dirty = name !== (old?.name ?? '') || forWhat !== (old?.for ?? startFor) || kind !== (old?.kind ?? 'other') || every !== (old?.everyMonths ?? 4) || last !== (old?.lastDone ?? today)
@@ -60,8 +63,8 @@ export default function HomeAdd() {
   const due = nextDue(draftChore);
 
   const save = async () => {
-    if (!name.trim()) return setProblem('Give it a name');
-    if (!never && last > today) return setProblem('That date has not happened yet');
+    if (!name.trim()) { setFault({ at: 'name', text: 'Give it a name' }); refuse(nameBox); return; }
+    if (!never && last > today) { setFault({ at: 'date', text: 'That date has not happened yet' }); refuse(dateBox); return; }
     const kept = await draft.commit(bill ? [bill] : []);
     const input = {
       name: name.trim(), for: forWhat, kind: forWhat === 'Car' ? kind : 'other', gadgetId: forWhat === 'Gadget' ? gadgetId : undefined, everyMonths: every,
@@ -97,7 +100,7 @@ export default function HomeAdd() {
   return (
     <Screen tab="stuff" gap={12}
       header={<Header title="Adulting item" back={{ label: 'Cancel', to: 'Home' }} onBack={discard.onBack} right={<NavBtn label="Save" onPress={() => void save()} />} />}>
-      <NameInput label="What needs doing" value={name} onChangeText={(t) => { setName(t); setProblem(''); }} placeholder="AC cleaning" error={problem} />
+      <Nudge ref={nameBox}><NameInput label="What needs doing" value={name} onChangeText={(t) => { setName(t); setFault((f) => (f?.at === 'name' ? null : f)); }} placeholder="AC cleaning" error={fault?.at === 'name' ? fault.text : undefined} /></Nudge>
       <Labeled label="For"><Pills options={FOR} value={forWhat} onChange={setForWhat} /></Labeled>
       {forWhat === 'Car' ? <Labeled label="Type"><Pills options={KIND_OPTIONS} value={KIND_LABEL[kind]} onChange={(l) => setKind(labelKind(l))} wrap /></Labeled> : null}
       {forWhat === 'Gadget' ? (
@@ -105,7 +108,8 @@ export default function HomeAdd() {
       ) : null}
       <Group rows={[{ title: 'Repeats', trail: everyLine(every), onPress: () => setSheet('repeat') }]} />
       <Toggles rows={[{ title: 'Not done yet', on: never, onChange: setNever }]} minH={52} />
-      {never ? null : <DateField label="Last done" value={last} onChange={setLast} max={today} />}
+      {never ? null : <Nudge ref={dateBox}><DateField label="Last done" value={last} onChange={(d) => { setLast(d); setFault((f) => (f?.at === 'date' ? null : f)); }} max={today} /></Nudge>}
+      {fault?.at === 'date' ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite">{fault.text}</T> : null}
       <Group rows={[
         { title: 'Next due', trail: fullDay(due, 'long') },
         { lead: 'bell', title: 'Remind me', trail: beforeLine(before), onPress: () => setSheet('before') },

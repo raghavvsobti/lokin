@@ -215,6 +215,19 @@ describe('ListAdd', () => {
     expect(useLists.getState().shop).toHaveLength(1);
   });
 
+  it('DRIP-ListAdd-18 Save with no name buzzes once, saves nothing and shows a red line that clears when fixed', async () => {
+    await renderScreen(<ListAdd />);
+    const buzz = (jest.requireMock('expo-haptics') as { notificationAsync: jest.Mock }).notificationAsync;
+    buzz.mockClear();
+    await fireEvent.press(screen.getByLabelText('Save'));
+    expect(useLists.getState().shop).toHaveLength(0);
+    expect(buzz).toHaveBeenCalledTimes(1);
+    const flat = (st: unknown): Record<string, unknown> => Object.assign({}, ...[st].flat(9).filter(Boolean));
+    expect(flat(screen.getByText('Name it first.').props.style).color).toBe('#b3261e');
+    await fireEvent.changeText(screen.getByLabelText('Item'), 'Milk');
+    expect(screen.queryByText('Name it first.')).toBeNull();
+  });
+
   it('DRIP-ListAdd-16 the Save error is an alert the screen reader announces', async () => {
     await renderScreen(<ListAdd />);
     await fireEvent.press(screen.getByLabelText('Save'));

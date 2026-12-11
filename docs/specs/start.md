@@ -603,7 +603,7 @@ type QuickUndo = { intent: QuickIntent, undo: () => void, expiresAt: number }
 | ID | Phase | Level | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
 | START-QuickAdd-01 | P1 | unit | Phrase table of 60 phrases | `parse()` | Every phrase gives the expected intent |
-| START-QuickAdd-02 | P1 | unit | "drank 99999 ml" | `parse()` and validate | Over cap, Save disabled |
+| START-QuickAdd-02 | P1 | unit | "drank 99999 ml" | `parse()` and validate | Over cap, Save buzzes, saves nothing and the line says why |
 | START-QuickAdd-03 | P1 | unit | "drank 0 ml" | Validate | Rejected |
 | START-QuickAdd-04 | P1 | unit | "remind me to call mum at 25" | `parse()` | Error "That time does not exist." |
 | START-QuickAdd-05 | P1 | unit | "remind me to stretch in 30 minutes" | `parse()` at 10:00 | `at` is 10:30 |
@@ -624,6 +624,7 @@ type QuickUndo = { intent: QuickIntent, undo: () => void, expiresAt: number }
 | START-QuickAdd-20 | P1 | unit | Phrase before midnight, Save after | Save | Reminder date uses the Save moment |
 | START-QuickAdd-21 | P1 | e2e (Playwright) | Empty app | Type "drank 500 ml", Save | Water shows 0.5 L and toast shows Undo |
 | START-QuickAdd-22 | P1 | e2e (Maestro) | Android | Type "remind me to stretch in 2 minutes" and wait | Notification arrives and lands in Inbox |
+| START-QuickAdd-40 | P1 | component | Field empty | Press Save | Buzzes once, nothing filed, red "Type something first.", gone once typed |
 
 ### Widget (`src/app/Widget.tsx`)
 - Purpose: preview of the home screen widgets (Next habit with Done, Water step, Tonight's birthday).

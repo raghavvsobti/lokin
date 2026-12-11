@@ -14,7 +14,7 @@ import { newId } from '@/lib/id';
 import { back } from '@/lib/routes';
 import { useDayKey } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
-import { Btn, Card, ConfirmSheet, Field, Group, Header, Icon, NavBtn, Pills, Screen, Sheet, T, TimeField, Toggles } from '@/ui';
+import { Btn, Card, ConfirmSheet, Field, Group, Header, Icon, NavBtn, Pills, Screen, Sheet, T, TimeField, Toggles, Nudge, refuse, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/MeditateAdd.dc.html (also edits when opened with an id) */
 
@@ -55,7 +55,11 @@ export default function MeditateAdd() {
   const [name, setName] = useState(existing?.name ?? '');
   const [kind, setKind] = useState<Kind>(existing?.kind ?? 'Morning');
   const [fade, setFade] = useState(existing?.fade ?? true);
+  // The red line sits under the block at fault: `at` says which, `error` says what.
   const [error, setError] = useState('');
+  const [at, setAt] = useState<'file' | 'name'>('file');
+  const fileBox = useRef<NudgeRef>(null);
+  const nameBox = useRef<NudgeRef>(null);
   const [missing, setMissing] = useState(!!existing?.missing);
   const [sheet, setSheet] = useState<null | 'goal' | 'reminder'>(null);
   const [confirm, setConfirm] = useState(false);
@@ -76,12 +80,13 @@ export default function MeditateAdd() {
     const len = Math.round(await audio().getDuration(uriOf(ref)));
     const bad = len > 0 ? fileError(len, ref.bytes) : null;
     if (len <= 0) { setReading('failed'); return; }
-    if (bad) { await removeMedia(ref); setFresh(null); setReading('idle'); setError(bad); return; }
+    if (bad) { await removeMedia(ref); setFresh(null); setReading('idle'); setAt('file'); setError(bad); return; }
     setSecs(len);
     setReading('idle');
   };
 
   const pick = async () => {
+    setAt('file');
     setError('');
     const res = await pickAudio({ feature: 'zen', draftId });
     if (!res.ok) { if (res.reason !== 'cancelled') setError(pickFail(res.reason)); return; }
@@ -97,9 +102,11 @@ export default function MeditateAdd() {
   const duplicate = sessions.some((s) => s.deletedAt === null && s.id !== existing?.id && s.name.trim().toLowerCase() === name.trim().toLowerCase()) && name.trim() !== '';
 
   const onSave = async () => {
-    if (!file || missing) { setError(missing ? 'File missing. Pick it again' : 'Pick an audio file from your phone first.'); return; }
-    if (!name.trim()) { setError('Give the session a name.'); return; }
-    if (reading !== 'idle' || secs <= 0) { setError(reading === 'failed' ? 'Cannot read the length. Retry or pick another file.' : 'Still reading the length.'); return; }
+    // Save with something wrong: buzz, shake the block at fault and say what is wrong under it.
+    const refuseWith = (where: typeof at, text: string) => { setAt(where); setError(text); refuse(where === 'file' ? fileBox : nameBox); };
+    if (!file || missing) return refuseWith('file', missing ? 'File missing. Pick it again' : 'Pick an audio file from your phone first.');
+    if (!name.trim()) return refuseWith('name', 'Give the session a name.');
+    if (reading !== 'idle' || secs <= 0) return refuseWith('file', reading === 'failed' ? 'Cannot read the length. Retry or pick another file.' : 'Still reading the length.');
     const st = useZen.getState();
     let media = file;
     if (fresh) media = (await commitDraft(draftId))[fresh.id] ?? fresh;
@@ -130,10 +137,12 @@ export default function MeditateAdd() {
         : reading === 'failed' ? 'Cannot read the length'
           : [secs ? clockOf(secs) : '', size].filter(Boolean).join('. ');
 
+  const err = (k: typeof at) => (error && at === k ? <T size={14} lh={19} color="danger" style={{ marginHorizontal: 4 }} accessibilityRole="alert" accessibilityLiveRegion="polite">{error}</T> : null);
+
   return (
     <Screen gap={12} header={<Header title={existing ? 'Edit session' : 'Add a session'} back={{ label: 'Cancel', to: 'Meditate' }} onBack={cancel}
       right={<NavBtn label="Save" onPress={() => void onSave()} />} />}>
-      <Card padH={16} padV={12}>
+      <Nudge ref={fileBox} testID="file-box"><Card padH={16} padV={12}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ width: 52, height: 52, borderRadius: 14, backgroundColor: HERO.sky, alignItems: 'center', justifyContent: 'center' }}><Note /></View>
           <View accessible accessibilityLabel={`${file || existing ? (name.trim() || origin || 'Audio file') : 'No audio picked'}. ${meta}`} style={{ flex: 1, minWidth: 0 }}>
@@ -146,13 +155,15 @@ export default function MeditateAdd() {
           </Pressable>
         </View>
         {reading === 'failed' && fresh ? <Btn kind="s" label="Retry" style={{ marginTop: 10 }} onPress={() => void read(fresh)} /> : null}
-      </Card>
+      </Card></Nudge>
+      {err('file')}
 
-      <Card padH={20} padV={16}>
+      <Nudge ref={nameBox} testID="name-box"><Card padH={20} padV={16}>
         <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>Name</T>
         <Field value={name} onChangeText={(s) => { setName(s.slice(0, MAX_NAME)); setError(''); }} placeholder="Morning calm" size={22} lh={32} accessibilityLabel="Name" maxLength={MAX_NAME} />
         {duplicate ? <T size={14} lh={19} color="sub" style={{ marginTop: 6 }}>You already have a session with this name</T> : null}
-      </Card>
+      </Card></Nudge>
+      {err('name')}
 
       <Card padH={16} padV={14}>
         <T size={15} lh={20} color="sub" style={{ marginBottom: 10 }}>Type</T>
@@ -166,7 +177,6 @@ export default function MeditateAdd() {
         { lead: <Icon name="bell" size={22} />, title: 'Remind me', trail: reminderLine(reminder, (m) => formatTime(m)), onPress: () => setSheet('reminder') },
       ]} />
 
-      {error ? <T size={14} lh={19} color="danger" style={{ marginHorizontal: 4 }} accessibilityRole="alert">{error}</T> : null}
       <T size={13} lh={18} color="sub" style={{ marginTop: -4, marginHorizontal: 4 }}>The audio is copied into lokin and stays on this phone. It is never uploaded.</T>
 
       <Sheet open={sheet === 'goal'} title="Daily goal" onClose={() => setSheet(null)}>

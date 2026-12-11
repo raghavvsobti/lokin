@@ -159,3 +159,22 @@ describe('Emergency editing', () => {
     expect(style.minHeight).toBeGreaterThanOrEqual(64);
   });
 });
+
+const refusedHaptics = () => jest.requireMock('expo-haptics') as { notificationAsync: jest.Mock };
+const flatStyle = (st: unknown): Record<string, unknown> => Object.assign({}, ...[st].flat(9).filter(Boolean));
+const isDanger = (text: string | RegExp) => flatStyle(screen.getByText(text).props.style).color === '#b3261e';
+
+describe('Emergency blocked Done', () => {
+  it('GLOW-Emergency-40 a 1 digit emergency number: Done buzzes, saves nothing and the line is red', async () => {
+    await renderScreen(<Emergency />);
+    await fireEvent.press(screen.getByLabelText(/^Emergency number, /));
+    await fireEvent.changeText(screen.getByLabelText('Emergency number'), '1');
+    refusedHaptics().notificationAsync.mockClear();
+    await fireEvent.press(screen.getByText('Done'));
+    expect(useGlow.getState().card.numberOverride).toBeNull();
+    expect(refusedHaptics().notificationAsync).toHaveBeenCalledTimes(1);
+    expect(isDanger('Use 2 to 5 digits.')).toBe(true);
+    await fireEvent.changeText(screen.getByLabelText('Emergency number'), '112');
+    expect(screen.queryByText('Use 2 to 5 digits.')).toBeNull();
+  });
+});

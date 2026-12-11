@@ -486,3 +486,21 @@ describe('People, friend-group layer', () => {
     expect(screen.getByText('Birthday in 10 days')).toBeTruthy();
   });
 });
+
+const refusedHaptics = () => jest.requireMock('expo-haptics') as { notificationAsync: jest.Mock };
+const flatStyle = (st: unknown): Record<string, unknown> => Object.assign({}, ...[st].flat(9).filter(Boolean));
+const isDanger = (text: string | RegExp) => flatStyle(screen.getByText(text).props.style).color === '#b3261e';
+
+describe('PersonAdd blocked Save', () => {
+  it('SQUAD-PersonAdd-40 no name: Save buzzes, saves nothing and the line turns red', async () => {
+    await renderScreen(<PersonAdd />);
+    expect(screen.queryByText('Add a name first.')).toBeNull();
+    refusedHaptics().notificationAsync.mockClear();
+    await fireEvent.press(screen.getByText('Save'));
+    expect(state().people).toEqual([]);
+    expect(refusedHaptics().notificationAsync).toHaveBeenCalledTimes(1);
+    expect(isDanger('Add a name first.')).toBe(true);
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Mo');
+    expect(screen.queryByText('Add a name first.')).toBeNull();
+  });
+});

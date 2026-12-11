@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { EditRow, RowsCard, TileTag, useBackGuard } from '@/features/glow/parts';
@@ -11,7 +11,7 @@ import { newId } from '@/lib/id';
 import { back, go, path } from '@/lib/routes';
 import { dayKey } from '@/lib/time';
 import { useTheme } from '@/theme';
-import { AddTile, Card, Chips, ConfirmSheet, DateField, EmptyState, Field, Header, NavBtn, Screen, T, TextBtn } from '@/ui';
+import { AddTile, Card, Chips, ConfirmSheet, DateField, EmptyState, Field, Header, NavBtn, Nudge, refuse, Screen, T, TextBtn, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/SalonAdd.dc.html. Doubles as the edit screen (`id`). */
 
@@ -29,7 +29,15 @@ export default function SalonAdd() {
   const lastPrice = existing ? null : [...visits].filter((x) => x.deletedAt === null && x.price).sort((a, b) => b.date.localeCompare(a.date))[0]?.price ?? null;
   const [v, setV] = useState<VisitDraft>(start);
   const [price, setPrice] = useState(start.price ? String(start.price.minor / 100) : '');
-  const [error, setError] = useState('');
+  // What Save is missing and which block it belongs to, so the red line sits under that block.
+  const [fault, setFault] = useState<{ at: 'photos' | 'date' | 'services' | 'price'; text: string } | null>(null);
+  const setError = (text: string) => setFault(text ? { at: 'photos', text } : null);
+  const dateBox = useRef<NudgeRef>(null);
+  const servicesBox = useRef<NudgeRef>(null);
+  const priceBox = useRef<NudgeRef>(null);
+  const boxes = { photos: null, date: dateBox, services: servicesBox, price: priceBox };
+  const refuseAt = (at: 'date' | 'services' | 'price', text: string) => { setFault({ at, text }); refuse(boxes[at]); };
+  const line = (at: 'photos' | 'date' | 'services' | 'price') => (fault?.at === at ? <T size={15} lh={20} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>{fault.text}</T> : null);
   const [dirty, setDirty] = useState(false);
   const [discard, setDiscard] = useState(false);
   const [draftId] = useState(() => newId());
@@ -48,13 +56,13 @@ export default function SalonAdd() {
   const stepWeeks = (d: number) => up({ repeatWeeks: Math.max(1, Math.min(26, v.repeatWeeks + d)) });
 
   const onSave = async () => {
-    if (v.services.length === 0) return setError('Pick at least one service.');
+    if (v.services.length === 0) return refuseAt('services', 'Pick at least one service.');
     let money = null;
     if (price.trim()) {
       money = parseMoney(price, currency);
-      if (!money) return setError('Enter the price as a number.');
+      if (!money) return refuseAt('price', 'Enter the price as a number.');
     }
-    if (v.date > today) return setError('That day has not happened yet.');
+    if (v.date > today) return refuseAt('date', 'That day has not happened yet.');
     // Photos move out of the draft folder first, so the record keeps their final paths.
     const moved = await commitDraft(draftId).catch(() => ({} as Record<string, MediaRef>));
     const photos = { ...v.photos };
@@ -82,16 +90,18 @@ export default function SalonAdd() {
         })}
       </View>
       {TILES.map(([k, label]) => (v.photos[k] ? <TextBtn key={k} label={`Remove ${label.toLowerCase()} photo`} onPress={() => up({ photos: { ...v.photos, [k]: null } })} /> : null))}
-      <Card><DateField label="Date" value={v.date} onChange={(d) => up({ date: d })} max={today} /></Card>
-      <Card padH={16} padV={14}>
+      <Nudge ref={dateBox}><Card><DateField label="Date" value={v.date} onChange={(d) => up({ date: d })} max={today} /></Card></Nudge>
+      {line('date')}
+      <Nudge ref={servicesBox}><Card padH={16} padV={14}>
         <T size={15} lh={20} color="sub" style={{ marginBottom: 10 }}>What you got. {v.services.length} picked</T>
         <Chips options={SERVICES} values={v.services} onToggle={toggle} />
-      </Card>
+      </Card></Nudge>
+      {line('services')}
       <Card padH={20} padV={16}>
         <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>Exactly what was done</T>
         <Field value={v.exactText} onChangeText={(exactText) => up({ exactText })} multiline size={19} lh={32} placeholder="Write it as you would say it" accessibilityLabel="Exactly what was done" style={{ minHeight: 64 }} />
       </Card>
-      <RowsCard>
+      <Nudge ref={priceBox}><RowsCard>
         <EditRow first title="Place" value={v.place} onChangeText={(place) => up({ place })} placeholder="Add" />
         <EditRow title="Barber" value={v.barber} onChangeText={(barber) => up({ barber })} placeholder="Add" />
         <EditRow title="Paid" value={price} prefix={currency} onChangeText={(s) => { setPrice(s.replace(/[^\d.,]/g, '')); setDirty(true); setError(''); }} placeholder={lastPrice ? String(lastPrice.minor / 100) : '0'} keyboardType="decimal-pad" />
@@ -117,8 +127,9 @@ export default function SalonAdd() {
           </View>
         </View>
         <EditRow title="Products used" value={v.products} onChangeText={(products) => up({ products })} placeholder="Add" />
-      </RowsCard>
-      {error ? <T size={15} lh={20} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>{error}</T> : null}
+      </RowsCard></Nudge>
+      {line('price')}
+      {line('photos')}
       <ConfirmSheet open={discard} title="Discard this visit?" confirmLabel="Discard" cancelLabel="Keep editing" danger onCancel={() => setDiscard(false)}
         onConfirm={() => { setDiscard(false); void discardDraft(draftId); back('Salon'); }} />
     </Screen>

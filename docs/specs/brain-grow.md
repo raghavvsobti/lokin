@@ -534,6 +534,7 @@ type DraftManifestation = Omit<Manifestation, 'createdAt' | 'updatedAt' | 'delet
 | GROW-ManifestAdd-26 | P1 | unit | Phone call interrupts recording | Interruption event | Recording stops and the partial is kept |
 | GROW-ManifestAdd-27 | P1 | unit | App killed mid-recording | Next launch sweep | Orphan temp file is deleted |
 | GROW-ManifestAdd-28 | P4 | component | Button sizes | Measure | All at least 44 pt |
+| GROW-ManifestAdd-29 | P1 | component | No text | Save | Buzz once, nothing saved, red "Write what you are manifesting." under the text, clears when typed |
 
 ### VisionBoard (`src/app/VisionBoard.tsx`)
 
@@ -863,7 +864,7 @@ type ZenDraft = {
 | GROW-MeditateAdd-04 | P1 | unit | Picked file | Import | Copy exists in `lokin/zen/`, path is relative, origin and bytes stored |
 | GROW-MeditateAdd-05 | P1 | unit | 5 s file | Import | Rejected "That file is too short" |
 | GROW-MeditateAdd-06 | P1 | unit | 4 hour file | Import | Rejected "That file is too big for lokin" |
-| GROW-MeditateAdd-07 | P1 | component | Length cannot be read | Wait 8 s | Error with Retry. Save disabled |
+| GROW-MeditateAdd-07 | P1 | component | Length cannot be read | Wait 8 s | Error with Retry. Save is refused with a red line |
 | GROW-MeditateAdd-08 | P1 | component | Unplayable file | Pick | "Cannot play this file. Try an mp3, m4a or wav" |
 | GROW-MeditateAdd-09 | P1 | component | Goal is 20 min | Open | Streak row reads "20 min" and opens the goal sheet |
 | GROW-MeditateAdd-10 | P1 | component | Fade row | Tap | Switch toggles. Role is switch |
@@ -879,6 +880,7 @@ type ZenDraft = {
 | GROW-MeditateAdd-20 | P1 | e2e (Playwright) | Web | Choose a fixture mp3 through the file input, Save | Row in Meditate after reload |
 | GROW-MeditateAdd-21 | P1 | unit | App killed during copy | Next launch sweep | Temp copy removed |
 | GROW-MeditateAdd-22 | P3 | e2e (Maestro) | Export feature on | Tap Export | File shares through the system sheet |
+| GROW-MeditateAdd-40 | P1 | component | No audio file picked | Press Save | Buzzes once, nothing saved, red "Pick an audio file from your phone first." under the file card |
 
 ### Shared: media storage and audio focus (`src/lib/media.ts`, new)
 

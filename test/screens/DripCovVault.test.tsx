@@ -394,6 +394,19 @@ describe('DocAdd', () => {
     expect(ScreenCapture.preventScreenCaptureAsync).toHaveBeenCalledWith('vault');
   });
 
+  it('DRIP-DocAdd-35 Save with no name buzzes once, saves nothing and shows a red line that clears when fixed', async () => {
+    await open(<DocAdd />);
+    const buzz = (jest.requireMock('expo-haptics') as { notificationAsync: jest.Mock }).notificationAsync;
+    buzz.mockClear();
+    await fireEvent.press(screen.getByText('Save'));
+    expect(useVaultDocs.getState().docs).toHaveLength(0);
+    expect(buzz).toHaveBeenCalledTimes(1);
+    const flat = (st: unknown): Record<string, unknown> => Object.assign({}, ...[st].flat(9).filter(Boolean));
+    expect(flat(screen.getByText('Give it a name.').props.style).color).toBe('#b3261e');
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Passport');
+    expect(screen.queryByText('Give it a name.')).toBeNull();
+  });
+
   it('DRIP-DocAdd-28 the name error is an alert the screen reader announces', async () => {
     await open(<DocAdd />);
     await fireEvent.press(screen.getByText('Save'));

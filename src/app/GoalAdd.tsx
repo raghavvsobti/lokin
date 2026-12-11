@@ -16,7 +16,7 @@ import { pagesPerDay, parseTarget } from '@/features/goals/progress';
 import { AREAS, EVERY_DAY, useGoals, type Area, type GoalProgress, type Nudge } from '@/features/goals/store';
 import { MAX_PAGES, useReading } from '@/features/reading/store';
 import { HERO } from '@/theme';
-import { Btn, Chips, ConfirmSheet, DateField, EmptyState, Group, Header, NameCard, NavBtn, Note, Pills, Screen, Seg, Sheet, T, TimeField, Toggles, toast } from '@/ui';
+import { Btn, Chips, ConfirmSheet, DateField, EmptyState, Group, Header, NameCard, NavBtn, Note, Nudge as NudgeBox, Pills, refuse, Screen, Seg, Sheet, T, TimeField, Toggles, toast, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/GoalAdd.dc.html. Doubles as the edit screen: GoalAdd?id=... */
 
@@ -51,7 +51,11 @@ export default function GoalAdd() {
   const [hours, setHours] = useState('');
   const [perWeek, setPerWeek] = useState('');
   const [pages, setPages] = useState('');
-  const [err, setErr] = useState<{ name?: string; target?: string; pages?: string; date?: string }>({});
+  // Set when Save was tapped with something missing, so each problem shows its red line.
+  const [tried, setTried] = useState(false);
+  const nameBox = useRef<NudgeRef>(null);
+  const valueBox = useRef<NudgeRef>(null);
+  const dateBox = useRef<NudgeRef>(null);
   const [sheet, setSheet] = useState<'area' | 'source' | 'habit' | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [discard, setDiscard] = useState(false);
@@ -75,16 +79,25 @@ export default function GoalAdd() {
     if (r !== 'granted') toast('Nudges are off in phone settings', { action: { label: 'Open settings', onPress: () => { openNotifySettings().catch(() => Linking.openSettings()); } } });
   };
 
-  const save = async () => {
-    const e: typeof err = {};
+  const t = parseTarget(target);
+  const problems = (): { name?: string; target?: string; pages?: string; date?: string } => {
+    const e: { name?: string; target?: string; pages?: string; date?: string } = {};
     if (!name.trim() || Array.from(name.trim()).length > 80) e.name = 'Add a name';
-    const t = parseTarget(target);
     if (kind === 'Goal' && (t === null || t <= 0)) e.target = 'Target must be above 0';
     if (kind === 'Skill' && !((parseTarget(hours) ?? 0) > 0)) e.target = 'Target must be above 0';
     if (kind === 'Book' && !(Number.isInteger(pageCount) && pageCount >= 1 && pageCount <= MAX_PAGES)) e.pages = 'Pages must be 1 to 5,000';
     if (!existing && by && by < today) e.date = 'Pick a date from today';
-    setErr(e);
-    if (e.name || e.target || e.pages || e.date) { haptic.warning(); return; }
+    return e;
+  };
+  const err = tried ? problems() : {};
+
+  const save = async () => {
+    const e = problems();
+    if (e.name || e.target || e.pages || e.date) {
+      setTried(true);
+      refuse(!!e.name && nameBox, !!(e.target || e.pages) && valueBox, !!e.date && dateBox);
+      return;
+    }
 
     if (kind === 'Skill') {
       addSkill({ name: name.trim(), targetHours: parseTarget(hours) ?? 0, perWeek: Math.max(0, Math.round(parseTarget(perWeek) ?? 0)), nudge: nudge ? { min: nudge.min, days: nudge.days } : null });
@@ -120,10 +133,10 @@ export default function GoalAdd() {
       <Header title={existing ? 'Edit goal' : 'Add to Brain'} back={{ label: 'Cancel', to: 'Goals' }} onBack={cancel} right={<NavBtn label="Save" onPress={() => { save().catch(() => toast("Couldn't save. Try again.")); }} />} />
     }>
       {existing ? null : <Seg options={KINDS} value={kind} onChange={mark(setKind)} />}
-      <NameCard label={kind} value={name} onChangeText={mark(setName)} placeholder={NAME_HINT[kind]} bg={HERO.sky} size={26} />
-      {err.name ? <T size={15} lh={20} w={600} accessibilityLiveRegion="polite">{err.name}</T> : null}
+      <NudgeBox ref={nameBox}><NameCard label={kind} value={name} onChangeText={mark(setName)} placeholder={NAME_HINT[kind]} bg={HERO.sky} size={26} /></NudgeBox>
+      {err.name ? <T size={15} lh={20} w={600} color="danger" accessibilityLiveRegion="polite">{err.name}</T> : null}
 
-      {kind === 'Goal' ? (
+      <NudgeBox ref={valueBox}>{kind === 'Goal' ? (
         <Group rows={[
           { key: 'a', title: 'Area', trail: area, onPress: () => setSheet('area') },
           { key: 't', title: 'Target', trail: field('Target', target, setTarget, '10', true) },
@@ -141,11 +154,11 @@ export default function GoalAdd() {
           { key: 'p', title: 'Pages', trail: field('Pages', pages, (s) => setPages(s.replace(/[^0-9]/g, '')), '280', true) },
           ...(perDay ? [{ key: 'd', title: 'Pages per day', trail: String(perDay) }] : []),
         ]} />
-      )}
-      {err.target ? <T size={15} lh={20} w={600} accessibilityLiveRegion="polite">{err.target}</T> : null}
-      {err.pages ? <T size={15} lh={20} w={600} accessibilityLiveRegion="polite">{err.pages}</T> : null}
-      {kind !== 'Skill' ? <DateField label={kind === 'Book' ? 'Finish by' : 'By'} value={by} min={existing ? undefined : today} onChange={mark(setBy)} onClear={() => setBy(null)} placeholder="Optional" /> : null}
-      {err.date ? <T size={15} lh={20} w={600} accessibilityLiveRegion="polite">{err.date}</T> : null}
+      )}</NudgeBox>
+      {err.target ? <T size={15} lh={20} w={600} color="danger" accessibilityLiveRegion="polite">{err.target}</T> : null}
+      {err.pages ? <T size={15} lh={20} w={600} color="danger" accessibilityLiveRegion="polite">{err.pages}</T> : null}
+      {kind !== 'Skill' ? <NudgeBox ref={dateBox}><DateField label={kind === 'Book' ? 'Finish by' : 'By'} value={by} min={existing ? undefined : today} onChange={mark(setBy)} onClear={() => setBy(null)} placeholder="Optional" /></NudgeBox> : null}
+      {err.date ? <T size={15} lh={20} w={600} color="danger" accessibilityLiveRegion="polite">{err.date}</T> : null}
 
       <Toggles rows={[{ title: 'Nudge me', on: nudgeOn, onChange: mark(setNudgeOn) }]} />
       {nudgeOn ? (

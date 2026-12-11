@@ -269,6 +269,19 @@ describe('SupplyAdd', () => {
     expect(useSupplies.getState().items).toEqual([]);
   });
 
+  it('STASH-SupplyAdd-20 Save with no name buzzes once, saves nothing and shows a red line that clears when fixed', async () => {
+    await renderScreen(<SupplyAdd />);
+    const buzz = (jest.requireMock('expo-haptics') as { notificationAsync: jest.Mock }).notificationAsync;
+    buzz.mockClear();
+    await fireEvent.press(screen.getByText('Save'));
+    expect(useSupplies.getState().items).toEqual([]);
+    expect(buzz).toHaveBeenCalledTimes(1);
+    const flat = (st: unknown): Record<string, unknown> => Object.assign({}, ...[st].flat(9).filter(Boolean));
+    expect(flat(screen.getByText('Give it a name').props.style).color).toBe('#b3261e');
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Tea');
+    expect(screen.queryByText('Give it a name')).toBeNull();
+  });
+
   it('STASH-SupplyAdd-09 a name already tracked warns and offers Open it', async () => {
     put([item({ name: 'Tea' })]);
     await renderScreen(<SupplyAdd />);

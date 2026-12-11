@@ -115,3 +115,20 @@ describe('GoalAdd Skill', () => {
     expect(useGoals.getState().goals).toEqual([]);
   });
 });
+
+describe('GoalAdd, Save with something missing', () => {
+  it('LEARN-GoalAdd-19 Save with no name or target buzzes once, saves nothing and shows red lines that clear when fixed', async () => {
+    await renderScreen(<GoalAdd />);
+    const buzz = (jest.requireMock('expo-haptics') as { notificationAsync: jest.Mock }).notificationAsync;
+    buzz.mockClear();
+    await fireEvent.press(screen.getByText('Save'));
+    expect(useGoals.getState().goals).toEqual([]);
+    expect(buzz).toHaveBeenCalledTimes(1);
+    const flat = (st: unknown): Record<string, unknown> => Object.assign({}, ...[st].flat(9).filter(Boolean));
+    expect(flat(screen.getByText('Add a name').props.style).color).toBe('#b3261e');
+    expect(flat(screen.getByText('Target must be above 0').props.style).color).toBe('#b3261e');
+    await fireEvent.changeText(screen.getByPlaceholderText('Run 10 km'), 'Run');
+    expect(screen.queryByText('Add a name')).toBeNull();
+    expect(screen.getByText('Target must be above 0')).toBeTruthy();
+  });
+});

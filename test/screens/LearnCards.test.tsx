@@ -131,6 +131,21 @@ describe('Cards (Brain)', () => {
 });
 
 describe('CardAdd', () => {
+  it('LEARN-CardAdd-20 Save with nothing typed buzzes once, saves nothing and shows red lines that clear when fixed', async () => {
+    deck();
+    await renderScreen(<CardAdd />);
+    const buzz = (jest.requireMock('expo-haptics') as { notificationAsync: jest.Mock }).notificationAsync;
+    buzz.mockClear();
+    await fireEvent.press(screen.getByText('Save'));
+    expect(useCards.getState().cards).toEqual([]);
+    expect(buzz).toHaveBeenCalledTimes(1);
+    const flat = (st: unknown): Record<string, unknown> => Object.assign({}, ...[st].flat(9).filter(Boolean));
+    expect(flat(screen.getByText('Add a front').props.style).color).toBe('#b3261e');
+    expect(flat(screen.getByText('Add a back').props.style).color).toBe('#b3261e');
+    await fireEvent.changeText(screen.getByLabelText('Front'), 'Q');
+    expect(screen.queryByText('Add a front')).toBeNull();
+    expect(screen.getByText('Add a back')).toBeTruthy();
+  });
   it('LEARN-CardAdd-02 a back of spaces says "Add a back"', async () => {
     deck();
     await renderScreen(<CardAdd />);

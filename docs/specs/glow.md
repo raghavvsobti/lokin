@@ -570,6 +570,7 @@ type LibraryExercise = {
 | GLOW-GymPlanEdit-12 | P1 | component | No linked alarm | Render | Row trail "Off" [R6] |
 | GLOW-GymPlanEdit-13 | P1 | component | Linked alarm at 06:50 | Render | Row trail "6:50 am" in a 12 hour locale, "06:50" in 24 hour [R6] |
 | GLOW-GymPlanEdit-14 | P1 | component | All days Rest | Render | Note "No training days. That is a rest week." and Save enabled [R7] |
+| GLOW-GymPlanEdit-40 | P1 | component | Default rest "5" | Press Save | Buzzes once, nothing saved, red "Pick 10 to 600 seconds." under the rest row |
 
 ### Sips (`src/app/Sips.tsx`)
 
@@ -701,6 +702,7 @@ type SipsPrefs = Rec & { limitMg: number, lastCup: HHmm }  // no notification id
 | GLOW-SipAdd-13 | P1 | component | Edit mode | Tap Delete, confirm | Cup tombstoned, Undo toast on Sips [R6] |
 | GLOW-SipAdd-14 | P1 | unit | Espresso Large | `caffeine` | 91 [R7] |
 | GLOW-SipAdd-15 | P1 | component | Screen reader | Focus size "Large" | Reads "Size, Large, selected" or "not selected" [R8] |
+| GLOW-SipAdd-40 | P1 | component | Price typed as ".." | Press Save | Buzzes once, nothing saved, red "Enter the price as a number." under the price |
 
 ### Salon (`src/app/Salon.tsx`)
 
@@ -863,6 +865,7 @@ type SalonPrefs = Rec & { reminderOn: boolean, reminderTime: HHmm }  // no notif
 | GLOW-SalonAdd-11 | P1 | component | Valid form | Save | Reminder planned and SalonVisit opens [R9] |
 | GLOW-SalonAdd-12 | P1 | component | Edited form | Press back | "Discard this visit?" [R9] |
 | GLOW-SalonAdd-13 | P1 | component | Screen reader | Focus Tipped | "Tipped, off, switch" [R10] |
+| GLOW-SalonAdd-14 | P1 | component | No service picked | Save | Buzz once, nothing saved, red "Pick at least one service." under the services, clears when one is picked |
 
 ### Medicine (`src/app/Medicine.tsx`)
 
@@ -1000,6 +1003,7 @@ type DoseLog = Rec & { medId: string, medName: string, at: number, undoneAt: num
 | GLOW-MedAdd-19 | P1 | component | 60 character name, font scale 2 | Render | Wraps, nothing clipped [R11] |
 | GLOW-MedAdd-20 | P1 | unit | v1 store with `remind: '9:30 pm'`, `taken: [t1,t2]`, `left: 8` | Migrate | `remindTimes [1290]`, 2 DoseLogs, stock 8 [R12] |
 | GLOW-MedAdd-21 | P1 | unit | Expiry typed via picker Feb 2028 | Save | Stored `2028-02-29`, precision month [R1] |
+| GLOW-MedAdd-40 | P1 | component | Name empty | Press Save | Buzzes once, nothing saved, red "Add the name on the label first." under the name |
 
 ### Sick (`src/app/Sick.tsx`)
 
@@ -1244,6 +1248,7 @@ The lock screen setting is `settings.emergencyOnLock: boolean` in `@/lib/setting
 | GLOW-Emergency-21 | P3 | component | Card filled | Tap Share card | PDF created and share sheet called [R9] |
 | GLOW-Emergency-22 | P1 | component | Font scale 2, 300 character conditions | Render | Wraps, call button still on screen [R10,R11] |
 | GLOW-Emergency-23 | P1 | component | Screen reader | Focus edit icon | "Edit First contact" [R10] |
+| GLOW-Emergency-40 | P1 | component | Emergency number editor with 1 digit | Press Done | Buzzes once, nothing saved, red "Use 2 to 5 digits.", gone once fixed |
 
 ## Cross-feature contracts
 

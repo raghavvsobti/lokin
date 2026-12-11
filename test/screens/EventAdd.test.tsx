@@ -26,14 +26,14 @@ beforeEach(async () => {
 });
 
 describe('EventAdd', () => {
-  it('SQUAD-EventAdd-01 Save is disabled while the title is empty', async () => {
+  it('SQUAD-EventAdd-01 Save always looks pressable, with or without a title', async () => {
     await open();
-    expect(screen.getByLabelText('Save').props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByLabelText('Save').props.accessibilityState?.disabled).toBeFalsy();
     await type('Dentist');
-    expect(screen.getByLabelText('Save').props.accessibilityState.disabled).toBe(false);
+    expect(screen.getByLabelText('Save').props.accessibilityState?.disabled).toBeFalsy();
   });
 
-  it('SQUAD-EventAdd-02 tapping the disabled Save says why and saves nothing', async () => {
+  it('SQUAD-EventAdd-02 tapping Save with no title says why and saves nothing', async () => {
     await open();
     await save();
     expect(screen.getByText('Add a title first.')).toBeTruthy();
@@ -237,7 +237,7 @@ describe('EventAdd', () => {
   it('SQUAD-EventAdd-24 a Fast with no title and Every Ekadashi becomes the Ekadashi rule and opens it', async () => {
     await open();
     await fireEvent.press(screen.getByText('Fast'));
-    expect(screen.getByLabelText('Save').props.accessibilityState.disabled).toBe(false);
+    expect(screen.getByLabelText('Save').props.accessibilityState?.disabled).toBeFalsy();
     await save();
     const rule = useCalendar.getState().fasts[0]!;
     expect(rule.name).toBe('Ekadashi');
@@ -331,5 +331,22 @@ describe('EventAdd', () => {
     params({ date: '2026-12-16' });
     await open();
     expect(screen.getByLabelText('Date, 16 Dec')).toBeTruthy();
+  });
+});
+
+const refusedHaptics = () => jest.requireMock('expo-haptics') as { notificationAsync: jest.Mock };
+const flatStyle = (st: unknown): Record<string, unknown> => Object.assign({}, ...[st].flat(9).filter(Boolean));
+const isDanger = (text: string | RegExp) => flatStyle(screen.getByText(text).props.style).color === '#b3261e';
+
+describe('EventAdd blocked Save', () => {
+  it('SQUAD-EventAdd-40 no title: Save buzzes, saves nothing and the line is red', async () => {
+    await open();
+    refusedHaptics().notificationAsync.mockClear();
+    await save();
+    expect(events()).toEqual([]);
+    expect(refusedHaptics().notificationAsync).toHaveBeenCalledTimes(1);
+    expect(isDanger('Add a title first.')).toBe(true);
+    await type('Dentist');
+    expect(screen.queryByText('Add a title first.')).toBeNull();
   });
 });

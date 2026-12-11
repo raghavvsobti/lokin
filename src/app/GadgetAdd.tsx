@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { Gone, MoneyTrail, NameInput, readMoney, InputTrail, useDiscard } from '@/features/care/form';
@@ -13,7 +13,7 @@ import { formatMoney, localePrefs } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { pickFile, pickPhotos, type MediaRef } from '@/lib/media';
 import { diffDays, useDayKey, type Day } from '@/lib/time';
-import { AddTile, Btn, DateField, Group, Header, Labeled, NavBtn, Pills, Screen, T, toast } from '@/ui';
+import { AddTile, Btn, DateField, Group, Header, Labeled, NavBtn, Nudge, Pills, refuse, Screen, T, toast, type NudgeRef } from '@/ui';
 import { refUri } from '@/features/care/media';
 
 /** Artboard: design/screens/GadgetAdd.dc.html */
@@ -41,6 +41,9 @@ export default function GadgetAdd() {
   const [warranty, setWarranty] = useState<Day | null>(initial.warranty);
   const [serial, setSerial] = useState(initial.serial);
   const [saving, setSaving] = useState(false);
+  const boughtBox = useRef<NudgeRef>(null);
+  const paidBox = useRef<NudgeRef>(null);
+  const warrantyBox = useRef<NudgeRef>(null);
 
   const dirty = name !== initial.name || type !== initial.type || boughtOn !== initial.boughtOn || warranty !== initial.warranty || paid !== initial.paid
     || store !== initial.store || model !== initial.model || serial !== initial.serial || photos.length !== (old?.photos.length ?? 0) || bill?.id !== old?.bill?.id;
@@ -68,7 +71,9 @@ export default function GadgetAdd() {
   };
 
   const save = async () => {
-    if (blocked || saving) return;
+    if (saving) return;
+    // The red lines under the date, price and warranty are always up while they are wrong. Save buzzes and shakes them.
+    if (blocked) { refuse(!!errors.bought && boughtBox, !!errors.paid && paidBox, !!errors.warranty && warrantyBox); return; }
     setSaving(true);
     const kept = await draft.commit([...photos, ...(bill ? [bill] : [])]);
     const files = { photos: kept.slice(0, photos.length), bill: bill ? kept[photos.length] : undefined };
@@ -108,16 +113,16 @@ export default function GadgetAdd() {
       <Labeled label="Type">
         <Pills options={GADGET_TYPES} value={type} onChange={setType} />
       </Labeled>
-      <DateField label="Got it on" value={boughtOn} onChange={setBoughtOn} max={today} />
+      <Nudge ref={boughtBox}><DateField label="Got it on" value={boughtOn} onChange={setBoughtOn} max={today} /></Nudge>
       {errors.bought ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite">{errors.bought}</T> : null}
-      <Group rows={[
+      <Nudge ref={paidBox}><Group rows={[
         { title: 'Paid', trail: <MoneyTrail label="Paid" value={paid} onChangeText={setPaid} currency={currency} /> },
         { title: 'Bought from', trail: <InputTrail label="Bought from" value={store} onChangeText={setStore} /> },
         { title: 'Model', trail: <InputTrail label="Model" value={model} onChangeText={setModel} /> },
         { title: 'Serial number', trail: <InputTrail label="Serial number" value={serial} onChangeText={setSerial} /> },
-      ]} />
+      ]} /></Nudge>
       {errors.paid ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite">{errors.paid}</T> : null}
-      <DateField label="Warranty until" value={warranty} onChange={setWarranty} onClear={() => setWarranty(null)} min={boughtOn} placeholder="Add" />
+      <Nudge ref={warrantyBox}><DateField label="Warranty until" value={warranty} onChange={setWarranty} onClear={() => setWarranty(null)} min={boughtOn} placeholder="Add" /></Nudge>
       {warranty ? <T size={14} lh={19} color="sub">{`Ends ${fullDay(warranty, 'long')}`}</T> : null}
       {warranty === null ? <Btn label="Add 1 year warranty" kind="s" onPress={() => setWarranty(plusYear(boughtOn))} /> : null}
       {errors.warranty ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite">{errors.warranty}</T> : null}

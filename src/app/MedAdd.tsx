@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useGlow } from '@/features/glow/store';
@@ -14,7 +14,7 @@ import { usePings } from '@/lib/notify';
 import { back } from '@/lib/routes';
 import { dayKey } from '@/lib/time';
 import { useTheme } from '@/theme';
-import { Btn, Card, Chips, ConfirmSheet, DateField, EmptyState, Header, Icon, Labeled, MonthField, NameCard, NavBtn, Note, Screen, T, TextBtn, TimeField, toast } from '@/ui';
+import { Btn, Card, Chips, ConfirmSheet, DateField, EmptyState, Header, Icon, Labeled, MonthField, NameCard, NavBtn, Note, Screen, T, TextBtn, TimeField, toast, Nudge, refuse, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/MedAdd.dc.html. Doubles as the edit screen (`id`). HS-1: no field is ever prefilled with a dose. */
 
@@ -37,7 +37,12 @@ export default function MedAdd() {
   const [max, setMax] = useState(start.maxDoses !== null ? String(start.maxDoses) : '');
   const [left, setLeft] = useState(start.stock !== null ? String(start.stock) : '');
   const [useDay, setUseDay] = useState(start.expiryPrecision === 'day');
+  // The red line sits under the block at fault: `at` says which, `error` says what.
   const [error, setError] = useState('');
+  const [at, setAt] = useState<'name' | 'rows' | 'course'>('name');
+  const nameBox = useRef<NudgeRef>(null);
+  const rowsBox = useRef<NudgeRef>(null);
+  const courseBox = useRef<NudgeRef>(null);
   const [dirty, setDirty] = useState(false);
   const [discard, setDiscard] = useState(false);
   const [del, setDel] = useState(false);
@@ -53,13 +58,15 @@ export default function MedAdd() {
 
   const onSave = async () => {
     const name = m.name.trim();
-    if (!name) return setError('Add the name on the label first.');
     const g = parseLabelNumber(gap);
     const mx = parseLabelNumber(max);
-    if (!g.ok) return setError(g.error);
-    if (!mx.ok) return setError(mx.error);
     const ce = m.prescribed ? courseError(m.course) : null;
-    if (ce) return setError(ce);
+    // Save with something wrong: buzz, shake the block at fault and say what is wrong under it.
+    const refuseWith = (where: typeof at, text: string, box: typeof nameBox) => { setAt(where); setError(text); refuse(box); };
+    if (!name) return refuseWith('name', 'Add the name on the label first.', nameBox);
+    if (!g.ok) return refuseWith('rows', g.error, rowsBox);
+    if (!mx.ok) return refuseWith('rows', mx.error, rowsBox);
+    if (ce) return refuseWith('course', ce, courseBox);
     const stockN = left.trim() ? Math.max(0, parseInt(left, 10) || 0) : null;
     const times = [...new Set(m.remindTimes)].sort((a, b) => a - b);
     const draft: MedDraft = {
@@ -90,6 +97,8 @@ export default function MedAdd() {
   const expiryMonth = m.expiry ? { y: +m.expiry.slice(0, 4), m: +m.expiry.slice(5, 7) } : null;
   const reminderNote = !m.remindTimes.length ? null : !pingOn ? 'The medicine ping is off in Pings.' : deniedNote || perm === 'denied' || perm === 'blocked' ? 'Notifications are off, so this will not ring.' : null;
 
+  const err = (k: typeof at) => (error && at === k ? <T size={15} lh={20} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>{error}</T> : null);
+
   return (
     <Screen gap={12}
       header={<Header title={existing ? m.name || 'Medicine' : 'New medicine'} sub="Copy every number from the label" back={{ label: 'Cancel', to: 'Medicine' }} onBack={ask} right={<NavBtn label="Save" onPress={onSave} />} />}>
@@ -107,9 +116,10 @@ export default function MedAdd() {
         {photoErr ? <T size={14} lh={19} color="danger" style={{ marginTop: 8 }}>{photoErr}</T> : null}
         {m.labelPhoto ? <TextBtn label="Remove photo" onPress={() => { void removeMedia(m.labelPhoto!); up({ labelPhoto: null }); }} /> : null}
       </Card>
-      <NameCard label="Name on the label" value={m.name} onChangeText={(name) => up({ name })} placeholder="As printed on the box" size={22} />
+      <Nudge ref={nameBox} testID="name-box"><NameCard label="Name on the label" value={m.name} onChangeText={(name) => up({ name })} placeholder="As printed on the box" size={22} /></Nudge>
+      {err('name')}
       {hit ? <T size={15} lh={20} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>{`This matches an allergy on your card: ${hit}. Ask your pharmacist.`}</T> : null}
-      <RowsCard>
+      <Nudge ref={rowsBox} testID="rows-box"><RowsCard>
         <EditRow first title="Used for" value={m.purpose} onChangeText={(purpose) => up({ purpose })} placeholder="What it is for" />
         <EditRow title="Active ingredient" sub="From the label" value={ingredients} onChangeText={(s) => { setIngredients(s); setDirty(true); }} placeholder="Optional" />
         <EditRow title="Dose each time" value={m.dose} onChangeText={(dose) => up({ dose })} placeholder="From label" />
@@ -117,7 +127,8 @@ export default function MedAdd() {
         <EditRow title="Most in a day" sub="Doses" value={max} onChangeText={(s) => { setMax(s); setDirty(true); setError(''); }} placeholder="From label" keyboardType="number-pad" />
         <CycleRow title="With food" value={m.food} onPress={() => up({ food: FOODS[(FOODS.indexOf(m.food) + 1) % FOODS.length] })} />
         <EditRow title="Warnings" value={m.warnings} onChangeText={(warnings) => up({ warnings })} placeholder="From label" />
-      </RowsCard>
+      </RowsCard></Nudge>
+      {err('rows')}
       <Card><Labeled label="Used when you feel">
         <Chips options={SYMPTOMS} values={m.symptoms as never} onToggle={(v) => up({ symptoms: m.symptoms.includes(v) ? m.symptoms.filter((x) => x !== v) : [...m.symptoms, v] })} />
       </Labeled></Card>
@@ -141,11 +152,12 @@ export default function MedAdd() {
         </Pressable>
       </RowsCard>
       {m.prescribed ? (
-        <Card>
+        <Nudge ref={courseBox} testID="course-box"><Card>
           <DateField label="Course starts" value={m.course?.startsOn ?? null} onChange={(d) => up({ course: { startsOn: d, endsOn: m.course?.endsOn ?? d } })} />
           <DateField label="Course ends" value={m.course?.endsOn ?? null} onChange={(d) => up({ course: { startsOn: m.course?.startsOn ?? d, endsOn: d } })} />
-        </Card>
+        </Card></Nudge>
       ) : null}
+      {err('course')}
       <Card>
         <T w={600}>Remind me at</T>
         {m.remindTimes.map((t, i) => (
@@ -164,7 +176,6 @@ export default function MedAdd() {
           </View>
         ) : null}
       </Card>
-      {error ? <T size={15} lh={20} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>{error}</T> : null}
       {existing ? <TextBtn label="Delete medicine" onPress={() => setDel(true)} /> : null}
       <Note>lokin never fills in a dose. Unsure? Ask your pharmacist.</Note>
 

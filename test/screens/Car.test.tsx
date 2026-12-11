@@ -35,6 +35,22 @@ describe('CarCheck', () => {
     expect(screen.queryByText('Engine oil')).toBeNull();
   });
 
+  it('STASH-CarCheck-21 Save in Add your car with nothing filled buzzes once, saves nothing and shows red lines that clear when fixed', async () => {
+    await renderScreen(<CarCheck />);
+    await fireEvent.press(screen.getByText('Add car'));
+    const buzz = (jest.requireMock('expo-haptics') as { notificationAsync: jest.Mock }).notificationAsync;
+    buzz.mockClear();
+    await fireEvent.press(screen.getByText('Save'));
+    expect(useCar.getState().vehicles).toEqual([]);
+    expect(buzz).toHaveBeenCalledTimes(1);
+    const flat = (st: unknown): Record<string, unknown> => Object.assign({}, ...[st].flat(9).filter(Boolean));
+    expect(flat(screen.getByText('Name your car.').props.style).color).toBe('#b3261e');
+    expect(flat(screen.getByText('Add the odometer.').props.style).color).toBe('#b3261e');
+    await fireEvent.changeText(screen.getByLabelText('Name or model'), 'Swift');
+    expect(screen.queryByText('Name your car.')).toBeNull();
+    expect(screen.getByText('Add the odometer.')).toBeTruthy();
+  });
+
   it('STASH-CarCheck-06 a vehicle with no logs says Nothing logged yet, never All caught up', async () => {
     car();
     await renderScreen(<CarCheck />);
@@ -336,6 +352,19 @@ describe('CarLogAdd', () => {
     await fireEvent.press(screen.getByText('Save'));
     expect(screen.getByText('Pick at least one job')).toBeTruthy();
     expect(useCar.getState().visits).toEqual([]);
+  });
+
+  it('STASH-CarLogAdd-25 Save with no job and no odometer buzzes once, saves nothing and shows red lines', async () => {
+    car(0);
+    await renderScreen(<CarLogAdd />);
+    const buzz = (jest.requireMock('expo-haptics') as { notificationAsync: jest.Mock }).notificationAsync;
+    buzz.mockClear();
+    await fireEvent.press(screen.getByText('Save'));
+    expect(useCar.getState().visits).toEqual([]);
+    expect(buzz).toHaveBeenCalledTimes(1);
+    const flat = (st: unknown): Record<string, unknown> => Object.assign({}, ...[st].flat(9).filter(Boolean));
+    expect(flat(screen.getByText('Pick at least one job').props.style).color).toBe('#b3261e');
+    expect(flat(screen.getByText('Add the odometer').props.style).color).toBe('#b3261e');
   });
 
   it('STASH-CarLogAdd-02 edit mode has the Edit car work title, filled fields and a Delete', async () => {

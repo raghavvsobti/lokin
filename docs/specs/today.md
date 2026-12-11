@@ -661,7 +661,7 @@ type Step = { id: string, title: string, doneAt: string | null }
 
 | ID | Phase | Level | Given | When | Then |
 |---|---|---|---|---|---|
-| TODAY-TodoEdit-01 | P1 | component | New task, empty title | Render | Save disabled |
+| TODAY-TodoEdit-01 | P1 | component | New task, empty title | Render | Save looks enabled, pressing it is refused (see -40) |
 | TODAY-TodoEdit-02 | P1 | component | Add step "Pack bag" then Enter | Type | Step added, input stays focused |
 | TODAY-TodoEdit-03 | P1 | component | Step row | Accessibility action Delete step | Step removed |
 | TODAY-TodoEdit-04 | P1 | component | 3 steps | Drag step 3 to 1 | Order saved |
@@ -680,6 +680,7 @@ type Step = { id: string, title: string, doneAt: string | null }
 | TODAY-TodoEdit-17 | P1 | unit | Due 2028-02-29 | Display | "Tuesday, 29 February" |
 | TODAY-TodoEdit-18 | P1 | e2e (Playwright) | Fresh web | Create task with 2 steps, tick one | Progress "1 of 2 steps done" |
 | TODAY-TodoEdit-19 | P4 | component | Screen reader | Focus step | Reads title, done state, "Delete step" action |
+| TODAY-TodoEdit-40 | P1 | component | New task, title empty | Press Save | Buzzes once, nothing saved, red "Name it first." under the name, gone once a title is typed |
 
 ### Tasks (`src/app/Tasks.tsx`)
 - Purpose: Reminders. Pings by time, place or person, in Today, Upcoming and All.
@@ -792,7 +793,7 @@ type Reminder = Rec & { title: string, trigger: 'Time' | 'Place' | 'Person', dat
 
 | ID | Phase | Level | Given | When | Then |
 |---|---|---|---|---|---|
-| TODAY-RemindEdit-01 | P1 | component | Empty title | Render | Save disabled |
+| TODAY-RemindEdit-01 | P1 | component | Empty title | Render | Save looks enabled, pressing it is refused (see -40) |
 | TODAY-RemindEdit-02 | P1 | component | Tap Date, pick 2026-12-28 | Press | Date row "Mon 28" and 18 days ahead allowed |
 | TODAY-RemindEdit-03 | P1 | component | Time earlier today, repeat Never | Save | Message "That time has passed. Pick a later time." |
 | TODAY-RemindEdit-04 | P1 | component | Time earlier today, repeat Every day | Save | Saves, next occurrence tomorrow |
@@ -817,6 +818,7 @@ type Reminder = Rec & { title: string, trigger: 'Time' | 'Place' | 'Person', dat
 | TODAY-RemindEdit-23 | P3 | e2e (Maestro) | Place trigger Home, mock location | Enter geofence | Notification arrives |
 | TODAY-RemindEdit-24 | P2 | e2e (Maestro, two emulators) | Person trigger, two phones | Person opens page | Reminder shows on the person page |
 | TODAY-RemindEdit-25 | P4 | component | Screen reader | Pick time | Announces "7:00 pm" |
+| TODAY-RemindEdit-40 | P1 | component | New reminder, title empty | Press Save | Buzzes once, nothing saved, red "Name it first." under the title, gone once typed |
 
 ### Alarms (`src/app/Alarms.tsx`)
 - Purpose: List of every alarm and ping schedule with an on or off switch, plus quiet hours.
@@ -986,7 +988,7 @@ type Alarm = Rec & { label: string, kind: AlarmKind, timeMin: number, endMin: nu
 | ID | Phase | Level | Given | When | Then |
 |---|---|---|---|---|---|
 | TODAY-AlarmEdit-01 | P1 | component | New alarm | Render | Style Notification, snooze Off, sound default |
-| TODAY-AlarmEdit-02 | P1 | component | All days off | Render | Save disabled, sub "Pick at least one day" |
+| TODAY-AlarmEdit-02 | P1 | component | All days off | Render | Save looks enabled, pressing it is refused (see -40), sub "Pick at least one day" |
 | TODAY-AlarmEdit-03 | P1 | component | Tap time, pick 06:50 | Press | Time 6:50 am |
 | TODAY-AlarmEdit-04 | P1 | component | Interval alarm | Render | Start, End, Gap and day pills shown |
 | TODAY-AlarmEdit-05 | P1 | component | End before start | Save | "End must be after start." |
@@ -1005,6 +1007,7 @@ type Alarm = Rec & { label: string, kind: AlarmKind, timeMin: number, endMin: nu
 | TODAY-AlarmEdit-18 | P1 | e2e (Maestro) | Android emulator | Create alarm in 2 min, Alarm style | Rings with alarm channel |
 | TODAY-AlarmEdit-19 | P3 | e2e (Maestro) | Ring until ticked, full screen | Wait | Keeps ringing until tick |
 | TODAY-AlarmEdit-20 | P4 | component | Screen reader | Focus toggles | Each reads label and state |
+| TODAY-AlarmEdit-40 | P1 | component | Every day pill off | Press Save | Buzzes once, nothing saved, red "Pick at least one day", gone once a day is on |
 
 ## Cross-feature contracts
 

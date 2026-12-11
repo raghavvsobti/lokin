@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useAlarms } from '@/features/alarms/store';
@@ -10,7 +10,7 @@ import { DAY_TYPES, DEFAULT_EX, planFrom, SPLITS, TEMPLATE, useGym, type DayType
 import { formatTime } from '@/lib/format';
 import { back, go } from '@/lib/routes';
 import { useTheme } from '@/theme';
-import { Btn, ConfirmSheet, Header, Icon, Labeled, NavBtn, Note, Pills, Row, Screen, Seg, Sheet, T, toast } from '@/ui';
+import { Btn, ConfirmSheet, Header, Icon, Labeled, NavBtn, Note, Pills, Row, Screen, Seg, Sheet, T, toast, Nudge, refuse, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/GymPlanEdit.dc.html. Edits a draft; Save writes it in one action. */
 
@@ -45,6 +45,7 @@ export default function GymPlanEdit() {
   const [typeFor, setTypeFor] = useState<number | null>(null);
   const [confirmType, setConfirmType] = useState<{ day: number; type: DayType } | null>(null);
   const alarms = useAlarms((s) => s.alarms);
+  const restBox = useRef<NudgeRef>(null);
 
   const restN = Number(rest);
   const restCheck = checkRest(restN);
@@ -77,7 +78,8 @@ export default function GymPlanEdit() {
   };
 
   const save = () => {
-    if (!restCheck.ok) return;
+    // A bad rest is never saved: buzz and shake it. The red line under it is always shown.
+    if (!restCheck.ok) return refuse(restBox);
     useGym.getState().savePlan({ split, days, defaultRestSec: restN, units, alarmId: alarm ? alarm.id : null });
     back('GymPlan');
   };
@@ -108,11 +110,11 @@ export default function GymPlanEdit() {
         ))}
       </RowsCard>
       {plannedDays(days) === 0 ? <Note>No training days. That is a rest week.</Note> : <Note>Tap the arrow on a day to change it to push, pull, legs, upper, lower, full body or rest.</Note>}
-      <RowsCard>
+      <Nudge ref={restBox} testID="rest-box"><RowsCard>
         <Row first lead={<Icon d={GLOW_ICONS.bell} size={22} />} title="Gym alarm" trail={alarm ? formatTime(alarm.timeMin) : 'Off'} onPress={() => go('AlarmEdit', alarm ? { id: alarm.id } : { link: 'GymPlanEdit', label: 'Gym' })} />
         <EditRow title="Default rest" value={rest} onChangeText={(s) => setRest(s.replace(/[^0-9]/g, ''))} suffix=" s" placeholder="90" keyboardType="number-pad" />
-      </RowsCard>
-      {!restCheck.ok ? <T size={14} lh={19} color="danger" style={{ marginHorizontal: 4 }}>Pick 10 to 600 seconds.</T> : null}
+      </RowsCard></Nudge>
+      {!restCheck.ok ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>Pick 10 to 600 seconds.</T> : null}
       <Labeled label="Units"><Seg options={['kg', 'lb'] as const} value={units} onChange={setUnits} /></Labeled>
 
       <Sheet open={typeFor !== null} onClose={() => setTypeFor(null)} title="Day type">

@@ -46,6 +46,19 @@ describe('Salon', () => {
     expect(useSalon.getState().visits).toHaveLength(0);
   });
 
+  it('GLOW-SalonAdd-14 Save with no service buzzes once and shows a red line that clears when a service is picked', async () => {
+    await renderScreen(<SalonAdd />);
+    const buzz = (jest.requireMock('expo-haptics') as { notificationAsync: jest.Mock }).notificationAsync;
+    buzz.mockClear();
+    await fireEvent.press(screen.getByText('Save'));
+    expect(useSalon.getState().visits).toHaveLength(0);
+    expect(buzz).toHaveBeenCalledTimes(1);
+    const flat = (st: unknown): Record<string, unknown> => Object.assign({}, ...[st].flat(9).filter(Boolean));
+    expect(flat(screen.getByText('Pick at least one service.').props.style).color).toBe('#b3261e');
+    await fireEvent.press(screen.getByText('Haircut'));
+    expect(screen.queryByText('Pick at least one service.')).toBeNull();
+  });
+
   it('GLOW-SalonAdd-11 a new visit saves and replaces the form with the visit', async () => {
     await renderScreen(<SalonAdd />);
     await fireEvent.press(screen.getByText('Fade'));

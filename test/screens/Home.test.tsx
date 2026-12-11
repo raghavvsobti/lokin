@@ -128,6 +128,19 @@ describe('HomeAdd', () => {
     expect(useHome.getState().chores).toEqual([]);
   });
 
+  it('STASH-HomeAdd-21 Save with no name buzzes once, saves nothing and shows a red line that clears when fixed', async () => {
+    await renderScreen(<HomeAdd />);
+    const buzz = (jest.requireMock('expo-haptics') as { notificationAsync: jest.Mock }).notificationAsync;
+    buzz.mockClear();
+    await fireEvent.press(screen.getByText('Save'));
+    expect(useHome.getState().chores).toEqual([]);
+    expect(buzz).toHaveBeenCalledTimes(1);
+    const flat = (st: unknown): Record<string, unknown> => Object.assign({}, ...[st].flat(9).filter(Boolean));
+    expect(flat(screen.getByText('Give it a name').props.style).color).toBe('#b3261e');
+    await fireEvent.changeText(screen.getByLabelText('What needs doing'), 'AC cleaning');
+    expect(screen.queryByText('Give it a name')).toBeNull();
+  });
+
   it('STASH-HomeAdd-09 For Car shows a Type row with PUC, Insurance, Service and Other', async () => {
     await renderScreen(<HomeAdd />);
     expect(screen.queryByText('Type')).toBeNull();

@@ -175,3 +175,21 @@ describe('RemindEdit', () => {
     expect(A().todos[0].reminderId).toBe(only().id);
   });
 });
+
+const refusedHaptics = () => jest.requireMock('expo-haptics') as { notificationAsync: jest.Mock };
+const flatStyle = (st: unknown): Record<string, unknown> => Object.assign({}, ...[st].flat(9).filter(Boolean));
+const isDanger = (text: string | RegExp) => flatStyle(screen.getByText(text).props.style).color === '#b3261e';
+
+describe('RemindEdit blocked Save', () => {
+  it('TODAY-RemindEdit-40 no title: Save buzzes, saves nothing and shows Name it first in red', async () => {
+    await renderScreen(<RemindEdit />);
+    expect(screen.queryByText('Name it first.')).toBeNull();
+    refusedHaptics().notificationAsync.mockClear();
+    await fireEvent.press(screen.getByText('Save'));
+    expect(A().reminders).toHaveLength(0);
+    expect(refusedHaptics().notificationAsync).toHaveBeenCalledTimes(1);
+    expect(isDanger('Name it first.')).toBe(true);
+    await type('Call mum');
+    expect(screen.queryByText('Name it first.')).toBeNull();
+  });
+});

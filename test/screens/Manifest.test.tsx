@@ -184,6 +184,19 @@ describe('ManifestAdd', () => {
     expect(useManifest.getState().items).toHaveLength(0);
   });
 
+  it('GROW-ManifestAdd-29 Save with no text buzzes once, saves nothing and shows a red line that clears when fixed', async () => {
+    await renderScreen(<ManifestAdd />);
+    const buzz = (jest.requireMock('expo-haptics') as { notificationAsync: jest.Mock }).notificationAsync;
+    buzz.mockClear();
+    await fireEvent.press(screen.getByText('Save'));
+    expect(useManifest.getState().items).toHaveLength(0);
+    expect(buzz).toHaveBeenCalledTimes(1);
+    const flat = (st: unknown): Record<string, unknown> => Object.assign({}, ...[st].flat(9).filter(Boolean));
+    expect(flat(screen.getByText('Write what you are manifesting.').props.style).color).toBe('#b3261e');
+    await fireEvent.changeText(screen.getByLabelText('I am'), 'I am calm');
+    expect(screen.queryByText('Write what you are manifesting.')).toBeNull();
+  });
+
   it('GROW-ManifestAdd-03 Listen needs a recording', async () => {
     await renderScreen(<ManifestAdd />);
     await fireEvent.changeText(screen.getByLabelText('I am'), 'I am calm');

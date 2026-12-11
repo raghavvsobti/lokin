@@ -340,6 +340,7 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
 | DRIP-ClothAdd-20 | P1 | component | Font scale 2.0 | Renders | Rows wrap, no overlap |
 | DRIP-ClothAdd-21 | P1 | e2e (Playwright) | Fresh app | Add piece with name | Piece shows in Wardrobe tile count |
 | DRIP-ClothAdd-22 | P3 | component | Segmentation done | Caption | Reads "Background removed" |
+| DRIP-ClothAdd-23 | P1 | component | No name | Save | Buzz once, nothing saved, red "Give it a name.", clears when typed |
 
 ### ClothItem (`src/app/ClothItem.tsx`)
 
@@ -513,6 +514,7 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
 | DRIP-FitAdd-18 | P1 | component | Time moves past midnight | Look at date | Still the chosen date |
 | DRIP-FitAdd-19 | P1 | component | 30 pieces | Tag 30 | Live region reads "30 tagged" |
 | DRIP-FitAdd-20 | P1 | e2e (Playwright) | 2 pieces | Tag both, pick Home, Save | Outfit shows the new fit |
+| DRIP-FitAdd-40 | P1 | component | No piece tagged, no place picked | Press Save | Buzzes once, nothing saved, red "Tag at least one piece." and "Pick where you wore it." under their blocks |
 
 ### Lists (`src/app/Lists.tsx`)
 
@@ -646,6 +648,7 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
 | DRIP-ListAdd-15 | P1 | component | Double tap Save | Look | One item |
 | DRIP-ListAdd-16 | P1 | component | Screen reader | Save with error | Error is announced |
 | DRIP-ListAdd-17 | P1 | e2e (Playwright) | Fresh app | Add "Milk" | Lists shows Milk |
+| DRIP-ListAdd-18 | P1 | component | No name | Save | Buzz once, nothing saved, red "Name it first.", clears when typed |
 
 ### Packing (`src/app/Packing.tsx`)
 
@@ -1010,6 +1013,7 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
 | DRIP-DocAdd-32 | P1 | e2e (Playwright) | Web export | Open DocAdd | Shows "The vault needs the Android app." |
 | DRIP-DocAdd-33 | P3 | e2e (Maestro) | ML Kit scanner | Scan 2 pages | One 2 page PDF saved encrypted |
 | DRIP-DocAdd-34 | P3 | unit | 2 page scan | Build PDF | `pages` is 2 |
+| DRIP-DocAdd-35 | P1 | component | No name | Save | Buzz once, nothing saved, red "Give it a name.", clears when typed |
 
 ---
 

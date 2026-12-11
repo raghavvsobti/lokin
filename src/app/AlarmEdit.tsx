@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { deleteAlarm, restoreAlarm, saveAlarmChecked, testAlarm } from '@/features/alarms/actions';
 import { newAlarm, snoozeFrom, snoozeLabel, SNOOZES, STYLES, useAlarms, type Alarm, type AlarmStyle, type NewAlarm } from '@/features/alarms/store';
@@ -11,7 +11,7 @@ import { haptic } from '@/lib/haptics';
 import { openExactAlarmSettings, useNotifyStatus } from '@/lib/notify';
 import { back, go } from '@/lib/routes';
 import { HERO } from '@/theme';
-import { Btn, Card, Checks, ConfirmSheet, EmptyState, Group, Header, NameCard, NavBtn, Screen, Seg, Sheet, T, TimeField, Toggles, toast } from '@/ui';
+import { Btn, Card, Checks, ConfirmSheet, EmptyState, Group, Header, NameCard, NavBtn, Screen, Seg, Sheet, T, TimeField, Toggles, toast, Nudge, refuse, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/AlarmEdit.dc.html. New and edit alarm. */
 
@@ -35,6 +35,7 @@ export default function AlarmEdit() {
   const [snooze, setSnooze] = useState(false);
   const [asking, setAsking] = useState<'delete' | 'discard' | null>(null);
   const [dirty, setDirty] = useState(false);
+  const timeBox = useRef<NudgeRef>(null);
   const set = (p: Partial<NewAlarm>) => { setDirty(true); setA((x) => ({ ...x, ...p })); };
 
   if (id && !stored) {
@@ -71,6 +72,8 @@ export default function AlarmEdit() {
     if (link && !stored) go(link, { alarmId: saved });
     else back('Alarms');
   };
+  // Save with the days or the times wrong: buzz and shake the block. The red line under it is always shown.
+  const refuseSave = () => refuse(timeBox);
   const del = async () => {
     if (!stored) return;
     setAsking(null);
@@ -86,20 +89,20 @@ export default function AlarmEdit() {
   const cancel = () => (dirty && !stored ? setAsking('discard') : back('Alarms'));
 
   return (
-    <Screen tab="today" gap={12} header={<Header title={stored || habit ? a.label || 'Alarm' : 'New alarm'} sub={sum} back={{ label: 'Wake-up calls', to: 'Alarms' }} onBack={cancel} right={<NavBtn label="Save" onPress={ok ? () => { void save(); } : undefined} />} />}>
+    <Screen tab="today" gap={12} header={<Header title={stored || habit ? a.label || 'Alarm' : 'New alarm'} sub={sum} back={{ label: 'Wake-up calls', to: 'Alarms' }} onBack={cancel} right={<NavBtn label="Save" onPress={ok ? () => { void save(); } : refuseSave} />} />}>
       <NameCard label="Alarm" value={a.label} onChangeText={(v) => set({ label: v.slice(0, 40) })} placeholder="Wake up" bg={HERO.pop} multiline={false} />
       {interval ? (
         <>
           <TimeField label="Start" value={a.timeMin} onChange={(m) => set({ timeMin: m })} minuteStep={5} />
           <TimeField label="End" value={end} onChange={(m) => set({ endMin: m })} minuteStep={5} />
-          <TimeCard big minutes={gap} step={15} label={(m) => `${m} min`} onMinutes={(m) => set({ gapMin: Math.min(GAP_MAX, Math.max(GAP_MIN, m)) })} days={a.days} onDays={(d: Days) => set({ days: d })} />
-          {badInterval ? <T size={14} lh={19} color="danger" style={{ marginHorizontal: 4 }}>End must be after start.</T> : null}
+          <Nudge ref={timeBox} testID="time-box"><TimeCard big minutes={gap} step={15} label={(m) => `${m} min`} onMinutes={(m) => set({ gapMin: Math.min(GAP_MAX, Math.max(GAP_MIN, m)) })} days={a.days} onDays={(d: Days) => set({ days: d })} /></Nudge>
+          {badInterval ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>End must be after start.</T> : null}
         </>
       ) : (
         <>
-          <TimeCard big minutes={a.timeMin} label={formatTime} onMinutes={(m) => set({ timeMin: m })} days={hasDays ? a.days : undefined} onDays={hasDays ? (d: Days) => set({ days: d }) : undefined} />
+          <Nudge ref={timeBox} testID="time-box"><TimeCard big minutes={a.timeMin} label={formatTime} onMinutes={(m) => set({ timeMin: m })} days={hasDays ? a.days : undefined} onDays={hasDays ? (d: Days) => set({ days: d }) : undefined} /></Nudge>
           <TimeField label="Time" value={a.timeMin} onChange={(m) => set({ timeMin: m })} minuteStep={5} />
-          {noDays ? <T size={14} lh={19} color="danger" style={{ marginHorizontal: 4 }}>Pick at least one day</T> : null}
+          {noDays ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>Pick at least one day</T> : null}
         </>
       )}
       <Seg options={STYLES} value={a.style} onChange={(v: AlarmStyle) => set({ style: v })} />

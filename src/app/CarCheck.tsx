@@ -1,5 +1,5 @@
 import '@/features/home/selectors';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { CAR_BLUE, LOW } from '@/features/car/colors';
@@ -15,7 +15,7 @@ import { go } from '@/lib/routes';
 import { useStat } from '@/lib/stats';
 import { dayKey, useDayKey } from '@/lib/time';
 import { useTheme } from '@/theme';
-import { Btn, Card, ConfirmSheet, Field, Group, Header, Hero, IconBtn, Pills, Screen, Section, Sheet, T, toast, Track } from '@/ui';
+import { Btn, Card, ConfirmSheet, Field, Group, Header, Hero, IconBtn, Nudge, Pills, refuse, Screen, Section, Sheet, T, toast, Track, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/CarCheck.dc.html */
 
@@ -44,9 +44,19 @@ function AddCar() {
   const [unit, setUnit] = useState<DistanceUnit>(defaultUnit());
   const [km, setKm] = useState('');
   const n = Number(km.replace(/[^\d]/g, ''));
+  // Set when Save was tapped with something missing, so the missing part shows its red line.
+  const [tried, setTried] = useState(false);
+  const nameBox = useRef<NudgeRef>(null);
+  const kmBox = useRef<NudgeRef>(null);
   const save = () => {
+    if (!name.trim() || !n) {
+      setTried(true);
+      refuse(!name.trim() && nameBox, !n && kmBox);
+      return;
+    }
     useCar.getState().addVehicle({ name, kind: kind === 'Bike' ? 'bike' : 'car', unit, odometer: n });
     haptic.success();
+    setTried(false);
     setOpen(false);
   };
   return (
@@ -56,12 +66,14 @@ function AddCar() {
         <T style={{ marginVertical: 8 }}>Tell lokin the car and km. It works out what is due.</T>
         <Btn label="Add car" onPress={() => setOpen(true)} />
       </Hero>
-      <Sheet open={open} onClose={() => setOpen(false)} title="Add your car">
-        <Card padH={16} padV={8}><Field value={name} onChangeText={setName} placeholder="Name or model" accessibilityLabel="Name or model" style={{ minHeight: 44 }} /></Card>
+      <Sheet open={open} onClose={() => { setOpen(false); setTried(false); }} title="Add your car">
+        <Nudge ref={nameBox}><Card padH={16} padV={8}><Field value={name} onChangeText={setName} placeholder="Name or model" accessibilityLabel="Name or model" style={{ minHeight: 44 }} /></Card></Nudge>
+        {tried && !name.trim() ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite">Name your car.</T> : null}
         <Pills options={['Car', 'Bike'] as const} value={kind} onChange={setKind} />
         <Pills options={['km', 'mi'] as const} value={unit} onChange={setUnit} />
-        <Card padH={16} padV={8}><Field value={km} onChangeText={setKm} keyboardType="number-pad" placeholder={`Odometer in ${unit}`} accessibilityLabel={`Odometer in ${unit}`} style={{ minHeight: 44 }} /></Card>
-        <Btn label="Save" disabled={!name.trim() || !n} onPress={save} />
+        <Nudge ref={kmBox}><Card padH={16} padV={8}><Field value={km} onChangeText={setKm} keyboardType="number-pad" placeholder={`Odometer in ${unit}`} accessibilityLabel={`Odometer in ${unit}`} style={{ minHeight: 44 }} /></Card></Nudge>
+        {tried && !n ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite">Add the odometer.</T> : null}
+        <Btn label="Save" onPress={save} />
       </Sheet>
     </>
   );
@@ -70,6 +82,8 @@ function AddCar() {
 function VehicleSheet({ v, open, onClose }: { v: Vehicle; open: boolean; onClose: () => void }) {
   const [name, setName] = useState(v.name);
   const [asking, setAsking] = useState(false);
+  const [tried, setTried] = useState(false);
+  const nameBox = useRef<NudgeRef>(null);
   const { updateVehicle, removeVehicle } = useCar.getState();
   const readings = useCar((s) => s.readings);
   const setUnit = (u: DistanceUnit) => {
@@ -82,10 +96,16 @@ function VehicleSheet({ v, open, onClose }: { v: Vehicle; open: boolean; onClose
   };
   return (
     <Sheet open={open} onClose={onClose} title="Your car">
-      <Card padH={16} padV={8}><Field value={name} onChangeText={setName} accessibilityLabel="Name or model" style={{ minHeight: 44 }} /></Card>
+      <Nudge ref={nameBox}><Card padH={16} padV={8}><Field value={name} onChangeText={setName} accessibilityLabel="Name or model" style={{ minHeight: 44 }} /></Card></Nudge>
+      {tried && !name.trim() ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite">Name your car.</T> : null}
       <Pills options={['km', 'mi'] as const} value={v.unit} onChange={setUnit} />
       <T size={14} lh={19} color="sub">Changing the unit converts your odometer and intervals. 1 mi is 1.609 km.</T>
-      <Btn label="Save" onPress={() => { if (name.trim()) updateVehicle(v.id, { name: name.trim() }); onClose(); }} />
+      <Btn label="Save" onPress={() => {
+        if (!name.trim()) { setTried(true); refuse(nameBox); return; }
+        updateVehicle(v.id, { name: name.trim() });
+        setTried(false);
+        onClose();
+      }} />
       <Btn label="Delete this car" kind="s" onPress={() => setAsking(true)} />
       <ConfirmSheet open={asking} title={`Delete ${v.name}?`} body="Its service history goes too." confirmLabel="Delete" danger
         onConfirm={() => { setAsking(false); removeVehicle(v.id); onClose(); toast(`${v.name} deleted`, { ms: 6000, action: { label: 'Undo', onPress: () => useCar.getState().restoreVehicle(v.id) } }); }} onCancel={() => setAsking(false)} />

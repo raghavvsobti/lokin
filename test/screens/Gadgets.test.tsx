@@ -329,6 +329,19 @@ describe('GadgetAdd', () => {
     expect(useGadgets.getState().items).toEqual([]);
   });
 
+  it('STASH-GadgetAdd-24 Save with a wrong date buzzes once, saves nothing and keeps the red line', async () => {
+    await renderScreen(<GadgetAdd />);
+    queuePicked(wallDate(2026, 12, 1));
+    await fireEvent.press(screen.getByLabelText(/^Warranty until/));
+    const buzz = (jest.requireMock('expo-haptics') as { notificationAsync: jest.Mock }).notificationAsync;
+    buzz.mockClear();
+    await fireEvent.press(screen.getByText('Save'));
+    expect(useGadgets.getState().items).toEqual([]);
+    expect(buzz).toHaveBeenCalledTimes(1);
+    const flat = (st: unknown): Record<string, unknown> => Object.assign({}, ...[st].flat(9).filter(Boolean));
+    expect(flat(screen.getByText('Warranty ends before you bought it').props.style).color).toBe('#b3261e');
+  });
+
   it('STASH-GadgetAdd-11 a new gadget with a warranty under 35 days away saves with the reminder off', async () => {
     await renderScreen(<GadgetAdd />);
     queuePicked(wallDate(2026, 12, 30));

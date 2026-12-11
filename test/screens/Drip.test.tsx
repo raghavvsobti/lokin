@@ -516,3 +516,20 @@ describe('Packing', () => {
     expect(screen.getByLabelText(/Past trip/)).toBeTruthy();
   });
 });
+
+const refusedHaptics = () => jest.requireMock('expo-haptics') as { notificationAsync: jest.Mock };
+const flatStyle = (st: unknown): Record<string, unknown> => Object.assign({}, ...[st].flat(9).filter(Boolean));
+const isDanger = (text: string | RegExp) => flatStyle(screen.getByText(text).props.style).color === '#b3261e';
+
+describe('FitAdd blocked Save', () => {
+  it('DRIP-FitAdd-40 nothing picked: Save buzzes once, saves nothing and both lines are red', async () => {
+    useWardrobe.getState().add(piece({ name: 'Tee' }));
+    await renderScreen(<FitAdd />);
+    refusedHaptics().notificationAsync.mockClear();
+    await fireEvent.press(screen.getByLabelText('Save'));
+    expect(useWardrobe.getState().fits).toHaveLength(0);
+    expect(refusedHaptics().notificationAsync).toHaveBeenCalledTimes(1);
+    expect(isDanger('Tag at least one piece.')).toBe(true);
+    expect(isDanger('Pick where you wore it.')).toBe(true);
+  });
+});

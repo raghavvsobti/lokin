@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useNotes } from '@/features/notes/store';
@@ -13,7 +13,7 @@ import { live } from '@/lib/record';
 import { back, go } from '@/lib/routes';
 import { addDays, dayKey, type Day } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
-import { Btn, Card, Check, Chips, ConfirmSheet, DateField, EmptyState, Field, Group, Header, IconBtn, NameCard, NavBtn, Screen, Sheet, T, Toggles, toast, Track, type RowSpec } from '@/ui';
+import { Btn, Card, Check, Chips, ConfirmSheet, DateField, EmptyState, Field, Group, Header, IconBtn, NameCard, NavBtn, Screen, Sheet, T, Toggles, toast, Track, Nudge, refuse, type NudgeRef, type RowSpec } from '@/ui';
 
 /** Artboard: design/screens/TodoEdit.dc.html. Task detail with steps; also the new-task screen. */
 
@@ -44,6 +44,9 @@ export default function TodoEdit() {
   const [asking, setAsking] = useState<'delete' | 'discard' | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
+  // Set when Save was tapped with no title, so the missing part turns red.
+  const [tried, setTried] = useState(false);
+  const nameBox = useRef<NudgeRef>(null);
 
   if (id && !stored) {
     return (
@@ -97,7 +100,11 @@ export default function TodoEdit() {
     return mk;
   };
   const save = () => {
-    if (!draft.title.trim()) return;
+    if (!draft.title.trim()) {
+      setTried(true);
+      refuse(nameBox);
+      return;
+    }
     commit();
     back('Todo');
   };
@@ -135,9 +142,10 @@ export default function TodoEdit() {
   return (
     <Screen tab="today" gap={14} header={
       <Header title={title} sub={prog} back={{ label: 'Tasks', to: 'Todo' }} onBack={cancel}
-        right={isNew ? <NavBtn label="Save" onPress={draft.title.trim() ? save : undefined} /> : <NavBtn label={rename ? 'Done' : 'Rename'} onPress={() => setRename((v) => !v)} />} />
+        right={isNew ? <NavBtn label="Save" onPress={save} /> : <NavBtn label={rename ? 'Done' : 'Rename'} onPress={() => setRename((v) => !v)} />} />
     }>
-      {isNew || rename ? <NameCard label="Task" value={t.title} onChangeText={(v) => patch({ title: v.slice(0, TITLE_MAX) })} placeholder="Plan Mumbai trip" bg={HERO.pop} /> : null}
+      {isNew || rename ? <Nudge ref={nameBox} testID="name-box"><NameCard label="Task" value={t.title} onChangeText={(v) => patch({ title: v.slice(0, TITLE_MAX) })} placeholder="Plan Mumbai trip" bg={HERO.pop} /></Nudge> : null}
+      {isNew && tried && !draft.title.trim() ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>Name it first.</T> : null}
       <Track pct={total ? (n / total) * 100 : 0} h={10} color={c.tint} />
       {total ? (
         <Card padH={16} padV={2}>

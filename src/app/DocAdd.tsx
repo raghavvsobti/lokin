@@ -14,7 +14,7 @@ import { defaultRemind, looksLikeCar, parseRoute, REMIND_LABEL, remindChoices, r
 import { useSecureScreen } from '@/features/vault/secure-screen';
 import { useVault } from '@/features/vault/store';
 import { DOC_TYPES, type DocType, type RemindKey } from '@/features/vault/types';
-import { Btn, Card, Chips, DateField, EmptyState, Header, Icon, Labeled, NavBtn, Pills, Screen, T, TimeField, toast } from '@/ui';
+import { Btn, Card, Chips, DateField, EmptyState, Header, Icon, Labeled, NavBtn, Nudge, Pills, refuse, Screen, T, TimeField, toast, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/DocAdd.dc.html */
 
@@ -43,6 +43,7 @@ export default function DocAdd() {
   const [saving, setSaving] = useState(false);
   const [remindPick, setRemindPick] = useState(false);
   const filled = useRef(false);
+  const nameBox = useRef<NudgeRef>(null);
   const draftId = useRef(newId()).current;
   const [focusNonce, setFocusNonce] = useState(0);
   const today = dayKey();
@@ -117,6 +118,7 @@ export default function DocAdd() {
     if (saving) return;
     if (!name.trim()) {
       setError('Give it a name.');
+      refuse(nameBox);
       setFocusNonce((n) => n + 1);
       return;
     }
@@ -179,7 +181,7 @@ export default function DocAdd() {
               </View>
               {editing?.file && keepFile && !source ? <Btn label="Remove file" kind="s" onPress={() => setKeepFile(false)} style={{ marginTop: 8 }} /> : null}
             </Card>
-            <NameField label="Name" focusNonce={focusNonce} value={name} onChangeText={(t) => { setName(t); if (error) setError(null); }} placeholder="Passport" maxLength={60} error={error} hint={type === 'Ticket' && !route ? 'Add the route like DEL to BOM to get a boarding pass.' : carHint ?? undefined} />
+            <Nudge ref={nameBox}><NameField label="Name" focusNonce={focusNonce} value={name} onChangeText={(t) => { setName(t); if (error) setError(null); }} placeholder="Passport" maxLength={60} error={error} hint={type === 'Ticket' && !route ? 'Add the route like DEL to BOM to get a boarding pass.' : carHint ?? undefined} /></Nudge>
             <Labeled label="Type">
               <Pills options={DOC_TYPES} value={type} onChange={pickType} />
             </Labeled>

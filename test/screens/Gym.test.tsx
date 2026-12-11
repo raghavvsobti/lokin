@@ -107,3 +107,24 @@ describe('GymPlanEdit draft and the picker', () => {
     expect(useGym.getState().alarmId).toBe(id);
   });
 });
+
+const refusedHaptics = () => jest.requireMock('expo-haptics') as { notificationAsync: jest.Mock };
+const flatStyle = (st: unknown): Record<string, unknown> => Object.assign({}, ...[st].flat(9).filter(Boolean));
+const isDanger = (text: string | RegExp) => flatStyle(screen.getByText(text).props.style).color === '#b3261e';
+
+describe('GymPlanEdit blocked Save', () => {
+  it('GLOW-GymPlanEdit-40 a rest of 5 seconds: Save buzzes, saves nothing and the line is red', async () => {
+    ppl();
+    await renderScreen(<GymPlanEdit />);
+    await fireEvent.changeText(screen.getByLabelText('Default rest'), '5');
+    const spy = jest.spyOn(useGym.getState(), 'savePlan');
+    spy.mockClear();
+    refusedHaptics().notificationAsync.mockClear();
+    await fireEvent.press(screen.getByText('Save'));
+    expect(spy).not.toHaveBeenCalled();
+    expect(refusedHaptics().notificationAsync).toHaveBeenCalledTimes(1);
+    expect(isDanger('Pick 10 to 600 seconds.')).toBe(true);
+    await fireEvent.changeText(screen.getByLabelText('Default rest'), '60');
+    expect(screen.queryByText('Pick 10 to 600 seconds.')).toBeNull();
+  });
+});

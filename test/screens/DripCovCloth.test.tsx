@@ -205,6 +205,18 @@ describe('ClothPhotos', () => {
 });
 
 describe('ClothAdd', () => {
+  it('DRIP-ClothAdd-23 Save with no name buzzes once, saves nothing and shows a red line that clears when fixed', async () => {
+    await renderScreen(<ClothAdd />);
+    const buzz = (jest.requireMock('expo-haptics') as { notificationAsync: jest.Mock }).notificationAsync;
+    buzz.mockClear();
+    await fireEvent.press(screen.getByLabelText('Save'));
+    expect(useWardrobe.getState().items).toHaveLength(0);
+    expect(buzz).toHaveBeenCalledTimes(1);
+    const flat = (st: unknown): Record<string, unknown> => Object.assign({}, ...[st].flat(9).filter(Boolean));
+    expect(flat(screen.getByText('Give it a name.').props.style).color).toBe('#b3261e');
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Tee');
+    expect(screen.queryByText('Give it a name.')).toBeNull();
+  });
   it('DRIP-ClothAdd-02 the name is trimmed on save', async () => {
     await renderScreen(<ClothAdd />);
     await fireEvent.changeText(screen.getByLabelText('Name'), '  Tee  ');

@@ -111,7 +111,7 @@ export default function GadgetAdd() {
       </View>
       <NameInput label="Name" value={name} onChangeText={setName} size={22} lh={32} placeholder={type} />
       <Labeled label="Type">
-        <Pills options={GADGET_TYPES} value={type} onChange={setType} />
+        <Pills wrap options={GADGET_TYPES} value={type} onChange={setType} />
       </Labeled>
       <Nudge ref={boughtBox}><DateField label="Got it on" value={boughtOn} onChange={setBoughtOn} max={today} /></Nudge>
       {errors.bought ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite">{errors.bought}</T> : null}
@@ -127,6 +127,7 @@ export default function GadgetAdd() {
       {warranty === null ? <Btn label="Add 1 year warranty" kind="s" onPress={() => setWarranty(plusYear(boughtOn))} /> : null}
       {errors.warranty ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite">{errors.warranty}</T> : null}
       {discard.sheet}
+      <Btn label="Save gadget" onPress={() => void save()} />
     </Screen>
   );
 }

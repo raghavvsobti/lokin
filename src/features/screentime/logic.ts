@@ -36,3 +36,23 @@ export function limitStatus(limit: { pkg: string; minutes: number }, s: Summary)
 /** Rows to store for one day. */
 export const toRows = (day: Day, list: readonly AppUse[]) =>
   list.map((a) => ({ day, pkg: a.pkg, label: a.label, category: a.category, ms: Math.round(a.ms), source: 'usage-access' as const }));
+
+/** A limit that went over today and has not been told about yet. */
+export type DueAlert = { limit: { id: string; pkg: string; minutes: number }; used: number };
+
+/**
+ * Which limits to tell the person about: over today's usage, live, and not already told on `today`.
+ * One notice per limit per day. In-app only: the app cannot read usage in the background yet, so no OS
+ * notification is scheduled; the notice is raised when the Screen time page refreshes.
+ */
+export function dueAlerts(
+  limits: readonly { id: string; pkg: string; minutes: number; lastAlertDay: Day | null; deletedAt: number | null }[],
+  s: Summary,
+  today: Day,
+): DueAlert[] {
+  return limits
+    .filter((l) => l.deletedAt === null && l.lastAlertDay !== today)
+    .map((l) => ({ limit: l, st: limitStatus(l, s) }))
+    .filter((x) => x.st.over)
+    .map((x) => ({ limit: { id: x.limit.id, pkg: x.limit.pkg, minutes: x.limit.minutes }, used: x.st.used }));
+}

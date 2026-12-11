@@ -2,7 +2,7 @@
  * The lokin UI kit. Each part mirrors a helper from the design canvas generator,
  * so screens read like their artboards in design/screens/<Name>.dc.html.
  */
-import { Children, Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Children, Fragment, useEffect, useState, type ReactNode, createContext, useContext } from 'react';
 import { Pressable, TextInput, View, type LayoutChangeEvent, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
@@ -47,15 +47,25 @@ function Plate({ bg, border, shadow, clip, bodyStyle, outerStyle, children, pres
 }
 
 /** Warm paper block: radius 24, 1.5 line border, hard 3px shadow. Pass `onPress` or `to` and it springs when pressed. */
-export function Card({ children, pad = 16, padH, padV, style, bg, onPress, to, accessibilityLabel, testID }: { children: ReactNode; pad?: number; padH?: number; padV?: number; style?: StyleProp<ViewStyle>; bg?: string; onPress?: () => void; to?: string; accessibilityLabel?: string; testID?: string }) {
+/** True for anything drawn inside a `Card`. */
+const InCard = createContext(false);
+
+export function Card({ children, pad = 16, padH, padV, style, bg, onPress, to, accessibilityLabel, testID, shell }: { /** A container such as a sheet body: cards inside it stay cards. */ shell?: boolean; children: ReactNode; pad?: number; padH?: number; padV?: number; style?: StyleProp<ViewStyle>; bg?: string; onPress?: () => void; to?: string; accessibilityLabel?: string; testID?: string }) {
   const { c, dark } = useTheme();
   const { outer, inner } = splitStyle(style);
   const go_ = onPress ?? (to ? () => go(to) : undefined);
+  const nested = useContext(InCard);
+  // A card inside a card draws flat: no second border, shadow or side padding. Date and time
+  // fields are cards of their own, and boxed inside another card they read as a box in a box.
+  if (nested && !bg) {
+    const flat = <View style={[outer, { paddingVertical: Math.min(padV ?? pad, 6) }, inner]}>{children}</View>;
+    return go_ ? <Pressable onPress={go_} accessibilityRole="button" accessibilityLabel={accessibilityLabel} testID={testID}>{flat}</Pressable> : flat;
+  }
   return (
     <Plate bg={bg ?? c.card} border={c.line} shadow={dark ? 'rgba(0,0,0,0.55)' : 'rgba(23,20,15,0.13)'} outerStyle={outer}
       bodyStyle={{ paddingHorizontal: padH ?? pad, paddingVertical: padV ?? pad, ...inner }}
       press={go_ ? { onPress: go_, label: accessibilityLabel, testID } : undefined}>
-      {children}
+      <InCard.Provider value={!shell}>{children}</InCard.Provider>
     </Plate>
   );
 }
@@ -184,6 +194,9 @@ export function Group({ rows, style }: { rows: RowSpec[]; style?: StyleProp<View
 const ROW_SPRING = { damping: 16, stiffness: 420, mass: 0.6 } as const;
 
 /** A row. Pressed it scales to 0.98 and takes a tint, and its chevron nudges 2px forward. Reduce motion keeps the tint only. */
+/** The room a row title keeps before the value moves to its own line. */
+const ROW_TITLE_MIN = 132;
+
 export function Row({ lead, title, sub, trail, to, onPress, chevron, first }: RowSpec & { first?: boolean }) {
   const { c } = useTheme();
   const reduce = useReducedMotion();
@@ -192,18 +205,29 @@ export function Row({ lead, title, sub, trail, to, onPress, chevron, first }: Ro
   const tint = useAnimatedStyle(() => ({ opacity: k.value }));
   const nudge = useAnimatedStyle(() => ({ transform: [{ translateX: 2 * k.value }] }));
   const press = onPress ?? (to ? () => go(to) : undefined);
+  const head = (
+    <>
+      {typeof title === 'string' ? <T lh={22}>{title}</T> : title}
+      {sub ? typeof sub === 'string' ? <T size={14} lh={19} color="sub">{sub}</T> : sub : null}
+    </>
+  );
   const inner = (
     <>
       {typeof lead === 'string' ? <Icon name={lead as IconName} /> : lead}
-      <View style={{ flex: 1, minWidth: 0 }}>
-        {typeof title === 'string' ? <T lh={22}>{title}</T> : title}
-        {sub ? typeof sub === 'string' ? <T size={14} lh={19} color="sub">{sub}</T> : sub : null}
-      </View>
-      {trail != null && trail !== '' ? (
-        <View style={{ maxWidth: '55%', flexShrink: 1, alignItems: 'flex-end' }}>
-          {typeof trail === 'string' || typeof trail === 'number' ? <T size={15} lh={20} color="sub" style={{ textAlign: 'right' }}>{trail}</T> : trail}
+      {/* A text value shares the line while both fit. When they do not, it drops under the title.
+          It never squeezes the title into broken words ("Medici / ne"). A value that is a control
+          (an input, a switch) keeps its place on the right: it sizes itself. */}
+      {typeof trail === 'string' || typeof trail === 'number' ? (
+        <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 2 }}>
+          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: ROW_TITLE_MIN, minWidth: 0 }}>{head}</View>
+          {trail !== '' ? <View testID="row-trail" style={{ maxWidth: '100%', flexShrink: 1 }}><T size={15} lh={20} color="sub">{trail}</T></View> : null}
         </View>
-      ) : null}
+      ) : (
+        <>
+          <View style={{ flex: 1, minWidth: 0 }}>{head}</View>
+          {trail != null ? <View style={{ maxWidth: '55%', flexShrink: 1, alignItems: 'flex-end' }}>{trail}</View> : null}
+        </>
+      )}
       {to || chevron ? <Animated.View testID="row-chevron" style={nudge}><Icon name="go" size={18} color="sub" /></Animated.View> : null}
     </>
   );

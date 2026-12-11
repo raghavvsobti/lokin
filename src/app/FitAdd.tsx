@@ -138,9 +138,7 @@ export default function FitAdd() {
         </View>
       </View>
       {problem ? <T size={14} lh={19} color="danger" accessibilityRole="alert">{problem}</T> : null}
-      <RowsCard>
-        <DateField label="Date" value={day} onChange={touched(setDay)} min={addDays(today, -365)} max={today} />
-      </RowsCard>
+      <DateField label="Date" value={day} onChange={touched(setDay)} min={addDays(today, -365)} max={today} />
       <Nudge ref={piecesBox} testID="pieces-box"><Labeled label="What you're wearing">
         <T size={14} lh={19} color="sub" accessibilityLiveRegion="polite" style={{ marginBottom: 8 }}>{`${on.length} tagged`}</T>
         {!items.length ? (
@@ -179,6 +177,7 @@ export default function FitAdd() {
         <SwitchRow first title="Send worn pieces to the wash" on={washOn} onChange={(v) => { setDirty(true); setWashMode(v ? 'on' : 'off'); }} />
       </RowsCard>
       {node}
+      <Btn label="Save fit" onPress={() => void save()} />
     </Screen>
   );
 }

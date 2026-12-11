@@ -92,7 +92,7 @@ export default function MedAdd() {
     up({ labelPhoto: r.value[0] ?? null });
   };
 
-  if (gone) return <Screen gap={12} header={<Header title="Medicine" back={{ label: 'Medicine', to: 'Medicine' }} />}><EmptyState title="This isn't here anymore." body="This medicine is gone." action={{ label: 'Back', onPress: () => back('Medicine') }} /></Screen>;
+  if (gone) return <Screen gap={16} header={<Header title="Medicine" back={{ label: 'Medicine', to: 'Medicine' }} />}><EmptyState title="This isn't here anymore." body="This medicine is gone." action={{ label: 'Back', onPress: () => back('Medicine') }} /></Screen>;
 
   const expiryMonth = m.expiry ? { y: +m.expiry.slice(0, 4), m: +m.expiry.slice(5, 7) } : null;
   const reminderNote = !m.remindTimes.length ? null : !pingOn ? 'The medicine ping is off in Pings.' : deniedNote || perm === 'denied' || perm === 'blocked' ? 'Notifications are off, so this will not ring.' : null;
@@ -100,7 +100,7 @@ export default function MedAdd() {
   const err = (k: typeof at) => (error && at === k ? <T size={15} lh={20} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>{error}</T> : null);
 
   return (
-    <Screen gap={12}
+    <Screen gap={16}
       header={<Header title={existing ? m.name || 'Medicine' : 'New medicine'} sub="Copy every number from the label" back={{ label: 'Cancel', to: 'Medicine' }} onBack={ask} right={<NavBtn label="Save" onPress={onSave} />} />}>
       <Card padH={16} padV={12}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -129,9 +129,9 @@ export default function MedAdd() {
         <EditRow title="Warnings" value={m.warnings} onChangeText={(warnings) => up({ warnings })} placeholder="From label" />
       </RowsCard></Nudge>
       {err('rows')}
-      <Card><Labeled label="Used when you feel">
+      <Labeled label="Used when you feel">
         <Chips options={SYMPTOMS} values={m.symptoms as never} onToggle={(v) => up({ symptoms: m.symptoms.includes(v) ? m.symptoms.filter((x) => x !== v) : [...m.symptoms, v] })} />
-      </Labeled></Card>
+      </Labeled>
       <Card>
         {useDay
           ? <DateField label="Expires" value={m.expiry} onChange={(d) => up({ expiry: d, expiryPrecision: 'day' })} onClear={() => up({ expiry: null })} />
@@ -158,8 +158,9 @@ export default function MedAdd() {
         </Card></Nudge>
       ) : null}
       {err('course')}
-      <Card>
+      <Card style={{ gap: 8, alignItems: 'stretch' }}>
         <T w={600}>Remind me at</T>
+        {m.remindTimes.length === 0 ? <T size={14} lh={19} color="sub">Add a time for each dose. Twice a day? Add two.</T> : null}
         {m.remindTimes.map((t, i) => (
           <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ flex: 1 }}><TimeField label={`Reminder ${i + 1}`} value={t} onChange={(v) => up({ remindTimes: m.remindTimes.map((x, j) => (j === i ? v : x)) })} /></View>
@@ -168,7 +169,7 @@ export default function MedAdd() {
             </Pressable>
           </View>
         ))}
-        {m.remindTimes.length < 4 ? <Btn label="Add a time" kind="s" onPress={() => up({ remindTimes: [...m.remindTimes, 540] })} /> : null}
+        {m.remindTimes.length < 4 ? <Btn label={m.remindTimes.length ? 'Add another time' : 'Add a time'} kind="s" onPress={() => up({ remindTimes: [...m.remindTimes, [540, 1260, 780, 1020].find((t) => !m.remindTimes.includes(t)) ?? 540] })} /> : null}
         {reminderNote ? (
           <View>
             <T size={14} lh={19} color="sub">{reminderNote}</T>
@@ -176,6 +177,7 @@ export default function MedAdd() {
           </View>
         ) : null}
       </Card>
+      <Btn label={existing ? 'Save changes' : 'Save medicine'} onPress={onSave} />
       {existing ? <TextBtn label="Delete medicine" onPress={() => setDel(true)} /> : null}
       <Note>lokin never fills in a dose. Unsure? Ask your pharmacist.</Note>
 

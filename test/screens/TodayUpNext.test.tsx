@@ -2,7 +2,7 @@
 import Main from '@/app/index';
 import { useCalendar } from '@/features/calendar/store';
 import { useHabits, empty as habitsEmpty } from '@/features/habits/store';
-import { isDone } from '@/features/habits/streak';
+import { isDone, isSkipped } from '@/features/habits/streak';
 import { useToday, empty as todayEmpty } from '@/features/today/store';
 import { registry } from '@/lib/registry';
 import { dayKey } from '@/lib/time';
@@ -45,17 +45,38 @@ describe('Today, up next and the habit sheet', () => {
     expect(screen.queryByText(/^Next: /)).toBeNull();
   });
 
-  it('TODAY-Sheet-01 a long press opens the sheet with See streak and Edit, and no Skip', async () => {
+  it('TODAY-Sheet-01 a long press opens the sheet with Skip today, See streak and Edit', async () => {
     const id = addHabit('Gym', 18 * 60);
     await renderScreen(<Main />);
     await fireEvent(screen.getByLabelText(/^Gym, /), 'longPress');
     expect(screen.getByText('See streak')).toBeTruthy();
     expect(screen.getByText('Edit')).toBeTruthy();
-    expect(screen.queryByText('Skip today')).toBeNull();
+    expect(screen.getByText('Skip today')).toBeTruthy();
     // The long press did not tick it.
     expect(isDone(useHabits.getState(), id, dayKey())).toBe(false);
     await fireEvent.press(screen.getByText('See streak'));
     expect(push).toHaveBeenLastCalledWith({ pathname: '/Habit', params: { id } });
+  });
+
+  it('TODAY-Sheet-03 Skip today greys the row with a Skipped tag and leaves the count, and Undo skip brings it back', async () => {
+    const id = addHabit('Gym', 18 * 60);
+    await renderScreen(<Main />);
+    await fireEvent(screen.getByLabelText(/^Gym, /), 'longPress');
+    await fireEvent.press(screen.getByText('Skip today'));
+    expect(isSkipped(useHabits.getState(), id, dayKey())).toBe(true);
+    expect(screen.getByText('Skipped')).toBeTruthy();
+    await fireEvent(screen.getByLabelText(/skipped today$/), 'longPress');
+    await fireEvent.press(screen.getByText('Undo skip'));
+    expect(isSkipped(useHabits.getState(), id, dayKey())).toBe(false);
+    expect(screen.queryByText('Skipped')).toBeNull();
+  });
+
+  it('TODAY-Sheet-04 a ticked habit has no Skip today', async () => {
+    const id = addHabit('Gym', 18 * 60);
+    useHabits.getState().tick(id, dayKey(), true);
+    await renderScreen(<Main />);
+    await fireEvent(screen.getByLabelText(/^Gym, /), 'longPress');
+    expect(screen.queryByText('Skip today')).toBeNull();
   });
 
   it('TODAY-Sheet-02 Edit opens HabitAdd with the habit id', async () => {

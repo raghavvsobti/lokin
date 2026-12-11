@@ -136,12 +136,14 @@ export default function Onboard() {
         </>
       ) : null}
       {step === 'water' ? (
-        <Card padH={16} padV={16} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Card padH={16} padV={16}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Pressable onPress={() => write({ waterGoalMl: Math.max(WATER_MIN, goal - WATER_STEP) })} accessibilityRole="button" accessibilityLabel="Less water"
             style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}><T size={24} w={600}>-</T></Pressable>
           <T size={32} lh={36} w={800} title accessibilityLiveRegion="polite">{litres(goal)}</T>
           <Pressable onPress={() => write({ waterGoalMl: Math.min(WATER_MAX, goal + WATER_STEP) })} accessibilityRole="button" accessibilityLabel="More water"
             style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}><T size={24} w={600}>+</T></Pressable>
+        </View>
         </Card>
       ) : null}
       {step === 'birthdays' ? (

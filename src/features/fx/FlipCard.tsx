@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Animated, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { haptic } from '@/lib/haptics';
+import { HeroTheme } from '@/theme';
 
 const STILL = typeof process !== 'undefined' && !!process.env?.JEST_WORKER_ID;
 
@@ -24,8 +25,8 @@ export function FlipCard({ front, back, label, bg, style }: { front: ReactNode; 
   return (
     <Pressable onPress={flip} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={flipped ? 'Flips back to the word' : 'Flips to the meaning'} accessibilityState={{ expanded: flipped }}>
       <View style={[{ minHeight: 340 }, style]}>
-        <Animated.View style={[face, { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, transform: [{ perspective: 900 }, { rotateY: deg('0deg', '180deg') }] }]}>{front}</Animated.View>
-        <Animated.View style={[face, { flex: 1, minHeight: 340, transform: [{ perspective: 900 }, { rotateY: deg('180deg', '360deg') }] }]}>{back}</Animated.View>
+        <Animated.View style={[face, { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, transform: [{ perspective: 900 }, { rotateY: deg('0deg', '180deg') }] }]}><HeroTheme>{front}</HeroTheme></Animated.View>
+        <Animated.View style={[face, { flex: 1, minHeight: 340, transform: [{ perspective: 900 }, { rotateY: deg('180deg', '360deg') }] }]}><HeroTheme>{back}</HeroTheme></Animated.View>
       </View>
     </Pressable>
   );

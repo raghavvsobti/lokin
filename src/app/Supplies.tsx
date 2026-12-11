@@ -107,7 +107,7 @@ export default function Supplies() {
       {trip ? (
         <Group rows={[{ lead: 'bag', title: 'Grocery trips', sub: tripLine(trip, today), trail: trip.total.map((m) => formatMoney(m)).join(' and ') || undefined, to: 'Lists' }]} />
       ) : null}
-      <Note>Running low? Tap Remind. It lands in Reminders and your shopping list, with the last price.</Note>
+      <Note>Running low? Tap Add to list. It lands on your shopping list with the last price, and pings you if refill pings are on.</Note>
       <Sheet open={!!menu} onClose={() => setMenu(null)} title={menu?.name ?? ''}>
         <Btn label="Bought it" kind="s" onPress={() => { const s = menu; setMenu(null); if (s) go('SupplyItem', { id: s.id, buy: '1' }); }} />
         <Btn label="Remind me" kind="s" onPress={async () => { const s = menu; setMenu(null); if (s) { const r = await remindMe(s.id); if (explainGate(r.gate, 'refill')) toast(`Reminder set for ${s.name}`); } }} />

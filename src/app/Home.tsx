@@ -28,14 +28,16 @@ function ChoreRow({ c: chore, today, first, onOpen }: { c: Chore; today: string;
     <Pressable onPress={() => onOpen(chore)} accessibilityRole="button" accessibilityLabel={label}
       accessibilityActions={[{ name: 'done', label: 'Done today' }, { name: 'edit', label: 'Edit' }, { name: 'delete', label: 'Delete' }]}
       onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'edit') go('HomeAdd', { id: chore.id }); else onOpen(chore); }}
-      style={({ pressed }) => ({ ...rowWrap, minHeight: 50, paddingVertical: 8, borderTopWidth: first ? 0 : 1, borderTopColor: c.line, opacity: pressed ? 0.6 : 1 })}>
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', columnGap: 12, minHeight: 50, paddingVertical: 8, borderTopWidth: first ? 0 : 1, borderTopColor: c.line, opacity: pressed ? 0.6 : 1 })}>
       <Icon name={LEAD[chore.for]} />
-      <View style={rowMain}>
-        <T lh={22}>{chore.name}</T>
-        <T size={14} lh={19} color="sub">{chore.note || everyLine(chore.everyMonths)}</T>
-      </View>
-      <View style={{ flexShrink: 1, alignItems: 'flex-end' }}>
-        {d.soon ? <Strong color={d.overdue ? 'danger' : 'ink'}>{d.text}</Strong> : <T size={15} lh={20} color="sub" style={{ textAlign: 'right' }}>{d.text}</T>}
+      <View style={[rowWrap, { flex: 1, minWidth: 0 }]}>
+        <View style={rowMain}>
+          <T lh={22}>{chore.name}</T>
+          <T size={14} lh={19} color="sub">{chore.note || everyLine(chore.everyMonths)}</T>
+        </View>
+        <View style={{ flexShrink: 1, alignItems: 'flex-end' }}>
+          {d.soon ? <Strong color={d.overdue ? 'danger' : 'ink'}>{d.text}</Strong> : <T size={15} lh={20} color="sub" style={{ textAlign: 'right' }}>{d.text}</T>}
+        </View>
       </View>
     </Pressable>
   );

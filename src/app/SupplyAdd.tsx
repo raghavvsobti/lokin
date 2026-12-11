@@ -13,7 +13,7 @@ import { live } from '@/lib/record';
 import { back, go } from '@/lib/routes';
 import { useDayKey, type Day } from '@/lib/time';
 import { HERO } from '@/theme';
-import { DateField, Group, Header, Labeled, NameCard, NavBtn, Note, Nudge, Pills, refuse, Screen, T, type NudgeRef } from '@/ui';
+import { Btn, DateField, Group, Header, Labeled, NameCard, NavBtn, Note, Nudge, Pills, refuse, Screen, T, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/SupplyAdd.dc.html */
 
@@ -116,6 +116,7 @@ export default function SupplyAdd() {
         custom={{ label: 'Or type a percent from 5 to 90', units: [{ label: '%', factor: 1 }], min: 5, max: 90, set: (n) => n }} />
       {discard.sheet}
       <View />
+      <Btn label="Save item" onPress={() => void save()} />
     </Screen>
   );
 }

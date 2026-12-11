@@ -7,7 +7,7 @@
  */
 import { eachDay, addDays, dayKey, weekday, type Day } from '@/lib/time';
 import { create } from '@/lib/record';
-import type { Celebration, DaySnapshot, DayState, Habit, HabitsData, HabitTick, Modes } from './types';
+import type { Celebration, DaySnapshot, DayState, Habit, HabitsData, HabitSkip, HabitTick, Modes } from './types';
 
 export const MILESTONES = [7, 14, 30, 50, 100, 365] as const;
 /** Freezes in hand never go above this. */
@@ -17,7 +17,7 @@ export const FREEZE_EVERY = 7;
 const MAX_WALK = 4000;
 
 /** What the streak maths reads. A test can pass just these. */
-export type Hist = Pick<HabitsData, 'habits' | 'ticks' | 'snapshots' | 'target'> & Partial<Pick<HabitsData, 'celebrations' | 'settledThrough'>>;
+export type Hist = Pick<HabitsData, 'habits' | 'ticks' | 'snapshots' | 'target'> & Partial<Pick<HabitsData, 'celebrations' | 'settledThrough' | 'skips'>>;
 
 const todayKey = (): Day => dayKey();
 
@@ -40,6 +40,20 @@ function indexTicks(ticks: HabitTick[]): void {
   }
   byHabit.set(ticks, h);
   byDay.set(ticks, d);
+}
+
+const skipIndex = new WeakMap<HabitSkip[], Set<string>>();
+const NO_SKIPS: HabitSkip[] = [];
+
+/** Did the user skip this habit on that day? A skipped habit is not planned, so it is never missed. */
+export function isSkipped(d: Pick<Hist, 'skips'>, id: string, day: Day): boolean {
+  const skips = d.skips ?? NO_SKIPS;
+  let set = skipIndex.get(skips);
+  if (!set) {
+    set = new Set(skips.filter((s) => s.deletedAt === null).map((s) => `${s.habitId}|${s.day}`));
+    skipIndex.set(skips, set);
+  }
+  return set.has(`${id}|${day}`);
 }
 
 export const isDone = (d: Pick<Hist, 'ticks'>, id: string, day: Day): boolean => {
@@ -85,7 +99,7 @@ function stateOf(needed: number, counted: number): DayState {
 
 /** A day worked out from today's habits and ticks. */
 export function liveDay(d: Hist, k: Day, modes: Modes): DayInfo {
-  const planned = d.habits.filter((h) => scheduledOn(h, k, modes));
+  const planned = d.habits.filter((h) => scheduledOn(h, k, modes) && !isSkipped(d, h.id, k));
   const counting = planned.filter((h) => h.counts && k >= h.flameFrom);
   const done = doneOn(d, k);
   const needed = needOf(d.target, counting.length);
@@ -109,7 +123,7 @@ export function dayInfo(d: Hist, k: Day, modes: Modes): DayInfo {
 
 /** Habits planned for a day that count toward the main flame. */
 export function plannedFor(d: Hist, k: Day, modes: Modes): Habit[] {
-  return d.habits.filter((h) => scheduledOn(h, k, modes) && h.counts && k >= h.flameFrom);
+  return d.habits.filter((h) => scheduledOn(h, k, modes) && !isSkipped(d, h.id, k) && h.counts && k >= h.flameFrom);
 }
 
 export const needed = (d: Hist, k: Day, modes: Modes): number => dayInfo(d, k, modes).needed;
@@ -241,7 +255,7 @@ export function mainBest(d: Hist, modes: Modes, now: Day = todayKey()): number {
 /** Was the habit planned on that day? A closed day answers from its snapshot. */
 export const scheduledThen = (d: Hist, h: Habit, k: Day, modes: Modes): boolean => {
   const s = snapshotOf(d, k);
-  return s ? s.planned.includes(h.id) : scheduledOn(h, k, modes);
+  return s ? s.planned.includes(h.id) : scheduledOn(h, k, modes) && !isSkipped(d, h.id, k);
 };
 
 /** A habit's run and the day it started. A tick on a day it was not planned still adds 1. */
@@ -301,6 +315,7 @@ const BLANK: CellState = { fill: false, missed: false, label: '' };
 export function habitCell(d: Hist, h: Habit, k: Day, modes: Modes, now: Day = todayKey()): CellState {
   if (isDone(d, h.id, k)) return { fill: true, missed: false, label: '' };
   if (k > now || k < h.activeFrom) return BLANK;
+  if (isSkipped(d, h.id, k)) return { fill: false, missed: false, label: 'skipped' };
   if (!scheduledThen(d, h, k, modes)) {
     const mode = snapshotOf(d, k)?.mode ?? modes[k];
     return { fill: false, missed: false, label: mode && h.pauseIn.includes(mode) ? mode.toLowerCase() : 'rest' };

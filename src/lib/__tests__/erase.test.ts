@@ -17,7 +17,7 @@ async function load() {
   const as = (require('@react-native-async-storage/async-storage') as { default: { clear(): Promise<void>; getAllKeys(): Promise<string[]>; getItem(k: string): Promise<string | null> } }).default;
   await as.clear();
   const { persisted } = require('../store') as { persisted: (n: never, s: StoreSpec<D, A>) => Store };
-  const habits = persisted('habits' as never, spec);
+  const habits = persisted('zen' as never, spec);
   const water = persisted('water' as never, spec);
   const { registry } = require('../registry') as typeof import('../registry');
   const { storage } = require('../storage') as typeof import('../storage');
@@ -75,20 +75,20 @@ describe('eraseThisPhone', () => {
     jest.resetModules();
     const as = (require('@react-native-async-storage/async-storage') as { default: { clear(): Promise<void>; setItem(k: string, v: string): Promise<void>; getItem(k: string): Promise<string | null> } }).default;
     await as.clear();
-    await as.setItem('lokin.habits', JSON.stringify({ state: { items: ['old'] }, version: 1 }));
+    await as.setItem('lokin.zen', JSON.stringify({ state: { items: ['old'] }, version: 1 }));
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
     const { persisted } = require('../store') as { persisted: (n: never, s: StoreSpec<D, A>) => Store };
-    const habits = persisted('habits' as never, { ...spec, migrations: { 2: () => { throw new Error('boom'); } } });
+    const habits = persisted('zen' as never, { ...spec, migrations: { 2: () => { throw new Error('boom'); } } });
     const { registry } = require('../registry') as typeof import('../registry');
     const { storage } = require('../storage') as typeof import('../storage');
     const { eraseThisPhone } = require('../erase') as typeof import('../erase');
     await registry.whenHydrated();
-    expect(registry.get('habits' as never)?.health()).toBe('readonly');
+    expect(registry.get('zen' as never)?.health()).toBe('readonly');
     await eraseThisPhone();
-    expect(registry.get('habits' as never)?.health()).toBe('ok');
+    expect(registry.get('zen' as never)?.health()).toBe('ok');
     habits.getState().add('new');
     await storage.flush();
-    expect(JSON.parse((await as.getItem('lokin.habits')) ?? '{}').state).toEqual({ items: ['new'] });
+    expect(JSON.parse((await as.getItem('lokin.zen')) ?? '{}').state).toEqual({ items: ['new'] });
   });
 
   it('FOUND-Erase-02 a change after the erase never brings old data back', async () => {
@@ -98,7 +98,7 @@ describe('eraseThisPhone', () => {
     await eraseThisPhone();
     habits.getState().add('new');
     await storage.flush();
-    expect(JSON.parse((await as.getItem('lokin.habits')) ?? '{}').state).toEqual({ items: ['new'] });
+    expect(JSON.parse((await as.getItem('lokin.zen')) ?? '{}').state).toEqual({ items: ['new'] });
   });
 
   it('FOUND-Erase-03 keepIdentity keeps the name and onboarding but not demo or data', async () => {

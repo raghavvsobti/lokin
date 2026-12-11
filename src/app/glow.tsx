@@ -12,6 +12,9 @@ import { ExpiryRow, DoseRow } from '@/features/medicine/MedRow';
 import { daysLeft, live, onGlowList } from '@/features/medicine/logic';
 import { useMedicine } from '@/features/medicine/store';
 import { ChunkyArc } from '@/features/glow/ChunkyArc';
+import { WeekCard } from '@/features/glow/WeekCard';
+import { weekSummary } from '@/features/glow/week';
+import { useGym } from '@/features/gym/store';
 import { CountText, Rise, Spring } from '@/features/glow/fx';
 import { goalOr, waterStep, fill } from '@/features/water/logic';
 import { addWater } from '@/features/water/actions';
@@ -22,7 +25,7 @@ import { upcomingFasts } from '@/features/calendar/fasts';
 import { useCalendar } from '@/features/calendar/store';
 import { go } from '@/lib/routes';
 import { useStat } from '@/lib/stats';
-import { useDayKey, useNow } from '@/lib/time';
+import { minOf, useDayKey, useNow } from '@/lib/time';
 import { useTheme } from '@/theme';
 import { Card, Field, Group, H2, Icon, Screen, Section, Seg, T, TabHeader, type RowSpec } from '@/ui';
 
@@ -42,8 +45,8 @@ function WaterCard() {
   const p = fill(goal, ml);
   return (
     <Card padH={16} padV={14}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <Pressable onPress={() => go('Water')} accessibilityRole="link" accessibilityLabel={`Open water, ${litres(ml).replace(/\s?L$/, ' litres')} of ${litres(goal).replace(/\s?L$/, '')}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 12 }}>
+        <Pressable onPress={() => go('Water')} accessibilityRole="link" accessibilityLabel={`Open water, ${litres(ml).replace(/\s?L$/, ' litres')} of ${litres(goal).replace(/\s?L$/, '')}`} style={{ flexGrow: 1, flexShrink: 1, flexBasis: 190, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <ChunkyArc size={84} stroke={14} pct={p} color={c.water} label={`Water, ${Math.round(p * 100)}% of the goal`}>
             <T size={15} w={700} title>{`${Math.round(p * 100)}%`}</T>
           </ChunkyArc>
@@ -53,10 +56,12 @@ function WaterCard() {
             <T size={14} lh={19} color="sub">of {litres(goal)}</T>
           </View>
         </Pressable>
-        <Spring onPress={() => addWater(step.ml)} accessibilityRole="button" accessibilityLabel={`Add ${step.label}`}
-          style={{ minHeight: 48, minWidth: 48, paddingHorizontal: 18, borderRadius: 24, backgroundColor: c.water, justifyContent: 'center' }}>
-          <T w={700} color={c.onwater}>{step.label}</T>
-        </Spring>
+        <View style={{ flexGrow: 1, flexBasis: 110 }}>
+          <Spring onPress={() => addWater(step.ml)} accessibilityRole="button" accessibilityLabel={`Add ${step.label}`}
+            style={{ minHeight: 48, paddingHorizontal: 18, borderRadius: 24, backgroundColor: c.water, alignItems: 'center', justifyContent: 'center' }}>
+            <T w={700} color={c.onwater} center>{step.label}</T>
+          </Spring>
+        </View>
       </View>
     </Card>
   );
@@ -94,6 +99,25 @@ function MealCard() {
         placeholder="What is on the plate?" multiline accessibilityLabel="What you ate" />
     </Card>
   );
+}
+
+/** The weekly summary, fed from the water, medicine, gym and sleep logs. */
+function WeekSection() {
+  const today = useDayKey();
+  const at = useNow();
+  const entries = useWater((s) => s.entries);
+  const history = useWater((s) => s.goalHistory);
+  const meds = useMedicine((s) => s.meds);
+  const doses = useMedicine((s) => s.doses);
+  const sessions = useGym((s) => s.sessions);
+  const plan = useGym((s) => s.days);
+  const body = useGlow((s) => s.body);
+  const nowMin = minOf(at);
+  const summary = useMemo(
+    () => weekSummary({ today, nowMin, water: entries, goalOn: (d) => goalOr(history, d), meds, doses, sessions, plan, body }),
+    [today, nowMin, entries, history, meds, doses, sessions, plan, body],
+  );
+  return <WeekCard summary={summary} />;
 }
 
 export default function Glow() {
@@ -135,6 +159,7 @@ export default function Glow() {
 
   return (
     <Screen tab="health" gap={16} header={<TabHeader title="Glow" />}>
+      <WeekSection />
       <Rise i={0}><WaterCard /></Rise>
       <Rise i={1}><MealCard /></Rise>
       <Rise i={2}><Section title="Medicine" right="See all" onRight={() => go('Medicine')} /></Rise>

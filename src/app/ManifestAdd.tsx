@@ -289,17 +289,17 @@ export default function ManifestAdd() {
 
       <Card padH={16} padV={14}>
         <T size={15} lh={20} color="sub" style={{ marginBottom: 10 }}>Each time, I will</T>
-        <Pills options={MODES} value={mode} onChange={(v) => { setMode(v); setError(''); }} />
+        <Pills wrap options={MODES} value={mode} onChange={(v) => { setMode(v); setError(''); }} />
       </Card>
 
       <Nudge ref={timesBox}><View style={{ gap: 8 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, paddingHorizontal: 4 }}>
-          <T size={15} lh={20} color="sub">Remind me at</T>
-          <T size={14} lh={19} color="sub" style={{ flexShrink: 1, textAlign: 'right' }}>{`${slots.length} a day. All needed for the flame`}</T>
+        <View style={{ paddingHorizontal: 4 }}>
+          <T size={15} lh={20} w={600}>Remind me at</T>
+          <T size={14} lh={19} color="sub">{`${slots.length} a day. All needed for the flame`}</T>
         </View>
         {slots.map((s, i) => (
-          <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ flex: 1 }}>
+          <View key={s.id} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 }}>
+            <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 220 }}>
               <TimeField label={`Time ${i + 1}, ${partOfDay(s.minutes).toLowerCase()}`} value={s.minutes} onChange={(m) => setTime(i, m)} />
             </View>
             <Pressable onPress={() => { setSlots((l) => l.filter((x) => x.id !== s.id)); setError(''); }} accessibilityRole="button" accessibilityLabel={`Remove ${formatTime(s.minutes)}`}
@@ -333,6 +333,7 @@ export default function ManifestAdd() {
         onCancel={() => setConfirm(null)} onConfirm={() => { setConfirm(null); void discard(); }} />
       <ConfirmSheet open={confirm === 'replace'} title="Replace your recording?" body="The old one stays until you save." confirmLabel="Replace" cancelLabel="Keep it"
         onCancel={() => setConfirm(null)} onConfirm={() => { setConfirm(null); void beginRecording(); }} />
+      <Btn label="Save manifestation" onPress={() => void onSave()} />
     </Screen>
   );
 }

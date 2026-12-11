@@ -75,7 +75,7 @@ describe('PLATFORM store contract', () => {
     const as = (require('@react-native-async-storage/async-storage') as { default: Loaded['as'] }).default;
     await as.clear();
     const { persisted } = require('../store') as { persisted: Loaded['persisted'] };
-    const habits = persisted('habits' as never, spec());
+    const habits = persisted('zen' as never, spec());
     const notes = persisted('notes' as never, spec());
     const { registry } = require('../registry') as { registry: Loaded['registry'] };
     const { applyDemo } = require('../demo') as typeof import('../demo');

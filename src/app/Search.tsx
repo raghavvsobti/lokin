@@ -35,14 +35,16 @@ export default function Search() {
 
   return (
     <Screen header={<Header title="Search" back={{ label: 'Back', to: 'Main' }} />} gap={16}>
-      <Card padH={16} padV={4} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60 }}>
+      <Card padH={16} padV={4}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60 }}>
         <Icon name="find" size={24} color="sub" />
-        <Field value={q} onChangeText={setQ} autoFocus size={20} lh={26} placeholder="Find anything" accessibilityLabel="Find anything" returnKeyType="search" autoCorrect={false} style={{ flex: 1, minHeight: 52 }} />
+        <Field value={q} onChangeText={setQ} autoFocus size={20} lh={26} placeholder="Find anything" accessibilityLabel="Find anything" returnKeyType="search" autoCorrect={false} style={{ flex: 1, minWidth: 0, minHeight: 52 }} />
         {q ? (
           <Press onPress={() => { setQ(''); setExpanded({}); }} accessibilityRole="button" accessibilityLabel="Clear search" style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}>
             <View style={{ transform: [{ rotate: '45deg' }] }}><Icon name="plus" size={22} color="sub" /></View>
           </Press>
         ) : null}
+        </View>
       </Card>
 
       {blank ? (

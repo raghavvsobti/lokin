@@ -303,7 +303,7 @@ type GadgetService = Meta & { gadgetId: string, date: string, what: string, pric
 | STASH-Supplies-17 | P1 | component | Item with no purchases | Render | "Not bought yet", no bar (R11) |
 | STASH-Supplies-18 | P4 | component | 300 items | Render | Virtualised, no frame over 32 ms in the perf harness (R11) |
 | STASH-Supplies-19 | P1 | component | Purchases in INR and USD | Render rows | Each row uses its own currency (R12) |
-| STASH-Supplies-20 | P1 | component | Note text | Render | Equals the artboard line (R7) |
+| STASH-Supplies-20 | P1 | component | Note text | Render | Reads "Running low? Tap Add to list. It lands on your shopping list with the last price, and pings you if refill pings are on." (matches the button) |
 
 ### SupplyItem (`src/app/SupplyItem.tsx`)
 

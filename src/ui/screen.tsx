@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { keyboardBehavior } from './keyboard';
 import * as Router from 'expo-router';
-import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -65,11 +65,11 @@ export function Header({ title, sub, back, right, onBack }: { title: string; sub
 
 
 /** The lokin wordmark: tomato square with a padlock, then "lokin" in Gabarito 800. */
-export function Logo() {
+export function Logo({ compact }: { compact?: boolean }) {
   return (
     <Pressable onPress={() => go('Main')} accessibilityRole="button" accessibilityLabel="lokin home" style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-      <BrandMark size={32} tile />
-      <T size={25} lh={30} w={800} title em={-0.03}>lokin</T>
+      <BrandMark size={compact ? 36 : 32} tile />
+      {compact ? null : <T size={25} lh={30} w={800} title em={-0.03}>lokin</T>}
     </Pressable>
   );
 }
@@ -84,6 +84,9 @@ export function TabHeader({ title, sub, mid, right }: { title: string; sub?: Rea
   const unread = useInbox(selectUnread);
   const name = useSettings((s) => s.name);
   const initial = initialOf(name);
+  const win = useWindowDimensions();
+  // Width as text sees it: a large system font makes the row tighter the same way a narrow screen does.
+  const roomy = win.width / Math.max(1, win.fontScale);
   const feel = useContext(ScrollCtx);
   const reduce = useReducedMotion();
   const shrink = useSharedValue(0);
@@ -101,7 +104,10 @@ export function TabHeader({ title, sub, mid, right }: { title: string; sub?: Rea
         {right}
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-        <Logo />
+        {/* Today adds a streak chip and + to this row. With them, the word would slide under the
+            buttons on a narrow or large-font phone, so the mark stands alone there, and on the very
+            tightest screens it steps aside: the big title below already says where you are. */}
+        {mid && roomy < 372 ? null : <Logo compact={!!mid && roomy < 470} />}
         <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>{mid}</View>
         <Pressable onPress={() => go('Search')} accessibilityRole="button" accessibilityLabel="Search"
           style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>

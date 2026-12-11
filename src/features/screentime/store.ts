@@ -20,6 +20,8 @@ export type ScreenTimeActions = {
   /** One limit per app or kind of app. Saving again changes its minutes. */
   setLimit: (pkg: string, minutes: number) => void;
   removeLimit: (id: string) => void;
+  /** Remember that these limits were announced on `day`, so they do not repeat that day. */
+  markAlerted: (ids: readonly string[], day: Day) => void;
 };
 
 export type ScreenTimeData = { usage: AppUsageDay[]; limits: AppLimit[]; sync: { lastSyncedDay: Day | null; access: 'unsupported' | 'needsAccess' | 'granted' | 'revoked' } };
@@ -76,6 +78,7 @@ export const useScreenTime = persisted('screentime', {
       if (old) return { limits: s.limits.map((l) => (l === old ? { ...l, minutes, updatedAt: now() } : l)) };
       return { limits: [...s.limits, create<AppLimit>({ pkg, minutes, lastAlertDay: null })] };
     }),
+    markAlerted: (ids, day) => set((s) => ({ limits: s.limits.map((l) => (ids.includes(l.id) ? { ...l, lastAlertDay: day } : l)) })),
     removeLimit: (id) => set((s) => ({ limits: s.limits.map((l) => (l.id === id ? { ...l, deletedAt: now(), updatedAt: now() } : l)) })),
   }),
 });

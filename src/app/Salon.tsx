@@ -27,14 +27,12 @@ function VisitRow({ v, index, count }: { v: Visit; index: number; count: number 
       }, pressed && { opacity: 0.6 }]}>
       <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: TINT[index % TINT.length], alignItems: 'center', justifyContent: 'center' }}><Icon d={GLOW_ICONS.scissors} size={26} /></View>
       <View style={rowMain}>
-        <T lh={22}>{formatDay(v.date, 'short')}</T>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12 }}>
+          <T lh={22} w={600}>{formatDay(v.date, 'short')}</T>
+          {v.price ? <T size={15} lh={22} color="sub">{formatMoney(v.price)}</T> : null}
+        </View>
         {sub ? <T size={14} lh={19} color="sub">{sub}</T> : null}
       </View>
-      {v.price ? (
-        <View style={{ flexShrink: 1, alignItems: 'flex-end' }}>
-          <T size={15} lh={20} color="sub" style={{ textAlign: 'right' }}>{formatMoney(v.price)}</T>
-        </View>
-      ) : null}
     </Pressable>
   );
 }

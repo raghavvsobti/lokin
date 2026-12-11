@@ -3,13 +3,13 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { DAY_NAMES, dayTitle, mmss, nameOf, parseDayParam, plannedFor, setsText, spokenTime, checkReps, checkWeightKg, savedText, staleSession, fromKg, toKg, weight } from '@/features/gym/logic';
+import { dayTitle, mmss, nameOf, parseDayParam, plannedFor, setsText, spokenTime, checkReps, checkWeightKg, savedText, staleSession, fromKg, toKg, weight } from '@/features/gym/logic';
 import { ChunkyArc } from '@/features/glow/ChunkyArc';
 import { Rise, Spring } from '@/features/glow/fx';
 import { FOCUS, activeOf, cfgOf, planDay, useGym } from '@/features/gym/store';
 import { haptic } from '@/lib/haptics';
 import { back, go } from '@/lib/routes';
-import { dayKey, useNow } from '@/lib/time';
+import { dayKey, now, useNow } from '@/lib/time';
 import { useTheme } from '@/theme';
 import { Btn, Card, ConfirmSheet, Field, Header, Icon, NavBtn, Screen, Sheet, T, toast } from '@/ui';
 
@@ -37,7 +37,7 @@ export default function GymDay() {
 
   // The timer reads the store's `restEndsAt`, so leaving the screen never resets it.
   const endsAt = mine?.restEndsAt ?? null;
-  const secs = endsAt ? Math.max(0, Math.ceil((endsAt - Date.now()) / 1000)) : g.defaultRestSec;
+  const secs = endsAt ? Math.max(0, Math.ceil((endsAt - now()) / 1000)) : g.defaultRestSec;
   void tick;
   useEffect(() => {
     if (!endsAt) return;
@@ -45,7 +45,7 @@ export default function GymDay() {
     return () => clearInterval(t);
   }, [endsAt]);
   useEffect(() => {
-    if (endsAt && endsAt <= Date.now()) { haptic.success(); useGym.getState().skipRest(mine!.id); }
+    if (endsAt && endsAt <= now()) { haptic.success(); useGym.getState().skipRest(mine!.id); }
   }, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const active = !!mine;
@@ -103,33 +103,41 @@ export default function GymDay() {
   };
 
   return (
-    <Screen tab="health" gap={10}
+    <Screen tab="health" gap={16}
       header={<Header title={dayTitle(plan.type)} sub={rest ? FOCUS.Rest : `${count} of ${total} sets done`} back={{ label: 'Gym era', to: 'GymPlan' }} right={rest ? undefined : <NavBtn label="Finish" onPress={onFinish} />} />}>
-      {!rest ? (
-        <Card padH={16} padV={12}>
+      {!rest && plan.exercises.length ? (
+        <Card padH={16} padV={14} style={{ gap: 12, alignItems: 'stretch' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ flex: 1 }} accessible accessibilityLabel={`Rest timer, ${spokenTime(secs)}`}>
+            <View style={{ flex: 1, minWidth: 0 }} accessible accessibilityLabel={`Rest timer, ${spokenTime(secs)}`}>
               <T size={15} lh={20} color="sub">Rest timer</T>
               <T size={30} lh={36} w={800} accessibilityLiveRegion={secs === 10 || secs === 0 ? 'polite' : 'none'}>{mmss(secs)}</T>
             </View>
             <ChunkyArc size={56} stroke={9} pct={total ? count / total : 0} color={c.tint} label={`${count} of ${total} sets done`}>
               <T size={13} lh={18} w={700}>{total ? `${Math.round((count / total) * 100)}%` : '0%'}</T>
             </ChunkyArc>
-            <Btn label="Skip" kind="s" disabled={!endsAt} onPress={() => mine && useGym.getState().skipRest(mine.id)} />
-            <Btn label={endsAt ? 'Pause' : 'Start'} onPress={onTimer} />
           </View>
+          {mine ? (
+            <Btn label={endsAt ? 'Skip rest' : 'Start rest'} kind={endsAt ? 's' : 'p'} onPress={onTimer} />
+          ) : (
+            <T size={14} lh={19} color="sub">Tick your first set to start the workout. The rest timer starts itself after every set.</T>
+          )}
         </Card>
       ) : null}
       {plan.exercises.map((id, n) => {
         const cfg = cfgOf(g.cfg, id);
         return (
           <Rise key={id} i={n + 1}>
-          <Card padH={16} padV={12} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Pressable onPress={() => go('Exercise', { id, day: String(day) })} accessibilityRole="link" style={{ flex: 1, minWidth: 44, minHeight: 44, justifyContent: 'center' }}>
-              <T lh={22} w={600}>{nameOf(id)}</T>
-              <T size={14} lh={19} color="sub">{setsText(cfg, g.units)}</T>
-            </Pressable>
-            <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end', maxWidth: 150 }}>
+          <Card padH={16} padV={12} style={{ gap: 10, alignItems: 'stretch' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Pressable onPress={() => go('Exercise', { id, day: String(day) })} accessibilityRole="link" style={{ flex: 1, minWidth: 44, minHeight: 44, justifyContent: 'center' }}>
+                <T lh={22} w={600}>{nameOf(id)}</T>
+                <T size={14} lh={19} color="sub">{setsText(cfg, g.units)}</T>
+              </Pressable>
+              <Pressable onPress={() => openEdit(id, 0)} accessibilityRole="button" accessibilityLabel={`Edit sets, ${nameOf(id)}`} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="pen" size={18} color="sub" />
+              </Pressable>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
               {Array.from({ length: cfg.sets }, (_, k) => {
                 const on = ticked(id, k);
                 const row = mine?.sets.find((x) => x.exerciseId === id && x.index === k);
@@ -137,24 +145,20 @@ export default function GymDay() {
                 const label = `${nameOf(id)}, set ${k + 1} of ${cfg.sets}, ${w ? weight(w, g.units) : 'body weight'}, ${row?.reps ?? cfg.reps} reps${on ? ', done' : ', not done'}`;
                 return (
                   <Spring key={k} onPress={() => doTick(id, k)} onLongPress={() => openEdit(id, k)} accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked: on }}
-                    style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: on ? c.tint : c.fill, alignItems: 'center', justifyContent: 'center' }}>
-                    <T size={15} w={600} color={on ? c.onink : c.ink}>{String(k + 1)}</T>
+                    style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: on ? c.tint : c.fill, alignItems: 'center', justifyContent: 'center' }}>
+                    <T size={16} w={600} color={on ? c.onink : c.ink}>{String(k + 1)}</T>
                   </Spring>
                 );
               })}
             </View>
-            <Pressable onPress={() => openEdit(id, 0)} accessibilityRole="button" accessibilityLabel={`Edit sets, ${nameOf(id)}`} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="pen" size={18} color="sub" />
-            </Pressable>
           </Card>
           </Rise>
         );
       })}
       {rest ? <Card><T color="sub">Nothing to tick. Rest days never break your streak, so lie down.</T></Card> : null}
       {!rest && plan.exercises.length === 0 ? (
-        <Card><T color="sub">Empty day. Add something to lift.</T><Btn label="Add exercises" kind="s" onPress={() => go('ExercisePick', { day: String(day) })} style={{ marginTop: 10 }} /></Card>
+        <Card style={{ gap: 12, alignItems: 'stretch' }}><T color="sub">Empty day. Add something to lift.</T><Btn label="Add exercises" onPress={() => go('ExercisePick', { day: String(day) })} /></Card>
       ) : null}
-      <T size={13} lh={18} color="sub" style={{ marginHorizontal: 4 }}>{DAY_NAMES[day]}</T>
 
       <ConfirmSheet open={empty} title="You have not ticked a single set." confirmLabel="Discard" cancelLabel="Keep going" danger
         onCancel={() => setEmpty(false)} onConfirm={() => { if (mine) useGym.getState().discard(mine.id); setEmpty(false); back('GymPlan'); }} />

@@ -148,6 +148,7 @@ export default function CardAdd() {
           <Btn label="Open settings" kind="s" onPress={() => Linking.openSettings().catch(() => toast('No connection, or no app to open this.'))} />
         </View>
       ) : null}
+      <Btn label="Save card" onPress={() => void attempt('save')} />
       {!existing ? <Btn label="Save and add another" kind="s" onPress={() => attempt('again')} /> : <Btn label="Delete card" kind="s" onPress={del} />}
 
       <Sheet open={sheet === 'deck'} onClose={() => { setSheet(null); setPending(null); }} title="Deck">

@@ -141,8 +141,10 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
 | TODAY-UpNext-10 | P1 | component | A habit at 6:30 pm, now 9 am | Today opens | The hero says "Next: Gym at 6:30 pm" |
 | TODAY-UpNext-11 | P1 | component | An 11 am event and a 6:30 pm habit | Today opens | The hero names the event |
 | TODAY-UpNext-12 | P1 | component | Only a habit that has passed | Today opens | No Next line |
-| TODAY-Sheet-01 | P1 | component | A habit row | Long press | Sheet with See streak and Edit, no Skip (no store action for it), nothing ticked; See streak opens Habit |
+| TODAY-Sheet-01 | P1 | component | A habit row | Long press | Sheet with Skip today, See streak and Edit, nothing ticked; See streak opens Habit |
 | TODAY-Sheet-02 | P1 | component | The habit sheet | Edit | HabitAdd opens with the habit id |
+| TODAY-Sheet-03 | P1 | component | Habit on Today | Long press, Skip today, long press, Undo skip | Row greys with a Skipped tag, then returns |
+| TODAY-Sheet-04 | P1 | component | Habit ticked today | Long press | No Skip today |
 
 - Data model: none owned.
 
@@ -232,6 +234,17 @@ type StreakPrefs = { target: 1 | 3 | 'all', settledThrough: DayKey }
 | TODAY-Streak-32 | P1 | component | 7 habits | Render | Strip wraps to two rows, every flame at least 44 high |
 | TODAY-Streak-33 | P1 | component | Rest day mode, all paused | Render calendar | Cell label "rest", not "missed" |
 | TODAY-Streak-34 | P1 | e2e (Playwright) | Demo on | Open Streak from Main chip | Streak shows same number as chip |
+| TODAY-Skip-01 | P1 | unit | Habit skipped today | `isSkipped` for today and yesterday | True today, false yesterday |
+| TODAY-Skip-02 | P1 | unit | Habit run of 3, skipped today, day closes | `habitRun` before and after closing, then tick tomorrow | Run stays 3, then 4 |
+| TODAY-Skip-03 | P1 | unit | Same gap with no skip | `habitRun` after the day closes | 0 |
+| TODAY-Skip-04 | P1 | unit | Target All, two habits, one skipped | `dayInfo` | Skipped habit not planned, needed 1 |
+| TODAY-Skip-05 | P1 | unit | Main streak of 3, only habit skipped today | `mainStreak` next day | Not broken |
+| TODAY-Skip-06 | P1 | unit | Skipped, then Undo skip | `unskipHabit` | Habit planned again |
+| TODAY-Skip-07 | P1 | unit | Skip twice | `skipHabit` x2 | One live record |
+| TODAY-Skip-08 | P1 | unit | Skipped habit, tick it | `tickHabit` | Skip removed |
+| TODAY-Skip-09 | P1 | unit | Habit already ticked today | `skipHabit` | No skip written |
+| TODAY-Skip-10 | P1 | unit | Habit skipped today | `habitCell` for today | Label "skipped", not missed |
+| TODAY-Skip-11 | P1 | unit | Habits store at version 2 | Migrate to 3 | `skips` is `[]`, other keys kept, an existing list kept |
 
 ### Celebrate (`src/app/Celebrate.tsx`)
 - Purpose: Full-screen flame when a milestone is hit.

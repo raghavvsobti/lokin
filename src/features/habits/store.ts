@@ -3,9 +3,9 @@ import { create, remove, touch } from '@/lib/record';
 import { persisted } from '@/lib/store';
 import { addDays, dayKey, now, weekday, type Day, type Ms } from '@/lib/time';
 import { modeDays } from '@/features/today/actions';
-import { migrateHabitsV1, v1Seed } from './legacy';
-import { closeDays, dayState, refreshSnapshot, snapshotOf, type Hist } from './streak';
-import type { Celebration, Habit, HabitIcon, HabitsData, HabitTick, Mode, Target, TickSource } from './types';
+import { migrateHabitsSkips, migrateHabitsV1, v1Seed } from './legacy';
+import { closeDays, dayState, isDone, isSkipped, refreshSnapshot, snapshotOf, type Hist } from './streak';
+import type { Celebration, Habit, HabitIcon, HabitSkip, HabitsData, HabitTick, Mode, Target, TickSource } from './types';
 
 export type { Habit, HabitsData, HabitTick, Mode, Target } from './types';
 
@@ -13,7 +13,7 @@ export type { Habit, HabitsData, HabitTick, Mode, Target } from './types';
 export type NewHabit = { name: string; short: string; time: number; days: boolean[]; pauseIn: Mode[]; counts: boolean; icon: HabitIcon };
 
 /** A fresh install: no habits, no history. */
-export const empty = (): HabitsData => ({ habits: [], archived: [], ticks: [], snapshots: [], celebrations: [], target: 3, settledThrough: '' });
+export const empty = (): HabitsData => ({ habits: [], archived: [], ticks: [], snapshots: [], skips: [], celebrations: [], target: 3, settledThrough: '' });
 
 /** The Main and Streak artboards: five habits with history. A new install shows Wake 24, Pooja 41, Gym 12, Office 9, Read 6 and 3 ticked today. */
 export function seed(at: Ms): HabitsData {
@@ -74,6 +74,10 @@ type HabitsActions = {
   setTarget: (t: Target) => void;
   /** Set or clear one tick. A tick on a closed day also updates that day's snapshot. */
   tick: (id: string, day: Day, on: boolean, source?: TickSource) => void;
+  /** Leave a habit out of today. Does nothing for a past day or a habit already ticked that day. */
+  skip: (id: string, day: Day) => void;
+  /** Take the skip back. */
+  unskip: (id: string, day: Day) => void;
   /** Write snapshots for every closed day. Safe to run any number of times. */
   settle: () => void;
   queueCelebration: (scope: string, runStart: Day, n: number) => Celebration;
@@ -91,12 +95,12 @@ declare module '@/lib/store' {
 const byOrder = (a: Habit, b: Habit) => a.order - b.order;
 
 export const useHabits = persisted('habits', {
-  version: 2,
+  version: 3,
   empty,
   seed,
   // Day-closing bookkeeping written at launch. Not user data, so a fresh phone still counts as empty (D7).
   local: ['settledThrough'],
-  migrations: { 2: migrateHabitsV1 },
+  migrations: { 2: migrateHabitsV1, 3: migrateHabitsSkips },
   actions: (set, get): HabitsActions => {
     /** Close every finished day before anything is edited, so the edit starts from today. */
     const close = (): void => {
@@ -150,8 +154,21 @@ export const useHabits = persisted('habits', {
         close();
         set({ target });
       },
+      skip: (id, day) => {
+        close();
+        const s = get();
+        if (day < dayKey() || !find(id) || isDone(s, id, day) || isSkipped(s, id, day)) return;
+        set({ skips: [...s.skips, create<HabitSkip>({ habitId: id, day })] });
+      },
+      unskip: (id, day) => {
+        const s = get();
+        if (!isSkipped(s, id, day)) return;
+        const at = now();
+        set({ skips: s.skips.map((k) => (k.habitId === id && k.day === day && k.deletedAt === null ? remove(k, at) : k)) });
+      },
       tick: (id, day, on, source = 'tap') => {
         const s = get();
+        if (on && isSkipped(s, id, day)) get().unskip(id, day);
         const live = s.ticks.filter((t) => t.habitId === id && t.day === day && t.deletedAt === null);
         if (on === live.length > 0) return;
         const at = now();

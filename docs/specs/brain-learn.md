@@ -896,6 +896,10 @@ type UsageSync = Base & {   // one row, id 'sync'
 | LEARN-ScreenTime-36 | P1 | component | Access on | Tap Kinds | Time by kind of app |
 | LEARN-ScreenTime-37 | P1 | component | Video 1h 2m | Add a 60 minute Video limit | "2m over" and a red line |
 | LEARN-ScreenTime-38 | P1 | component | Access off | Turn it on, come back | Numbers read again, Brain row shows the total |
+| LEARN-ScreenTime-40 | P1 | unit | Video 82m, Games 0m, a 60m, a 30m and an app limit | `dueAlerts` | Only the over Video limit is due |
+| LEARN-ScreenTime-41 | P1 | unit | Limit told today | `dueAlerts` today, then tomorrow | Quiet today, due again tomorrow |
+| LEARN-ScreenTime-42 | P1 | unit | Usage exactly at the limit, and a removed limit | `dueAlerts` | Nothing due |
+| LEARN-ScreenTime-43 | P1 | unit | Two limits | `markAlerted` one | Only that limit gets `lastAlertDay` |
 
 ### RecapPing (`src/app/RecapPing.tsx`)
 

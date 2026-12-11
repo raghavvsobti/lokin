@@ -10,7 +10,7 @@ import { dayKey, useDayKey } from '@/lib/time';
 import { ClothPic } from '@/features/wardrobe/art';
 import { backText, fitLabel, pieceName } from '@/features/wardrobe/logic';
 import { inWash, liveItems, sortedFits, timesWorn, useWardrobe, type Cloth, type Fit } from '@/features/wardrobe/store';
-import { Btn, Card, Group, H2, Header, IconBtn, Note, Screen, Section, Sheet, T, toast } from '@/ui';
+import { Btn, Card, EmptyState, Group, H2, Header, IconBtn, Note, Screen, Section, Sheet, T, toast } from '@/ui';
 
 /** Artboard: design/screens/Outfit.dc.html */
 
@@ -59,10 +59,7 @@ export default function Outfit() {
           </View>
         </Card>
       ) : (
-        <>
-          <Note>No fits yet. Tap + to log what you wore.</Note>
-          <Btn label="Log a fit" to="FitAdd" />
-        </>
+        <EmptyState icon="shirt" title="No fits yet" body="Log what you wore. Fire, solid or mid, no judgment." action={{ label: 'Log a fit', to: 'FitAdd' }} />
       )}
       {rest.length ? <Group rows={rest.map((f) => ({ key: f.id, title: fitLabel(f, all), sub: where(f), trail: formatDay(dayKey(f.at), 'short'), onPress: () => setOpen(f) }))} /> : null}
       {wash.length ? <Section title="In the laundry" /> : null}

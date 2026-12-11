@@ -144,6 +144,7 @@ describe('trips', () => {
     expect(t).toMatch(/2 nights$/);
     expect(t).not.toMatch(/202\d/);
   });
+  it('DRIP-Packing-24 one month reads December 16 to 18', () => expect(tripDates({ from: '2026-12-16', to: '2026-12-18' })).toBe('December 16 to 18, 2 nights'));
   it('DRIP-Packing-15 nights are calendar days across the clock change', () => {
     expect(nights({ from: '2027-03-28', to: '2027-03-30' })).toBe(2);
     expect(nights({ from: '2026-10-24', to: '2026-10-26' })).toBe(2);

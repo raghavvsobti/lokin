@@ -58,7 +58,7 @@ export default function Gadgets() {
     <Screen tab="stuff" gap={14}
       header={<Header title="Tech flex" sub={n ? `${countLine(n)}. Bills in one place.` : countLine(0)} back={{ label: 'Stash', to: 'Things' }} right={<IconBtn icon="plus" label="Add gadget" to="GadgetAdd" />} />}>
       {items.length === 0 ? (
-        <EmptyState title="Nothing here yet" body="Add your gadgets and their bills. Warranty ends, you get a nudge." action={{ label: 'Add a gadget', to: 'GadgetAdd' }} />
+        <EmptyState icon="laptop" title="Your tech goes here" body="Add a gadget and its bill. When the warranty is about to end, you get a nudge." action={{ label: 'Add a gadget', to: 'GadgetAdd' }} />
       ) : (
         <Grid cols={2} gap={12}>
           {items.map((g) => (

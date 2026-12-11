@@ -1,6 +1,7 @@
 import '@/features/calendar/selectors';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { rowMain, rowTrail, rowWrap } from '@/features/fx/rowfit';
 import { Platform, Pressable, View } from 'react-native';
 
 import { usePickedDoc } from '@/features/calendar/actions';
@@ -14,6 +15,7 @@ import { reconcile, openNotifySettings, requestNotifyPermission } from '@/lib/no
 import { back, go } from '@/lib/routes';
 import { activeTz, dayKey, isDay, minOf, now, parseDay, weekday, type Day, type Min } from '@/lib/time';
 import { useTheme } from '@/theme';
+import { SaveBar } from '@/features/today/SaveBar';
 import { Card, ConfirmSheet, DateField, EmptyState, Field, Header, Icon, Labeled, Note, Pills, Screen, Sheet, T, TimeField, Toggles, toast, Nudge, refuse, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/EventAdd.dc.html. Doubles as the edit screen: EventAdd?id=... */
@@ -66,11 +68,13 @@ function ChoiceRow({ title, trail, lead, open, onToggle, children }: { title: st
   return (
     <Card padH={16} padV={2}>
       <Pressable onPress={onToggle} accessibilityRole="button" accessibilityLabel={`${title}, ${trail}`} accessibilityState={{ expanded: open }}
-        style={{ minHeight: 52, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        style={{ ...rowWrap, minHeight: 52, paddingVertical: 8 }}>
         {lead ? <Icon name={lead} size={22} /> : null}
-        <View style={{ flex: 1, minWidth: 0 }}><T lh={22}>{title}</T></View>
-        <View style={{ maxWidth: '55%', flexShrink: 1, alignItems: 'flex-end' }}><T size={15} lh={20} color="sub" style={{ textAlign: 'right' }}>{trail}</T></View>
-        <Icon name="go" size={18} color={c.sub} />
+        <View style={rowMain}><T lh={22}>{title}</T></View>
+        <View style={rowTrail}>
+          <T size={15} lh={20} color="sub" style={{ flexShrink: 1, textAlign: 'right' }}>{trail}</T>
+          <Icon name="go" size={18} color={c.sub} />
+        </View>
       </Pressable>
       {open ? <Expand>{children}</Expand> : null}
     </Card>
@@ -231,16 +235,16 @@ export default function EventAdd() {
   };
 
   const SaveBtn = (
-    <Pressable onPress={save} accessibilityRole="button" accessibilityLabel="Save" 
-      style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: '#17140f', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
-      <T w={600} color="#ffffff">Save</T>
+    <Pressable onPress={save} accessibilityRole="button" accessibilityLabel="Save"
+      style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: c.ink, justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
+      <T w={600} color={c.onink}>Save</T>
     </Pressable>
   );
 
   const toggle = (k: 'zone' | 'rep' | 'rem') => setOpen((o) => (o === k ? '' : k));
 
   return (
-    <Screen tab="today" gap={12} header={<Header title={edit ? 'Edit event' : 'New event'} back={{ label: 'Cancel', to: 'Calendar' }} onBack={() => (dirty ? setDiscard(true) : back('Calendar'))} right={SaveBtn} />}>
+    <Screen tab="today" gap={12} footer={edit ? undefined : <SaveBar dock label="Add event" onPress={save} />} header={<Header title={edit ? 'Edit event' : 'New event'} back={{ label: 'Cancel', to: 'Calendar' }} onBack={() => (dirty ? setDiscard(true) : back('Calendar'))} right={SaveBtn} />}>
       {!edit ? (
         <Labeled label="Type">
           <Pills options={KINDS} value={kind} onChange={pickKind} />

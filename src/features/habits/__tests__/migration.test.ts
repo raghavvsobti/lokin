@@ -69,7 +69,7 @@ describe('habits v1 to v2', () => {
   });
 
   it('survives a store that has nothing in it', () => {
-    expect(migrateHabitsV1({}, ctx)).toEqual({ habits: [], archived: [], ticks: [], snapshots: [], celebrations: [], target: 3, settledThrough: '' });
+    expect(migrateHabitsV1({}, ctx)).toEqual({ habits: [], archived: [], ticks: [], snapshots: [], skips: [], celebrations: [], target: 3, settledThrough: '' });
   });
 
   it('PLATFORM-Store-03 the real store migrates a saved v1 value when it loads', async () => {

@@ -129,7 +129,7 @@ describe('Supplies', () => {
 
   it('STASH-Supplies-20 the note reads the artboard line', async () => {
     await renderScreen(<Supplies />);
-    expect(screen.getByText('Running low? Tap Remind. It lands in Reminders and your shopping list, with the last price.')).toBeTruthy();
+    expect(screen.getByText('Running low? Tap Add to list. It lands on your shopping list with the last price, and pings you if refill pings are on.')).toBeTruthy();
   });
 
   it('STASH-Supplies-14 delete from the menu removes the item and Undo restores it', async () => {

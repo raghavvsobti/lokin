@@ -179,6 +179,7 @@ export default function ListAdd() {
       </Sheet>
       <ConfirmSheet open={dupe} title={`${name.trim()} is already on the list.`} body="Add another?" confirmLabel="Add another" onConfirm={() => { setDupe(false); void write(); }} onCancel={() => setDupe(false)} />
       {node}
+      <Btn label="Save to list" onPress={() => void save()} />
     </Screen>
   );
 }

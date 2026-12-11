@@ -68,7 +68,6 @@ export default function ClothPhotos() {
 
   const next = () => {
     const picked = on.map((id) => tiles.find((t) => t.id === id)).filter((t): t is MediaRef => !!t);
-    if (!picked.length) return;
     handedOff.current = true;
     useClothDraft.getState().set(draftId, picked);
     go('ClothAdd');
@@ -95,6 +94,7 @@ export default function ClothPhotos() {
         ))}
       </Grid>
       <Note>Pick up to 4 photos of one piece. Plain wall, good light.</Note>
+      {on.length ? <Btn label={`Next with ${on.length === 1 ? '1 photo' : `${on.length} photos`}`} onPress={next} /> : <Btn label="Skip the photo" kind="s" onPress={next} />}
       {node}
     </Screen>
   );

@@ -167,7 +167,7 @@ export default function MeditateAdd() {
 
       <Card padH={16} padV={14}>
         <T size={15} lh={20} color="sub" style={{ marginBottom: 10 }}>Type</T>
-        <Pills options={KINDS} value={kind} onChange={setKind} />
+        <Pills wrap options={KINDS} value={kind} onChange={setKind} />
       </Card>
 
       <Toggles rows={[{ title: 'Fade in and out', on: fade, onChange: setFade }]} />
@@ -190,6 +190,7 @@ export default function MeditateAdd() {
       </Sheet>
       <ConfirmSheet open={confirm} title="Discard this session?" confirmLabel="Discard" cancelLabel="Keep editing" danger
         onCancel={() => setConfirm(false)} onConfirm={() => { setConfirm(false); void discardDraft(draftId); back('Meditate'); }} />
+      <Btn label="Save session" onPress={() => void onSave()} />
     </Screen>
   );
 }

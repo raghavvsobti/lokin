@@ -13,7 +13,7 @@ import { pickFile, type MediaRef } from '@/lib/media';
 import { live } from '@/lib/record';
 import { back } from '@/lib/routes';
 import { addMonths, dayKey, type Day } from '@/lib/time';
-import { Chips, ConfirmSheet, DateField, Group, Header, Labeled, NavBtn, Note, Nudge, refuse, Screen, T, Toggles, toast, type NudgeRef } from '@/ui';
+import { Btn, Chips, ConfirmSheet, DateField, Group, Header, Labeled, NavBtn, Note, Nudge, refuse, Screen, T, Toggles, toast, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/CarLogAdd.dc.html. `part` starts a new log, `visitId` edits one. */
 
@@ -144,6 +144,7 @@ export default function CarLogAdd() {
       <ConfirmSheet open={ask === 'km'} title={kmAsk} confirmLabel="Save anyway" cancelLabel="Fix it" onConfirm={() => void save(true)} onCancel={() => setAsk(null)} />
       <ConfirmSheet open={ask === 'delete'} title="Delete this visit?" body="It leaves the history." confirmLabel="Delete" danger onConfirm={onDelete} onCancel={() => setAsk(null)} />
       {discard.sheet}
+      <Btn label="Save job" onPress={() => void save()} />
     </Screen>
   );
 }

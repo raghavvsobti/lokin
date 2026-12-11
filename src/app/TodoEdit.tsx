@@ -11,6 +11,7 @@ import { formatDay } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { live } from '@/lib/record';
 import { back, go } from '@/lib/routes';
+import { SaveBar } from '@/features/today/SaveBar';
 import { addDays, dayKey, type Day } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
 import { Btn, Card, Check, Chips, ConfirmSheet, DateField, EmptyState, Field, Group, Header, IconBtn, NameCard, NavBtn, Screen, Sheet, T, Toggles, toast, Track, Nudge, refuse, type NudgeRef, type RowSpec } from '@/ui';
@@ -140,13 +141,13 @@ export default function TodoEdit() {
   const title = isNew ? 'New task' : t.title;
 
   return (
-    <Screen tab="today" gap={14} header={
+    <Screen tab="today" gap={14} footer={isNew ? <SaveBar dock label="Add task" onPress={save} /> : undefined} header={
       <Header title={title} sub={prog} back={{ label: 'Tasks', to: 'Todo' }} onBack={cancel}
         right={isNew ? <NavBtn label="Save" onPress={save} /> : <NavBtn label={rename ? 'Done' : 'Rename'} onPress={() => setRename((v) => !v)} />} />
     }>
       {isNew || rename ? <Nudge ref={nameBox} testID="name-box"><NameCard label="Task" value={t.title} onChangeText={(v) => patch({ title: v.slice(0, TITLE_MAX) })} placeholder="Plan Mumbai trip" bg={HERO.pop} /></Nudge> : null}
       {isNew && tried && !draft.title.trim() ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>Name it first.</T> : null}
-      <Track pct={total ? (n / total) * 100 : 0} h={10} color={c.tint} />
+      {total ? <Track pct={(n / total) * 100} h={10} color={c.tint} /> : null}
       {total ? (
         <Card padH={16} padV={2}>
           {t.steps.map((s, i) => (
@@ -178,12 +179,15 @@ export default function TodoEdit() {
         { title: 'Priority', trail: t.priority, onPress: () => setSheet('priority') },
         { title: 'Project', trail: t.project || 'Add', onPress: () => setSheet('project') },
         { title: 'Estimate', trail: t.estimateMin ? `${t.estimateMin} min` : 'None' },
+      ] as RowSpec[])} />
+      <T size={14} lh={19} color="sub" style={{ marginHorizontal: 4, marginBottom: -6 }}>{t.estimateMin ? `Estimate: ${t.estimateMin} min` : 'Estimate. Tap one, tap again to clear.'}</T>
+      <Chips single options={ESTIMATES.map((m) => `${m} min`)} values={t.estimateMin ? [`${t.estimateMin} min`] : []} onToggle={(o) => { const m = Number(o.split(' ')[0]); patch({ estimateMin: t.estimateMin === m ? null : m }); }} />
+      <Group rows={([
         { lead: <Lead name="bell" />, title: 'Remind me', trail: reminder ? formatDay(reminder.date, 'short') : 'Add', to: 'RemindEdit', onPress: remind },
         ...(stored ? [
           { lead: <Lead name="pen" />, title: 'Linked note', trail: note ? note.title || 'Untitled' : 'Add', to: 'NoteEdit', onPress: () => (note ? go('NoteEdit', { id: note.id }) : setSheet('note')) },
         ] : []),
-      ] as RowSpec[])} />
-      <Chips single options={ESTIMATES.map((m) => `${m} min`)} values={t.estimateMin ? [`${t.estimateMin} min`] : []} onToggle={(o) => { const m = Number(o.split(' ')[0]); patch({ estimateMin: t.estimateMin === m ? null : m }); }} />
+      ] as unknown as RowSpec[])} />
       <Toggles rows={[{ title: 'Main quest', sub: 'The one big thing. Shows on top of Tasks', on: t.main, onChange: setMain }]} />
       {stored ? <Btn kind="s" label="Delete task" color="danger" onPress={() => setAsking('delete')} /> : null}
 

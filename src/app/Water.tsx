@@ -57,7 +57,7 @@ export default function Water() {
   const marks: number[] = [];
   if (bottle) for (let v = size; v < goal; v += size) marks.push(v / goal);
   const sizes = bottle ? BOTTLE_SIZES : GLASS_SIZES;
-  const label = (v: number) => (bottle ? `${v / 1000} L` : `${v} ml`);
+  const label = (v: number) => (bottle ? `${v / 1000}\u00A0L` : `${v}\u00A0ml`);
   const todays = w.entries.filter((e) => e.deletedAt === null && e.day === day);
   const [list, setList] = useState(false);
   const [other, setOther] = useState(false);
@@ -96,7 +96,7 @@ export default function Water() {
   const fmt = (m: number) => formatTime(m);
 
   return (
-    <Screen tab="health" gap={10} header={<Header title="Hydration check" back={{ label: 'Glow', to: 'Health' }} />}>
+    <Screen tab="health" gap={16} header={<Header title="Hydration check" back={{ label: 'Glow', to: 'Health' }} />}>
       <Rise i={0}><Seg options={MODES} value={w.mode} onChange={(m) => { w.setMode(m); setOther(false); }} /></Rise>
       <Rise i={1}>
       <Card padH={16} padV={14}>
@@ -107,7 +107,8 @@ export default function Water() {
               <CountText size={44} lh={48} w={700} title em={-0.03} value={ml} format={(n) => litres(Math.round(n))} />
             </Pressable>
             <T color="sub">of {litres(goal)}</T>
-            <T w={600} lh={22} style={{ marginTop: 14, marginBottom: 16 }}>{leftText(goal, ml, size, w.mode)}</T>
+            <T w={600} lh={22} style={{ marginTop: 14, marginBottom: todays.length ? 16 : 6 }}>{leftText(goal, ml, size, w.mode)}</T>
+            {todays.length === 0 ? <T size={14} lh={19} color="sub" style={{ marginBottom: 10 }}>Nothing yet. Tap a size below.</T> : null}
             <Btn label="Undo" kind="s" disabled={todays.length === 0} onPress={undo} style={{ alignSelf: 'flex-start' }} />
           </View>
         </View>
@@ -118,10 +119,11 @@ export default function Water() {
         {addButtons(w.mode).map(([l, f]) => <AddBtn key={l} label={l} onPress={() => addWater(Math.round(size * f))} />)}
       </View>
       </Rise>
+      {todays.length ? <View style={{ alignItems: 'center' }}><TextBtn label={`See today's drinks (${todays.length})`} onPress={() => setList(true)} /></View> : null}
       <Rise i={3}>
       <Card padH={16} padV={14}>
         <T w={600} lh={22} style={{ marginBottom: 10 }}>{`How big is your ${unit}?`}</T>
-        <Pills options={[...sizes.map(label), OTHER]} value={isOther ? OTHER : label(size)}
+        <Pills wrap options={[...sizes.map(label), OTHER]} value={isOther ? OTHER : label(size)}
           onChange={(v) => { if (v === OTHER) { setOther(true); setCustom(''); } else { setOther(false); setSizeErr(''); w.setSize(sizes[sizes.map(label).indexOf(v)]); } }} />
         {isOther ? (
           <View style={{ marginTop: 10 }}>

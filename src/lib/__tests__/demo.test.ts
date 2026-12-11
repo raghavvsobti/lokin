@@ -15,7 +15,7 @@ async function load() {
   const as = (require('@react-native-async-storage/async-storage') as { default: { clear(): Promise<void> } }).default;
   await as.clear();
   const { persisted } = require('../store') as { persisted: (n: never, s: StoreSpec<D, A>) => Store };
-  const habits = persisted('habits' as never, spec);
+  const habits = persisted('zen' as never, spec);
   const notes = persisted('notes' as never, spec);
   const { registry } = require('../registry') as typeof import('../registry');
   const demo = require('../demo') as typeof import('../demo');

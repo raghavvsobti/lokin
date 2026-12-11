@@ -93,7 +93,7 @@ export default function Streak() {
 
       <Group rows={[
         { lead: <Icon d={FREEZE} size={24} color="water" sw={2} />, title: 'Streak freezes', sub: 'Saves one missed day', trail: `${freezes} of ${MAX_FREEZES}` },
-        { lead: <Lead name="flag" />, title: 'Keep it lit with', trail: TARGET_LABEL[String(data.target)], onPress: () => setPicking(true) },
+        { lead: <Lead name="flag" />, title: 'Keep it lit with', sub: TARGET_LABEL[String(data.target)], onPress: () => setPicking(true) },
       ]} />
 
       <Sheet open={picking} onClose={() => setPicking(false)} title="Keep it lit with">

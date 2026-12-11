@@ -1,6 +1,7 @@
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
-const OUTER = /^(margin|flex|alignSelf|width$|height$|min|max|position|top$|left$|right$|bottom$|zIndex|transform|aspectRatio|opacity|start$|end$)/;
+// flexDirection and flexWrap lay out the children, so they stay on the body.
+const OUTER = /^(margin|flex$|flexGrow|flexShrink|flexBasis|alignSelf|width$|height$|min|max|position|top$|left$|right$|bottom$|zIndex|transform|aspectRatio|opacity|start$|end$)/;
 
 /**
  * Surfaces draw a hard offset shadow behind a clipped body, so a caller's style has two homes:

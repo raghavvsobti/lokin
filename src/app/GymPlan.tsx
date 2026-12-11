@@ -99,7 +99,7 @@ export default function GymPlan() {
       <Card>
         {hasPlan ? (
           <View style={{ marginBottom: 16 }}>
-            <WeekBars color={c.tint} days={g.days.map((d, i) => ({
+            <WeekBars color={HERO.mint} days={g.days.map((d, i) => ({
               label: DAY_LETTERS[i], today: i === wd,
               state: doneOn(i) ? 'done' : d.type === 'Rest' ? 'rest' : i < wd ? 'missed' : 'planned',
             }))} />

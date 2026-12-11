@@ -76,8 +76,8 @@ export default function Medicine() {
       <FlatList
         data={items}
         keyExtractor={(it) => (it.k === 'head' ? `h:${it.title}` : it.med.id)}
-        renderItem={({ item }) => (item.k === 'head' ? <View style={{ paddingTop: 16 }}><Section title={item.title} /></View> : <MedRow item={item} />)}
-        ListHeaderComponent={tray.length ? <Rise><View style={{ paddingTop: 4 }}><PillTray pills={tray} /></View></Rise> : undefined}
+        renderItem={({ item }) => (item.k === 'head' ? <View style={{ paddingTop: 16, paddingBottom: 8 }}><Section title={item.title} /></View> : <MedRow item={item} />)}
+        ListHeaderComponent={tray.length ? <Rise><View style={{ paddingTop: 4, paddingBottom: 8 }}><View style={{ paddingBottom: 8 }}><Section title="Today" /></View><PillTray pills={tray} /></View></Rise> : undefined}
         ListEmptyComponent={<EmptyState icon="health" title="Cabinet is bare." body="Add what you keep at home. Copy the dose off the label." action={{ label: 'Add medicine', to: 'MedAdd' }} />}
         ListFooterComponent={(
           <View style={{ paddingTop: 16, gap: 16 }}>

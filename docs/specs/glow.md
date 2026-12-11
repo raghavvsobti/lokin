@@ -180,6 +180,23 @@ New files, all inside the group's features: `src/features/glow/format.ts` (money
 | GLOW-Health-18 | P3 | e2e (Maestro) | Health Connect connected, 6,240 steps | Open Glow | Recharge trail "6,240 steps" [R7] |
 | GLOW-Health-19 | P1 | component | Health Connect not available | Render | Recharge sub "Sleep, steps and gym" [R7] |
 | GLOW-Health-20 | P1 | e2e (Playwright) | Airplane mode | Add water and log a dose | Both succeed, no error banner [R10] |
+| GLOW-Week-01 | P1 | unit | No water entry this week | `waterWeek` | Null, so the stat is hidden, not shown as 0 |
+| GLOW-Week-02 | P1 | unit | Entries from Tue, goal met on Tue only, today short | `waterWeek` | 1 of 2. Today counts only once its goal is met |
+| GLOW-Week-03 | P1 | unit | Several drinks a day and a removed drink | `waterWeek` | Sums live drinks only |
+| GLOW-Week-04 | P1 | unit | No medicine with a reminder time | `medsWeek` | Null |
+| GLOW-Week-05 | P1 | unit | Two daily times, doses on some days | `medsWeek` | Due is every reminder time already passed, taken never passes due |
+| GLOW-Week-06 | P1 | unit | Medicine added on Wed | `medsWeek` | Counts from Wed only |
+| GLOW-Week-07 | P1 | unit | Dose taken early, or taken back | `medsWeek` | Early dose counts, taken back dose does not |
+| GLOW-Week-08 | P1 | unit | No gym plan | `gymWeek` | Null |
+| GLOW-Week-09 | P1 | unit | 3 planned days, 2 done this week, one last week, one discarded | `gymWeek` | 2 of 3 |
+| GLOW-Week-10 | P1 | unit | Plan, nothing done | `gymWeek` | 0 of 3, a real zero |
+| GLOW-Week-11 | P1 | unit | No manual sleep logs | `avgSleep` | Null |
+| GLOW-Week-12 | P1 | unit | Manual nights in and out of the last 7 days | `avgSleep` | Averages the ones inside |
+| GLOW-Week-13 | P1 | unit | Fresh install | `weekSummary` | Null, the card does not render |
+| GLOW-Week-14 | P1 | unit | Only water has data | `weekSummary` | One stat, others hidden |
+| GLOW-Week-15 | P1 | unit | All four have data | `weekSummary` | "1 of 1 water days on goal", "1 of 4 doses taken", "1 of 1 sessions done", "7h 12m average sleep", bar 0 to 1 |
+| GLOW-Week-16 | P1 | unit | Bars high, middling, low, or sleep under 6 h | `weekLine` | A different dry line for each, sleep first |
+| GLOW-Week-17 | P1 | unit | Any bars | `weekLine` | No em dash, no emoji |
 
 ### Water (`src/app/Water.tsx`)
 

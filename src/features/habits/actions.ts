@@ -4,7 +4,7 @@ import { go } from '@/lib/routes';
 import { addDays, dayKey, type Day } from '@/lib/time';
 import { modeDays } from '@/features/today/actions';
 import { useHabits } from './store';
-import { habitRun, isDone, mainStreak, scheduledThen, shouldCelebrate } from './streak';
+import { habitRun, isDone, isSkipped, mainStreak, scheduledThen, shouldCelebrate } from './streak';
 import type { Celebration, TickSource } from './types';
 
 /** @deprecated Use `haptic.tap` from `@/lib/haptics`. */
@@ -94,3 +94,17 @@ export function discardHabit(id: string): void {
   useHabits.getState().archive(id);
   useHabits.getState().purge(id);
 }
+
+/** Skip a habit for today: not missed, the streak holds. Does nothing once it is ticked. */
+export function skipHabit(id: string): void {
+  useHabits.getState().skip(id, dayKey());
+  haptic.tap();
+}
+
+/** Take today's skip back. */
+export function unskipHabit(id: string): void {
+  useHabits.getState().unskip(id, dayKey());
+  haptic.tap();
+}
+
+export const skippedToday = (id: string): boolean => isSkipped(useHabits.getState(), id, dayKey());

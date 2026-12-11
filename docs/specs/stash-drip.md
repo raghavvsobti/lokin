@@ -736,6 +736,7 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
 | DRIP-Packing-21 | P4 | unit | All items ticked | Last tick | Ping cancelled |
 | DRIP-Packing-22 | P1 | component | Screen reader | Focus row | Reads name, sub, state |
 | DRIP-Packing-23 | P1 | e2e (Playwright) | Fresh app | New trip, Mumbai, 3 days, Save | List shows with suggestions |
+| DRIP-Packing-24 | P1 | unit | Trip 16 to 18 December | `tripDates` runs | "December 16 to 18, 2 nights" |
 
 ### Vault (`src/app/Vault.tsx`)
 

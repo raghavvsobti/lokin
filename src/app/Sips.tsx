@@ -47,7 +47,7 @@ function Chart() {
       <View style={{ height: 150, flexDirection: 'row', alignItems: 'flex-end', gap: 6 }} accessible accessibilityLabel={`Cups per day: ${days.map((x) => x.label).join('. ')}`}>
         {days.map((x, i) => {
           const isToday = i === 6;
-          const color = isToday ? c.ink : x.level === 'ok' ? c.tint : x.level === 'high' ? BAR.high : BAR.over;
+          const color = isToday ? c.ink : x.level === 'ok' ? HERO.mint : x.level === 'high' ? BAR.high : BAR.over;
           return (
             <View key={x.day} style={{ flex: 1, alignItems: 'center', gap: 4 }} accessibilityLabel={x.label}>
               <T size={13} lh={17} w={isToday ? 700 : 400} color={isToday ? 'ink' : 'sub'}>{String(x.cups)}</T>
@@ -91,7 +91,7 @@ export default function Sips() {
   const close = closeLine(mg, s.limitMg);
 
   return (
-    <Screen tab="health" gap={12}
+    <Screen tab="health" gap={16}
       header={<Header title="Sip check" sub="Coffee and tea log" back={{ label: 'Glow', to: 'Health' }} right={<IconBtn icon="plus" label="Log a cup" to="SipAdd" />} />}>
       <Hero bg={HERO.sand} pad={18}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}>
@@ -151,17 +151,18 @@ export default function Sips() {
           </Pressable>
         )) : <View style={{ minHeight: 64, justifyContent: 'center' }}><T color="sub">Log a cup and save it as a usual.</T></View>}
       </View>
+      <Section title="Limits" />
       <RowsCard>
-        <View style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Icon d={GLOW_ICONS.clock} size={22} />
-          <View style={{ flex: 1 }}><TimeField label="Last cup by" value={s.lastCup} onChange={(m) => s.setLastCup(m)} /></View>
+        <View style={{ paddingVertical: 8 }}>
+          <TimeField label="Last cup by" value={s.lastCup} onChange={(m) => s.setLastCup(m)} />
         </View>
-        <View style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, borderTopColor: c.line }}>
-          <Icon d={GLOW_ICONS.bars} size={22} />
-          <T style={{ flex: 1 }}>Daily limit</T>
+        <View style={{ ...rowWrap, minHeight: 56, paddingVertical: 6, borderTopWidth: 1, borderTopColor: c.line }}>
+          <T style={rowMain}>Daily limit</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Pressable onPress={() => s.setLimit(s.limitMg - 25)} accessibilityRole="button" accessibilityLabel="Lower limit" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}><T size={22}>−</T></Pressable>
           <T w={600} center style={{ minWidth: 70 }}>{`${s.limitMg} mg`}</T>
           <Pressable onPress={() => s.setLimit(s.limitMg + 25)} accessibilityRole="button" accessibilityLabel="Raise limit" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}><T size={22}>+</T></Pressable>
+          </View>
         </View>
         {beans !== null ? (
           <View style={{ borderTopWidth: 1, borderTopColor: c.line }}>

@@ -140,11 +140,17 @@ export function TimeCard({ minutes, onMinutes, days, onDays, big, step = 5, labe
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <Step label={`${unit} earlier`} sign="−" onPress={() => move(-step)} />
-        {big ? (
-          <T size={48} lh={56} w={700} title em={-0.03} center style={{ flexShrink: 1 }}>{(label ?? fmtTime)(minutes)}</T>
-        ) : (
-          <T size={40} lh={48} w={700} center style={{ flexShrink: 1 }}>{(label ?? fmtTime)(minutes)}</T>
-        )}
+        {(() => {
+          // "7:00 am" stays on one line: the am or pm drops to a smaller size so a large font never wraps it.
+          const txt = (label ?? fmtTime)(minutes);
+          const m = /^(.+?)\s?([ap]\.?m\.?)$/i.exec(txt);
+          const body = m ? <>{m[1]}<T size={big ? 24 : 20} lh={big ? 56 : 48} w={700}>{`\u00a0${m[2]}`}</T></> : txt;
+          return big ? (
+            <T size={48} lh={56} w={700} title em={-0.03} center style={{ flexShrink: 1 }}>{body}</T>
+          ) : (
+            <T size={40} lh={48} w={700} center style={{ flexShrink: 1 }}>{body}</T>
+          );
+        })()}
         <Step label={`${unit} later`} sign="+" onPress={() => move(step)} />
       </View>
       {days && onDays ? <View style={{ marginTop: big ? 16 : 14 }}><DayPills days={days} onChange={onDays} /></View> : null}

@@ -43,7 +43,7 @@ export default function SipAdd() {
   const wantUsual = saveUsual ?? auto;
   const up = (p: Partial<CupSpec>) => { setF((x) => ({ ...x, ...p })); setError(''); };
 
-  if (id && !cup) return <Screen gap={12} header={<Header title="Edit cup" back={{ label: 'Sips', to: 'Sips' }} />}><EmptyState title="This isn't here anymore." body="This cup is gone." action={{ label: 'Back', onPress: () => back('Sips') }} /></Screen>;
+  if (id && !cup) return <Screen gap={16} header={<Header title="Edit cup" back={{ label: 'Sips', to: 'Sips' }} />}><EmptyState title="This isn't here anymore." body="This cup is gone." action={{ label: 'Back', onPress: () => back('Sips') }} /></Screen>;
 
   const save = () => {
     const p = parsePrice(price, currency);
@@ -68,7 +68,7 @@ export default function SipAdd() {
   const err = (k: typeof errAt) => (error && errAt === k ? <T size={15} lh={20} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>{error}</T> : null);
 
   return (
-    <Screen gap={12}
+    <Screen gap={16}
       header={<Header title={cup ? 'Edit cup' : 'Log a cup'} sub={`${day === today ? 'Today, ' : ''}${formatDay(day, 'short')}. ${formatTime(time)}`} back={{ label: 'Cancel', to: 'Sips' }} right={<NavBtn label="Save" onPress={save} />} />}>
       <Labeled label="What are you sipping">
         <Chips single options={DRINKS} values={[f.drink]} onToggle={(drink) => up({ drink })} />
@@ -94,6 +94,7 @@ export default function SipAdd() {
         </Pressable>
         {auto ? <T size={14} lh={19} color="sub">You log this a lot. Save it as a usual?</T> : null}
       </Card>
+      <Btn label={cup ? 'Save changes' : 'Log this cup'} onPress={save} />
       {cup ? <Btn label="Delete" kind="s" onPress={() => setDel(true)} /> : null}
       <Note>Pick a usual next time and it logs in one tap.</Note>
       <ConfirmSheet open={del} title="Delete this cup?" confirmLabel="Delete" cancelLabel="Keep it" danger onCancel={() => setDel(false)} onConfirm={remove} />

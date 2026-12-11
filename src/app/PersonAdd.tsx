@@ -13,6 +13,7 @@ import { dayKey } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
 import { canPickContact, pickContact } from '@/features/squad/contacts';
 import { instaHandle } from '@/features/squad/links';
+import { SaveBar } from '@/features/today/SaveBar';
 import { Btn, Card, ConfirmSheet, DateField, Field, Header, Icon, Labeled, NameCard, NavBtn, Note, Pills, Screen, T, toast, Toggles, Nudge, refuse, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/PersonAdd.dc.html. Doubles as the edit screen with `?id=`. */
@@ -176,7 +177,7 @@ export default function PersonAdd() {
   const zone = zoneOf(f.tz);
 
   return (
-    <Screen gap={12} header={<Header title={existing ? 'Edit person' : 'New person'} back={{ label: 'Cancel', to: 'People' }} onBack={cancel} right={<NavBtn label="Save" onPress={save} />} />}>
+    <Screen gap={12} footer={existing ? undefined : <SaveBar label="Add person" onPress={save} />} header={<Header title={existing ? 'Edit person' : 'New person'} back={{ label: 'Cancel', to: 'People' }} onBack={cancel} right={<NavBtn label="Save" onPress={save} />} />}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
         <Pressable onPress={pick} accessibilityRole="button" accessibilityLabel={f.photo ? 'Change photo' : 'Add photo'}
           style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: HERO.rose, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>

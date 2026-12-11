@@ -131,6 +131,7 @@ export default function HomeAdd() {
       <ConfirmSheet open={asking} title="Delete this chore?" confirmLabel="Delete" danger onConfirm={del} onCancel={() => setAsking(false)} />
       {discard.sheet}
       <View />
+      <Btn label="Save item" onPress={() => void save()} />
     </Screen>
   );
 }

@@ -7,7 +7,7 @@ import { byId, TARGETS, videoLink } from '@/features/gym/library';
 import { checkRest, checkWeightKg, dayTitle, fromKg, lastTime, lastTimeText, parseSetsReps, toKg, checkSets, checkReps } from '@/features/gym/logic';
 import { cfgOf, planDay, useGym } from '@/features/gym/store';
 import { back, go } from '@/lib/routes';
-import { EmptyState, Btn, Card, Header, NavBtn, Screen, Section, T, toast } from '@/ui';
+import { EmptyState, Btn, Card, Header, NavBtn, Note, Screen, Section, T, toast } from '@/ui';
 
 /** Artboard: design/screens/Exercise.dc.html. Params: `id` (exercise), `day` (0..6). */
 
@@ -27,7 +27,7 @@ export default function Exercise() {
 
   if (!ex) {
     return (
-      <Screen tab="health" gap={12} header={<Header title="Exercise" back={{ label: 'Gym era', to: 'GymPlan' }} />}>
+      <Screen tab="health" gap={16} header={<Header title="Exercise" back={{ label: 'Gym era', to: 'GymPlan' }} />}>
         <EmptyState title="This isn't here anymore." body="That exercise is not in the library." action={{ label: 'Back', onPress: () => back('GymPlan') }} />
       </Screen>
     );
@@ -66,7 +66,7 @@ export default function Exercise() {
   const danger = (t?: string) => (t ? <T size={14} lh={19} color="danger" style={{ marginHorizontal: 4 }}>{t}</T> : null);
 
   return (
-    <Screen tab="health" gap={12}
+    <Screen tab="health" gap={16}
       header={<Header title={ex.name} sub={TARGETS[ex.muscle]} back={backTo} right={inDay ? <NavBtn label="Swap" onPress={() => go('ExercisePick', { day: String(day), swap: id })} /> : undefined} />}>
       <Card padH={16} padV={10}><T size={14} lh={19} color="sub">{ex.gear}</T></Card>
       <Btn label={video.label} kind="s" onPress={open} />
@@ -76,6 +76,7 @@ export default function Exercise() {
         <EditRow title="Rest" value={f.rest} onChangeText={(s) => setF({ ...f, rest: s.replace(/[^0-9]/g, '') })} onBlur={saveRest} suffix=" s" placeholder={String(g.defaultRestSec)} keyboardType="number-pad" />
       </RowsCard>
       {danger(err.sr)}{danger(err.kg)}{danger(err.rest)}
+      {!err.sr && !err.kg && !err.rest ? <Note>Tap a number to change it. It saves when you leave the field.</Note> : null}
       {ex.tips.length ? <Section title="Form tips" /> : null}
       {ex.tips.length ? (
         <Card>

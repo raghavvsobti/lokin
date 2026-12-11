@@ -14,7 +14,7 @@ const at = () => Date.now();
 
 const alarm = (o: Partial<Alarm>): Alarm => ({ ...create<Alarm>({ ...newAlarm({ label: 'A', timeMin: 420 }) } as never, 0), ...o });
 const snap = (alarms: Alarm[], extra: Record<string, unknown> = {}) => ({ alarms: { alarms, legacyWish: null } as AlarmsData, ...extra });
-const habits = (over: Partial<HabitsData> = {}): HabitsData => ({ habits: [], archived: [], ticks: [], snapshots: [], celebrations: [], target: 1, settledThrough: '', ...over });
+const habits = (over: Partial<HabitsData> = {}): HabitsData => ({ habits: [], archived: [], ticks: [], snapshots: [], skips: [], celebrations: [], target: 1, settledThrough: '', ...over });
 
 beforeEach(() => { useTestClock('2026-12-10T08:00'); });
 

@@ -2,6 +2,7 @@
  * Rows in a card that reorder by drag. Hold a row to pick the list up, then drag
  * rows into place; tap Done to put it down. Screen readers get Move up / Move down.
  */
+import { rowMain, rowTrail, rowWrap } from '@/features/fx/rowfit';
 import { useRef, useState, type ReactNode } from 'react';
 import { Animated, PanResponder, Pressable, View, type LayoutChangeEvent } from 'react-native';
 
@@ -10,7 +11,7 @@ import { Card, Icon, T } from '@/ui';
 
 const GRIP = '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/>';
 
-type Item = { key: string; title: string; sub?: string; trail?: string; onPress: () => void; label: string };
+type Item = { key: string; title: string; sub?: string; trail?: string; dim?: boolean; onPress: () => void; label: string };
 
 function DragRow({ it, i, count, editing, offset, onStart, onMove, onEnd, onLong, onStep, first }: {
   it: Item; i: number; count: number; editing: boolean; offset: number; first: boolean;
@@ -32,15 +33,17 @@ function DragRow({ it, i, count, editing, offset, onStart, onMove, onEnd, onLong
   })).current;
   const body = (
     <>
-      <View style={{ flex: 1, minWidth: 0 }}>
+      <View style={{ ...rowMain, opacity: it.dim ? 0.55 : 1 }}>
         <T lh={22}>{it.title}</T>
         {it.sub ? <T size={14} lh={19} color="sub">{it.sub}</T> : null}
       </View>
-      {it.trail ? <T size={15} lh={20} color="sub" style={{ maxWidth: '55%', textAlign: 'right' }}>{it.trail}</T> : null}
-      <Icon d={editing ? GRIP : undefined} name={editing ? undefined : 'go'} size={18} color="sub" sw={editing ? 3 : 1.7} />
+      <View style={rowTrail}>
+        {it.trail ? <T size={15} lh={20} color="sub" style={{ flexShrink: 1, textAlign: 'right', opacity: it.dim ? 0.55 : 1 }}>{it.trail}</T> : null}
+        <Icon d={editing ? GRIP : undefined} name={editing ? undefined : 'go'} size={18} color="sub" sw={editing ? 3 : 1.7} />
+      </View>
     </>
   );
-  const row = { minHeight: 50, paddingVertical: 8, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.line };
+  const row = { ...rowWrap, minHeight: 50, paddingVertical: 8, borderTopWidth: first ? 0 : 1, borderTopColor: c.line };
   return (
     <Animated.View
       style={{ transform: [{ translateY: drag ? y : offset }], zIndex: drag ? 2 : 0, backgroundColor: drag ? c.card : 'transparent', elevation: drag ? 6 : 0, shadowColor: '#140a32', shadowOpacity: drag ? 0.15 : 0, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } }}

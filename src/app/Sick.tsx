@@ -13,7 +13,7 @@ import { formatTime } from '@/lib/format';
 import { go } from '@/lib/routes';
 import { dayKey, minOf, useNow } from '@/lib/time';
 import { useTheme } from '@/theme';
-import { Btn, Card, ConfirmSheet, H2, Header, Note, Screen, Seg, T, TextBtn, toast } from '@/ui';
+import { Btn, Card, ConfirmSheet, H2, Header, Note, Screen, Seg, T, TextBtn, Toggles, toast } from '@/ui';
 
 /** Artboard: design/screens/Sick.dc.html. Safety rules HS-1 to HS-8 in docs/specs/glow.md bind this screen. */
 
@@ -67,6 +67,7 @@ export default function Sick() {
 
   const start = () => {
     useGlow.getState().startIllness(seg);
+    toast('Sick log started. Rest up.');
     setModeAsk(true);
   };
   const call = () => { Linking.openURL(`tel:${number}`).catch(() => toast(`Could not open the dialer. Dial ${number}.`)); };
@@ -91,8 +92,8 @@ export default function Sick() {
         <T w={600}>Any of these right now?</T>
         <T size={15} lh={21} color="sub" style={{ marginTop: 4, marginBottom: 14 }}>{RED_FLAGS}</T>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Answer label="Yes" a11y="Yes, I have one of these" onPress={() => respond(true)} />
-          <Answer label="No" a11y="No, none of these" onPress={() => respond(false)} />
+          <Answer label="Yes" a11y="Yes, I have one of these" picked={live?.yes === true} onPress={() => respond(true)} />
+          <Answer label="No" a11y="No, none of these" picked={live?.yes === false} onPress={() => respond(false)} />
         </View>
       </Card>
 
@@ -153,13 +154,7 @@ function NoAnswer({ symptom, active, meds, doses, allergies, at, onStart, onAnot
   return (
     <>
       {active ? (
-        <Card padV={4}>
-          <Pressable accessibilityRole="switch" accessibilityState={{ checked: active.worse }} accessibilityLabel="Getting worse?"
-            onPress={() => useGlow.getState().updateIllness(active.id, { worse: !active.worse })}
-            style={{ minHeight: 56, justifyContent: 'center' }}>
-            <T lh={22}>Getting worse? {active.worse ? 'Yes' : 'No'}</T>
-          </Pressable>
-        </Card>
+        <Toggles rows={[{ title: 'Getting worse?', sub: active.worse ? 'Yes. See a doctor if it keeps up.' : 'No', on: active.worse, onChange: (v) => useGlow.getState().updateIllness(active.id, { worse: v }) }]} />
       ) : null}
       <Card>
         <H2 title="In your cabinet" />
@@ -190,20 +185,20 @@ function MatchRow({ med, at, doses, today }: { med: Med; at: number; doses: Retu
       {med.warnings ? <T size={14} lh={19} color="sub">{med.warnings}</T> : null}
       <T size={14} lh={19} color="sub">{last ? `Last dose logged at ${formatTime(minOf(last.at))}` : 'No dose logged today'}</T>
       {gap ? <T size={14} lh={19} color="sub">{gap.line}</T> : null}
-      <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-        <Btn label="Open saved label" kind="s" onPress={() => go('MedAdd', { id: med.id })} style={{ flex: 1 }} />
-        <Btn label="Log a dose" kind="s" onPress={() => logDose(med.id)} style={{ flex: 1 }} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+        <Btn label="Open saved label" kind="s" onPress={() => go('MedAdd', { id: med.id })} style={{ flexGrow: 1, flexBasis: 130 }} />
+        <Btn label="Log a dose" kind="s" onPress={() => logDose(med.id)} style={{ flexGrow: 1, flexBasis: 130 }} />
       </View>
     </View>
   );
 }
 
-function Answer({ label, a11y, onPress }: { label: string; a11y: string; onPress: () => void }) {
+function Answer({ label, a11y, onPress, picked }: { label: string; a11y: string; onPress: () => void; picked?: boolean }) {
   const { c } = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y}
-      style={({ pressed }) => ({ flex: 1, minHeight: 52, borderRadius: 26, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-      <T w={600}>{label}</T>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y} accessibilityState={{ selected: !!picked }}
+      style={({ pressed }) => ({ flex: 1, minHeight: 52, borderRadius: 26, backgroundColor: picked ? c.ink : c.fill, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+      <T w={600} color={picked ? c.onink : c.ink}>{label}</T>
     </Pressable>
   );
 }

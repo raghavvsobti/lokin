@@ -9,7 +9,7 @@ import { boughtFromList } from '@/features/supplies/actions';
 import { useSupplies } from '@/features/supplies/store';
 import { AISLES, sortedWishes, useLists, wishSub, type ListSeg, type ShopItem } from '@/features/lists/store';
 import { useTheme } from '@/theme';
-import { Btn, H2, Header, IconBtn, Note, Screen, Seg, Sheet, T, toast } from '@/ui';
+import { Btn, EmptyState, H2, Header, IconBtn, Note, Screen, Seg, Sheet, T, toast } from '@/ui';
 
 /** Artboard: design/screens/Lists.dc.html */
 
@@ -102,7 +102,14 @@ export default function Lists() {
           <CheckList rows={bought.map(shopRow)} minH={58} />
         </View>
       ) : null}
-      <Note>{any ? (w ? 'Tap when it’s treat yourself day.' : 'Tap to tick it off. Swipe to bin it.') : emptyText}</Note>
+      {!any && (w || !bought.length) ? (
+        <EmptyState icon="bag" title={w ? 'Nothing on the wishlist' : 'Nothing to buy'} body={emptyText} action={{ label: w ? 'Add a wish' : 'Add an item', to: 'ListAdd' }} />
+      ) : (
+        <>
+          <Note>{any ? (w ? 'Tap when it’s treat yourself day.' : 'Tap to tick it off. Swipe to bin it.') : emptyText}</Note>
+          <Btn label={w ? 'Add a wish' : 'Add an item'} kind="s" to="ListAdd" />
+        </>
+      )}
       <Sheet open={!!menu} onClose={() => setMenu(null)} title={menu?.name ?? 'Item'}>
         <View style={{ gap: 8 }}>
           <Btn label="Edit" kind="s" onPress={() => { const id = menu?.id; setMenu(null); if (id) go('ListAdd', { item: id }); }} />

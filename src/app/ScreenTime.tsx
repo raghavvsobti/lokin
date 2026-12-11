@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, View } from 'react-native';
 
-import { compareLine, limitStatus, summarize, type AppUse, type Summary } from '@/features/screentime/logic';
+import { compareLine, dueAlerts, limitStatus, summarize, type AppUse, type Summary } from '@/features/screentime/logic';
 import { canRead, hasAccess, onReturn, openAccess, readDay } from '@/features/screentime/phone';
 import { hm, useScreenTime } from '@/features/screentime/store';
+import { inboxAdd } from '@/lib/inbox';
 import { live } from '@/lib/record';
-import { addDays, dayKey } from '@/lib/time';
+import { addDays, dayKey, now } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
-import { Btn, Card, Group, Header, Note, Pills, Screen, Section, Seg, Sheet, T, TextBtn, type RowSpec } from '@/ui';
+import { Btn, Card, Group, Header, Note, Pills, Screen, Section, Seg, Sheet, T, TextBtn, toast, type RowSpec } from '@/ui';
 
 /**
  * Artboard: design/screens/ScreenTime.dc.html
@@ -16,6 +17,25 @@ import { Btn, Card, Group, Header, Note, Pills, Screen, Section, Seg, Sheet, T, 
 
 const KINDS = ['Video', 'Social', 'Games', 'Music', 'Photos', 'News', 'Work', 'Other'] as const;
 const LIMIT_MIN = ['15', '30', '45', '60', '90', '120'] as const;
+
+/**
+ * One in-app notice per limit per day, raised when the page refreshes. No OS notification is scheduled:
+ * the app cannot read usage in the background yet, so it could not know when a limit is crossed.
+ */
+function raiseLimitNotices(sum: Summary, today: string) {
+  const st = useScreenTime.getState();
+  const due = dueAlerts(live(st.limits), sum, today);
+  if (!due.length) return;
+  const nameOf = (pkg: string) => sum.apps.find((a) => a.pkg === pkg)?.label ?? pkg;
+  for (const d of due) {
+    const name = nameOf(d.limit.pkg);
+    const body = `${name}: ${hm(d.used)} today, limit ${hm(d.limit.minutes)}. Phone down, touch grass.`;
+    inboxAdd({ key: `screentime:${d.limit.id}:${today}`, fireAt: now(), kind: 'screentime', title: 'Over a screen time limit', body, to: 'ScreenTime', source: 'app' });
+  }
+  st.markAlerted(due.map((d) => d.limit.id), today);
+  const first = nameOf(due[0].limit.pkg);
+  toast(due.length === 1 ? `Over your ${first} limit today.` : `Over ${due.length} limits today.`);
+}
 
 export default function ScreenTime() {
   const { c } = useTheme();
@@ -37,7 +57,9 @@ export default function ScreenTime() {
       if (!alive) return;
       useScreenTime.getState().putDay(d, t);
       if (y.length) useScreenTime.getState().putDay(addDays(d, -1), y);
-      setToday(summarize(t));
+      const sum = summarize(t);
+      raiseLimitNotices(sum, d);
+      setToday(sum);
       setYest(y.length ? summarize(y).totalMin : null);
       setState('ready');
     };

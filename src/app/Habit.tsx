@@ -2,9 +2,9 @@ import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { useAlarms } from '@/features/alarms/store';
-import { canFixYesterday, tickHabit } from '@/features/habits/actions';
+import { canFixYesterday, skipHabit, tickHabit, unskipHabit } from '@/features/habits/actions';
 import { useHabit, useHabits } from '@/features/habits/store';
-import { habitBest, habitCell, habitStreak, isDone, monthScore, nextMilestone, scheduledOn } from '@/features/habits/streak';
+import { habitBest, habitCell, habitStreak, isDone, isSkipped, monthScore, nextMilestone, scheduledOn } from '@/features/habits/streak';
 import { daysText, monthCells, restText } from '@/features/today/dates';
 import { Lead, MonthCalendar } from '@/features/today/parts';
 import { useToday } from '@/features/today/store';
@@ -56,6 +56,7 @@ export default function Habit() {
   const best = habitBest(data, h, modeDays, now);
   const todayDone = isDone(data, h.id, now);
   const todayPlanned = scheduledOn(h, now, modeDays);
+  const skipped = isSkipped(data, h.id, now);
   const fixYesterday = () => {
     tickHabit(h.id, yesterday, false);
     toast(fixed ? 'Yesterday unticked.' : 'Yesterday ticked.', { action: { label: 'Undo', onPress: () => { tickHabit(h.id, yesterday, false); } } });
@@ -91,6 +92,14 @@ export default function Habit() {
       ]} />
 
       {todayPlanned ? <Btn label={todayDone ? 'Ticked today. Tap to undo' : 'Tick today'} kind={todayDone ? 's' : undefined} onPress={() => { tickHabit(h.id, now); }} /> : null}
+      {todayPlanned && !todayDone ? (
+        <Btn label={skipped ? 'Skipped today. Undo skip' : 'Skip today'} kind="s" onPress={() => {
+          if (skipped) { unskipHabit(h.id); return; }
+          skipHabit(h.id);
+          toast(`Skipped ${h.name} for today.`, { action: { label: 'Undo', onPress: () => unskipHabit(h.id) } });
+        }} />
+      ) : null}
+      {skipped ? <T size={14} lh={19} color="sub" center>Skipped days do not count as missed. Your streak holds.</T> : null}
       <T size={14} lh={19} color="sub" center>{`Day ${nextMilestone(n)} is ${plural(Math.max(0, nextMilestone(n) - n), 'day')} away.`}</T>
     </Screen>
   );

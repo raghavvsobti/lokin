@@ -11,7 +11,8 @@ import { newId } from '@/lib/id';
 import { back, go, path } from '@/lib/routes';
 import { dayKey } from '@/lib/time';
 import { useTheme } from '@/theme';
-import { AddTile, Card, Chips, ConfirmSheet, DateField, EmptyState, Field, Header, NavBtn, Nudge, refuse, Screen, T, TextBtn, type NudgeRef } from '@/ui';
+import { rowMain, rowWrap } from '@/features/fx/rowfit';
+import { AddTile, Btn, Card, Chips, ConfirmSheet, DateField, EmptyState, Field, Header, NavBtn, Nudge, refuse, Screen, T, TextBtn, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/SalonAdd.dc.html. Doubles as the edit screen (`id`). */
 
@@ -45,7 +46,7 @@ export default function SalonAdd() {
   const ask = () => (dirty ? setDiscard(true) : back('Salon'));
   useBackGuard(dirty, () => setDiscard(true));
 
-  if (id && !existing) return <Screen gap={12} header={<Header title="Edit visit" back={{ label: 'Cancel', to: 'Salon' }} />}><EmptyState title="This isn't here anymore." body="This visit is gone." action={{ label: 'Back', onPress: () => back('Salon') }} /></Screen>;
+  if (id && !existing) return <Screen gap={16} header={<Header title="Edit visit" back={{ label: 'Cancel', to: 'Salon' }} />}><EmptyState title="This isn't here anymore." body="This visit is gone." action={{ label: 'Back', onPress: () => back('Salon') }} /></Screen>;
 
   const toggle = (s: string) => up({ services: v.services.includes(s) ? v.services.filter((x) => x !== s) : [...v.services, s] });
   const photo = async (k: PhotoSlot) => {
@@ -75,7 +76,7 @@ export default function SalonAdd() {
   };
 
   return (
-    <Screen gap={12}
+    <Screen gap={16}
       header={<Header title={existing ? 'Edit visit' : 'Log a visit'} sub={`${v.date === today ? 'Today, ' : ''}${formatDay(v.date, 'short')}`} back={{ label: 'Cancel', to: 'Salon' }} onBack={ask} right={<NavBtn label="Save" onPress={onSave} />} />}>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {TILES.map(([k, label]) => {
@@ -109,13 +110,15 @@ export default function SalonAdd() {
           style={{ minHeight: 50, flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: c.line }}>
           <T lh={22} style={{ flex: 1 }}>Tipped</T><T size={15} color="sub">{v.tipped ? 'On' : 'Off'}</T>
         </Pressable>
-        <View style={{ minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, borderTopColor: c.line }}>
-          <T lh={22} style={{ flex: 1 }}>Next visit in</T>
+        <View style={{ ...rowWrap, minHeight: 56, paddingVertical: 6, borderTopWidth: 1, borderTopColor: c.line }}>
+          <T lh={22} style={rowMain}>Next visit in</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Pressable onPress={() => stepWeeks(-1)} accessibilityRole="button" accessibilityLabel="Fewer weeks" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}><T size={22}>−</T></Pressable>
           <T w={600} center style={{ minWidth: 80 }}>{`${v.repeatWeeks} ${v.repeatWeeks === 1 ? 'week' : 'weeks'}`}</T>
           <Pressable onPress={() => stepWeeks(1)} accessibilityRole="button" accessibilityLabel="More weeks" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}><T size={22}>+</T></Pressable>
+          </View>
         </View>
-        <View style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: c.line }}>
+        <View style={{ paddingVertical: 12, borderTopWidth: 1, borderTopColor: c.line }}>
           <T lh={22} style={{ marginBottom: 8 }}>Rating</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {RATINGS.map((r) => (
@@ -130,6 +133,7 @@ export default function SalonAdd() {
       </RowsCard></Nudge>
       {line('price')}
       {line('photos')}
+      <Btn label={existing ? 'Save changes' : 'Save visit'} onPress={onSave} />
       <ConfirmSheet open={discard} title="Discard this visit?" confirmLabel="Discard" cancelLabel="Keep editing" danger onCancel={() => setDiscard(false)}
         onConfirm={() => { setDiscard(false); void discardDraft(draftId); back('Salon'); }} />
     </Screen>

@@ -146,7 +146,7 @@ export function migrateHabitsV1(old: Raw, ctx: MigrateCtx): Raw {
   Object.keys(v1.log).sort().forEach((day, i) => {
     for (const id of v1.log[day] ?? []) if (ids.has(id)) ticks.push(tickOf(id, day, ctx.now, i));
   });
-  const data: HabitsData = { habits, archived, ticks, snapshots: [], celebrations: [], target: v1.target, settledThrough: '' };
+  const data: HabitsData = { habits, archived, ticks, snapshots: [], skips: [], celebrations: [], target: v1.target, settledThrough: '' };
   return data as unknown as Raw;
 }
 
@@ -154,4 +154,9 @@ export function migrateHabitsV1(old: Raw, ctx: MigrateCtx): Raw {
 export function v1SeedData(today: Day = dayKey()): V1Data {
   const s = v1Seed(today);
   return { ...s, frozen: [], freezes: 2, target: 3, mainBest: 0, settled: addDays(today, -1), litRun: 0 };
+}
+
+/** Version 2 to 3: the `skips` list. Everything else stays as it was. */
+export function migrateHabitsSkips(old: Raw): Raw {
+  return { ...old, skips: Array.isArray(old.skips) ? old.skips : [] };
 }

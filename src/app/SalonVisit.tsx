@@ -64,7 +64,7 @@ export default function SalonVisit() {
   };
 
   return (
-    <Screen tab="health" gap={12}
+    <Screen tab="health" gap={16}
       header={<Header title={formatDay(v.date, 'short')} sub={[v.place, v.barber].filter(Boolean).join('. ')} back={{ label: 'Fresh cuts', to: 'Salon' }} right={<NavBtn label="Edit" onPress={() => go('SalonAdd', { id: v.id })} />} />}>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {SLOTS.map(([k, label, bg]) => {

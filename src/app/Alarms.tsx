@@ -72,7 +72,7 @@ export default function Alarms() {
         <Card><EmptyState icon="clock" title="No alarms yet. Add one with +." /></Card>
       )}
       <Group rows={[
-        { lead: <Lead name="moon" />, title: 'Quiet hours', sub: 'Choose what still rings', trail: quietOn ? formatTimeRange(from, to) : 'Off', to: 'Pings' },
+        { lead: <Lead name="moon" />, title: 'Quiet hours', sub: `${quietOn ? formatTimeRange(from, to) : 'Off'}. Choose what still rings`, to: 'Pings' },
         { lead: <Lead name="chart" />, title: 'Weekly recap', sub: 'Sundays, and monthly on the 1st', onPress: () => setRecap(true) },
       ]} />
       <RecapTimes open={recap} onClose={() => setRecap(false)} />

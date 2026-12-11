@@ -189,6 +189,7 @@ export default function GoalAdd() {
       </Sheet>
       <ConfirmSheet open={confirmRemove} title="Remove this goal?" confirmLabel="Remove" cancelLabel="Keep" danger onConfirm={remove} onCancel={() => setConfirmRemove(false)} />
       <ConfirmSheet open={discard} title="Discard changes?" confirmLabel="Discard" cancelLabel="Keep editing" danger onConfirm={() => { setDiscard(false); back('Goals'); }} onCancel={() => setDiscard(false)} />
+      <Btn label="Save goal" onPress={() => void save().catch(() => toast("Couldn't save. Try again."))} />
     </Screen>
   );
 }

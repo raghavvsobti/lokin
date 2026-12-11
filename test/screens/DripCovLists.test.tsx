@@ -292,7 +292,7 @@ describe('Packing', () => {
     expect(screen.getByText('Trips')).toBeTruthy();
     expect(screen.getAllByRole('radio')).toHaveLength(3);
     expect(screen.getByLabelText(/^Paris, past trip, /)).toBeTruthy();
-    expect(screen.getByLabelText(/^Goa, \d/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Goa, [A-Z]/)).toBeTruthy();
   });
 
   it('DRIP-Packing-22 an item row reads name, sub and state', async () => {

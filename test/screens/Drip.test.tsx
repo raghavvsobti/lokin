@@ -272,7 +272,7 @@ describe('ClothItem', () => {
 describe('Outfit and FitAdd', () => {
   it('DRIP-Outfit-01 no fits shows the note and Log a fit', async () => {
     await renderScreen(<Outfit />);
-    expect(screen.getByText('No fits yet. Tap + to log what you wore.')).toBeTruthy();
+    expect(screen.getByText('No fits yet')).toBeTruthy();
     expect(screen.getByText('Log a fit')).toBeTruthy();
   });
 

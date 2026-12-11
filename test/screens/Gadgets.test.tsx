@@ -31,8 +31,8 @@ beforeEach(() => {
 describe('Gadgets', () => {
   it('STASH-Gadgets-01 an empty store says so and offers Add a gadget', async () => {
     await renderScreen(<Gadgets />);
-    expect(screen.getByText('Nothing here yet')).toBeTruthy();
-    expect(screen.getByText('Add your gadgets and their bills. Warranty ends, you get a nudge.')).toBeTruthy();
+    expect(screen.getByText('Your tech goes here')).toBeTruthy();
+    expect(screen.getByText('Add a gadget and its bill. When the warranty is about to end, you get a nudge.')).toBeTruthy();
     expect(screen.getByText('Add a gadget')).toBeTruthy();
     expect(screen.queryByText('Laptop')).toBeNull();
   });

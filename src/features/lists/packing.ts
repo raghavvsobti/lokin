@@ -34,6 +34,6 @@ export function tripDates(t: Pick<Trip, 'from' | 'to'>): string {
   if (n <= 0) return `${dayMonth(t.from)}, day trip`;
   const a = parseDay(t.from);
   const b = parseDay(t.to);
-  const span = a.y === b.y && a.m === b.m ? `${a.d} to ${dayMonth(t.to)}` : `${dayMonth(t.from)} to ${dayMonth(t.to)}`;
+  const span = a.y === b.y && a.m === b.m ? `${dayMonth(t.from)} to ${b.d}` : `${dayMonth(t.from)} to ${dayMonth(t.to)}`;
   return `${span}, ${plural(n, 'night')}`;
 }

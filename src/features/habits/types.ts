@@ -40,6 +40,9 @@ export type TickSource = 'tap' | 'backfill' | 'notification' | 'quickadd' | 'wid
 /** One tick, one record, so two phones ticking different habits never conflict (P2). The tick time is `createdAt`. */
 export type HabitTick = BaseRecord & { habitId: string; day: Day; source: TickSource };
 
+/** "Skip today": the habit is left out of that day's plan. It is not missed and the streak holds. One record per habit and day. */
+export type HabitSkip = BaseRecord & { habitId: string; day: Day };
+
 export type DayState = 'lit' | 'rest' | 'open';
 
 /** What a closed day looked like. Streak math for closed days reads only these. */
@@ -65,6 +68,8 @@ export type HabitsData = {
   habits: Habit[];
   archived: Habit[];
   ticks: HabitTick[];
+  /** Days a habit was skipped on purpose. */
+  skips: HabitSkip[];
   snapshots: DaySnapshot[];
   celebrations: Celebration[];
   target: Target;

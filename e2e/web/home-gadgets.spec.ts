@@ -2,9 +2,9 @@ import { expect, test } from './fixtures';
 
 test('STASH-Gadgets-02 a fresh install opens Tech flex with no seeded gadget and Add a gadget opens the form', async ({ app }) => {
   await app.goto('/Gadgets');
-  await expect(app.getByText('Nothing here yet')).toBeVisible();
+  await expect(app.getByText('Your tech goes here')).toBeVisible();
   await expect(app.getByText('Laptop', { exact: true })).toHaveCount(0);
-  await app.getByText('Add a gadget').click();
+  await app.getByRole('button', { name: 'Add a gadget' }).click();
   await expect(app.getByText('New gadget')).toBeVisible();
 });
 
@@ -27,5 +27,5 @@ test('STASH-GadgetItem-11 deleting a gadget from its menu lands on Tech flex wit
   await app.getByText('Delete', { exact: true }).click();
   await app.getByText('Delete', { exact: true }).last().click();
   await expect(app.getByText('Undo')).toBeVisible();
-  await expect(app.getByText('Nothing here yet')).toBeVisible();
+  await expect(app.getByText('Your tech goes here')).toBeVisible();
 });

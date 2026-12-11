@@ -230,6 +230,7 @@ function Form({ editing }: { editing?: ReturnType<typeof useWardrobe.getState>['
       <SizeSheet open={sizeOpen} cat={cat} value={size} onPick={setSize} onClose={() => setSizeOpen(false)} />
       <OptionSheet open={moreOpen} title="Color" options={MORE_COLORS.map((k) => ({ value: k.hex, label: k.name }))} value={color || null} onPick={setColor} onClose={() => setMoreOpen(false)} />
       {node}
+      <Btn label="Save piece" onPress={() => void save()} />
     </Screen>
   );
 }

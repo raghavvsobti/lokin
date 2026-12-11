@@ -71,7 +71,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
         <Pressable onPress={onClose} accessibilityLabel="Close" style={{ flex: 1, justifyContent: 'flex-end', padding: 12, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }}>
           <Animated.View style={[{ width: '100%', maxWidth: 480, maxHeight: '100%', alignSelf: 'center' }, lift]}>
             <Pressable onPress={() => undefined} accessible={false} style={{ width: '100%', flexShrink: 1 }}>
-              <Card padH={20} padV={12} style={{ gap: 8, flexShrink: 1 }}>
+              <Card shell padH={20} padV={12} style={{ gap: 8, flexShrink: 1 }}>
                 <View {...pan.panHandlers} style={{ gap: 8 }}>
                   <View testID="sheet-handle" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ minHeight: 24, alignItems: 'center', justifyContent: 'center' }}>
                     <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: c.line }} />

@@ -25,7 +25,7 @@ export const tickOn = (habitId: string, day: Day): HabitTick => create<HabitTick
 export const ticksFor = (habitId: string, offsets: number[]): HabitTick[] => offsets.map((o) => tickOn(habitId, addDays(TODAY, o)));
 
 export function makeData(over: Partial<HabitsData> = {}): HabitsData {
-  return { habits: [], archived: [], ticks: [], snapshots: [], celebrations: [], target: 1, settledThrough: '', ...over };
+  return { habits: [], archived: [], ticks: [], snapshots: [], skips: [], celebrations: [], target: 1, settledThrough: '', ...over };
 }
 
 /** `data` with a snapshot for every day up to yesterday. */

@@ -22,7 +22,7 @@ const GOALS = Array.from({ length: (GOAL_MAX - GOAL_MIN) / GOAL_STEP + 1 }, (_, 
 
 function Note() {
   return (
-    <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="#1d1d1f" strokeWidth={2} strokeLinecap="round">
+    <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="#17140f" strokeWidth={2} strokeLinecap="round">
       <Path d="M9 18V5l11-2v13" />
       <Circle cx={6} cy={18} r={3} />
       <Circle cx={17} cy={16} r={3} />
@@ -135,7 +135,7 @@ export default function MeditateAdd() {
       right={<NavBtn label="Save" onPress={() => void onSave()} />} />}>
       <Card padH={16} padV={12}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ width: 52, height: 52, borderRadius: 14, backgroundColor: HERO.lav, alignItems: 'center', justifyContent: 'center' }}><Note /></View>
+          <View style={{ width: 52, height: 52, borderRadius: 14, backgroundColor: HERO.sky, alignItems: 'center', justifyContent: 'center' }}><Note /></View>
           <View accessible accessibilityLabel={`${file || existing ? (name.trim() || origin || 'Audio file') : 'No audio picked'}. ${meta}`} style={{ flex: 1, minWidth: 0 }}>
             <T w={600}>{file || existing ? (name.trim() || origin || 'Audio file') : 'No audio picked'}</T>
             <T size={14} lh={19} color={missing || reading === 'failed' ? 'danger' : 'sub'}>{meta}</T>

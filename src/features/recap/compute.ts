@@ -156,7 +156,7 @@ export function candidates(s: PeriodStats): Candidate[] {
   if (s.lowDays != null && s.lowDays >= (week ? 3 : 8)) {
     add({ id: 'C9', order: 8, score: s.lowDays * 15,
       care: { key: 'mood', t: 'Rough patch in your pages', s: `${plural(s.lowDays, 'low day')}. Talk to someone you trust` },
-      focus: { key: 'mood', t: 'Write one line a day', s: 'Brain dump takes a minute' } });
+      focus: { key: 'mood', t: 'Write one line a day', s: 'Journal takes a minute' } });
   }
   return out.sort((a, b) => b.score - a.score || a.order - b.order);
 }

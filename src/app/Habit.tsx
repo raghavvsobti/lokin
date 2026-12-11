@@ -11,7 +11,8 @@ import { useToday } from '@/features/today/store';
 import { formatTime, plural } from '@/lib/format';
 import { back, go } from '@/lib/routes';
 import { addDays, minOf, useDayKey, useNow } from '@/lib/time';
-import { Btn, Card, EmptyState, Flame, Group, Header, NavBtn, Screen, T, toast } from '@/ui';
+import { FlameGlow } from '@/features/glow/FlameGlow';
+import { Btn, Card, EmptyState, Group, Header, NavBtn, Screen, T, toast } from '@/ui';
 
 /** Artboard: design/screens/Habit.dc.html */
 
@@ -73,7 +74,7 @@ export default function Habit() {
         <View style={{ flexDirection: 'row', gap: 16 }}>
           <Stat label="days now" value={
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Flame size={34} lit={todayDone} />
+              <FlameGlow size={34} lit={todayDone} />
               <T size={26} lh={32} w={700} title em={-0.02}>{String(n)}</T>
             </View>
           } />

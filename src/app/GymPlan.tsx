@@ -1,6 +1,7 @@
 import { Pressable, View } from 'react-native';
 
 import { GLOW_ICONS, Stats } from '@/features/glow/parts';
+import { Rise } from '@/features/glow/fx';
 import { LIBRARY } from '@/features/gym/library';
 import { dayTitle, DAY_LETTERS, DAY_NAMES, exList, gymBest, gymStreak, nameOf, plannedDays, splitText, tileWord, typicalMinutes, weekStats, weight } from '@/features/gym/logic';
 import { FOCUS, planDay, useGym } from '@/features/gym/store';
@@ -44,9 +45,9 @@ export default function GymPlan() {
   if (!hasPlan) {
     return (
       <Screen tab="health" gap={12} header={<Header title="Gym era" back={{ label: 'Glow', to: 'Health' }} right={<NavBtn label="Edit" to="GymPlanEdit" />} />}>
-        <Hero bg={HERO.lime} pad={20}>
-          <T size={32} lh={38} w={800} title em={-0.02}>No plan yet</T>
-          <T style={{ marginTop: 2, marginBottom: 16 }}>Pick a split to start.</T>
+        <Hero bg={HERO.pop} pad={20}>
+          <T size={32} lh={38} w={800} title em={-0.02}>No plan. No pressure.</T>
+          <T style={{ marginTop: 2, marginBottom: 16 }}>Pick a split and we will build from there.</T>
           <Btn label="Pick a split" onPress={() => go('GymPlanEdit')} />
         </Hero>
         <Group rows={[library]} />
@@ -73,7 +74,8 @@ export default function GymPlan() {
           );
         })}
       </View>
-      <Hero bg={HERO.lime} pad={20}>
+      <Rise i={1}>
+      <Hero bg={HERO.pop} pad={20}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <T size={15} lh={20}>Today</T>
           {!rest && !sick && minutes ? <T size={15} lh={20}>About {minutes} min</T> : null}
@@ -91,6 +93,8 @@ export default function GymPlan() {
           </>
         )}
       </Hero>
+      </Rise>
+      <Rise i={2}>
       <Card>
         <Stats items={[
           { value: `${wk.done} of ${wk.planned || plannedDays(g.days)}`, label: 'this week' },
@@ -98,6 +102,7 @@ export default function GymPlan() {
           best ? { value: `+${weight(best.gainKg, g.units)}`, label: nameOf(best.exerciseId).toLowerCase() } : { value: '–', label: 'No records yet' },
         ]} />
       </Card>
+      </Rise>
       {upcoming.length ? <Section title="Coming up" /> : null}
       {upcoming.length ? <Group rows={upcoming} /> : null}
       <Group rows={[library]} />

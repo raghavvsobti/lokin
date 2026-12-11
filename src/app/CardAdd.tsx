@@ -130,8 +130,8 @@ export default function CardAdd() {
       <Header title={existing ? 'Edit card' : 'New card'} sub={`Deck: ${deck?.name ?? 'None yet'}`} back={{ label: 'Cancel', to: 'Cards' }} onBack={cancel}
         right={<NavBtn label="Save" onPress={() => attempt('save')} />} />
     }>
-      <Side label="Front" bg={HERO.lime} value={front} onChange={setFront} placeholder="Which planet has rings you can see?" error={errs.front} />
-      <Side label="Back" bg={HERO.lav} value={backText} onChange={setBack} placeholder="Saturn" error={errs.back} />
+      <Side label="Front" bg={HERO.pop} value={front} onChange={setFront} placeholder="Which planet has rings you can see?" error={errs.front} />
+      <Side label="Back" bg={HERO.sky} value={backText} onChange={setBack} placeholder="Saturn" error={errs.back} />
       <Group rows={[
         { title: 'Picture', trail: picture ? <Image source={{ uri: uriOf(picture) }} style={{ width: 34, height: 34, borderRadius: 8 }} accessibilityLabel="Picture added" /> : 'Add', onPress: pickPicture },
         ...(picture ? [{ key: 'rm', title: 'Remove picture', onPress: () => setPicture(undefined) }] : []),

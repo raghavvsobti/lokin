@@ -65,7 +65,7 @@ export default function Todo() {
     <Screen tab="today" gap={14} header={<Header title="Tasks" sub={`${open.length} to do${main ? ', plus 1 main quest' : ''}`} back={{ label: 'Today', to: 'Main' }} right={<IconBtn icon="plus" label="New task" to="TodoEdit" />} />}>
       {main ? (
         <Pressable onPress={() => go('TodoEdit', { id: main.id })} accessibilityRole="link" accessibilityLabel={`Main quest, ${main.title}`}>
-          <Hero bg={HERO.lav} pad={20}>
+          <Hero bg={HERO.sky} pad={20}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
               <T size={15} lh={20} color="sub">Main quest</T>
               {main.due ? <T size={15} lh={20} color="sub">{`Due ${dueWord(main.due)}`}</T> : null}

@@ -30,7 +30,7 @@ function InputRow({ label, type, value, onValue, shown, min, max, step, onClear,
   const { c } = useTheme();
   const style: CSSProperties = {
     flex: '0 1 55%', minWidth: 0, minHeight: 44, padding: 0, border: 0, background: 'transparent',
-    color: c.sub, font: `400 15px ${F.regular}, sans-serif`, textAlign: 'right', colorScheme: c.ink === '#1d1d1f' ? 'light' : 'dark',
+    color: c.sub, font: `400 15px ${F.regular}, sans-serif`, textAlign: 'right', colorScheme: c.ink === '#17140f' ? 'light' : 'dark',
   };
   return (
     <Card padH={16} padV={2}>

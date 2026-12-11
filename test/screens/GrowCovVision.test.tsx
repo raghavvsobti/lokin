@@ -17,7 +17,7 @@ const mockMotion = { reduce: false };
 jest.mock('react-native-reanimated', () => ({ ...require('../reanimated-stub'), __esModule: true, useReducedMotion: () => mockMotion.reduce, default: require('../reanimated-stub').default }));
 
 const pic = (p: Partial<Picture> = {}): Picture =>
-  create<Picture>({ title: 'Lisbon', area: 'Travel', media: null, legacyUri: null, missing: false, art: 'shoe', bg: '#ffd6e7', width: 300, height: 400, manifestationIds: [], sort: 0, ...p } as never);
+  create<Picture>({ title: 'Lisbon', area: 'Travel', media: null, legacyUri: null, missing: false, art: 'shoe', bg: '#fbe0e6', width: 300, height: 400, manifestationIds: [], sort: 0, ...p } as never);
 const put = (...pictures: Picture[]) => useManifest.setState({ ...empty(), pictures });
 
 beforeEach(() => {

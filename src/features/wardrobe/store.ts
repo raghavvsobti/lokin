@@ -16,7 +16,7 @@ export const TILE_ORDER: ClothCat[] = ['Jacket', 'Shoes', 'Jeans', 'Shirt', 'Oth
 /** The seven swatches on the artboard, then more named colors behind "More". */
 export const COLORS = [
   { hex: '#34435a', name: 'navy' },
-  { hex: '#1d1d1f', name: 'black' },
+  { hex: '#17140f', name: 'black' },
   { hex: '#f4efe6', name: 'cream' },
   { hex: '#51688a', name: 'denim' },
   { hex: '#b9773f', name: 'brown' },
@@ -115,23 +115,23 @@ export const seed = (at: Ms): WardrobeData => {
   const back = addDays(today, 2);
   const items = [
     mk('bomber', 'Navy bomber', 'Jacket', '#34435a', 'M', 1, { season: 'Winter' }),
-    mk('leather', 'Black leather jacket', 'Jacket', '#1d1d1f', 'M', 1, { season: 'Winter' }),
+    mk('leather', 'Black leather jacket', 'Jacket', '#17140f', 'M', 1, { season: 'Winter' }),
     mk('denimjk', 'Denim jacket', 'Jacket', '#51688a', 'M', 1),
     mk('hoodie', 'Grey hoodie', 'Jacket', '#8a8a90', 'L', 1, { season: 'Winter' }),
     mk('sneakers', 'White sneakers', 'Shoes', '#fafafa', 'UK 9', 1),
     mk('loafers', 'Brown loafers', 'Shoes', '#b9773f', 'UK 9', 1),
     mk('runners', 'Running shoes', 'Shoes', '#8a8a90', 'UK 9', 1),
-    mk('boots', 'Black boots', 'Shoes', '#1d1d1f', 'UK 9', 1, { season: 'Winter' }),
+    mk('boots', 'Black boots', 'Shoes', '#17140f', 'UK 9', 1, { season: 'Winter' }),
     mk('sandals', 'Sandals', 'Shoes', '#b9773f', 'UK 9', 1, { season: 'Summer' }),
-    mk('formal', 'Formal shoes', 'Shoes', '#1d1d1f', 'UK 9', 1),
+    mk('formal', 'Formal shoes', 'Shoes', '#17140f', 'UK 9', 1),
     mk('greyshirt', 'Grey shirt', 'Shirt', '#8a8a90', 'M', 2, { washUntil: back }),
     mk('jeans', 'Jeans', 'Jeans', '#51688a', '32', 2),
-    mk('blackjeans', 'Black jeans', 'Jeans', '#1d1d1f', '32', 2, { washUntil: back }),
+    mk('blackjeans', 'Black jeans', 'Jeans', '#17140f', '32', 2, { washUntil: back }),
     mk('lightjeans', 'Light jeans', 'Jeans', '#8fa6c4', '32', 1, { season: 'Summer' }),
     mk('whiteshirt', 'White shirt', 'Shirt', '#f4efe6', 'M', 3),
     mk('linen', 'Linen shirt', 'Shirt', '#e9dcc3', 'M', 2, { season: 'Summer' }),
     mk('check', 'Check shirt', 'Shirt', '#c8371e', 'M', 2),
-    mk('tee', 'Black tee', 'Shirt', '#1d1d1f', 'M', 2),
+    mk('tee', 'Black tee', 'Shirt', '#17140f', 'M', 2),
   ];
   const id = (s: string) => seedId('wardrobe', s);
   const fit = (slug: string, when: Ms, occasion: string, ids: string[], rating: Rating): Fit => ({

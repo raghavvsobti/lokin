@@ -137,13 +137,13 @@ export default function Grow() {
   return (
     <Screen tab="learn" gap={12} header={<Header title="Level up" back={{ label: 'Brain', to: 'Cards' }} right={<IconBtn icon="plus" label="Add skill" onPress={() => setSheet({ kind: 'skill' })} />} />}>
       {next ? (
-        <Hero bg={HERO.lav} pad={20}>
+        <Hero bg={HERO.sky} pad={20}>
           <T size={15} lh={20} color="sub">{`Next up, ${formatTime(next.slot.minutes)}`}</T>
           <T size={26} lh={32} w={700} title em={-0.02} style={{ marginTop: 10, marginBottom: 18 }}>{statementOf(next.m.text)}</T>
-          <Btn label="Say it" bg="#ffffff" color="#1d1d1f" onPress={() => go('ManifestSession', { id: next.m.id, slotId: next.slot.id, time: String(next.slot.minutes) })} />
+          <Btn label="Say it" bg="#ffffff" color="#17140f" onPress={() => go('ManifestSession', { id: next.m.id, slotId: next.slot.id, time: String(next.slot.minutes) })} />
         </Hero>
       ) : any ? (
-        <Hero bg={HERO.lime} pad={20}>
+        <Hero bg={HERO.pop} pad={20}>
           <T size={15} lh={20} color="sub">Manifestation</T>
           <T size={26} lh={32} w={700} title em={-0.02} style={{ marginTop: 10, marginBottom: 18 }}>All done today</T>
           <Btn label="All done today" disabled />

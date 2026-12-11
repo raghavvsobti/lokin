@@ -54,8 +54,8 @@ export function LockEmergency() {
       {line('Medicines', [...(card.meds ?? []), card.otherMeds ?? ''].filter((x) => x.trim()).join(', '))}
       {card.number ? (
         <Pressable onPress={() => void Linking.openURL(`tel:${card.number}`).catch(() => undefined)} accessibilityRole="button"
-          style={{ minHeight: 48, borderRadius: 24, backgroundColor: HERO.lime, justifyContent: 'center', alignItems: 'center', marginTop: 4 }}>
-          <T w={600} color="#1d1d1f">Call {card.number}</T>
+          style={{ minHeight: 48, borderRadius: 24, backgroundColor: HERO.pop, justifyContent: 'center', alignItems: 'center', marginTop: 4 }}>
+          <T w={600} color="#17140f">Call {card.number}</T>
         </Pressable>
       ) : null}
       {people.map((p) => (

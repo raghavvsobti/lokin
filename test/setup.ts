@@ -300,7 +300,7 @@ jest.mock('@shopify/react-native-skia', () => {
   const { View } = require('react-native');
   const none = () => null;
   return {
-    Canvas: View, Group: none, RoundedRect: none, BlurMask: none, LinearGradient: none, Rect: none, Circle: none, Path: none, Atlas: none,
+    Canvas: View, Fill: none, Turbulence: none, RadialGradient: none, Group: none, RoundedRect: none, BlurMask: none, LinearGradient: none, Rect: none, Circle: none, Path: none, Atlas: none,
     vec: (x: number, y: number) => ({ x, y }),
     rect: (x: number, y: number, width: number, height: number) => ({ x, y, width, height }),
     useFont: () => null,

@@ -94,7 +94,7 @@ export const seed = (at: Ms = now()): ManifestData => {
     ],
     recordings: [rec('run', 'run-10k', 72), rec('japan', 'japan-spring', 64)],
     pictures: [
-      pic(0, 'p1', 'See Japan in spring', 'Travel', 'mountain', '#ffd6e7', true, ['japan', 'run']),
+      pic(0, 'p1', 'See Japan in spring', 'Travel', 'mountain', '#fbe0e6', true, ['japan', 'run']),
       pic(1, 'p2', 'Run 10 km', 'Body', 'shoe', '#e2f0e8', false, ['run']),
       pic(2, 'p3', 'Home with a balcony', 'Home', 'house', '#fff1bd', false, ['home', 'run']),
       pic(3, 'p4', 'Lead my own team', 'Work', 'laptop', '#dfeefa', true, []),

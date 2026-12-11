@@ -127,7 +127,7 @@ New files, all inside the group's features: `src/features/glow/format.ts` (money
 - Purpose: Glow tab root. Water, today's meal, medicine due, and doors to every other screen in the group.
 
 **Works today**
-- Water card reads the water store, quick add sends a quarter bottle or one glass, bottle animates and has a spoken label (`glow.tsx:18-43`).
+- Water card reads the water store, quick add sends a quarter bottle or one glass, a chunky Skia arc fills with the day's progress and reads "Water, 50% of the goal"; the total counts up when it changes (`glow.tsx`).
 - Medicine rows split into scheduled medicines with a Take button and medicines expiring within 30 days (`glow.tsx:71-84`, `medicine/store.ts:77,85`).
 - Row subtitles for cups, next haircut and today's gym day are live (`glow.tsx:64-68,86,95-97`).
 - Touch targets are at least 44 (`parts.tsx:58-66`, `glow.tsx:36-38`).
@@ -189,7 +189,7 @@ New files, all inside the group's features: `src/features/glow/format.ts` (money
 - Bottle and glass modes, quarter, half and full taps, size pills in the SCOPE ranges (`water/store.ts:6-8`, `Water.tsx:47-49`).
 - Daily reset on the first tap of a new day and Undo of the last tap (`water/store.ts:38-46`).
 - Goal stepper in 0.25 L steps with clamps (`water/store.ts:37`, `Water.tsx:73-75`).
-- Refill lines on the bottle for bottle mode (`Water.tsx:45`). Reduce motion is respected (`Bottle.tsx:30,37-48`).
+- Refill lines on the bottle for bottle mode (`Water.tsx:45`). On Android the bottle is a Skia tank (`water/Tank.native.tsx`) whose surface leans and sloshes with the phone tilt through the accelerometer. Web and tests use the SVG `Bottle`. Reduce motion is respected in both: no ripple, no slosh, level jumps.
 
 **Fake or broken today**
 - Seed 1,250 ml with an empty log, so Undo does nothing (`water/store.ts:33-34`). Undo is never disabled (`Water.tsx:61`).
@@ -213,7 +213,7 @@ New files, all inside the group's features: `src/features/glow/format.ts` (money
 9. Midnight rollover: `useToday` ticks at local midnight. An entry added at 11:59 pm belongs to that day. DST changes do not move entries, `day` is stored at write.
 10. The widget, QuickAdd and Brief call the same `addWater(ml)` and `stats.waterToday()`. No other store holds a water count.
 11. Display uses `Intl.NumberFormat` for litres (decimal comma in many locales) and ml. No fluid ounces in this phase.
-12. Accessibility: bottle reads "Water bottle, 50% full". Add buttons read "Add ¼ bottle". Goal buttons read "Lower goal to 2.25 litres". Every control is at least 44. With reduce motion the level jumps and the wave stops.
+12. Empty drinks list reads "Dry so far. Go drink something.". The meal field placeholder is "What is on the plate?" (its label stays "What you ate"). Accessibility: bottle reads "Water bottle, 50% full". Add buttons read "Add ¼ bottle". Goal buttons read "Lower goal to 2.25 litres". Every control is at least 44. With reduce motion the level jumps and the wave stops.
 13. Offline and large data: everything is local. A year of entries is under 3,000 records, selectors index by `day`.
 
 **Data model**
@@ -283,7 +283,7 @@ type WaterEntry = Rec & { ml: number, at: number, day: DayKey, source: 'app' | '
 - "Exercise library" row opens a screen that can edit a day (`GymPlan.tsx:65`, `ExercisePick.tsx:22-37`).
 
 **Spec for real behaviour**
-1. First run has no plan. The hero reads "No plan yet" with the line "Pick a split to start." and a button "Pick a split" that opens GymPlanEdit. Week tiles, stats and "Coming up" are hidden. The library row stays.
+1. First run has no plan. The hero reads "No plan. No pressure." with the line "Pick a split and we will build from there." and a button "Pick a split" that opens GymPlanEdit. Week tiles, stats and "Coming up" are hidden. The library row stays.
 2. Tile tap on a training day opens GymDay for that day. Tile tap on a rest day does nothing except announce "Rest day". Long press, and the header Edit button, open GymPlanEdit with that day highlighted.
 3. Hero shows today's day type, exercise count and focus. "About N min" shows only when at least 3 finished sessions of that day type exist, and uses their median rounded to 5. Rest day copy reads "Recover. Walk, stretch, sleep well" and has no button. With Sick mode on the hero reads "Sick mode is on. Rest up." and the button reads "Start anyway".
 4. Stats: "this week" is distinct days with a finished session since Monday over planned training days. Streak counts consecutive local days ending today or yesterday where each day is a finished session, a planned rest day, or a Sick or Travel mode day. It needs at least one finished session in the run, otherwise 0. A planned day that is still ahead today does not break it. Best gain compares the heaviest logged set of the last two sessions of the same exercise, in the user's unit. When nothing qualifies the third stat reads "No records yet".
@@ -312,7 +312,7 @@ type GymPlan = Rec & {
 
 | ID | Phase | Level | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
-| GLOW-GymPlan-01 | P1 | e2e (Playwright) | Fresh install | Open Gym era | "No plan yet", "Pick a split" opens the editor [R1] |
+| GLOW-GymPlan-01 | P1 | e2e (Playwright) | Fresh install | Open Gym era | "No plan. No pressure.", "Pick a split" opens the editor [R1] |
 | GLOW-GymPlan-02 | P1 | component | No plan | Render | No week tiles and no stats [R1] |
 | GLOW-GymPlan-03 | P1 | component | Plan PPL, Thursday | Tap the Friday tile | GymDay opens with day 4 [R2] |
 | GLOW-GymPlan-04 | P1 | component | Rest day tile | Tap | No navigation, announcement "Rest day" [R2] |
@@ -356,9 +356,9 @@ type GymPlan = Rec & {
 1. A session is a record created by the first tick or the Start button. One active session at a time, stored in the gym store with its own id. It survives app kill, a locked phone and midnight. The session date is the local day of `startedAt`.
 2. Each set row shows the number. A tap ticks the set with the planned reps and weight (or the last session's numbers when they exist). A long press, or the small edit icon next to the set group, opens a sheet with reps and weight fields for that set. The tick stores the real `reps`, `weightKg` and `doneAt`.
 3. Rest timer lives in the store as `restEndsAt`. Ticking a set sets it from the exercise's rest (or the default). It schedules one local notification at that time on a low importance channel `gym-rest` titled "Rest over" body "Next set: Lat pulldown, set 2". Skip, Pause and a new tick cancel and replace it. In the foreground a haptic fires at zero. The big number is a live region that announces at 10 seconds and at 0 only.
-4. Finish: if no set is ticked show a sheet "Nothing ticked yet." with "Discard", "Keep going". If some are ticked, finish at once. A toast "Workout saved. 52 min" gives Undo for 10 seconds that restores the active session. `minutes` is `endedAt - startedAt` rounded, minimum 1. Only ticked sets are logged.
-5. Rest day: the header sub reads "Recover. Walk, stretch, sleep well", the Finish button is hidden, the card reads "Nothing to tick today. Rest days never break your streak."
-6. Training day with no exercises: card "No exercises on this day." with a button "Add exercises" opening ExercisePick for that day.
+4. Finish: if no set is ticked show a sheet "You have not ticked a single set." with "Discard", "Keep going". If some are ticked, finish at once. A toast "Workout saved. 52 min" gives Undo for 10 seconds that restores the active session. `minutes` is `endedAt - startedAt` rounded, minimum 1. Only ticked sets are logged.
+5. Rest day: the header sub reads "Recover. Walk, stretch, sleep well", the Finish button is hidden, the card reads "Nothing to tick. Rest days never break your streak, so lie down."
+6. Training day with no exercises: card "Empty day. Add something to lift." with a button "Add exercises" opening ExercisePick for that day.
 7. Day param: not a number or outside 0 to 6 means today. A non-today day can be previewed and done, and the log date is the real date.
 8. Keep the screen awake while a session is active (`expo-keep-awake`), released on finish, discard or leave.
 9. Tapping an exercise name opens Exercise with `name` and `day` as today.
@@ -397,11 +397,11 @@ type GymSession = Rec & {
 | GLOW-GymDay-08 | P1 | unit | Timer running | Skip | Notification cancelled, `restEndsAt` null [R3] |
 | GLOW-GymDay-09 | P1 | component | Timer running, user leaves and returns | Render | Remaining time continues from `restEndsAt` [R3] |
 | GLOW-GymDay-10 | P1 | component | Timer at 12 s then 10 s | Tick the clock | Live region announces only at 10 and 0 [R3,R10] |
-| GLOW-GymDay-11 | P1 | component | No sets ticked | Tap Finish | Sheet "Nothing ticked yet." with Discard and Keep going [R4] |
+| GLOW-GymDay-11 | P1 | component | No sets ticked | Tap Finish | Sheet "You have not ticked a single set." with Discard and Keep going [R4] |
 | GLOW-GymDay-12 | P1 | component | 5 of 18 ticked | Tap Finish | Saved at once, toast "Workout saved. N min" with Undo [R4] |
 | GLOW-GymDay-13 | P1 | component | Toast visible | Tap Undo | Session active again, log entry removed [R4] |
 | GLOW-GymDay-14 | P1 | component | Rest day | Render | No Finish button, message shown [R5] |
-| GLOW-GymDay-15 | P1 | component | Training day, no exercises | Render | "No exercises on this day." with "Add exercises" [R6] |
+| GLOW-GymDay-15 | P1 | component | Training day, no exercises | Render | "Empty day. Add something to lift." with "Add exercises" [R6] |
 | GLOW-GymDay-16 | P1 | unit | Param "abc", "9", "-1" | Parse | Each returns today [R7] |
 | GLOW-GymDay-17 | P1 | component | Active session | Mount and unmount | Keep awake activated then released [R8] |
 | GLOW-GymDay-18 | P1 | component | Screen reader | Read set 2 | "Lat pulldown, set 2 of 3, 45 kg, 12 reps, not done" [R10] |
@@ -882,7 +882,7 @@ type SalonPrefs = Rec & { reminderOn: boolean, reminderTime: HHmm }  // no notif
 - No dose history anywhere.
 
 **Spec for real behaviour**
-1. Empty cabinet: "Your cabinet is empty." sub "Add what you keep at home. Copy the dose from the label." and a button "Add medicine". The "Each medicine stores" card stays below.
+1. Empty cabinet: "Cabinet is bare." sub "Add what you keep at home. Copy the dose off the label." and a button "Add medicine". The "Each medicine stores" card stays below.
 2. Sections: "Use or replace" for expired or expiring within 30 days, "Running low" for stock at or below the medicine's low mark (default 3 units, user editable), "In date" for the rest. A medicine appears once, in the first section it qualifies for. Prescribed medicine past its course end shows "Course ended 3 Dec" in its sub and sits in "Use or replace".
 3. Row trail: "Expired", "Today", "12 days" for expiry rows. "4 left" for low rows. Month and year for in date rows ("Aug 2027"), "No date" when unknown.
 4. Header sub counts medicines in the cabinet, not tombstones, "1 in your cabinet" for one.
@@ -925,7 +925,7 @@ type DoseLog = Rec & { medId: string, medName: string, at: number, undoneAt: num
 
 | ID | Phase | Level | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
-| GLOW-Medicine-01 | P1 | e2e (Playwright) | Fresh install | Open Med kit | "Your cabinet is empty." and "Add medicine" [R1] |
+| GLOW-Medicine-01 | P1 | e2e (Playwright) | Fresh install | Open Med kit | "Cabinet is bare." and "Add medicine" [R1] |
 | GLOW-Medicine-02 | P1 | unit | Today 10 Dec, expiry 9 Dec | Section | "Use or replace", trail "Expired" [R2,R3] |
 | GLOW-Medicine-03 | P1 | unit | Expiry 40 days away, stock 2, low mark 3 | Section | "Running low", trail "2 left" [R2,R3] |
 | GLOW-Medicine-04 | P1 | unit | Expiry today | Trail | "Today" [R3] |
@@ -1117,7 +1117,7 @@ Doses link by `DoseLog.at` between `startedAt` and `endedAt`.
 **Spec for real behaviour**
 
 P1 (no Health Connect yet)
-1. Sleep and steps stats show "–". The chart shows empty bars and the label "No sleep data yet". The note reads "Sleep and steps show up once Health Connect is on. Not here yet." (the artboard wording is kept for P3, open question 4).
+1. Sleep and steps stats show "–". The chart shows an empty sky and the label "No sleep data yet". The note reads "Sleep and steps show up once Health Connect is on. Until then the sky stays empty." (the artboard wording is kept for P3, open question 4).
 2. The gym stat shows the last finished session's minutes with the day as its label under it ("gym, Tue"). With no session "–".
 3. Sick diary reads `Illness` records, newest first, with title, day count (inclusive, "3 days"), note, and "Mar 2026" style start with the year. A tap opens a sheet to edit the note, set the end date, or delete (confirm, Undo toast). An active illness shows "Day 2" and "Now".
 
@@ -1148,7 +1148,7 @@ type BodyDay = Rec & {
 
 | ID | Phase | Level | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
-| GLOW-Body-01 | P1 | component | No body data | Render | Stats "–", note "Sleep and steps show up once Health Connect is on. Not here yet." [R1] |
+| GLOW-Body-01 | P1 | component | No body data | Render | Stats "–", note "Sleep and steps show up once Health Connect is on. Until then the sky stays empty." [R1] |
 | GLOW-Body-02 | P1 | component | No body data | Render chart | Label "No sleep data yet" and no "0h 00m" [R1,R8] |
 | GLOW-Body-03 | P1 | component | Last session Tue, 52 min | Render | "52m" with the label "gym, Tue" [R2] |
 | GLOW-Body-04 | P1 | component | Illnesses from Jul 2026 and Oct 2026 | Render | Rows show the year and inclusive day counts [R3] |

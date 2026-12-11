@@ -233,7 +233,7 @@ export default function ManifestAdd() {
     <Screen gap={12}
       header={<Header title={existing ? 'Edit manifestation' : 'New manifestation'} sub="Write it as if it is already true" back={{ label: 'Cancel', to: 'Manifest' }}
         onBack={() => (changed || recording ? setConfirm('discard') : void discard())} right={<NavBtn label="Save" onPress={() => void onSave()} />} />}>
-      <Hero bg={HERO.lav} pad={0} style={{ paddingHorizontal: 20, paddingVertical: 16 }}>
+      <Hero bg={HERO.sky} pad={0} style={{ paddingHorizontal: 20, paddingVertical: 16 }}>
         <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>I am</T>
         <Field value={body} onChangeText={(s) => { setBody(s.slice(0, MAX_STATEMENT)); setError(''); }} placeholder={placeholder} size={22} lh={32} multiline maxLength={MAX_STATEMENT}
           accessibilityLabel="I am" style={{ minHeight: 64 }} />
@@ -244,7 +244,7 @@ export default function ManifestAdd() {
         <Pressable onPress={() => go('VisionBoard', { for: id })} accessibilityRole="link" accessibilityLabel={`Vision board, ${linked.length === 1 ? '1 picture' : `${linked.length} pictures`}`}
           style={{ flex: 1, minHeight: 92, borderRadius: 16, backgroundColor: '#e2f0e8', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, padding: 8 }}>
           {hasPic ? null : <Art xml={cover} size={44} />}
-          <T size={14} lh={19} w={600} color="#1d1d1f" style={{ flexShrink: 1 }}>{`Vision board\n${linked.length === 1 ? '1 picture' : `${linked.length} pictures`}`}</T>
+          <T size={14} lh={19} w={600} color="#17140f" style={{ flexShrink: 1 }}>{`Vision board\n${linked.length === 1 ? '1 picture' : `${linked.length} pictures`}`}</T>
         </Pressable>
         <View style={{ flex: 1, minHeight: 92, borderRadius: 16, backgroundColor: c.card, padding: 10, justifyContent: 'center', gap: 6 }}>
           <T size={14} lh={19} w={600} accessibilityLabel={recording ? `Recording, ${clockOf(recSecs)} so far` : recLine}>{recLine}</T>

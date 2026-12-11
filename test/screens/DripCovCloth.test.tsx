@@ -16,7 +16,7 @@ import { act, fireEvent, renderScreen, screen } from '../render';
 import { useTestClock } from '../clock';
 import { files, queueImages, setFreeSpace } from '../mocks';
 
-const piece = (over: Partial<ClothInput> = {}): ClothInput => ({ name: 'Tee', cat: 'Shirt', color: '#1d1d1f', size: 'M', count: 1, season: 'All year', brand: '', photos: [], ...over });
+const piece = (over: Partial<ClothInput> = {}): ClothInput => ({ name: 'Tee', cat: 'Shirt', color: '#17140f', size: 'M', count: 1, season: 'All year', brand: '', photos: [], ...over });
 const params = (p: Record<string, string>) => (useLocalSearchParams as jest.Mock).mockReturnValue(p);
 const ref = (n: number): MediaRef => ({ id: `p${n}`, path: `media/tmp/d1/p${n}.jpg`, kind: 'photo', mime: 'image/jpeg', bytes: 10, w: 100, h: 100, createdAt: 1 });
 

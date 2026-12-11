@@ -48,7 +48,7 @@ export default function Brief() {
   return (
     <Screen tab="today" header={<Header title={brief.title} sub={p === 'morning' ? formatDay(day, 'long') : brief.sub} back={{ label: 'Today', to: 'Main' }} />}>
       <Seg options={SEGS} value={seg} onChange={setPicked} />
-      <Hero bg={HERO.lav} style={{ paddingTop: 20, paddingHorizontal: 20, paddingBottom: 6 }}>
+      <Hero bg={HERO.sky} style={{ paddingTop: 20, paddingHorizontal: 20, paddingBottom: 6 }}>
         {brief.lines.map((l) => {
           const text = <T size={22} lh={29} w={600} title em={-0.01} style={{ marginBottom: 14 }}>{l.text}</T>;
           return l.to ? (

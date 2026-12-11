@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { KIND_LOOK } from '@/features/shell/kindIcons';
 import { groupItems, recordExists, whenLabel } from '@/features/shell/inboxFormat';
 import { clearAll, markAllRead, markOpened, removeItem, unremoveItem, useInbox, type InboxItem } from '@/lib/inbox';
+import { Rise } from '@/features/today/Rise';
 import { go } from '@/lib/routes';
 import { useStat } from '@/lib/stats';
 import { useDayKey, useNow } from '@/lib/time';
@@ -38,8 +39,8 @@ function Item({ it, first, now }: { it: InboxItem; first: boolean; now: number }
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'baseline' }}>
-            <T w={600} style={{ flex: 1 }}>{it.title}</T>
-            <T size={13} color="sub">{when}</T>
+            <T w={unread ? 700 : 600} style={{ flex: 1 }}>{it.title}</T>
+            <T size={14} lh={19} color="sub">{when}</T>
           </View>
           <T size={15} lh={20} color="sub">{it.body}</T>
         </View>
@@ -71,12 +72,12 @@ export default function Inbox() {
           <T color={c.ink}>Mark all read</T>
         </Pressable>
       )} />}>
-      {any ? null : <EmptyState icon="bell" title="Nothing yet." body="Pings you get will show up here." action={{ label: 'Pick what pings you', to: 'Pings' }} />}
-      {groups.map((g) => (
-        <View key={g.id} style={{ gap: 12 }}>
+      {any ? null : <EmptyState icon="bell" title="Quiet in here." body="Pings you get show up here. For now it is just you." action={{ label: 'Pick what pings you', to: 'Pings' }} />}
+      {groups.map((g, gi) => (
+        <Rise key={g.id} i={gi} style={{ gap: 12 }}>
           <Section title={g.title} />
           <Card padH={16} padV={0}>{g.items.map((it, i) => <Item key={it.id} it={it} first={i === 0} now={now} />)}</Card>
-        </View>
+        </Rise>
       ))}
       {any ? (
         <Group rows={[

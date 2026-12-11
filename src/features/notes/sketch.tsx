@@ -14,9 +14,9 @@ export type Tool = (typeof TOOLS)[number];
 
 /** The four fixed inks. The eraser is not an ink: it removes the strokes it touches. */
 const INK: Record<Exclude<Tool, 'Eraser'>, Omit<Stroke, 'd'>> = {
-  Pen: { color: '#1d1d1f', width: 5 },
-  Marker: { color: '#6b4eff', width: 14, opacity: 0.45 },
-  Ruler: { color: '#1d1d1f', width: 5 },
+  Pen: { color: '#17140f', width: 5 },
+  Marker: { color: '#cf3a1c', width: 14, opacity: 0.45 },
+  Ruler: { color: '#17140f', width: 5 },
 };
 
 function Paths({ strokes }: { strokes: readonly Stroke[] }) {

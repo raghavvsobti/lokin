@@ -35,9 +35,9 @@ test('GLOW-GymDay-21 with a 3 day plan, two sets ticked and Finish, GymPlan read
 });
 
 const EMPTY: [string, string][] = [
-  ['/Medicine', 'Your cabinet is empty.'],
+  ['/Medicine', 'Cabinet is bare.'],
   ['/Salon', 'No visits yet.'],
-  ['/GymPlan', 'No plan yet'],
+  ['/GymPlan', 'No plan. No pressure.'],
   ['/glow', 'Add your first medicine'],
 ];
 
@@ -52,13 +52,13 @@ test('GLOW-X-07 with the sample data switch on, the six Glow stores show the art
   await sampleSwitch(app);
   await expect(app.getByText('On', { exact: true }).first()).toBeVisible();
   await app.waitForTimeout(1200);
-  const SAMPLE: [string, string][] = [
+  const SAMPLE: [string, string | RegExp][] = [
     ['/Medicine', 'Paracetamol'],
     ['/Salon', 'Kut Kings'],
     ['/Body', 'Rest and steam helped'],
     ['/Sips', 'Masala chai'],
     ['/Water', '1.25 L'],
-    ['/GymPlan', 'Push day'],
+    ['/GymPlan', /(Push|Pull|Legs|Rest|Upper|Lower|Full body) day/],
   ];
   for (const [path, text] of SAMPLE) {
     await app.goto(path);

@@ -225,7 +225,7 @@ export default function EventAdd() {
 
   const SaveBtn = (
     <Pressable onPress={save} accessibilityRole="button" accessibilityLabel="Save" accessibilityState={{ disabled: blocked }}
-      style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: '#1d1d1f', justifyContent: 'center', opacity: blocked ? 0.4 : pressed ? 0.75 : 1 })}>
+      style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: '#17140f', justifyContent: 'center', opacity: blocked ? 0.4 : pressed ? 0.75 : 1 })}>
       <T w={600} color="#ffffff">Save</T>
     </Pressable>
   );

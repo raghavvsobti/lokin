@@ -18,8 +18,9 @@ import { go } from '@/lib/routes';
 import { setSettings, useSettings, type Appearance } from '@/lib/settings';
 import { useStat } from '@/lib/stats';
 import { now } from '@/lib/time';
+import { Rise } from '@/features/today/Rise';
 import { useTheme } from '@/theme';
-import { Btn, Card, ConfirmSheet, Field, Group, Header, Icon, Pills, Row, Screen, Sheet, Switch, T, toast, type IconName } from '@/ui';
+import { Btn, Card, ConfirmSheet, Field, Group, Header, Icon, Pills, Row, Screen, Section, Sheet, Switch, T, toast, type IconName } from '@/ui';
 
 /** Artboard: design/screens/Settings.dc.html */
 
@@ -106,7 +107,8 @@ export default function Settings() {
 
   const version = Constants.expoConfig?.version ?? '';
   return (
-    <Screen gap={14} header={<Header title="Settings" back={{ label: 'Today', to: 'Main' }} />}>
+    <Screen gap={16} header={<Header title="Settings" back={{ label: 'Today', to: 'Main' }} />}>
+      <Rise i={0}>
       <Group rows={[{
         lead: (
           <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
@@ -118,11 +120,14 @@ export default function Settings() {
         trail: s.demo ? 'Sample data' : undefined,
         onPress: () => { setDraft(s.name); setErr(undefined); setOpen('name'); },
       }]} />
+      </Rise>
+      <Section title="Nudges" />
       <Group rows={[
         { lead: ic('bell'), title: 'Pings', sub: 'What notifies you, and when', trail: pingsOn > 0 ? `${pingsOn} on` : 'All off', to: 'Pings' },
         { lead: ic('moon'), title: 'Quiet hours', sub: 'Medicine and wishes still ring', trail: quietLine(s), onPress: () => setOpen('quiet') },
         { lead: ic('bell'), title: 'Wake-up calls', sub: 'Times, sounds, quiet hours', trail: alarmsOn ? `${alarmsOn} on` : 'None', to: 'Alarms' },
       ]} />
+      <Section title="Locked down" />
       <Group rows={[
         ...(web ? [] : [{ lead: ic('finger'), title: 'App lock', sub: 'Fingerprint or phone PIN when you open lokin', trail: s.appLock ? 'On' : 'Off', onPress: () => void toggleLock() }]),
         { lead: ic('clock'), title: 'Travel time', sub: 'Reminders follow the phone clock', trail: s.travelTime ? 'On' : 'Off', onPress: () => setSettings({ travelTime: !s.travelTime }) },
@@ -142,6 +147,7 @@ export default function Settings() {
           </Pressable>
         </Card>
       )}
+      <Section title="Your stuff" />
       <Group rows={[
         { lead: ic('lock'), title: 'Where your data lives', sub: 'Only on this phone. Not syncing yet.', trail: 'This phone', onPress: () => setOpen('where') },
         { lead: ic('save'), title: 'Export everything', sub: 'Your backup. Photos and recordings are not in this file yet.', trail: s.lastExportAt ? `Last export ${ago(s.lastExportAt, now())}` : 'Never', onPress: () => setOpen('export') },
@@ -151,6 +157,7 @@ export default function Settings() {
         <Row first title="Sample data" sub={s.demo ? 'Fake people and numbers to look around' : hasData ? 'Clear your data first.' : 'Fake people and numbers to look around'}
           onPress={hasData && !s.demo ? undefined : () => void sampleOn(!s.demo)} trail={s.demo ? 'On' : 'Off'} />
       </Card>
+      <Section title="Make it yours" />
       <Card padH={16} padV={2}>
         <Row first title="Appearance" trail={toLook[s.appearance]} onPress={() => setOpen('looks')} />
         <Row title="Time format" trail={toClock[s.timeFormat]} onPress={() => setOpen('clock')} />
@@ -158,6 +165,7 @@ export default function Settings() {
         <Row title="Home screen widget" sub="A preview. The real widget comes later." to="Widget" />
         <Row title="About" trail={version ? `Version ${version}` : undefined} onPress={() => void Linking.openURL('https://github.com/').catch(() => undefined)} />
       </Card>
+      <Section title="Exit doors" />
       <Group rows={[
         { lead: <Icon d={SIGN_OUT} size={22} />, title: 'Sign out', sub: 'Your data stays on this phone', onPress: () => setOpen('signout') },
       ]} />

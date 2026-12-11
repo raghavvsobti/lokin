@@ -22,15 +22,15 @@ test('LEARN-WordCheck-16 two due words: Flip, Easy, Easy shows the summary and n
 
 test('LEARN-Journal-19 a page written on the web is still there after a reload', async ({ app }) => {
   await app.goto('/Journal');
-  await app.getByPlaceholder('Write a few lines').fill('Walked by the river and felt calm');
+  await app.getByPlaceholder('Dump it here').fill('Walked by the river and felt calm');
   await app.waitForTimeout(1500);
   await app.reload();
-  await expect(app.getByPlaceholder('Write a few lines')).toHaveValue('Walked by the river and felt calm');
+  await expect(app.getByPlaceholder('Dump it here')).toHaveValue('Walked by the river and felt calm');
 });
 
 test('LEARN-Mood-17 saving a Low page shows a Low count of 1 and a Low cell on Vibe check', async ({ app }) => {
   await app.goto('/Journal');
-  await app.getByPlaceholder('Write a few lines').fill('A heavy day');
+  await app.getByPlaceholder('Dump it here').fill('A heavy day');
   await app.getByLabel('Low', { exact: true }).click();
   await app.getByText('Save', { exact: true }).click();
   await app.waitForTimeout(500);

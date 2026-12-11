@@ -73,7 +73,7 @@ export default function SupplyAdd() {
   return (
     <Screen gap={12}
       header={<Header title={old ? 'Edit item' : 'New item'} back={{ label: 'Cancel', to: 'Supplies' }} onBack={discard.onBack} right={<NavBtn label="Save" onPress={save} />} />}>
-      <NameCard label="Name" value={name} onChangeText={(t) => { setName(t); setProblem(''); setWarned(false); }} bg={HERO.yellow} placeholder="Kesar" />
+      <NameCard label="Name" value={name} onChangeText={(t) => { setName(t); setProblem(''); setWarned(false); }} bg={HERO.butter} placeholder="Kesar" />
       {problem ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite">{problem}{dup && warned ? '. Save again to add it anyway.' : ''}</T> : null}
       {dup && warned ? <T size={15} lh={20} w={600} onPress={() => go('SupplyItem', { id: dup.id })} accessibilityRole="link" style={{ minHeight: 44 }}>Open it</T> : null}
       <Labeled label="Kind">

@@ -9,13 +9,14 @@ import { startOnThisPhone, startWithSample } from '@/features/shell/start';
 import { decideRoute } from '@/lib/routes';
 import { setSettings, useSettings } from '@/lib/settings';
 import { useTheme } from '@/theme';
+import { Rise } from '@/features/today/Rise';
 import { Art, Card, Field, Icon, T, TextBtn } from '@/ui';
 import { keyboardBehavior } from '@/ui/keyboard';
 import { SandText } from '@/ui/sand-text';
 
 /** Artboard: design/screens/Login.dc.html */
 
-const MARK = '<rect width="96" height="96" rx="28" fill="#c6ff3d"/><g transform="translate(16 12) scale(1.300)"><path d="M25 2c2 10 17 17 17 33a18 18 0 01-36 0c0-8 4-13 8-17 1 4 3 6 5 7C18 15 20 8 25 2z" fill="#1d1d1f"/><circle cx="24" cy="35" r="5.500" fill="#c6ff3d"/><path d="M22 37h4l2 10h-8z" fill="#c6ff3d"/></g>';
+const MARK = '<rect width="96" height="96" rx="28" fill="#ff5c39"/><g transform="translate(16 12) scale(1.300)"><path d="M25 2c2 10 17 17 17 33a18 18 0 01-36 0c0-8 4-13 8-17 1 4 3 6 5 7C18 15 20 8 25 2z" fill="#17140f"/><circle cx="24" cy="35" r="5.500" fill="#ff5c39"/><path d="M22 37h4l2 10h-8z" fill="#ff5c39"/></g>';
 
 export default function Login() {
   const { c } = useTheme();
@@ -72,19 +73,23 @@ export default function Login() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.paper }} behavior={keyboardBehavior()}>
       <ScrollView ref={scroll} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + (step === 'start' ? 176 : 48), paddingHorizontal: 28, paddingBottom: insets.bottom + 48 }} keyboardShouldPersistTaps="handled">
-        <View accessible accessibilityRole="image" accessibilityLabel="lokin">
-          <Art xml={MARK} size={112} viewBox="0 0 96 96" />
-        </View>
-        <SandText size={72} lh={72} w={700} em={-0.03} accessibilityRole="header" style={{ marginTop: 28 }}>lokin</SandText>
-        <T size={22} lh={29} color="sub" style={{ marginTop: 8 }}>Your whole life. One app. Zero chaos.</T>
+        <Rise i={0}>
+          <View accessible accessibilityRole="image" accessibilityLabel="lokin" style={{ transform: [{ rotate: '-6deg' }], alignSelf: 'flex-start' }}>
+            <Art xml={MARK} size={112} viewBox="0 0 96 96" />
+          </View>
+        </Rise>
+        <Rise i={1}>
+          <SandText size={72} lh={72} w={700} em={-0.03} accessibilityRole="header" style={{ marginTop: 28 }}>lokin</SandText>
+          <T size={22} lh={29} color="sub" style={{ marginTop: 8 }}>Your whole life. One app. Less chaos than your notes app.</T>
+        </Rise>
         <View style={{ flex: 1, minHeight: 32 }} />
-        <View style={{ gap: 12 }}>
+        <Rise i={2} style={{ gap: 12 }}>
           {hasAccount ? (
             <BigBtn label={Platform.OS === 'web' ? 'Open lokin' : 'Unlock with fingerprint'} onPress={unlock} icon={<Icon name="finger" size={22} color={c.onink} />} />
           ) : step === 'name' ? (
             <>
               <Card padH={20} padV={16} style={{ gap: 6 }}>
-                <T size={15} lh={20} color="sub">Name</T>
+                <T size={18} lh={24} w={600}>What do we call you?</T>
                 <Field value={name} onChangeText={(s) => { setName(s); setMsg(undefined); }} accessibilityLabel="Name" autoComplete="name" textContentType="name" autoFocus
                   returnKeyType="done" blurOnSubmit onSubmitEditing={begin} />
               </Card>
@@ -96,9 +101,9 @@ export default function Login() {
               <TextBtn label="Try with sample data" onPress={sample} />
             </>
           )}
-          {msg ? <T size={13} lh={18} color="danger" center accessibilityLiveRegion="polite">{msg}</T> : null}
-          <T size={13} lh={18} color="sub" center style={{ marginTop: 8 }}>Your data stays on this phone.</T>
-        </View>
+          {msg ? <T size={14} lh={19} color="danger" center accessibilityLiveRegion="polite">{msg}</T> : null}
+          <T size={14} lh={19} color="sub" center style={{ marginTop: 8 }}>Your data stays on this phone.</T>
+        </Rise>
       </ScrollView>
     </KeyboardAvoidingView>
   );

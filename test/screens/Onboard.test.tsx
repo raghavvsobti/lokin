@@ -133,7 +133,7 @@ describe('Onboard', () => {
   it('START-Onb-15 warns about a very early wake time and lets you go on', async () => {
     at('wake', { wakeMin: 120 });
     await renderScreen(<Onboard />);
-    expect(screen.getByText('That is very early.')).toBeTruthy();
+    expect(screen.getByText('That is very early. Respect.')).toBeTruthy();
     await fireEvent.press(screen.getByText('Next'));
     expect(useSettings.getState().onboarding?.step).toBe('habits');
   });

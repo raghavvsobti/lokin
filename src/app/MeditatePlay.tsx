@@ -7,6 +7,9 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { clockOf } from '@/features/manifest/logic';
 import { NotHere } from '@/features/manifest/parts';
 import { audio } from '@/features/zen/audio';
+import { ChunkyArc } from '@/features/glow/ChunkyArc';
+import { Spring } from '@/features/glow/fx';
+import { Orb } from '@/features/zen/Orb';
 import { Glyph } from '@/features/zen/parts';
 import { usePlayback } from '@/features/zen/playback';
 import { breath, fileError, goalFor, minutesLabel, spokenTime, zenStreak } from '@/features/zen/logic';
@@ -15,8 +18,8 @@ import { haptic } from '@/lib/haptics';
 import { pickAudio, removeMedia, uriOf } from '@/lib/media';
 import { back } from '@/lib/routes';
 import { useDayKey } from '@/lib/time';
-import { HERO, useTheme } from '@/theme';
-import { Btn, Header, Screen, T, toast, Track } from '@/ui';
+import { useTheme } from '@/theme';
+import { Btn, Header, Screen, T, toast } from '@/ui';
 
 /** Artboard: design/screens/MeditatePlay.dc.html */
 
@@ -33,11 +36,10 @@ function Breath() {
   const { scale, phase } = reduce ? { scale: 1, phase: 'in' as const } : breath(ms);
   return (
     <View style={{ width: 300, height: 300, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 150, backgroundColor: HERO.lav, opacity: 0.45, transform: [{ scale }] }} />
-      <View style={{ position: 'absolute', top: 40, left: 40, right: 40, bottom: 40, borderRadius: 110, backgroundColor: HERO.lav, transform: [{ scale }] }} />
+      <Orb scale={scale} />
       <View accessibilityLiveRegion="polite">
-        <T size={26} lh={32} w={800} title color="#1d1d1f" center>{reduce ? 'Breathe slowly' : phase === 'in' ? 'Breathe in' : 'Breathe out'}</T>
-        {reduce ? null : <T size={15} color="#1d1d1f" center>4 seconds</T>}
+        <T size={26} lh={32} w={800} title color="#17140f" center>{reduce ? 'Breathe slowly' : phase === 'in' ? 'Breathe in' : 'Breathe out'}</T>
+        {reduce ? null : <T size={15} color="#17140f" center>{phase === 'in' ? 'slow, 4 seconds' : 'let it go, 4 seconds'}</T>}
       </View>
     </View>
   );
@@ -148,7 +150,6 @@ function Player({ id }: { id: string }) {
       {s.sample ? <T size={14} lh={19} color="sub" center>Sample, no sound</T> : null}
       {play.interrupted ? <T size={15} lh={20} color="sub" center accessibilityRole="alert">Paused. Another app took over</T> : null}
       <View style={{ alignSelf: 'stretch' }}>
-        <Track pct={pct} color={c.tint} />
         <View accessible accessibilityLabel={spokenTime(play.time, play.duration)} style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}>
           <T size={14} color="sub">{clockOf(play.time)}</T>
           <T size={14} color="sub">{clockOf(play.duration)}</T>
@@ -156,10 +157,12 @@ function Player({ id }: { id: string }) {
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
         <SkipBtn label="−15" a11y="Back 15 seconds" onPress={() => play.skip(-15)} />
-        <Pressable onPress={play.toggle} accessibilityRole="button" accessibilityLabel={play.playing ? 'Pause' : 'Play'}
-          style={({ pressed }) => ({ width: 84, height: 84, borderRadius: 42, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
-          <Glyph kind={play.playing ? 'pause' : 'play'} size={30} color={c.onink} />
-        </Pressable>
+        <ChunkyArc size={104} stroke={10} pct={pct / 100} color={c.tint}>
+          <Spring onPress={play.toggle} accessibilityRole="button" accessibilityLabel={play.playing ? 'Pause' : 'Play'}
+            style={{ width: 80, height: 80, borderRadius: 40, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}>
+            <Glyph kind={play.playing ? 'pause' : 'play'} size={30} color={c.onink} />
+          </Spring>
+        </ChunkyArc>
         <SkipBtn label="+15" a11y="Forward 15 seconds" onPress={() => play.skip(15)} />
       </View>
       <T size={14} lh={19} color="sub" center accessibilityLiveRegion="polite">

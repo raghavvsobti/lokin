@@ -45,7 +45,7 @@ test('GLOW-Salon-01 Fresh cuts starts empty and Log a visit opens the form', asy
 
 test('GLOW-Medicine-01 the Med kit starts empty with Add medicine', async ({ app }) => {
   await app.goto('/Medicine');
-  await expect(app.getByText('Your cabinet is empty.')).toBeVisible();
+  await expect(app.getByText('Cabinet is bare.')).toBeVisible();
   await expect(app.getByText('Add medicine').first()).toBeVisible();
 });
 
@@ -57,7 +57,7 @@ test('GLOW-Sick-33 No on Fever with an empty cabinet asks for a pharmacist or do
 
 test('GLOW-GymPlan-01 no plan yet, Pick a split opens the editor', async ({ app }) => {
   await app.goto('/GymPlan');
-  await expect(app.getByText('No plan yet')).toBeVisible();
+  await expect(app.getByText('No plan. No pressure.')).toBeVisible();
   await app.getByRole('button', { name: 'Pick a split', exact: true }).click();
   await expect(app).toHaveURL(/GymPlanEdit/);
 });

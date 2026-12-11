@@ -87,7 +87,7 @@ export default function AlarmEdit() {
 
   return (
     <Screen tab="today" gap={12} header={<Header title={stored || habit ? a.label || 'Alarm' : 'New alarm'} sub={sum} back={{ label: 'Wake-up calls', to: 'Alarms' }} onBack={cancel} right={<NavBtn label="Save" onPress={ok ? () => { void save(); } : undefined} />} />}>
-      <NameCard label="Alarm" value={a.label} onChangeText={(v) => set({ label: v.slice(0, 40) })} placeholder="Wake up" bg={HERO.lime} multiline={false} />
+      <NameCard label="Alarm" value={a.label} onChangeText={(v) => set({ label: v.slice(0, 40) })} placeholder="Wake up" bg={HERO.pop} multiline={false} />
       {interval ? (
         <>
           <TimeField label="Start" value={a.timeMin} onChange={(m) => set({ timeMin: m })} minuteStep={5} />

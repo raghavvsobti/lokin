@@ -81,7 +81,7 @@ export default function Sips() {
   return (
     <Screen tab="health" gap={12}
       header={<Header title="Sip check" sub="Coffee and tea log" back={{ label: 'Glow', to: 'Health' }} right={<IconBtn icon="plus" label="Log a cup" to="SipAdd" />} />}>
-      <Hero bg={HERO.caffeine} pad={18}>
+      <Hero bg={HERO.sand} pad={18}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
           <T size={15} lh={20}>Today</T>
           <T size={15} lh={20}>Limit {s.limitMg} mg</T>
@@ -91,7 +91,7 @@ export default function Sips() {
           <T w={600}>{mg} mg</T>
         </View>
         <View style={{ height: 10, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.12)', overflow: 'hidden', marginBottom: 8 }}>
-          <View style={{ height: 10, borderRadius: 10, width: `${Math.min(100, (mg / s.limitMg) * 100)}%`, backgroundColor: lv === 'ok' ? '#1d1d1f' : BAR[lv] }} />
+          <View style={{ height: 10, borderRadius: 10, width: `${Math.min(100, (mg / s.limitMg) * 100)}%`, backgroundColor: lv === 'ok' ? '#17140f' : BAR[lv] }} />
         </View>
         <T size={15} lh={20} style={{ marginBottom: close ? 2 : 14 }}>{heroMessage(mg, s.limitMg, s.lastCup, minOf(at))}</T>
         {close ? <T size={15} lh={20} w={600} style={{ marginBottom: 14 }}>{close}</T> : null}
@@ -113,7 +113,7 @@ export default function Sips() {
             accessibilityLabel={`${cupName(r.drink, r.milk)}. ${cupSub(r, at)}`} accessibilityHint="Long press to delete"
             style={{ minHeight: 64, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
             <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: cupTint(r.drink), alignItems: 'center', justifyContent: 'center' }}>
-              <Icon d={GLOW_ICONS.cup} size={26} color="#1d1d1f" sw={1.8} />
+              <Icon d={GLOW_ICONS.cup} size={26} color="#17140f" sw={1.8} />
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
               <T lh={22}>{cupName(r.drink, r.milk)}</T>

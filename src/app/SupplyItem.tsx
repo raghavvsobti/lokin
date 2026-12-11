@@ -57,14 +57,14 @@ export default function SupplyItem() {
   return (
     <Screen tab="stuff" gap={12}
       header={<Header title={s.name} sub={s.seg} back={{ label: 'Refill radar', to: 'Supplies' }} right={<NavBtn label="Edit" onPress={() => go('SupplyAdd', { id: s.id })} />} />}>
-      <Hero bg={HERO.yellow} pad={20}>
+      <Hero bg={HERO.butter} pad={20}>
         <View accessible accessibilityLabel={aria}>
           <T size={15} lh={20}>Left</T>
           <T size={44} lh={48} w={800} title em={-0.03}>{headline}</T>
           <T style={{ marginTop: 2, marginBottom: l.known && !learned ? 4 : 12 }}>{line}</T>
           {l.known && !learned ? <T size={14} lh={19} style={{ marginBottom: 12 }}>A guess for now. Log another buy and lokin learns your pace</T> : null}
         </View>
-        {l.known ? <View accessible accessibilityRole="progressbar" accessibilityLabel={`${s.name} level`} accessibilityValue={{ min: 0, max: 100, now: l.pct }}><Track pct={l.pct} h={10} color="#1d1d1f" /></View> : null}
+        {l.known ? <View accessible accessibilityRole="progressbar" accessibilityLabel={`${s.name} level`} accessibilityValue={{ min: 0, max: 100, now: l.pct }}><Track pct={l.pct} h={10} color="#17140f" /></View> : null}
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
           {l.known ? <Btn label={s.reminder ? 'Reminder set' : 'Remind me'} onPress={() => void reminder()} style={{ flex: 1, paddingHorizontal: 16 }} /> : <Btn label="Bought it" onPress={() => setSheet('buy')} style={{ flex: 1, paddingHorizontal: 16 }} />}
           <Btn label={onList ? 'On your list' : 'Add to list'} kind="s" onPress={() => { if (onList) go('Lists'); else { addToList(s.id); toast(`${s.name} is on your list`); } }} style={{ flex: 1, paddingHorizontal: 16 }} />

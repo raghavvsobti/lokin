@@ -1,0 +1,25 @@
+import { HERO } from '@/theme';
+
+const COLORS = [HERO.pop, HERO.rose, HERO.sky, HERO.butter, HERO.sand, HERO.mint] as const;
+
+/** Shelf spine for a book: width follows the page count, height and colour follow the title. */
+export function spineOf(title: string, pages: number): { w: number; h: number; bg: string } {
+  let hash = 7;
+  for (let i = 0; i < title.length; i++) hash = (hash * 33 + title.charCodeAt(i)) | 0;
+  const h = Math.abs(hash);
+  return {
+    w: Math.max(26, Math.min(56, Math.round(24 + pages / 18))),
+    h: 120 + (h % 5) * 8,
+    bg: COLORS[h % COLORS.length],
+  };
+}
+
+/** The line under the shelf. */
+export function shelfLine(done: number, goal: number): string {
+  if (done <= 0) return 'Zero books. The shelf is judging nobody.';
+  if (done > goal) return `${done} of ${goal}. Overachiever.`;
+  if (done === goal) return `${done} of ${goal}. Goal done. Go outside.`;
+  if (done * 2 === goal) return `${done} of ${goal}. Halfway, nice.`;
+  if (done === 1) return `${done} of ${goal}. A start.`;
+  return `${done} of ${goal}. Keep going.`;
+}

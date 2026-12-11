@@ -13,7 +13,7 @@ export type GlowProps = {
   height: number;
 };
 
-/** Web and test highlight: a lime pill that stretches between its two edges. Native draws it with Skia (dock-glow.native.tsx). */
+/** Web and test highlight: a tomato pill that stretches between its two edges. Native draws it with Skia (dock-glow.native.tsx). */
 export function DockGlow({ lead, tail, cell, pad }: GlowProps) {
   const style = useAnimatedStyle(() => {
     const a = Math.min(lead.value, tail.value);
@@ -22,6 +22,6 @@ export function DockGlow({ lead, tail, cell, pad }: GlowProps) {
   });
   return (
     <Animated.View testID="dock-pill" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden pointerEvents="none"
-      style={[{ position: 'absolute', top: pad, bottom: pad, left: 0, borderRadius: 28, backgroundColor: HERO.lime, opacity: cell ? 1 : 0 }, style]} />
+      style={[{ position: 'absolute', top: pad, bottom: pad, left: 0, borderRadius: 28, backgroundColor: HERO.pop, opacity: cell ? 1 : 0 }, style]} />
   );
 }

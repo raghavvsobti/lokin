@@ -57,7 +57,7 @@ export default function Salon() {
 
   const top = (
     <View style={{ gap: 12, paddingBottom: 12 }}>
-      <Hero bg={HERO.pink} pad={20}>
+      <Hero bg={HERO.rose} pad={20}>
         <T size={15} lh={20}>Next haircut</T>
         <T size={30} lh={36} w={800} title em={-0.02}>{next ? whenText(next.inDays) : 'Not yet'}</T>
         <T>{next ? everyText(next) : 'Log a visit to start the countdown'}</T>

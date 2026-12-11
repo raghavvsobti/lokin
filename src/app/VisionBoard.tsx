@@ -32,7 +32,7 @@ function Tile({ p, i, n, onOpen, onRemove }: { p: Picture; i: number; n: number;
       style={{ minHeight: 44, height: tileHeight(p.width, p.height), borderRadius: 22, backgroundColor: p.bg, overflow: 'hidden' }}>
       <PictureFill p={p} art={130} showTitle={false} />
       <View style={{ position: 'absolute', left: 10, right: 10, bottom: 10, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 12, backgroundColor: 'rgba(255,255,255,.85)' }}>
-        <T size={14} lh={19} w={600} color="#1d1d1f">{p.title}</T>
+        <T size={14} lh={19} w={600} color="#17140f">{p.title}</T>
       </View>
     </Pressable>
   );
@@ -70,9 +70,9 @@ function Slideshow({ pics, onClose }: { pics: Picture[]; onClose: () => void }) 
     <Modal visible animationType={reduce ? 'none' : 'fade'} onRequestClose={onClose} statusBarTranslucent>
       <View {...pan.panHandlers} style={{ flex: 1, backgroundColor: p.media ? '#000000' : p.bg, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24, paddingHorizontal: 20 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
-          <T size={15} lh={20} w={600} color={p.media ? '#ffffff' : '#1d1d1f'} accessibilityLabel={`Picture ${i + 1} of ${n}`}>{`${i + 1} of ${n}`}</T>
+          <T size={15} lh={20} w={600} color={p.media ? '#ffffff' : '#17140f'} accessibilityLabel={`Picture ${i + 1} of ${n}`}>{`${i + 1} of ${n}`}</T>
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close slideshow" style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 }}>
-            <T w={600} color={p.media ? '#ffffff' : '#1d1d1f'}>Close</T>
+            <T w={600} color={p.media ? '#ffffff' : '#17140f'}>Close</T>
           </Pressable>
         </View>
         <Pressable onPressIn={() => setHeld(true)} onPressOut={() => setHeld(false)} accessibilityRole="button" accessibilityLabel={`${p.title}. Hold to pause. Swipe for the next picture`}
@@ -81,12 +81,12 @@ function Slideshow({ pics, onClose }: { pics: Picture[]; onClose: () => void }) 
         </Pressable>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <View style={{ flexShrink: 1, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 16, backgroundColor: 'rgba(255,255,255,.85)' }}>
-            <T size={26} lh={32} w={800} title color="#1d1d1f">{p.title}</T>
+            <T size={26} lh={32} w={800} title color="#17140f">{p.title}</T>
           </View>
           {n > 1 ? (
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Pressable onPress={() => step(-1)} accessibilityRole="button" accessibilityLabel="Previous picture" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,.85)', alignItems: 'center', justifyContent: 'center' }}><T w={700} color="#1d1d1f">{'<'}</T></Pressable>
-              <Pressable onPress={() => step(1)} accessibilityRole="button" accessibilityLabel="Next picture" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,.85)', alignItems: 'center', justifyContent: 'center' }}><T w={700} color="#1d1d1f">{'>'}</T></Pressable>
+              <Pressable onPress={() => step(-1)} accessibilityRole="button" accessibilityLabel="Previous picture" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,.85)', alignItems: 'center', justifyContent: 'center' }}><T w={700} color="#17140f">{'<'}</T></Pressable>
+              <Pressable onPress={() => step(1)} accessibilityRole="button" accessibilityLabel="Next picture" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,.85)', alignItems: 'center', justifyContent: 'center' }}><T w={700} color="#17140f">{'>'}</T></Pressable>
             </View>
           ) : null}
         </View>

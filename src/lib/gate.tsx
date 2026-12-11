@@ -140,8 +140,8 @@ export function Gate({ children, lockExtra }: { children: ReactNode; /** Shown u
           {showLock && noLock ? (
             <>
               <T color="sub" center accessibilityLiveRegion="polite">Set up a screen lock in your phone settings to use app lock.</T>
-              <Pressable onPress={() => void Linking.openSettings()} accessibilityRole="button" style={{ minHeight: 54, paddingHorizontal: 28, borderRadius: 27, backgroundColor: HERO.lime, justifyContent: 'center' }}>
-                <T w={600} color="#1d1d1f">Open settings</T>
+              <Pressable onPress={() => void Linking.openSettings()} accessibilityRole="button" style={{ minHeight: 54, paddingHorizontal: 28, borderRadius: 27, backgroundColor: HERO.pop, justifyContent: 'center' }}>
+                <T w={600} color="#17140f">Open settings</T>
               </Pressable>
               <Pressable onPress={() => { setSettings({ appLock: false }); setLocked(false); setNoLock(false); }} accessibilityRole="button" style={{ minHeight: 54, paddingHorizontal: 28, justifyContent: 'center' }}>
                 <T w={600}>Turn off app lock</T>
@@ -150,8 +150,8 @@ export function Gate({ children, lockExtra }: { children: ReactNode; /** Shown u
           ) : showLock ? (
             <>
               <T color="sub" center>Locked. Use your fingerprint or phone PIN to open.</T>
-              <Pressable onPress={unlock} accessibilityRole="button" accessibilityLabel="Unlock" style={{ minHeight: 54, paddingHorizontal: 28, borderRadius: 27, backgroundColor: HERO.lime, justifyContent: 'center' }}>
-                <T w={600} color="#1d1d1f">Unlock</T>
+              <Pressable onPress={unlock} accessibilityRole="button" accessibilityLabel="Unlock" style={{ minHeight: 54, paddingHorizontal: 28, borderRadius: 27, backgroundColor: HERO.pop, justifyContent: 'center' }}>
+                <T w={600} color="#17140f">Unlock</T>
               </Pressable>
               {lockExtra}
             </>

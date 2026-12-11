@@ -12,7 +12,7 @@ export type { RingProps };
 const BLEED = 8;
 
 /**
- * The day as a ring, drawn with Skia: a lime arc springs forward with every
+ * The day as a ring, drawn with Skia: a tomato arc springs forward with every
  * habit you tick and glows when the day is complete.
  */
 export function DayRing({ size, stroke = 5, done, total, children }: RingProps) {
@@ -38,10 +38,10 @@ export function DayRing({ size, stroke = 5, done, total, children }: RingProps) 
         <Circle cx={mid} cy={mid} r={r} style="stroke" strokeWidth={stroke} color={c.fill} />
         {part >= 1 ? (
           <Group opacity={0.6}>
-            <Circle cx={mid} cy={mid} r={r} style="stroke" strokeWidth={stroke} color={HERO.lime}><BlurMask blur={6} style="normal" /></Circle>
+            <Circle cx={mid} cy={mid} r={r} style="stroke" strokeWidth={stroke} color={HERO.pop}><BlurMask blur={6} style="normal" /></Circle>
           </Group>
         ) : null}
-        <Path path={arc} style="stroke" strokeWidth={stroke} strokeCap="round" color={HERO.lime} start={0} end={end} />
+        <Path path={arc} style="stroke" strokeWidth={stroke} strokeCap="round" color={HERO.pop} start={0} end={end} />
       </Canvas>
       {children}
     </View>

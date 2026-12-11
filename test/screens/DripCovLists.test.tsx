@@ -93,7 +93,7 @@ describe('Lists', () => {
   it('DRIP-Lists-02 with every item ticked the note says All bought', async () => {
     useLists.getState().toggleShop(shop('Milk'));
     await renderScreen(<Lists />);
-    expect(screen.getByText('All bought. Tap + to add.')).toBeTruthy();
+    expect(screen.getByText('All bought. Tap + for round two.')).toBeTruthy();
   });
 
   it('DRIP-Lists-04 ticking the only item moves it to Bought', async () => {

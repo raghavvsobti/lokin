@@ -169,8 +169,8 @@ export default function PersonAdd() {
     <Screen gap={12} header={<Header title={existing ? 'Edit person' : 'New person'} back={{ label: 'Cancel', to: 'People' }} onBack={cancel} right={<NavBtn label="Save" onPress={save} />} />}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
         <Pressable onPress={pick} accessibilityRole="button" accessibilityLabel={f.photo ? 'Change photo' : 'Add photo'}
-          style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: HERO.pink, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-          {f.photo ? <Face p={{ name: f.name, photo: f.photo }} size={96} /> : <Icon name="plus" size={32} sw={2} color="#1d1d1f" />}
+          style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: HERO.rose, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+          {f.photo ? <Face p={{ name: f.name, photo: f.photo }} size={96} /> : <Icon name="plus" size={32} sw={2} color="#17140f" />}
         </Pressable>
         <View style={{ flex: 1, gap: 8 }}>
           <Btn label={f.photo ? 'Change photo' : 'Add photo'} kind="s" onPress={pick} />

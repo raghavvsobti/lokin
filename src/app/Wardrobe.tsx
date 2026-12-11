@@ -1,17 +1,18 @@
 import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Pressable, View } from 'react-native';
+import { AccessibilityInfo, View } from 'react-native';
 
 import { uriOf } from '@/lib/media';
 import { go } from '@/lib/routes';
 import { useDayKey } from '@/lib/time';
 import { plural } from '@/lib/format';
+import { Rise, Springy } from '@/features/fx/motion';
 import { BtnRow, shareText, tick } from '@/features/stash/parts';
 import { ClothPic } from '@/features/wardrobe/art';
 import { leastWorn, wardrobeText } from '@/features/wardrobe/logic';
 import { CAT_PLURAL, TILE_ORDER, clothStats, colorName, inWash, liveItems, pieces, useWardrobe, type Cloth, type ClothCat } from '@/features/wardrobe/store';
-import { useTheme } from '@/theme';
+import { ON_HERO, TINT, useTheme } from '@/theme';
 import { Btn, EmptyState, Field, Grid, Group, Header, Icon, IconBtn, Screen, Section, T, type RowSpec } from '@/ui';
 
 /** Artboard: design/screens/Wardrobe.dc.html */
@@ -25,7 +26,7 @@ function Thumb({ item }: { item: Cloth }) {
 }
 
 export default function Wardrobe() {
-  const { c } = useTheme();
+  const { c, dark } = useTheme();
   const all = useWardrobe((s) => s.items);
   const wears = useWardrobe((s) => s.wears);
   const fits = useWardrobe((s) => s.fits);
@@ -72,21 +73,24 @@ export default function Wardrobe() {
         <EmptyState icon="shirt" title="Nothing in the drip yet" body="Add a piece. Photo, name, done." action={{ label: 'Add a piece', to: 'ClothPhotos' }} />
       ) : null}
       <Grid cols={2} gap={12}>
-        {tiles.map((k) => {
+        {tiles.map((k, ti) => {
           const list = items.filter((i) => i.cat === k);
           const n = pieces(list);
           const on = cat === k;
           return (
-            <Pressable key={k} onPress={() => { setCat(on ? null : k); setQ(''); }} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${CAT_PLURAL[k]}, ${plural(n, 'piece')}`}
-              style={{ backgroundColor: c.card, borderRadius: 22, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 12, borderWidth: 2, borderColor: on ? c.tint : 'transparent', minHeight: 44 }}>
-              <View style={{ alignItems: 'center', marginBottom: 8 }}>
-                <ClothPic cat={k} photo={list.find((i) => i.photos.length)?.photos[0]} box={104} art={104} bg="transparent" />
-              </View>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                <T w={600} lh={22}>{CAT_PLURAL[k]}</T>
-                <T lh={22} color="sub" accessibilityLabel={plural(n, 'piece')}>{n > 99 ? '99+' : String(n)}</T>
-              </View>
-            </Pressable>
+            <Rise key={k} index={ti} step={45}>
+              <Springy onPress={() => { setCat(on ? null : k); setQ(''); }} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${CAT_PLURAL[k]}, ${plural(n, 'piece')}`}
+                tilt={ti % 2 ? '1.2deg' : '-1.2deg'} to={0.95}
+                style={{ backgroundColor: dark ? c.card : TINT[ti % TINT.length], borderRadius: 24, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 12, borderWidth: 2, borderColor: on ? c.tint : 'transparent', minHeight: 44 }}>
+                <View style={{ alignItems: 'center', marginBottom: 8 }}>
+                  <ClothPic cat={k} photo={list.find((i) => i.photos.length)?.photos[0]} box={104} art={104} bg="transparent" />
+                </View>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                  <T w={600} lh={22} color={dark ? 'ink' : ON_HERO}>{CAT_PLURAL[k]}</T>
+                  <T lh={22} color={dark ? 'sub' : ON_HERO} accessibilityLabel={plural(n, 'piece')}>{n > 99 ? '99+' : String(n)}</T>
+                </View>
+              </Springy>
+            </Rise>
           );
         })}
       </Grid>

@@ -1,12 +1,17 @@
 import '@/features/squad/selectors';
 import '@/features/kids/selectors';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import { FlatList, Linking, Pressable, View } from 'react-native';
 
-import { birthdayWhen, daysUntil, dueIn, dueLabel, firstName, fmtDM, heroPeople, openWhatsApp, rewrite, wishOf, wishYear } from '@/features/squad/logic';
-import { Face, PersonRow, PersonRows } from '@/features/squad/parts';
+import { birthdayWhen, daysSinceCall, daysUntil, dueIn, dueLabel, firstName, fmtDM, heroPeople, openWhatsApp, rewrite, wishOf, wishYear } from '@/features/squad/logic';
+import { openBotim } from '@/features/squad/apps';
+import { callWays } from '@/features/squad/links';
+import { Rise, Springy, useCountUp } from '@/features/squad/motion';
+import { Face, PersonRow, PersonRows, RingFace } from '@/features/squad/parts';
+import { bdayChip, pingLine, pingPick, spokeFrac, type PingPick } from '@/features/squad/vibe';
 import { useSquad, type Birthday, type Person } from '@/features/squad/store';
 import { plural } from '@/lib/format';
+import { haptic } from '@/lib/haptics';
 import { openExactAlarmSettings, useNotifyStatus } from '@/lib/notify';
 import { live } from '@/lib/record';
 import { go } from '@/lib/routes';
@@ -14,7 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { addDays, diffDays, useDayKey } from '@/lib/time';
 import { useStat } from '@/lib/stats';
 import { HERO, useTheme } from '@/theme';
-import { Btn, Card, EmptyState, Field, Group, Hero, Icon, IconBtn, Screen, Section, T, TabHeader } from '@/ui';
+import { Btn, Card, EmptyState, Field, Group, Hero, Icon, IconBtn, Screen, Section, T, TabHeader, toast } from '@/ui';
 
 /** Artboard: design/screens/People.dc.html (Squad tab root). */
 
@@ -50,7 +55,7 @@ function WishCard({ p, today }: { p: Person & { birthday: Birthday }; today: str
 function BirthdayHero({ p, today }: { p: Person & { birthday: Birthday }; today: string }) {
   const title = `${firstName(p.name)}’s birthday`;
   return (
-    <Hero bg={HERO.pink}>
+    <Hero bg={HERO.rose}>
       <Pressable onPress={() => go('Person', { id: p.id })} accessibilityRole="link" accessibilityLabel={`${title}, ${birthdayWhen(p.birthday, today)}`} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 48 }}>
         <Face p={p} size={48} font={19} />
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -75,6 +80,60 @@ function ExactNote() {
   );
 }
 
+/** The friend you owe a message, with WhatsApp, Call and Botim one tap away. */
+function WhoToPing({ pick }: { pick: PingPick }) {
+  const { person: p, daysLate, since } = pick;
+  const late = useCountUp(daysLate);
+  const n = firstName(p.name);
+  const ways = callWays(p.phone);
+  const label = `Who to ping: ${p.name}. ${pingLine(p.name, since)}`;
+  const spoke = () => {
+    const id = useSquad.getState().logCall(p.id, Date.now());
+    haptic.success();
+    toast(`${n} is off your guilt list.`, { ms: 6000, action: { label: 'Undo', onPress: () => useSquad.getState().removeCall(id) } });
+  };
+  const botim = async () => {
+    const r = await openBotim(p.phone ?? '');
+    toast(r === 'opened' ? 'Number copied. Paste it in Botim.' : 'Botim is not on this phone.');
+  };
+  const chip = (title: string, hint: string, run: () => void) => (
+    <Springy key={title} onPress={run} accessibilityRole="button" accessibilityLabel={`${title} ${n}`} accessibilityHint={hint}
+      style={{ flex: 1, minHeight: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 }}>
+      <T w={600} lh={20} center>{title}</T>
+    </Springy>
+  );
+  return (
+    <Rise>
+      <Hero bg={HERO.pop}>
+        <T size={13} lh={18} w={700} em={0.04}>WHO TO PING</T>
+        <Pressable onPress={() => go('Person', { id: p.id })} accessibilityRole="link" accessibilityLabel={label} style={{ flexDirection: 'row', gap: 14, alignItems: 'center', minHeight: 64, marginTop: 8 }}>
+          <RingFace p={p} size={68} frac={1} font={26} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T size={26} lh={30} w={700} title em={-0.02}>{p.name}</T>
+            <T size={15} lh={20}>{pingLine(p.name, since)}</T>
+          </View>
+          {daysLate > 0 ? (
+            <View style={{ alignItems: 'center' }} accessible accessibilityLabel={`${plural(daysLate, 'day')} late`}>
+              <T size={34} lh={38} w={800} title>{late}</T>
+              <T size={12} lh={16} w={600}>days late</T>
+            </View>
+          ) : null}
+        </Pressable>
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
+          {ways.length ? [
+            chip('WhatsApp', 'Opens your chat', () => void openWhatsApp('', p.phone)),
+            chip('Call', 'Uses your SIM', () => void Linking.openURL(ways[0]!.url!)),
+            chip('Botim', 'Opens Botim, number copied', () => void botim()),
+          ] : <Btn label="Add their number" onPress={() => go('PersonAdd', { id: p.id, open: 'phone' })} style={{ flex: 1 }} />}
+        </View>
+        <Pressable onPress={spoke} accessibilityRole="button" accessibilityLabel={`We spoke, ${n}`} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 4 }}>
+          <T size={15} lh={20} w={600} style={{ textDecorationLine: 'underline' }}>Already talked? Log it</T>
+        </Pressable>
+      </Hero>
+    </Rise>
+  );
+}
+
 const MAX_HEROES = 3;
 /** Group-style lists stay plain up to this many rows. */
 const VIRTUAL_FROM = 30;
@@ -84,6 +143,7 @@ export default function People() {
   const today = useDayKey();
   const people = live(store.people);
   const hero = heroPeople(people, today);
+  const ping = pingPick(people, store.calls, today);
   const sharing = useStat('squad.sharingWithMe') ?? 0;
   const exact = useNotifyStatus().exact;
   const mapRow = <Group rows={[{ lead: <Icon name="pin" size={22} />, title: 'Where y’all at', trail: sharing ? `${sharing} sharing` : 'Off', to: 'Map' }]} />;
@@ -103,7 +163,7 @@ export default function People() {
       <Screen tab="people" header={header}>
         {mapRow}
         {kidRows}
-        <EmptyState icon="heart" title="Your squad is empty." body="Add the people you want to keep up with." action={{ label: 'Add someone', to: 'PersonAdd' }} />
+        <EmptyState icon="heart" title="Your squad is empty." body="Add the people you would actually text back." action={{ label: 'Add someone', to: 'PersonAdd' }} />
       </Screen>
     );
   }
@@ -113,6 +173,11 @@ export default function People() {
     .filter((p): p is Person & { birthday: Birthday } => !!p.birthday)
     .map((p) => ({ p, n: daysUntil(p.birthday, today) }))
     .sort((a, b) => a.n - b.n || a.p.name.localeCompare(b.p.name))[0];
+  /** The ring needs a call gap or a logged call. Without either there is nothing to measure. */
+  const ringOf = (p: Person) => {
+    const since = daysSinceCall(store.calls, p.id, today);
+    return p.everyDays || since != null ? spokeFrac(since, p.everyDays) : undefined;
+  };
   const ghost = people
     .map((p) => ({ p, n: dueIn(p, store.calls, p.id, today) }))
     .filter((x): x is { p: Person; n: number } => x.n != null)
@@ -125,6 +190,7 @@ export default function People() {
       {showExact ? <ExactNote /> : null}
       {heroes.slice(0, MAX_HEROES).map((p) => <BirthdayHero key={p.id} p={p} today={today} />)}
       {heroes.length > MAX_HEROES ? <T size={15} lh={20} color="sub">{`and ${heroes.length - MAX_HEROES} more`}</T> : null}
+      {ping ? <WhoToPing pick={ping} /> : null}
       {mapRow}
       {kidRows}
       {next ? (
@@ -135,13 +201,13 @@ export default function People() {
         <PersonRows rows={ghost.map(({ p, n }) => {
           const sub = everyText(p.everyDays!);
           const trail = dueLabel(n);
-          return { p, sub, trail, label: `${p.name}, ${sub.toLowerCase()}, ${trail.toLowerCase()}` };
+          return { p, sub, trail, frac: ringOf(p), chip: p.birthday ? bdayChip(p.birthday, today) : null, label: `${p.name}, ${sub.toLowerCase()}, ${trail.toLowerCase()}` };
         })} />
       ) : null}
       <Section title="Everyone" />
     </>
   );
-  const everyoneRows = everyone.map((p) => ({ p, sub: p.rel, label: `${p.name}, ${p.rel}` }));
+  const everyoneRows = everyone.map((p) => ({ p, sub: p.rel, frac: ringOf(p), chip: p.birthday ? bdayChip(p.birthday, today) : null, label: `${p.name}, ${p.rel}` }));
 
   // Past 30 people the Everyone list is virtualised (SQUAD-People-17).
   if (everyone.length > VIRTUAL_FROM) {
@@ -172,7 +238,7 @@ function BigSquad({ header, top, rows }: { header: React.ReactElement; top: Reac
         ListHeaderComponent={<View style={{ gap: 16, paddingHorizontal: 16, paddingBottom: 16 }}>{top}</View>}
         renderItem={({ item, index }) => (
           <View style={{ marginHorizontal: 16, paddingHorizontal: 16, backgroundColor: c.card, borderTopLeftRadius: index === 0 ? 22 : 0, borderTopRightRadius: index === 0 ? 22 : 0, borderBottomLeftRadius: index === rows.length - 1 ? 22 : 0, borderBottomRightRadius: index === rows.length - 1 ? 22 : 0, paddingTop: index === 0 ? 2 : 0, paddingBottom: index === rows.length - 1 ? 2 : 0 }}>
-            <PersonRow row={item} first={index === 0} />
+            <PersonRow row={item} first={index === 0} index={index} />
           </View>
         )}
         contentContainerStyle={{ paddingTop: 4, paddingBottom: 112 + insets.bottom }}

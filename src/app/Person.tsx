@@ -6,7 +6,9 @@ import { Linking, Pressable, View } from 'react-native';
 import { openBotim } from '@/features/squad/apps';
 import { callWays, instaUrl, type CallWay } from '@/features/squad/links';
 import { daysSinceCall, firstName, fmtDM, heroSub, lastSpokeLabel, midnightLine, openWhatsApp, turnsLabel } from '@/features/squad/logic';
-import { Face, NotFound } from '@/features/squad/parts';
+import { Springy } from '@/features/squad/motion';
+import { RingFace, NotFound } from '@/features/squad/parts';
+import { spokeFrac } from '@/features/squad/vibe';
 import { usePerson, useSquad, type CallLog } from '@/features/squad/store';
 import { formatDay, relDay } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
@@ -66,9 +68,9 @@ export default function Person() {
 
   return (
     <Screen tab="people" header={<Header title={p.name} sub={p.note ?? p.rel} back={{ label: 'Squad', to: 'People' }} right={<NavBtn label="Edit" onPress={() => edit()} />} />}>
-      <Hero bg={HERO.pink}>
+      <Hero bg={HERO.rose}>
         <View accessible accessibilityLabel={`${p.name}. ${spoke}. ${sub}.`} style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
-          <Face p={p} size={64} font={26} />
+          <RingFace p={p} size={72} frac={spokeFrac(daysSinceCall(allCalls, p.id, today), p.everyDays)} font={26} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <T size={20} lh={25} w={600}>{spoke}</T>
             <T size={15} lh={20} color="sub">{sub}</T>
@@ -76,10 +78,10 @@ export default function Person() {
         </View>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
           <Btn label="Call" onPress={() => setSheet(ways.length ? 'ways' : 'call')} style={{ flex: 1 }} />
-          <Pressable onPress={() => logOn(dayKey())} onLongPress={() => setSheet('when')} accessibilityRole="button" accessibilityLabel="We spoke" accessibilityHint="Long press to pick the day"
-            style={({ pressed }) => ({ flex: 1, minHeight: 48, borderRadius: 24, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, opacity: pressed ? 0.75 : 1 })}>
+          <Springy onPress={() => logOn(dayKey())} onLongPress={() => setSheet('when')} accessibilityRole="button" accessibilityLabel="We spoke" accessibilityHint="Long press to pick the day"
+            style={{ flex: 1, minHeight: 48, borderRadius: 24, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }}>
             <T w={600} lh={20} color={c.ink} center>We spoke</T>
-          </Pressable>
+          </Springy>
         </View>
       </Hero>
       {ways.length || p.insta ? (

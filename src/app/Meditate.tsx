@@ -13,6 +13,8 @@ import { go } from '@/lib/routes';
 import { useLocalePrefs } from '@/lib/settings';
 import { addDays, startOfWeek, useDayKey } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
+import { ChunkyArc } from '@/features/glow/ChunkyArc';
+import { FlameGlow } from '@/features/glow/FlameGlow';
 import { Btn, Card, ConfirmSheet, EmptyState, Flame, Group, Header, Hero, Icon, IconBtn, Pills, Screen, Section, Sheet, T, TimeField } from '@/ui';
 
 /** Artboard: design/screens/Meditate.dc.html ("Zen mode") */
@@ -80,22 +82,23 @@ export default function Meditate() {
 
   return (
     <Screen tab="learn" gap={12} header={<Header title="Zen mode" sub="Your own guided audio" back={{ label: 'Brain', to: 'Cards' }} right={<IconBtn icon="plus" label="Add a session" to="MeditateAdd" />} />}>
-      <Hero bg={HERO.lav} pad={0} style={{ paddingVertical: 18, paddingHorizontal: 14 }}>
+      <Hero bg={HERO.sky} pad={0} style={{ paddingVertical: 18, paddingHorizontal: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 14 }}>
-          {streak > 0 ? <Flame size={60} /> : <Flame size={60} {...OFF} />}
+          {streak > 0 ? <FlameGlow size={60} /> : <Flame size={60} {...OFF} />}
           <View style={{ flex: 1 }}>
             <T size={32} lh={36} w={800} title>{plural(streak, 'day')}</T>
             <T>{`Zen streak. ${goal} min a day keeps it lit`}</T>
             <T size={15} lh={20} color="sub">{`${minsToday} of ${goal} min today`}</T>
           </View>
+          <ChunkyArc size={64} stroke={12} pct={goal > 0 ? minsToday / goal : 0} color="#17140f" />
         </View>
         <View style={{ flexDirection: 'row', gap: 4 }}>
           {days.map((d) => (
             <View key={d.key} accessible accessibilityLabel={`${d.label} ${d.date}, ${plural(Math.floor(d.secs / 60), 'minute')}, ${d.lit ? 'lit' : 'not lit'}`} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
-              <T size={13} lh={16} w={d.isToday ? 600 : 400} color={d.future ? '#3c3a44' : '#1d1d1f'}>{d.label}</T>
-              {d.lit ? <Flame size={30} /> : <Flame size={30} {...OFF} />}
-              <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: d.isToday ? '#1d1d1f' : 'transparent' }}>
-                <T size={13} lh={16} w={600} color={d.isToday ? '#ffffff' : d.future ? '#3c3a44' : '#1d1d1f'}>{String(d.date)}</T>
+              <T size={13} lh={16} w={d.isToday ? 600 : 400} color={d.future ? '#3c3a44' : '#17140f'}>{d.label}</T>
+              {d.lit ? <FlameGlow size={30} /> : <Flame size={30} {...OFF} />}
+              <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: d.isToday ? '#17140f' : 'transparent' }}>
+                <T size={13} lh={16} w={600} color={d.isToday ? '#ffffff' : d.future ? '#3c3a44' : '#17140f'}>{String(d.date)}</T>
               </View>
             </View>
           ))}

@@ -120,7 +120,7 @@ export default function GoalAdd() {
       <Header title={existing ? 'Edit goal' : 'Add to Brain'} back={{ label: 'Cancel', to: 'Goals' }} onBack={cancel} right={<NavBtn label="Save" onPress={() => { save().catch(() => toast("Couldn't save. Try again.")); }} />} />
     }>
       {existing ? null : <Seg options={KINDS} value={kind} onChange={mark(setKind)} />}
-      <NameCard label={kind} value={name} onChangeText={mark(setName)} placeholder={NAME_HINT[kind]} bg={HERO.lav} size={26} />
+      <NameCard label={kind} value={name} onChangeText={mark(setName)} placeholder={NAME_HINT[kind]} bg={HERO.sky} size={26} />
       {err.name ? <T size={15} lh={20} w={600} accessibilityLiveRegion="polite">{err.name}</T> : null}
 
       {kind === 'Goal' ? (

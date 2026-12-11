@@ -10,6 +10,7 @@ import { authenticate } from '@/lib/gate';
 import { litres } from '@/lib/format';
 import { go } from '@/lib/routes';
 import { setSettings, useSettings, type OnboardingState, type OnboardingStep } from '@/lib/settings';
+import { Rise } from '@/features/today/Rise';
 import { HERO, useTheme } from '@/theme';
 import { Card, Field, Header, Icon, Screen, T, TextBtn, TimeField, Toggles } from '@/ui';
 
@@ -24,7 +25,7 @@ const DEFAULT_WAKE = 390;
 const DEFAULT_WATER = 2500;
 
 const TITLE: Record<string, { title: string; sub: string }> = {
-  wake: { title: 'When do you wake up?', sub: 'Your alarm and your first habit use this.' },
+  wake: { title: 'When do you wake up?', sub: 'Your alarm and first habit use it. Be honest.' },
   habits: { title: 'Pick a habit to start', sub: 'Pick up to 3. More next week. No burnout era.' },
   water: { title: 'How much water a day?', sub: 'Your daily goal. Change it any time.' },
   birthdays: { title: 'Birthdays', sub: 'Add one now or do it later.' },
@@ -106,17 +107,18 @@ export default function Onboard() {
       header={
         <View>
           <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 20, paddingTop: 12 }}>
-            {STEPS.map((k, i) => <View key={k} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: i <= idx ? HERO.lime : c.fill }} />)}
+            {STEPS.map((k, i) => <View key={k} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: i <= idx ? HERO.pop : c.fill }} />)}
           </View>
           <Header title={step1.title} sub={`${idx + 1} of ${STEPS.length}. ${step1.sub}`} back={idx > 0 ? { label: 'Previous' } : undefined} onBack={back} />
         </View>
       }
       footer={<Footer><BigBtn label="Next" onPress={next} /><View style={{ alignItems: 'center' }}><TextBtn label="Skip" onPress={skip} /></View></Footer>}>
+      <Rise key={step} i={0} style={{ gap: 14 }}>
       <View ref={title as never} accessible accessibilityRole="header" accessibilityLabel={step1.title} style={{ height: 1 }} />
       {step === 'wake' ? (
         <>
           <Card padH={16} padV={4}><TimeField label="Wake up" value={a.wakeMin ?? DEFAULT_WAKE} onChange={(m) => write({ wakeMin: m })} minuteStep={5} /></Card>
-          {(a.wakeMin ?? DEFAULT_WAKE) < 240 ? <T size={14} lh={19} color="sub" accessibilityLiveRegion="polite">That is very early.</T> : null}
+          {(a.wakeMin ?? DEFAULT_WAKE) < 240 ? <T size={14} lh={19} color="sub" accessibilityLiveRegion="polite">That is very early. Respect.</T> : null}
         </>
       ) : null}
       {step === 'habits' ? (
@@ -127,7 +129,7 @@ export default function Onboard() {
           </View>
           {full ? <T size={14} lh={19} color="sub" accessibilityLiveRegion="polite">Three is plenty for now.</T> : null}
           <Card padH={16} padV={12} style={{ gap: 8 }}>
-            <T size={15} lh={20} color="sub">Add your own</T>
+            <T size={17} lh={22} w={600}>Not on the list? Add your own.</T>
             <Field value={custom} onChangeText={setCustom} accessibilityLabel="Add your own habit" editable={!full} returnKeyType="done" onSubmitEditing={addCustom} />
             <BigBtn kind="s" label="Add" onPress={addCustom} disabled={full || !custom.trim()} />
           </Card>
@@ -145,8 +147,8 @@ export default function Onboard() {
       {step === 'birthdays' ? (
         <>
           <BigBtn kind="s" label="Add a birthday" onPress={() => go('PersonAdd', { from: 'Onboard' })} icon={<Icon name="people" size={22} />} />
-          <T w={600} style={{ marginTop: 8 }}>Do you keep fasts?</T>
-          <T size={14} lh={19} color="sub">Pick any to see them on your calendar. Skip if not.</T>
+          <T size={20} lh={25} w={700} title style={{ marginTop: 12 }}>Do you keep fasts?</T>
+          <T size={15} lh={20} color="sub">Pick any to see them on your calendar. Skip if not.</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {FASTS.map((f) => chip(f, (a.fasts ?? []).includes(f), false, () => write({ fasts: (a.fasts ?? []).includes(f) ? (a.fasts ?? []).filter((x) => x !== f) : [...(a.fasts ?? []), f] })))}
           </View>
@@ -158,6 +160,7 @@ export default function Onboard() {
           {lockMsg ? <T size={14} lh={19} color="sub" accessibilityLiveRegion="polite">{lockMsg}</T> : null}
         </>
       ) : null}
+      </Rise>
     </Screen>
   );
 }

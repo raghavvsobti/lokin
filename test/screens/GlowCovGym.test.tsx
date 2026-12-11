@@ -45,7 +45,7 @@ const flat = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props
 describe('GymPlan', () => {
   it('GLOW-GymPlan-02 with no plan there are no week tiles and no stats', async () => {
     await renderScreen(<GymPlan />);
-    expect(screen.getByText('No plan yet')).toBeTruthy();
+    expect(screen.getByText('No plan. No pressure.')).toBeTruthy();
     expect(screen.queryByLabelText(/^Monday, /)).toBeNull();
     expect(screen.queryByText('this week')).toBeNull();
     expect(screen.queryByText('day streak')).toBeNull();
@@ -176,7 +176,7 @@ describe('GymDay', () => {
     params.mockReturnValue({ day: '3' });
     await renderScreen(<GymDay />);
     await fireEvent.press(screen.getByText('Finish'));
-    expect(await screen.findByText('Nothing ticked yet.')).toBeTruthy();
+    expect(await screen.findByText('You have not ticked a single set.')).toBeTruthy();
     expect(screen.getByText('Discard')).toBeTruthy();
     await fireEvent.press(screen.getByText('Keep going'));
     expect(router.back).not.toHaveBeenCalled();
@@ -202,14 +202,14 @@ describe('GymDay', () => {
     params.mockReturnValue({ day: '6' });
     await renderScreen(<GymDay />);
     expect(screen.queryByText('Finish')).toBeNull();
-    expect(screen.getByText('Nothing to tick today. Rest days never break your streak.')).toBeTruthy();
+    expect(screen.getByText('Nothing to tick. Rest days never break your streak, so lie down.')).toBeTruthy();
   });
 
   it('GLOW-GymDay-15 a training day with no exercises offers Add exercises', async () => {
     useGym.getState().savePlan({ split: 'Custom', days: [{ type: 'Push', exercises: [] }, ...planFrom(TEMPLATE.PPL).slice(1)], defaultRestSec: 90, units: 'kg', alarmId: null });
     params.mockReturnValue({ day: '0' });
     await renderScreen(<GymDay />);
-    expect(screen.getByText('No exercises on this day.')).toBeTruthy();
+    expect(screen.getByText('Empty day. Add something to lift.')).toBeTruthy();
     await fireEvent.press(screen.getByText('Add exercises'));
     expect(push).toHaveBeenCalledWith({ pathname: '/ExercisePick', params: { day: '0' } });
   });

@@ -243,8 +243,8 @@ describe('PLATFORM Notify and Obs component rows', () => {
   it('PLATFORM-Notify-20 on a fresh install the Inbox says nothing is here and has no unread count', async () => {
     expect(useInbox.getState().items).toEqual([]);
     await renderScreen(<Inbox />);
-    expect(screen.getByText('Nothing yet.')).toBeTruthy();
-    expect(screen.getByText('Pings you get will show up here.')).toBeTruthy();
+    expect(screen.getByText('Quiet in here.')).toBeTruthy();
+    expect(screen.getByText('Pings you get show up here. For now it is just you.')).toBeTruthy();
     expect(screen.getByText('Nothing yet')).toBeTruthy();
     expect(screen.queryByText(/\d+ new/)).toBeNull();
   });

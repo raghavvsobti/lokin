@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Bottle } from '@/features/water/Bottle';
+import { CountText, Rise, Spring } from '@/features/glow/fx';
+import { Tank } from '@/features/water/Tank';
 import { addWater } from '@/features/water/actions';
 import { addButtons, fill, goalOr, leftText, reminderLine, stepGoal, validateSize } from '@/features/water/logic';
 import { BOTTLE_SIZES, GLASS_SIZES, litres, sizeOf, useWater, useWaterToday, type WaterMode } from '@/features/water/store';
@@ -23,20 +24,22 @@ const spoken = (ml: number): string => litres(ml).replace(/\s?L$/, ' litres');
 function AddBtn({ label, onPress }: { label: string; onPress: () => void }) {
   const { c } = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Add ${label}`}
-      style={({ pressed }) => ({ flex: 1, minHeight: 46, paddingHorizontal: 2, borderRadius: 23, backgroundColor: c.water, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
-      <T size={15} w={600} color={c.onwater} center>{label}</T>
-    </Pressable>
+    <View style={{ flex: 1 }}>
+      <Spring onPress={onPress} accessibilityRole="button" accessibilityLabel={`Add ${label}`}
+        style={{ minHeight: 52, paddingHorizontal: 2, borderRadius: 26, backgroundColor: c.water, alignItems: 'center', justifyContent: 'center' }}>
+        <T size={16} w={700} color={c.onwater} center>{label}</T>
+      </Spring>
+    </View>
   );
 }
 
 function StepBtn({ label, a11y, onPress }: { label: string; a11y: string; onPress: () => void }) {
   const { c } = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y}
-      style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 23, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+    <Spring onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y}
+      style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
       <T size={24} lh={28}>{label}</T>
-    </Pressable>
+    </Spring>
   );
 }
 
@@ -94,13 +97,14 @@ export default function Water() {
 
   return (
     <Screen tab="health" gap={10} header={<Header title="Hydration check" back={{ label: 'Glow', to: 'Health' }} />}>
-      <Seg options={MODES} value={w.mode} onChange={(m) => { w.setMode(m); setOther(false); }} />
+      <Rise i={0}><Seg options={MODES} value={w.mode} onChange={(m) => { w.setMode(m); setOther(false); }} /></Rise>
+      <Rise i={1}>
       <Card padH={16} padV={14}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <Bottle pct={p} w={112} h={243} marks={marks} label={`Water bottle, ${Math.round(p * 100)}% full`} />
+          <Tank pct={p} w={124} h={250} marks={marks} label={`Water bottle, ${Math.round(p * 100)}% full`} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Pressable onPress={() => setList(true)} accessibilityRole="button" accessibilityLabel={`${litres(ml)} today. Open today's drinks`} style={{ minHeight: 48, justifyContent: 'center' }}>
-              <T size={44} lh={48} w={700} title em={-0.03}>{litres(ml)}</T>
+              <CountText size={44} lh={48} w={700} title em={-0.03} value={ml} format={(n) => litres(Math.round(n))} />
             </Pressable>
             <T color="sub">of {litres(goal)}</T>
             <T w={600} lh={22} style={{ marginTop: 14, marginBottom: 16 }}>{leftText(goal, ml, size, w.mode)}</T>
@@ -108,9 +112,13 @@ export default function Water() {
           </View>
         </View>
       </Card>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+      </Rise>
+      <Rise i={2}>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
         {addButtons(w.mode).map(([l, f]) => <AddBtn key={l} label={l} onPress={() => addWater(Math.round(size * f))} />)}
       </View>
+      </Rise>
+      <Rise i={3}>
       <Card padH={16} padV={14}>
         <T w={600} lh={22} style={{ marginBottom: 10 }}>{`How big is your ${unit}?`}</T>
         <Pills options={[...sizes.map(label), OTHER]} value={isOther ? OTHER : label(size)}
@@ -130,6 +138,7 @@ export default function Water() {
         </View>
         <T size={13} lh={18} color="sub" style={{ marginTop: 8 }}>Told to limit fluids? Use your doctor's number.</T>
       </Card>
+      </Rise>
       <Toggles rows={[{ title: 'Remind me', sub: w.remind.on ? reminderLine(w.remind, fmt) : 'Off', on: w.remind.on, onChange: toggleRemind }]} />
       {w.remind.on ? (
         <Card padH={16} padV={12}>
@@ -148,7 +157,7 @@ export default function Water() {
         </Card>
       ) : null}
       <Sheet open={list} onClose={() => setList(false)} title="Today's drinks">
-        {todays.length === 0 ? <T color="sub">Nothing yet today.</T> : [...todays].sort((a, b) => b.at - a.at).map((e) => (
+        {todays.length === 0 ? <T color="sub">Dry so far. Go drink something.</T> : [...todays].sort((a, b) => b.at - a.at).map((e) => (
           <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 }}>
             <T style={{ flex: 1 }}>{`${formatTime(minOf(e.at))}. ${e.ml} ml`}</T>
             <TextBtn label="Delete" onPress={() => removeEntry(e.id, e.ml)} />

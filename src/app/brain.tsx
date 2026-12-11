@@ -10,13 +10,14 @@ import '@/features/grow/selectors';
 import '@/features/screentime/selectors';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Image, View } from 'react-native';
 
 import { haptic } from '@/lib/haptics';
 import { plural } from '@/lib/format';
 import { uriOf } from '@/lib/media';
 import { live } from '@/lib/record';
 import { go } from '@/lib/routes';
+import { Rise, Springy } from '@/features/fx/motion';
 import { skillsLine } from '@/features/grow/logic';
 import { useStat } from '@/lib/stats';
 import { diffDays, useDayKey } from '@/lib/time';
@@ -27,7 +28,7 @@ import { dueText, GRADE_LABEL, GRADES, inLabel, nextInterval, type Grade } from 
 import { dueCards, useCards, type FlashCard } from '@/features/cards/store';
 import { hm } from '@/features/screentime/store';
 import { HERO } from '@/theme';
-import { Btn, Group, Hero, Icon, IconBtn, Pills, Screen, Sheet, T, TabHeader, toast, type IconName } from '@/ui';
+import { Btn, Group, Hero, Icon, IconBtn, Pills, Screen, Section, Sheet, T, TabHeader, toast, type IconName } from '@/ui';
 
 /** Artboard: design/screens/Cards.dc.html (Brain tab root) */
 
@@ -86,22 +87,22 @@ function FlashHero({ today, hidden }: { today: string; hidden: readonly string[]
   return (
     <>
       {!all.length ? (
-        <Hero bg={HERO.lime} pad={0} style={{ borderRadius: 28, paddingVertical: 20, paddingHorizontal: 24, gap: 12 }}>
-          <T size={26} lh={32} w={700} title em={-0.02}>No cards yet</T>
-          <T size={15} lh={20} color="sub">Make one and it shows up here</T>
+        <Hero bg={HERO.pop} pad={0} style={{ borderRadius: 28, paddingVertical: 20, paddingHorizontal: 24, gap: 12 }}>
+          <T size={26} lh={32} w={700} title em={-0.02}>Deck is empty</T>
+          <T size={15} lh={20} color="sub">Make a card and it lives here</T>
           <Btn label="Make a card" onPress={() => go('CardAdd')} />
         </Hero>
       ) : !card ? (
-        <Hero bg={HERO.lime} pad={0} style={{ borderRadius: 28, paddingVertical: 20, paddingHorizontal: 24, gap: 6 }}>
+        <Hero bg={HERO.pop} pad={0} style={{ borderRadius: 28, paddingVertical: 20, paddingHorizontal: 24, gap: 6 }}>
           <T size={15} lh={20} color="sub">{deckId ? deckName : 'Cards'}</T>
-          <T size={26} lh={32} w={700} title em={-0.02}>All caught up</T>
+          <T size={26} lh={32} w={700} title em={-0.02}>Nothing due. Nice.</T>
           <T size={15} lh={20} color="sub">{next ? `Next one is due ${dueText(Math.max(1, diffDays(today, next)))}` : 'Cards come back when they are due'}</T>
         </Hero>
       ) : (
-        <Pressable onPress={() => setBack((b) => !b)} onLongPress={() => setMenu(card)} accessibilityRole="button"
+        <Springy onPress={() => setBack((b) => !b)} onLongPress={() => setMenu(card)} accessibilityRole="button" to={0.97}
           accessibilityLabel={back ? `Back: ${card.back}` : `Card, front: ${card.front}. Double tap to reveal.`}
-          accessibilityHint="Long press for edit and delete" style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
-          <Hero bg={HERO.lime} pad={0} style={{ borderRadius: 28, paddingVertical: 20, paddingHorizontal: 24 }}>
+          accessibilityHint="Long press for edit and delete" tilt={back ? '0.8deg' : '-1.2deg'}>
+          <Hero bg={HERO.pop} pad={0} style={{ borderRadius: 28, paddingVertical: 20, paddingHorizontal: 24 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
               <T size={15} lh={20} color="sub" style={{ flexShrink: 1 }}>{deckName}</T>
               <T size={15} lh={20} color="sub">{`${n} of ${Math.max(total, n)}`}</T>
@@ -112,9 +113,9 @@ function FlashHero({ today, hidden }: { today: string; hidden: readonly string[]
                 <Image source={{ uri: card.picture ? uriOf(card.picture) : card.legacyPicture }} style={{ width: 56, height: 56, borderRadius: 14 }} accessibilityLabel="Card picture" />
               ) : null}
             </View>
-            <T size={15} lh={20} color="sub">{back ? 'Answer' : 'Tap to reveal'}</T>
+            <T size={15} lh={20} color="sub">{back ? 'The answer' : 'Tap to flip it'}</T>
           </Hero>
-        </Pressable>
+        </Springy>
       )}
       {card && !back ? <Btn label="Flip" onPress={() => setBack(true)} /> : null}
       {card && back ? (
@@ -161,18 +162,31 @@ export default function Brain() {
       {decks.length > 1 ? (
         <Pills wrap options={[ALL, ...decks.map((d) => d.name)]} value={picked} onChange={(v) => setFilter(decks.find((d) => d.name === v)?.id ?? null)} />
       ) : null}
-      <FlashHero today={today} hidden={hidden} />
-      <Group rows={[
-        { lead: lead('learn'), title: 'Word drop', trail: <Strong color={first ? 'ink' : 'sub'}>{first ?? 'Set up'}</Strong>, to: 'Words' },
-        { lead: lead('pen'), title: 'Brain dump', trail: streak == null ? 'Start' : plural(streak, 'day'), to: 'Journal' },
-        { lead: lead('flag'), title: 'Big W’s', trail: goals == null ? 'Add one' : `${goals} active`, to: 'Goals' },
-        { lead: lead('learn'), title: 'Reading era', trail: page ? `Page ${page.page}` : 'Pick a book', to: 'Reading' },
-        { lead: lead('moon'), title: 'Zen mode', trail: zen == null ? 'Start' : plural(zen, 'day'), to: 'Meditate' },
-        { lead: lead('flag'), title: 'Manifest it', trail: said == null ? 'Start' : `Said ${plural(said, 'day')}`, to: 'Manifest' },
-        { lead: lead('grow'), title: 'Level up', trail: skillsLine(skills ?? 0), to: 'Grow' },
-        { lead: lead('clock'), title: 'Screen time', trail: screen == null ? 'Soon' : hm(screen), to: 'ScreenTime' },
-        { lead: lead('chart'), title: 'The recap', trail: isNew ? 'New' : range ?? 'Soon', to: 'Report' },
-      ]} />
+      <Rise index={0} style={{ gap: 12 }}><FlashHero today={today} hidden={hidden} /></Rise>
+      <Rise index={1}><Section title="Daily pages" /></Rise>
+      <Rise index={2}>
+        <Group rows={[
+          { lead: lead('learn'), title: 'Word drop', trail: <Strong color={first ? 'ink' : 'sub'}>{first ?? 'Set up'}</Strong>, to: 'Words' },
+          { lead: lead('pen'), title: 'Journal', trail: streak == null ? 'Start' : plural(streak, 'day'), to: 'Journal' },
+          { lead: lead('moon'), title: 'Zen mode', trail: zen == null ? 'Start' : plural(zen, 'day'), to: 'Meditate' },
+          { lead: lead('flag'), title: 'Manifest it', trail: said == null ? 'Start' : `Said ${plural(said, 'day')}`, to: 'Manifest' },
+        ]} />
+      </Rise>
+      <Rise index={3}><Section title="The long game" /></Rise>
+      <Rise index={4}>
+        <Group rows={[
+          { lead: lead('flag'), title: 'Big W’s', trail: goals == null ? 'Add one' : `${goals} active`, to: 'Goals' },
+          { lead: lead('learn'), title: 'Reading era', trail: page ? `Page ${page.page}` : 'Pick a book', to: 'Reading' },
+          { lead: lead('grow'), title: 'Level up', trail: skillsLine(skills ?? 0), to: 'Grow' },
+        ]} />
+      </Rise>
+      <Rise index={5}><Section title="Receipts" /></Rise>
+      <Rise index={6}>
+        <Group rows={[
+          { lead: lead('clock'), title: 'Screen time', trail: screen == null ? 'Soon' : hm(screen), to: 'ScreenTime' },
+          { lead: lead('chart'), title: 'The recap', trail: isNew ? 'New' : range ?? 'Soon', to: 'Report' },
+        ]} />
+      </Rise>
     </Screen>
   );
 }

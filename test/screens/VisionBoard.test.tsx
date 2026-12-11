@@ -21,7 +21,7 @@ const cacheFile = (name: string, bytes = 1000): string => {
 };
 const mediaFiles = () => Object.keys(files()).filter((k) => k.includes('/media/')).map((k) => k);
 const pic = (p: Partial<Picture> = {}): Picture =>
-  create<Picture>({ title: 'Lisbon', area: 'Travel', media: null, legacyUri: null, missing: false, art: 'shoe', bg: '#ffd6e7', width: 300, height: 400, manifestationIds: [], sort: 0, ...p } as never);
+  create<Picture>({ title: 'Lisbon', area: 'Travel', media: null, legacyUri: null, missing: false, art: 'shoe', bg: '#fbe0e6', width: 300, height: 400, manifestationIds: [], sort: 0, ...p } as never);
 const put = (...pictures: Picture[]) => useManifest.setState({ ...empty(), pictures });
 
 beforeEach(() => {

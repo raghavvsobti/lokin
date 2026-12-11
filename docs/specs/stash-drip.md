@@ -90,7 +90,7 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
   3. "Handle this" holds, in order: expired documents (title, trail "Expired"), documents within 30 days, trips starting within 14 days with unpacked items, ticks first. A trip with all items ticked drops out. Trail for a trip: `"Today"`, `"1 day left"`, `"{n} days left"`.
   4. Document rows show a generic title ("Document") until the vault has been unlocked this session, unless Settings "Show document names on Stash" is on (default off). When shown they use the stored name. Tapping routes to Vault (which then asks to unlock).
   5. Expired document row has a trail "Expired" and a swipe action "Dismiss" that sets `dismissedAt` until the next change of expiry.
-  6. Empty first run: no "Handle this". Under "All" each row shows its zero state. A single Note below the group reads `Nothing here yet. Start with the drip or the vault.`
+  6. Empty first run: no "Handle this". Under "The drawer" each sticker tile shows its zero state. A single Note below the grid reads `Empty drawer. Start with the drip or the vault.`
   7. Loading: stores hydrate before first paint (Gate already waits on settings only, `src/lib/gate.tsx:21-26`). Each store's `hasHydrated` must be awaited, else show skeleton rows (3 grey bars, no spinner) for under 300 ms.
   8. Error: if a store's persist read fails, show the row with trail `"--"` and a Note `Could not read your {feature}. Pull down to retry.`
   9. Offline: no network dependency.
@@ -534,7 +534,7 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
   - Seed: Milk, Bananas, Dishwash, Curd and three wishes (`lists/store.ts:54-59`).
   - The seg lives in persisted state (`lists/store.ts:53,62`), so the screen opens on the last tab. Acceptable but undocumented.
 - Spec for real behaviour
-  1. Empty copy stays from the artboard family: Shopping `All bought. Tap + to add.` becomes `Nothing to buy. Tap + to add.` when there never were items, and `All bought. Tap + to add.` when every item is ticked. Wishlist `Nothing on the wishlist. Tap + to add.`
+  1. Empty copy stays from the artboard family: Shopping `Nothing to buy. Fridge full? Tap + when it is not.` when there never were items, and `All bought. Tap + for round two.` when every item is ticked. Wishlist `Nothing on the wishlist. Dream a little. Tap +.` Ticking a row springs the check and draws a strike through the title (`fx/Strike.tsx`), no motion when the phone asks for none.
   2. Shopping groups by aisle with `H2` headings (Dairy, Fruit, Veg, Home, Snacks, Other, plus user aisles). Ticked items sink to a "Bought" group at the bottom.
   3. A header action `Clear bought` appears when 1 or more are ticked. It soft-deletes them and shows Undo for 10 seconds.
   4. Delete: swipe left reveals `Delete`, no long press. Undo snackbar. Long press opens a sheet `Edit`, `Delete`.
@@ -542,7 +542,7 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
   6. Wishlist rows: sorted High, Medium, Low then newest. Checkbox is replaced by a `Move to shopping` button (label, not a checkmark). Moving writes the item to Shopping with aisle `Other` and removes the wish only after the write succeeds. Undo snackbar.
   7. Link: valid `http(s)` URL shows `Link` and opens in the browser through `Linking`. Invalid or bare `https://` is dropped on save with an error.
   8. Photo uses real file copied into app storage. No 'sample'.
-  9. Note below the list: Shopping `Tap to tick it off.` and Wishlist `Tap when it’s treat yourself day.` (artboard copy) change Wishlist to `Tap Move to shopping on treat yourself day.` only if the owner approves (Open questions). Default keeps artboard text and the action label carries the meaning.
+  9. Note below the list: Shopping `Tap to tick it off. Swipe to bin it.` and Wishlist `Tap when it’s treat yourself day.` (artboard copy) change Wishlist to `Tap Move to shopping on treat yourself day.` only if the owner approves (Open questions). Default keeps artboard text and the action label carries the meaning.
   10. Cross-feature: Refill radar "Remind" (supplies feature) calls `lists.addShop` with last price in the note. Quick Add keeps `aisle: 'Other'`. Stats expose `toBuy` and `wishes`.
   11. Offline: all local. Share the shopping list as text with a header action `Share` (system sheet), ticked items excluded.
   12. Accessibility: rows `checkbox` with label `"{name}, {aisle}, {qty}"` and state. Swipe has an accessible `Delete` custom action. Rows min 58 (already `minH={58}`).
@@ -574,8 +574,8 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
 
 | ID | Phase | Level | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
-| DRIP-Lists-01 | P1 | component | Fresh install | Open Shopping | Empty Note "Nothing to buy. Tap + to add." |
-| DRIP-Lists-02 | P1 | component | All items ticked | Open | Note "All bought. Tap + to add." |
+| DRIP-Lists-01 | P1 | component | Fresh install | Open Shopping | Empty Note "Nothing to buy. Fridge full? Tap + when it is not." |
+| DRIP-Lists-02 | P1 | component | All items ticked | Open | Note "All bought. Tap + for round two." |
 | DRIP-Lists-03 | P1 | component | Items in Dairy and Home | Open | Two aisle headings |
 | DRIP-Lists-04 | P1 | component | 1 item | Tap checkbox | Item moves to "Bought" |
 | DRIP-Lists-05 | P1 | component | 2 ticked items | Tap "Clear bought" | Both hidden and Undo shows |

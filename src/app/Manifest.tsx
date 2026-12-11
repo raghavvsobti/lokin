@@ -71,7 +71,7 @@ export default function Manifest() {
   if (!ready) {
     return (
       <Screen tab="learn" gap={12} header={<Header title="Manifest it" sub="Say it. See it. Live it." back={{ label: 'Level up', to: 'Grow' }} />}>
-        <Hero bg={HERO.lav} pad={18}><View accessibilityLabel="Loading" style={{ height: 120 }} /></Hero>
+        <Hero bg={HERO.sky} pad={18}><View accessibilityLabel="Loading" style={{ height: 120 }} /></Hero>
       </Screen>
     );
   }
@@ -119,7 +119,7 @@ export default function Manifest() {
   return (
     <Screen tab="learn" gap={12} header={<Header title="Manifest it" sub="Say it. See it. Live it." back={{ label: 'Level up', to: 'Grow' }} right={live.length ? <IconBtn icon="plus" label="New manifestation" to="ManifestAdd" /> : undefined} />}>
       <RemindersOff />
-      <Hero bg={HERO.lav} pad={18}>
+      <Hero bg={HERO.sky} pad={18}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 }} accessible accessibilityLabel={`${litToday ? 'Flame lit' : 'Flame not lit'}, ${plural(streak, 'day')}${total ? `, ${left === 1 ? '1 session' : `${left} sessions`} to go` : ''}`}>
           {litToday ? <Flame size={48} /> : <Flame size={48} outer="rgba(0,0,0,.15)" inner="rgba(0,0,0,.1)" />}
           <View style={{ flex: 1 }}>
@@ -132,12 +132,12 @@ export default function Manifest() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
             {tiles.map((t) => (
               <View key={t.minutes} accessible accessibilityLabel={`${formatTime(t.minutes)}, ${partOfDay(t.minutes).toLowerCase()}, ${t.done ? 'done' : 'to do'}`}
-                style={{ flexGrow: 1, flexBasis: 0, minWidth: 92, borderRadius: 18, paddingVertical: 10, paddingHorizontal: 8, alignItems: 'center', backgroundColor: t.done ? '#1d1d1f' : 'rgba(255,255,255,.55)' }}>
+                style={{ flexGrow: 1, flexBasis: 0, minWidth: 92, borderRadius: 18, paddingVertical: 10, paddingHorizontal: 8, alignItems: 'center', backgroundColor: t.done ? '#17140f' : 'rgba(255,255,255,.55)' }}>
                 <View style={{ height: 22, justifyContent: 'center' }}>
-                  {t.done ? <Icon name="check" size={20} color={HERO.lime} sw={2.6} /> : <Icon name="clock" size={20} color="#1d1d1f" />}
+                  {t.done ? <Icon name="check" size={20} color={HERO.pop} sw={2.6} /> : <Icon name="clock" size={20} color="#17140f" />}
                 </View>
-                <T size={15} lh={20} w={600} color={t.done ? '#ffffff' : '#1d1d1f'} center>{formatTime(t.minutes)}</T>
-                <T size={14} lh={19} color={t.done ? '#ffffff' : '#1d1d1f'} center style={{ opacity: 0.75 }}>{partOfDay(t.minutes)}</T>
+                <T size={15} lh={20} w={600} color={t.done ? '#ffffff' : '#17140f'} center>{formatTime(t.minutes)}</T>
+                <T size={14} lh={19} color={t.done ? '#ffffff' : '#17140f'} center style={{ opacity: 0.75 }}>{partOfDay(t.minutes)}</T>
               </View>
             ))}
           </View>

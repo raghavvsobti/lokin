@@ -13,7 +13,7 @@ import { advance, useTestClock } from '../clock';
 
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true), getStringAsync: jest.fn(async () => '') }));
 
-const piece = (over: Partial<ClothInput> = {}): ClothInput => ({ name: 'Tee', cat: 'Shirt', color: '#1d1d1f', size: 'M', count: 1, season: 'All year', brand: '', photos: [], ...over });
+const piece = (over: Partial<ClothInput> = {}): ClothInput => ({ name: 'Tee', cat: 'Shirt', color: '#17140f', size: 'M', count: 1, season: 'All year', brand: '', photos: [], ...over });
 const doc = (id: string, expires: string, over: Partial<VaultIndexEntry> = {}): VaultIndexEntry => ({ id, createdAt: 0, updatedAt: 0, deletedAt: null, type: 'ID', expires, remind: '1m', car: false, dismissedAt: null, blob: null, ...over });
 
 /** Every rendered Text must be free to wrap. */

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { GLOW_ICONS, Stats } from '@/features/glow/parts';
+import { SleepSky } from '@/features/glow/SleepSky';
 import { useGlow, type Illness } from '@/features/glow/store';
 import { minutesOf } from '@/features/gym/logic';
 import { useGym } from '@/features/gym/store';
@@ -13,7 +14,6 @@ import { Btn, Card, DateField, Field, Group, H2, Header, Icon, Note, Screen, Sec
 
 /** Artboard: design/screens/Body.dc.html. P1: no Health Connect yet, so sleep and steps stay empty. */
 
-const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export default function Body() {
@@ -63,23 +63,16 @@ export default function Body() {
         ]} />
       </Card>
       <Card>
-        <H2 title="Sleep, last 7 nights" right="Last night in color" />
-        <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }} accessible accessibilityLabel={hasNights ? `Sleep per night: ${nights.map((d) => { const m = body.find((b) => b.day === d)?.sleepMin; return `${DAYS[weekday(d)]} ${m ? hm(m) : 'no data'}`; }).join(', ')}` : 'No sleep data yet'}>
-          {nights.map((d, i) => {
-            const m = body.find((b) => b.day === d)?.sleepMin ?? 0;
-            return (
-              <View key={d} style={{ flex: 1, height: 130, alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
-                {m ? <View style={{ width: '100%', height: Math.min(106, (m / 600) * 130), borderRadius: 8, backgroundColor: i === 6 ? c.tint : c.fill }} /> : <View style={{ width: '100%', height: 4, borderRadius: 2, backgroundColor: c.fill }} />}
-                <T size={13} lh={18} color="sub">{LETTERS[weekday(d)]}</T>
-              </View>
-            );
-          })}
+        <H2 title="Sleep, last 7 nights" right="Last night is the big one" />
+        <View style={{ marginTop: 12 }}>
+          <SleepSky nights={nights.map((d) => body.find((b) => b.day === d)?.sleepMin ?? 0)} height={130}
+            label={hasNights ? `Sleep per night: ${nights.map((d) => { const m = body.find((b) => b.day === d)?.sleepMin; return `${DAYS[weekday(d)]} ${m ? hm(m) : 'no data'}`; }).join(', ')}` : 'No sleep data yet'} />
         </View>
-        {!hasNights ? <T size={14} lh={19} color="sub" style={{ marginTop: 8 }}>No sleep data yet</T> : null}
+        {!hasNights ? <T size={14} lh={19} color="sub" style={{ marginTop: 8 }}>Sky is empty. No sleep data yet</T> : null}
       </Card>
       {rows.length ? <Section title="Sick diary" /> : null}
       {rows.length ? <Group rows={rows} /> : null}
-      <Note>Sleep and steps show up once Health Connect is on. Not here yet.</Note>
+      <Note>Sleep and steps show up once Health Connect is on. Until then the sky stays empty.</Note>
 
       <Sheet open={open !== null} onClose={() => setOpen(null)} title={open ? `${open.symptom}, ${formatDay(dayKey(open.startedAt), 'monthYear')}` : ''}>
         <Field value={note} onChangeText={setNote} placeholder="Add a note" accessibilityLabel="Note" multiline />

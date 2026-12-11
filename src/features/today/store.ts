@@ -19,6 +19,8 @@ type TodayActions = {
   setModeUntil: (day: Day) => void;
   /** Record that a Brief part was closed today. Once per part and day. */
   logBrief: (part: BriefLog['part'], day?: Day) => void;
+  /** Record that the flame confetti went off on this day. */
+  markBurst: (day: Day) => void;
 };
 
 declare module '@/lib/store' {
@@ -67,6 +69,7 @@ export const useToday = persisted('today', {
     setMode: (mode) => set((s) => ({ mode, ...spread(mode, s.modeEnd, s.modeDays, s.modeUntil) })),
     setModeEnd: (modeEnd) => set((s) => ({ modeEnd, ...spread(s.mode, modeEnd, s.modeDays, s.modeUntil) })),
     setModeUntil: (day) => set((s) => ({ modeEnd: 'Pick a date' as const, ...spread(s.mode, 'Pick a date', s.modeDays, day) })),
+    markBurst: (day) => set({ burstDay: day }),
     logBrief: (part, day = dayKey()) =>
       set((s) => (s.briefLogs.some((b) => b.deletedAt === null && b.day === day && b.part === part) ? {} : { briefLogs: [...s.briefLogs, create<BriefLog>({ day, part })] })),
   }),

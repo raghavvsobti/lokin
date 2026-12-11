@@ -8,6 +8,8 @@ import { openNotifySettings, requestNotifyPermission, usePings } from '@/lib/not
 import { live } from '@/lib/record';
 import { useStat } from '@/lib/stats';
 import { useDayKey } from '@/lib/time';
+import { FlipCard } from '@/features/fx/FlipCard';
+import { Rise } from '@/features/fx/motion';
 import { Strong } from '@/features/cards/parts';
 import { pickWords, usedWords, useWords, wordInfo, type Handled } from '@/features/words/store';
 import { HERO } from '@/theme';
@@ -68,7 +70,7 @@ export default function Words() {
         right={<IconBtn icon="learn" label="Word bank" to="Dictionary" />} />
     }>
       {!prefs.askedPing ? (
-        <Hero bg={HERO.lav} pad={18}>
+        <Hero bg={HERO.sky} pad={18}>
           <T size={20} lh={26} w={600} title>Get a daily word ping?</T>
           <T size={15} lh={20} color="sub" style={{ marginTop: 4, marginBottom: 12 }}>It names the day's words at your drop time.</T>
           <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -84,34 +86,45 @@ export default function Words() {
         </View>
       ) : null}
       {w && showing ? (
-        <Hero bg={HERO.lime} pad={22}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <T size={15} lh={20} color="sub">Today</T>
-            <T size={15} lh={20} color="sub" accessibilityLabel={`Word ${n} of ${list.length}`}>{`${n} of ${list.length}`}</T>
-          </View>
-          <T size={52} lh={56} w={800} title em={-0.03} style={{ marginTop: 34 }} accessibilityRole="header">{w.word}</T>
-          {w.say || w.kind ? <T lh={22} color="sub" style={{ marginTop: 4, marginBottom: 18 }}>{[w.say, w.kind].filter(Boolean).join(', ')}</T> : null}
-          <T size={22} lh={28} w={600}>{w.mean}</T>
-          {w.ex ? <T lh={24} style={{ marginTop: 14, marginBottom: 22 }}>{w.ex}</T> : null}
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: w.ex ? 0 : 22 }}>
+        <Rise index={0} style={{ gap: 12 }}>
+          <FlipCard key={showing.word} bg={HERO.pop} label={`${w.word}. Tap to flip for the meaning.`}
+            front={
+              <View style={{ flex: 1 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <T size={15} lh={20} color="sub">Today</T>
+                  <T size={15} lh={20} color="sub" accessibilityLabel={`Word ${n} of ${list.length}`}>{`${n} of ${list.length}`}</T>
+                </View>
+                <T size={52} lh={56} w={800} title em={-0.03} style={{ marginTop: 52 }} accessibilityRole="header">{w.word}</T>
+                {w.say || w.kind ? <T lh={22} color="sub" style={{ marginTop: 4 }}>{[w.say, w.kind].filter(Boolean).join(', ')}</T> : null}
+                <T size={15} lh={20} color="sub" style={{ marginTop: 'auto', paddingTop: 24 }}>Tap to flip</T>
+              </View>
+            }
+            back={
+              <View style={{ flex: 1 }}>
+                <T size={15} lh={20} color="sub" style={{ marginBottom: 10 }}>What it means</T>
+                <T size={22} lh={28} w={600}>{w.mean}</T>
+                {w.ex ? <T lh={24} style={{ marginTop: 14 }}>{w.ex}</T> : null}
+              </View>
+            } />
+          <View style={{ flexDirection: 'row', gap: 8 }}>
             <Btn label={saved ? 'Saved' : 'Save'} kind="s" onPress={save} style={{ flex: 1 }} />
             {review !== null ? <Btn label="Next" kind="s" onPress={() => (review + 1 >= list.length ? setReview(null) : setReview(review + 1))} style={{ flex: 1 }} /> : null}
           </View>
-        </Hero>
+        </Rise>
       ) : done ? (
-        <Hero bg={HERO.lime} pad={22}>
+        <Hero bg={HERO.pop} pad={22}>
           <T size={26} lh={32} w={700} title>That is today’s drop</T>
           <T lh={22} color="sub" style={{ marginTop: 6, marginBottom: 14 }}>{ready ? `Memory check has ${plural(ready, 'word')} ready` : 'Nothing due. Back tomorrow.'}</T>
           <Btn label="Review again" kind="s" onPress={() => setReview(0)} />
         </Hero>
       ) : exhausted ? (
-        <Hero bg={HERO.lime} pad={22}>
+        <Hero bg={HERO.pop} pad={22}>
           <T size={26} lh={32} w={700} title>You know every word in the list</T>
           <T lh={22} color="sub" style={{ marginTop: 6, marginBottom: 14 }}>Search the Word bank to add more.</T>
           <Btn label="Reset known words" kind="s" onPress={() => setResetOpen(true)} />
         </Hero>
       ) : (
-        <Hero bg={HERO.lime} pad={22}>
+        <Hero bg={HERO.pop} pad={22}>
           <T size={26} lh={32} w={700} title>No new words today</T>
           <T lh={22} color="sub" style={{ marginTop: 6 }}>Check back tomorrow.</T>
         </Hero>

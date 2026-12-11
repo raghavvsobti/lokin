@@ -25,7 +25,7 @@ describe('First', () => {
     await renderScreen(<First />);
     expect(screen.getByText('Start with one habit. Just one.')).toBeTruthy();
     expect(screen.getByText('Add another next week. No burnout era.')).toBeTruthy();
-    expect(screen.getByText('Your first day')).toBeTruthy();
+    expect(screen.getByText('Day one. No pressure.')).toBeTruthy();
   });
 
   it('START-First-03 adds three habits after the confirm', async () => {

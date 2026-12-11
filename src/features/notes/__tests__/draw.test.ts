@@ -1,7 +1,7 @@
 import { addStroke, commit, eraseWith, FULL, MAX_STROKES, maxDeviation, pointsOf, redo, simplify, startHistory, toPath, undo, type Pt } from '../draw';
 import type { Stroke } from '../store';
 
-const stroke = (d: string): Stroke => ({ d, color: '#1d1d1f', width: 5 });
+const stroke = (d: string): Stroke => ({ d, color: '#17140f', width: 5 });
 
 describe('sketch geometry', () => {
   it('SQUAD-NoteDraw-04 an eraser path across stroke 2 removes it and keeps strokes 1 and 3', () => {

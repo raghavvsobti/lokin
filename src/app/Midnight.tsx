@@ -73,7 +73,7 @@ export default function Midnight() {
           <T size={20} lh={25} w={600} color="#ffffff" style={{ marginTop: 6, marginBottom: 2 }}>{`It’s ${firstName(p.name)}’s birthday`}</T>
           <T lh={23} color="#ffffff" style={{ marginBottom: 16 }}>{text}</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            <Action grow label="Open WhatsApp" bg="#ffffff" color="#1d1d1f" onPress={whatsApp} />
+            <Action grow label="Open WhatsApp" bg="#ffffff" color="#17140f" onPress={whatsApp} />
             {nudge ? <Action label={nudge.label} bg={LOCK.btn2} color="#ffffff" onPress={later} /> : null}
           </View>
         </View>
@@ -82,7 +82,7 @@ export default function Midnight() {
           {/* A ping for someone deleted since: the shared "gone" line (F14), then the fallback card. */}
           {id ? <T size={20} lh={25} w={600} color="#ffffff">This isn't here anymore.</T> : null}
           <T color="#ffffff">No birthdays coming up.</T>
-          <Action label={id ? 'Back' : 'Open Squad'} bg="#ffffff" color="#1d1d1f" onPress={() => go('People')} />
+          <Action label={id ? 'Back' : 'Open Squad'} bg="#ffffff" color="#17140f" onPress={() => go('People')} />
         </View>
       )}
     </View>

@@ -99,7 +99,7 @@ export const useJournal = persisted('journal', {
   }),
 });
 
-/** A page counts for the Brain dump streak only when its text is not blank. */
+/** A page counts for the Journal streak only when its text is not blank. */
 export const counted = (e: JournalEntry): boolean => e.deletedAt === null && e.text.trim().length > 0;
 
 /**

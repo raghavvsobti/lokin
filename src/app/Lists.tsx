@@ -57,7 +57,7 @@ export default function Lists() {
   const move = (id: string, name: string) => {
     tick();
     const shopId = a.moveWish(id);
-    if (shopId) toast(`${name} is on your shopping list.`, { action: { label: 'Undo', onPress: () => a.undoMoveWish(id, shopId) }, ms: 10_000 });
+    if (shopId) toast(`${name} is on the shopping list. Adulting.`, { action: { label: 'Undo', onPress: () => a.undoMoveWish(id, shopId) }, ms: 10_000 });
   };
   const wishRows: CheckRow[] = wishes.map((i) => ({
     key: i.id, title: i.name, sub: wishSub(i), on: false, label: i.name,
@@ -77,7 +77,7 @@ export default function Lists() {
     if (ids.length) toast(`Cleared ${ids.length} bought.`, { action: { label: 'Undo', onPress: () => a.restoreMany(ids) }, ms: 10_000 });
   };
 
-  const emptyText = w ? 'Nothing on the wishlist. Tap + to add.' : shop.length ? 'All bought. Tap + to add.' : 'Nothing to buy. Tap + to add.';
+  const emptyText = w ? 'Nothing on the wishlist. Dream a little. Tap +.' : shop.length ? 'All bought. Tap + for round two.' : 'Nothing to buy. Fridge full? Tap + when it is not.';
   const any = w ? wishRows.length > 0 : open.length > 0;
 
   return (
@@ -102,7 +102,7 @@ export default function Lists() {
           <CheckList rows={bought.map(shopRow)} minH={58} />
         </View>
       ) : null}
-      <Note>{any ? (w ? 'Tap when it’s treat yourself day.' : 'Tap to tick it off.') : emptyText}</Note>
+      <Note>{any ? (w ? 'Tap when it’s treat yourself day.' : 'Tap to tick it off. Swipe to bin it.') : emptyText}</Note>
       <Sheet open={!!menu} onClose={() => setMenu(null)} title={menu?.name ?? 'Item'}>
         <View style={{ gap: 8 }}>
           <Btn label="Edit" kind="s" onPress={() => { const id = menu?.id; setMenu(null); if (id) go('ListAdd', { item: id }); }} />

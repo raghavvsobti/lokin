@@ -2,30 +2,84 @@
  * The lokin UI kit. Each part mirrors a helper from the design canvas generator,
  * so screens read like their artboards in design/screens/<Name>.dc.html.
  */
-import { Children, Fragment, type ReactNode } from 'react';
-import { Pressable, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { Children, Fragment, useState, type ReactNode } from 'react';
+import { Pressable, TextInput, View, type LayoutChangeEvent, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { go } from '@/lib/routes';
-import { FLAME, F, HeroTheme, useTheme } from '@/theme';
+import { FLAME, F, HERO, HeroTheme, useTheme } from '@/theme';
+import { HeroArt } from './hero-art';
 import { Icon, type IconName } from './icon';
+import { Press } from './press';
+import { splitStyle } from './surface';
 import { T } from './text';
+
+const EDGE = 'rgba(23,20,15,0.35)';
 
 /* ---------- surfaces ---------- */
 
-/** White (or dark) rounded block. Canvas `card()`: radius 22, padding 16. */
-export function Card({ children, pad = 16, padH, padV, style, bg }: { children: ReactNode; pad?: number; padH?: number; padV?: number; style?: StyleProp<ViewStyle>; bg?: string }) {
-  const { c } = useTheme();
-  return (
-    <View style={[{ backgroundColor: bg ?? c.card, borderRadius: 22, paddingHorizontal: padH ?? pad, paddingVertical: padV ?? pad }, style]}>{children}</View>
+const RADIUS = 24;
+const OFFSET = 3;
+
+/**
+ * A surface with a thin border and a small hard offset shadow, like a sticker or a zine page.
+ * No blur anywhere: the shadow is a flat copy of the shape, nudged down and right.
+ */
+function Plate({ bg, border, shadow, clip, bodyStyle, outerStyle, children, press }: {
+  bg: string; border: string; shadow: string; clip?: boolean; bodyStyle: ViewStyle; outerStyle: ViewStyle; children: ReactNode;
+  press?: { onPress: () => void; label?: string; role?: 'button' | 'link'; testID?: string };
+}) {
+  const shadowView = <View pointerEvents="none" style={{ position: 'absolute', top: OFFSET, left: OFFSET, right: -OFFSET, bottom: -OFFSET, borderRadius: RADIUS, backgroundColor: shadow }} />;
+  const bodyView = <View style={[{ backgroundColor: bg, borderRadius: RADIUS, borderWidth: 1.5, borderColor: border, overflow: clip ? 'hidden' : undefined, flexGrow: 1 }, bodyStyle]}>{children}</View>;
+  return press ? (
+    <Press onPress={press.onPress} accessibilityRole={press.role ?? 'button'} accessibilityLabel={press.label} testID={press.testID} to={0.975} style={outerStyle}>
+      {shadowView}
+      {bodyView}
+    </Press>
+  ) : (
+    <View style={outerStyle}>
+      {shadowView}
+      {bodyView}
+    </View>
   );
 }
 
-/** Bright hero block (lime, pink, lavender, yellow). Everything inside turns dark text. Radius 22 like the canvas cards. */
-export function Hero({ bg, children, pad = 16, style }: { bg: string; children: ReactNode; pad?: number; style?: StyleProp<ViewStyle> }) {
+/** Warm paper block: radius 24, 1.5 line border, hard 3px shadow. Pass `onPress` or `to` and it springs when pressed. */
+export function Card({ children, pad = 16, padH, padV, style, bg, onPress, to, accessibilityLabel, testID }: { children: ReactNode; pad?: number; padH?: number; padV?: number; style?: StyleProp<ViewStyle>; bg?: string; onPress?: () => void; to?: string; accessibilityLabel?: string; testID?: string }) {
+  const { c, dark } = useTheme();
+  const { outer, inner } = splitStyle(style);
+  const go_ = onPress ?? (to ? () => go(to) : undefined);
+  return (
+    <Plate bg={bg ?? c.card} border={c.line} shadow={dark ? 'rgba(0,0,0,0.55)' : 'rgba(23,20,15,0.13)'} outerStyle={outer}
+      bodyStyle={{ paddingHorizontal: padH ?? pad, paddingVertical: padV ?? pad, ...inner }}
+      press={go_ ? { onPress: go_, label: accessibilityLabel, testID } : undefined}>
+      {children}
+    </Plate>
+  );
+}
+
+/**
+ * Bright hero block (tomato, rose, sky, butter, sand, mint). Everything inside turns dark text.
+ * Native adds a warm gradient and film grain. `tilt` turns it a few degrees, like a sticker slapped on.
+ */
+export function Hero({ bg, children, pad = 16, style, tilt = 0 }: { bg: string; children: ReactNode; pad?: number; style?: StyleProp<ViewStyle>; tilt?: number }) {
+  const { dark } = useTheme();
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const { outer, inner } = splitStyle(style);
+  const measure = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    setBox((b) => (Math.abs(b.w - width) < 1 && Math.abs(b.h - height) < 1 ? b : { w: width, h: height }));
+  };
   return (
     <HeroTheme>
-      <View style={[{ backgroundColor: bg, borderRadius: 22, padding: pad }, style]}>{children}</View>
+      <Plate bg={bg} border={dark ? 'rgba(246,240,228,0.25)' : '#17140f'} shadow={dark ? 'rgba(0,0,0,0.6)' : 'rgba(23,20,15,0.85)'} clip
+        outerStyle={{ ...outer, ...(tilt ? { transform: [{ rotate: `${tilt}deg` }] } : null) }}
+        bodyStyle={{ padding: pad, ...inner }}>
+        <View pointerEvents="none" onLayout={measure} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+          <HeroArt bg={bg} w={box.w} h={box.h} />
+        </View>
+        {children}
+      </Plate>
     </HeroTheme>
   );
 }
@@ -204,34 +258,38 @@ export function Check({ on, size = 26 }: { on: boolean; size?: number }) {
   const { c } = useTheme();
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: on ? c.tint : c.sub, backgroundColor: on ? c.tint : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-      {on ? <Icon name="check" size={18} color="#1d1d1f" sw={2.4} /> : null}
+      {on ? <Icon name="check" size={18} color={c.onink} sw={2.4} /> : null}
     </View>
   );
 }
 
 /* ---------- buttons ---------- */
 
-/** Canvas `btn()`. 'p' = dark filled, 's' = soft fill. Min 48 high. */
+/**
+ * Canvas `btn()`. 'p' = ink filled, 's' = soft fill. Chunky 52 high with a hard 3px bottom edge like a keycap:
+ * pressing sinks it into its edge, with a spring and a light buzz.
+ */
 export function Btn({ label, kind = 'p', onPress, to, disabled, style, bg, color }: { label: string; kind?: 'p' | 's'; onPress?: () => void; to?: string; disabled?: boolean; style?: StyleProp<ViewStyle>; bg?: string; color?: string }) {
   const { c } = useTheme();
   const back = bg ?? (disabled ? c.fill : kind === 'p' ? c.ink : c.fill);
   const fore = color ?? (disabled ? c.sub : kind === 'p' ? c.onink : c.ink);
+  const edge = disabled ? 'transparent' : bg ? EDGE : kind === 'p' ? HERO.pop : c.line;
   return (
-    <Pressable disabled={disabled} onPress={onPress ?? (to ? () => go(to) : undefined)} accessibilityRole="button"
-      style={({ pressed }) => [{ minHeight: 48, paddingVertical: 8, paddingHorizontal: 20, borderRadius: 24, backgroundColor: back, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 }, style]}>
-      <T w={600} lh={20} color={fore} center>{label}</T>
-    </Pressable>
+    <Press disabled={disabled} onPress={onPress ?? (to ? () => go(to) : undefined)} accessibilityRole="button" accessibilityState={{ disabled: Boolean(disabled) }} to={0.985} sink={2}
+      style={[{ minHeight: 52, paddingVertical: 8, paddingHorizontal: 22, borderRadius: 26, backgroundColor: back, borderBottomWidth: 3, borderBottomColor: edge, alignItems: 'center', justifyContent: 'center' }, style]}>
+      <T w={700} lh={20} color={fore} center>{label}</T>
+    </Press>
   );
 }
 
-/** Dark pill used as the right action in a header (Save, Edit). Canvas `nb()`. */
+/** Ink pill used as the right action in a header (Save, Edit). Canvas `nb()`. */
 export function NavBtn({ label, onPress, to }: { label: string; onPress?: () => void; to?: string }) {
   const { c } = useTheme();
   return (
-    <Pressable onPress={onPress ?? (to ? () => go(to) : undefined)} accessibilityRole="button"
-      style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: c.ink, justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
-      <T w={600} color={c.onink}>{label}</T>
-    </Pressable>
+    <Press onPress={onPress ?? (to ? () => go(to) : undefined)} accessibilityRole="button" sink={1}
+      style={{ minHeight: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: c.ink, borderBottomWidth: 3, borderBottomColor: HERO.pop, justifyContent: 'center' }}>
+      <T w={700} color={c.onink}>{label}</T>
+    </Press>
   );
 }
 
@@ -239,10 +297,10 @@ export function NavBtn({ label, onPress, to }: { label: string; onPress?: () => 
 export function IconBtn({ icon, label, onPress, to, size = 22 }: { icon: IconName; label: string; onPress?: () => void; to?: string; size?: number }) {
   const { c } = useTheme();
   return (
-    <Pressable onPress={onPress ?? (to ? () => go(to) : undefined)} accessibilityRole="button" accessibilityLabel={label}
-      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+    <Press onPress={onPress ?? (to ? () => go(to) : undefined)} accessibilityRole="button" accessibilityLabel={label} to={0.9}
+      style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.fill, borderWidth: 1.5, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}>
       <Icon name={icon} size={size} />
-    </Pressable>
+    </Press>
   );
 }
 
@@ -265,10 +323,10 @@ export function Pills<V extends string>({ options, value, onChange, wrap }: { op
       {options.map((o) => {
         const on = o === value;
         return (
-          <Pressable key={o} onPress={() => onChange(o)} accessibilityRole="radio" accessibilityState={{ selected: on }}
-            style={{ flexGrow: 1, flexBasis: wrap ? undefined : 0, minHeight: 46, paddingHorizontal: wrap ? 16 : 2, borderRadius: 23, backgroundColor: on ? c.ink : c.fill, alignItems: 'center', justifyContent: 'center' }}>
+          <Press key={o} onPress={() => onChange(o)} accessibilityRole="radio" accessibilityState={{ selected: on }} to={0.94}
+            style={{ flexGrow: 1, flexBasis: wrap ? undefined : 0, minHeight: 46, paddingHorizontal: wrap ? 16 : 2, borderRadius: 23, backgroundColor: on ? c.ink : c.fill, borderWidth: 1.5, borderColor: on ? c.ink : c.line, alignItems: 'center', justifyContent: 'center' }}>
             <T size={15} w={600} color={on ? c.onink : c.ink} center>{o}</T>
-          </Pressable>
+          </Press>
         );
       })}
     </View>
@@ -283,10 +341,10 @@ export function Chips<V extends string>({ options, values, onToggle, single }: {
       {options.map((o) => {
         const on = values.includes(o);
         return (
-          <Pressable key={o} onPress={() => onToggle(o)} accessibilityRole={single ? 'radio' : 'checkbox'} accessibilityState={{ checked: on }}
-            style={{ minHeight: 44, paddingHorizontal: 16, paddingVertical: 4, borderRadius: 22, backgroundColor: on ? c.ink : c.fill, justifyContent: 'center' }}>
+          <Press key={o} onPress={() => onToggle(o)} accessibilityRole={single ? 'radio' : 'checkbox'} accessibilityState={{ checked: on }} to={0.94}
+            style={{ minHeight: 44, paddingHorizontal: 16, paddingVertical: 4, borderRadius: 22, backgroundColor: on ? c.ink : c.fill, borderWidth: 1.5, borderColor: on ? c.ink : c.line, justifyContent: 'center' }}>
             <T size={15} w={600} color={on ? c.onink : c.ink}>{o}</T>
-          </Pressable>
+          </Press>
         );
       })}
     </View>
@@ -297,7 +355,7 @@ export function Chips<V extends string>({ options, values, onToggle, single }: {
 export function Chip({ label }: { label: string }) {
   const { c } = useTheme();
   return (
-    <View style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: c.fill, justifyContent: 'center' }}>
+    <View style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: c.fill, borderWidth: 1.5, borderColor: c.line, justifyContent: 'center' }}>
       <T size={15} w={600}>{label}</T>
     </View>
   );
@@ -307,12 +365,12 @@ export function Chip({ label }: { label: string }) {
 export function Seg<V extends string>({ options, value, onChange }: { options: readonly V[]; value: V; onChange: (v: V) => void }) {
   const { c } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', padding: 3, borderRadius: 24, backgroundColor: c.fill }}>
+    <View style={{ flexDirection: 'row', padding: 3, borderRadius: 25, backgroundColor: c.fill, borderWidth: 1.5, borderColor: c.line }}>
       {options.map((o) => (
-        <Pressable key={o} onPress={() => onChange(o)} accessibilityRole="tab" accessibilityState={{ selected: o === value }}
-          style={{ flex: 1, minHeight: 44, paddingHorizontal: 6, borderRadius: 22, backgroundColor: o === value ? c.seg : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+        <Press key={o} onPress={() => onChange(o)} accessibilityRole="tab" accessibilityState={{ selected: o === value }} to={0.95}
+          style={{ flex: 1, minHeight: 44, paddingHorizontal: 6, borderRadius: 22, backgroundColor: o === value ? c.seg : 'transparent', borderWidth: 1.5, borderColor: o === value ? c.ink : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
           <T size={15} w={600} center>{o}</T>
-        </Pressable>
+        </Press>
       ))}
     </View>
   );
@@ -355,7 +413,7 @@ export function AddTile({ label, icon = 'plus', onPress, h = 96 }: { label: stri
   const { c } = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
-      style={{ flex: 1, height: h, borderRadius: 16, borderWidth: 2, borderStyle: 'dashed', borderColor: c.line, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+      style={{ flex: 1, height: h, borderRadius: 20, borderWidth: 2, borderStyle: 'dashed', borderColor: c.line, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
       <Icon name={icon} size={24} />
       <T size={14} lh={19}>{label}</T>
     </Pressable>

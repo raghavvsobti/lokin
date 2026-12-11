@@ -12,7 +12,7 @@ import { act, fireEvent, renderScreen, screen } from '../render';
 import { advance, useTestClock } from '../clock';
 import { pickerCalls } from '../mocks';
 
-const piece = (over: Partial<ClothInput> = {}): ClothInput => ({ name: 'Tee', cat: 'Shirt', color: '#1d1d1f', size: 'M', count: 1, season: 'All year', brand: '', photos: [], ...over });
+const piece = (over: Partial<ClothInput> = {}): ClothInput => ({ name: 'Tee', cat: 'Shirt', color: '#17140f', size: 'M', count: 1, season: 'All year', brand: '', photos: [], ...over });
 const params = (p: Record<string, string>) => (useLocalSearchParams as jest.Mock).mockReturnValue(p);
 const DAY = 864e5;
 

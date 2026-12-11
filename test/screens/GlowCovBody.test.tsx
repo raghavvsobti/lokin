@@ -36,12 +36,12 @@ describe('Body', () => {
     expect(screen.getByText('sleep')).toBeTruthy();
     expect(screen.getByText('steps')).toBeTruthy();
     expect(screen.getByText('gym')).toBeTruthy();
-    expect(screen.getByText('Sleep and steps show up once Health Connect is on. Not here yet.')).toBeTruthy();
+    expect(screen.getByText('Sleep and steps show up once Health Connect is on. Until then the sky stays empty.')).toBeTruthy();
   });
 
   it('GLOW-Body-02 the sleep chart says "No sleep data yet" and never "0h 00m"', async () => {
     await renderScreen(<Body />);
-    expect(screen.getByText('No sleep data yet')).toBeTruthy();
+    expect(screen.getByText('Sky is empty. No sleep data yet')).toBeTruthy();
     expect(screen.getByLabelText('No sleep data yet')).toBeTruthy();
     expect(screen.queryByText(/0h 00m/)).toBeNull();
   });

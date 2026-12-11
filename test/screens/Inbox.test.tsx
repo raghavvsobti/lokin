@@ -32,8 +32,8 @@ describe('Inbox', () => {
 
   it('START-Inbox-02 says nothing is here and offers Pings', async () => {
     await renderScreen(<Inbox />);
-    expect(screen.getByText('Nothing yet.')).toBeTruthy();
-    expect(screen.getByText('Pings you get will show up here.')).toBeTruthy();
+    expect(screen.getByText('Quiet in here.')).toBeTruthy();
+    expect(screen.getByText('Pings you get show up here. For now it is just you.')).toBeTruthy();
     await fireEvent.press(screen.getByText('Pick what pings you'));
     expect(router.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/Pings' }));
   });

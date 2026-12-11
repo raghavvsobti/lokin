@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, PanResponder, Pressable, TextInput, View, type ViewInstance } from 'react-native';
 
+import { Rise } from '@/features/fx/motion';
+import { tiltOf } from '@/features/notes/tilt';
 import { plural } from '@/lib/format';
 import { newId } from '@/lib/id';
 import { go } from '@/lib/routes';
@@ -10,8 +12,8 @@ import { snippet, subOf, titleOf, whenLabel } from './format';
 import { unlock, unlocked } from './lock';
 import { COLORS, IDEAS_ID, type Attachment, type Folder, type FolderColor, type Note } from './store';
 
-export const FOLDER_BG: Record<FolderColor, string> = { lime: HERO.lime, lav: HERO.lav, pink: HERO.pink, yellow: HERO.yellow };
-const TILE_ORDER = [HERO.lime, HERO.lav, HERO.pink, HERO.yellow];
+export const FOLDER_BG: Record<FolderColor, string> = { lime: HERO.pop, lav: HERO.sky, pink: HERO.rose, yellow: HERO.butter };
+const TILE_ORDER = [HERO.pop, HERO.sky, HERO.rose, HERO.butter];
 export const tileBg = (i: number) => TILE_ORDER[i % TILE_ORDER.length];
 
 const COLOR_NAMES: Record<FolderColor, string> = { lime: 'Lime', lav: 'Lavender', pink: 'Pink', yellow: 'Yellow' };
@@ -65,16 +67,21 @@ export function SearchBar({ value, onChange, placeholder }: { value: string; onC
 
 /** Folder tile on Notes. Canvas: 100 high, radius 24, padding 14 16. It grows with a long name. */
 export function FolderTile({ name, count, bg, onPress, onLongPress }: { name: string; count: number; bg: string; onPress: () => void; onLongPress?: () => void }) {
+  const { dark, c } = useTheme();
   return (
-    <Pressable onPress={onPress} onLongPress={onLongPress} accessibilityRole="button" accessibilityLabel={`${name}, ${plural(count, 'note')}`}
-      accessibilityHint={onLongPress ? 'Long press for folder options' : undefined}
-      style={({ pressed }) => ({ backgroundColor: bg, borderRadius: 24, minHeight: 100, paddingVertical: 14, paddingHorizontal: 16, justifyContent: 'space-between', gap: 8, opacity: pressed ? 0.8 : 1 })}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Icon name="folder" color={ON_HERO} />
-        <T color={ON_HERO}>{String(count)}</T>
+    <Rise>
+      <View style={{ transform: [{ rotate: tiltOf(name) }] }}>
+        <Pressable onPress={onPress} onLongPress={onLongPress} accessibilityRole="button" accessibilityLabel={`${name}, ${plural(count, 'note')}`}
+          accessibilityHint={onLongPress ? 'Long press for folder options' : undefined}
+          style={({ pressed }) => ({ backgroundColor: bg, borderRadius: 8, borderTopRightRadius: 24, minHeight: 100, paddingVertical: 14, paddingHorizontal: 16, justifyContent: 'space-between', gap: 8, borderWidth: 2, borderColor: dark ? c.line : '#ffffff', shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 2, opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Icon name="folder" color={ON_HERO} />
+            <T color={ON_HERO}>{String(count)}</T>
+          </View>
+          <T size={19} lh={24} w={700} color={ON_HERO}>{name}</T>
+        </Pressable>
       </View>
-      <T size={19} lh={24} w={700} color={ON_HERO}>{name}</T>
-    </Pressable>
+    </Rise>
   );
 }
 

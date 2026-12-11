@@ -1,6 +1,8 @@
 import { FlatList, Pressable, View } from 'react-native';
 
 import { GLOW_ICONS } from '@/features/glow/parts';
+import { PillTray } from '@/features/glow/PillTray';
+import { Rise } from '@/features/glow/fx';
 import { dosesOn, live, sectionOf, takenText, trailOf } from '@/features/medicine/logic';
 import { useMedicine, type Med } from '@/features/medicine/store';
 import { formatDay } from '@/lib/format';
@@ -58,6 +60,7 @@ export default function Medicine() {
     if (!pingsOn && m.remindTimes.length) parts.push('Reminders are off');
     return parts.join('. ');
   };
+  const tray = meds.filter((m) => m.remindTimes.length || dosesOn(doses, m.id, day).length).slice(0, 8).map((m) => ({ id: m.id, name: m.name, taken: dosesOn(doses, m.id, day).length > 0 }));
   const by = (s: 'replace' | 'low' | 'fine') => meds.filter((m) => sectionOf(m, day) === s);
   // One flat list of headings and rows, so a FlatList can mount a window of a long cabinet (GLOW-Medicine-13).
   const items: Item[] = [];
@@ -73,14 +76,15 @@ export default function Medicine() {
         data={items}
         keyExtractor={(it) => (it.k === 'head' ? `h:${it.title}` : it.med.id)}
         renderItem={({ item }) => (item.k === 'head' ? <View style={{ paddingTop: 16 }}><Section title={item.title} /></View> : <MedRow item={item} />)}
-        ListEmptyComponent={<EmptyState icon="health" title="Your cabinet is empty." body="Add what you keep at home. Copy the dose from the label." action={{ label: 'Add medicine', to: 'MedAdd' }} />}
+        ListHeaderComponent={tray.length ? <Rise><View style={{ paddingTop: 4 }}><PillTray pills={tray} /></View></Rise> : undefined}
+        ListEmptyComponent={<EmptyState icon="health" title="Cabinet is bare." body="Add what you keep at home. Copy the dose off the label." action={{ label: 'Add medicine', to: 'MedAdd' }} />}
         ListFooterComponent={(
           <View style={{ paddingTop: 16, gap: 16 }}>
             <Section title="Each medicine stores" />
             <Card>
               <T lh={24}>Purpose, label dose, gap between doses, daily maximum, food rule, warnings, stock and expiry.</T>
             </Card>
-            <Note>You copy the dose from the label or prescription. lokin never works one out.</Note>
+            <Note>You copy the dose from the label or prescription. lokin never does the maths for you.</Note>
           </View>
         )}
         initialNumToRender={12}

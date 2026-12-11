@@ -78,7 +78,7 @@ export default function WordCheck() {
     <Screen tab="learn" header={<Header title="Memory check" sub="Say the meaning, then flip" back={{ label: 'Word drop', to: 'Words' }} />}>
       <Track pct={total ? (Math.min(i, total) / total) * 100 : 100} h={10} color={c.tint} />
       <Pressable onPress={() => w && setBack((b) => !b)} accessibilityRole="button" accessibilityHint={w ? 'Shows the meaning' : undefined} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
-        <Hero bg={HERO.lav} pad={24} style={{ borderRadius: 28, minHeight: 320, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+        <Hero bg={HERO.sky} pad={24} style={{ borderRadius: 28, minHeight: 320, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
           {w ? <T size={15} lh={20} color="sub" center>{`${Math.min(i + 1, total)} of ${total}`}</T> : null}
           <T size={42} lh={46} w={800} title em={-0.03} center>{w ? w.word : finished ? 'All done' : 'Nothing to check'}</T>
           <T size={20} lh={27} center>{sub}</T>

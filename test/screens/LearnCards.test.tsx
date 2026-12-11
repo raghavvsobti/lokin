@@ -93,7 +93,7 @@ describe('Cards (Brain)', () => {
     useCards.getState().removeCard(c.id);
     await renderScreen(<Brain />);
     expect(screen.queryByText('Gone')).toBeNull();
-    expect(screen.getByText('No cards yet')).toBeTruthy();
+    expect(screen.getByText('Deck is empty')).toBeTruthy();
   });
   it('LEARN-Cards-17b a card kept from v1 with no deck still shows and can be graded', async () => {
     useCards.setState({ cards: [{ ...card(deck().id, 'Legacy'), deckId: '' }], decks: [] });
@@ -110,7 +110,7 @@ describe('Cards (Brain)', () => {
       return { remove: jest.fn() };
     }) as unknown as typeof AppState.addEventListener);
     await renderScreen(<Brain />);
-    expect(screen.getByText('All caught up')).toBeTruthy();
+    expect(screen.getByText('Nothing due. Nice.')).toBeTruthy();
     useTestClock('2026-12-11T08:00');
     await act(async () => { listeners.forEach((fn) => fn('active')); });
     await waitFor(() => expect(screen.getByText('Tomorrow card')).toBeTruthy());

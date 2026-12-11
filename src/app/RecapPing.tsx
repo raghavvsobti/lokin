@@ -55,8 +55,8 @@ export default function RecapPing() {
         </View>
         <T size={20} lh={25} w={600} color="#ffffff" style={{ marginTop: 6, marginBottom: 2 }}>{snap.ping.title}</T>
         <T lh={23} color="#ffffff">{snap.ping.body}</T>
-        <View style={{ marginTop: 14, minHeight: 64, borderRadius: 32, backgroundColor: HERO.lime, alignItems: 'center', justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 16 }}>
-          <T w={600} color="#1d1d1f" center>Open recap</T>
+        <View style={{ marginTop: 14, minHeight: 64, borderRadius: 32, backgroundColor: HERO.pop, alignItems: 'center', justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 16 }}>
+          <T w={600} color="#17140f" center>Open recap</T>
         </View>
       </Pressable>
     </Screen>

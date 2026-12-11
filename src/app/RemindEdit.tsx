@@ -93,7 +93,7 @@ export default function RemindEdit() {
 
   return (
     <Screen tab="today" gap={14} header={<Header title={stored ? 'Edit reminder' : 'New reminder'} back={{ label: 'Reminders', to: 'Tasks' }} onBack={cancel} right={<NavBtn label="Save" onPress={ok ? () => { void save(); } : undefined} />} />}>
-      <NameCard label="Remind me to" value={r.title} onChangeText={(v) => set({ title: v })} placeholder="Pick up laundry" bg={HERO.lime} size={28} />
+      <NameCard label="Remind me to" value={r.title} onChangeText={(v) => set({ title: v })} placeholder="Pick up laundry" bg={HERO.pop} size={28} />
       <Seg options={SHOWN} value={r.trigger} onChange={(v: Trigger) => set({ trigger: v })} />
       {r.trigger === 'Time' ? (
         <>

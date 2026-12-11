@@ -81,7 +81,7 @@ Each item: what the user sees, why it is a problem, the fix, the phase.
 ### Login (`src/app/Login.tsx`)
 - Purpose: first screen of a signed-out app. Start an account or unlock the existing one.
 - Works today:
-  - Artboard copy matches: "lokin", "Your whole life. One app. Zero chaos.", "Continue with Google", "Unlock with fingerprint" (`Login.tsx:57-74`).
+  - Artboard copy matches: "lokin", "Your whole life. One app. Less chaos than your notes app.", "Continue with Google", "Unlock with fingerprint" (`Login.tsx:57-74`).
   - Name is required before the account is made (`Login.tsx:34`). Keyboard avoids buttons (`Login.tsx:52`). Logo has an a11y label (`Login.tsx:54`).
   - Biometric prompt is skipped safely on web and when hardware or enrollment is missing (`Login.tsx:41-43`).
   - Redirects signed-out users here from any screen outside `OPEN` (`gate.tsx:11, 30`).
@@ -279,7 +279,7 @@ The phrase itself never leaves SecureStore and is never in a persisted store.
   - Not themed to what onboarding already knows (wake time, picked habits).
 - Spec for real behaviour:
   1. First is not a route to visit. It is the empty state of Main. When `habits.length === 0` and `onboarded`, `index.tsx` renders the First content in place. Keep `src/app/First.tsx` as the artboard component exported for reuse, and Main imports it.
-  2. If onboarding already created habits, First never shows. If the user deletes every habit later, First shows again with the same copy. Header sub "Your first day" becomes "Nothing planned yet" after the first day. Date compare uses `settings.createdAt` and local day.
+  2. If onboarding already created habits, First never shows. If the user deletes every habit later, First shows again with the same copy. Header sub "Day one. No pressure." becomes "Nothing planned yet" after the first day. Date compare uses `settings.createdAt` and local day.
   3. Starters create real habits with real defaults. "My morning" creates Wake up (at `settings.wakeMinutes`), Move (gym name "Gym" is changeable), Read. Copy is generated from the habits the starter will create: "Wake, move, read". "My evening" creates Read, Journal (links to Journal), Wind down (bedtime). Names come from a starter table, not hardcoded in the screen.
   4. Starter rows show a confirm sheet: "Add 3 habits: Wake up, Gym, Read." Buttons "Add them" and "Cancel". After adding, the row shows a check and Main shows the habits with no streak (zero flames) and a toast "3 habits added. Undo".
   5. Starters skip habits that already exist by name (case insensitive).
@@ -495,7 +495,7 @@ type SettingsRecord = {
   1. The notify engine writes Inbox items (F7). Sources: delivery while running (`addNotificationReceivedListener`), the tray at launch (`getPresentedNotificationsAsync`), and the ledger backfill for fire times that passed while the app was closed. Items merge by `key@fireAt`. Each scheduled notification carries `data: { key, kind, to, params, fireAt }`.
   2. Item shape holds `receivedAt` (ms). Render time is relative: "now" under 1 minute, "9:40 pm" today, "Yesterday", "Sun", "12 Dec". Groups are local-day buckets: Today, Yesterday, Earlier this week, Earlier. Midnight rollover regroups without a restart (timer at next local midnight and on app resume).
   3. Tapping a row marks it read, then opens `to` with `params`. If the target record is gone (deleted supply), show a toast "That item is gone." and stay on Inbox.
-  4. Empty state: one centred block with the line "Nothing yet. Pings you get will show up here." and a button "Pick what pings you" to Pings. The Today and Earlier headers are hidden. Header sub reads "Nothing yet".
+  4. Empty state: one centred block with the line "Quiet in here. Pings you get show up here. For now it is just you." and a button "Pick what pings you" to Pings. The Today and Earlier headers are hidden. Header sub reads "Nothing yet".
   5. Mark all read is a 44 pt target and disabled when no unread. It announces "All marked read".
   6. Swipe a row left to delete with Undo toast (5 s). Overflow menu "Clear all" with confirm "Clear all notifications?". Deleted items use `deletedAt` (soft delete), purged after 30 days.
   7. Cap: 200 items, oldest beyond cap are purged. Screen uses `FlatList` with windowing once over 50 items.
@@ -532,7 +532,7 @@ type InboxItem = {
 | ID | Phase | Level | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
 | START-Inbox-01 | P1 | unit | Fresh `useInbox` | Read `items` | Empty array |
-| START-Inbox-02 | P1 | component | Empty inbox | Render | "Nothing yet. Pings you get will show up here." and a "Pick what pings you" button |
+| START-Inbox-02 | P1 | component | Empty inbox | Render | "Quiet in here. Pings you get show up here. For now it is just you." and a "Pick what pings you" button |
 | START-Inbox-03 | P1 | unit | Delivered notification event with data | Listener runs | One item with `receivedAt` set and unread |
 | START-Inbox-04 | P1 | unit | Same `key` and `fireAt` from the listener and the tray | Both run | One item |
 | START-Inbox-05 | P1 | unit | Item received yesterday 23:50 | Group at 00:10 | Item is in "Yesterday" |

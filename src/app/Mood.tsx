@@ -8,6 +8,9 @@ import { go } from '@/lib/routes';
 import { useStat } from '@/lib/stats';
 import { localePrefs, useLocalePrefs } from '@/lib/settings';
 import { addMonths, parseDay, useDayKey, type Day } from '@/lib/time';
+import { MoodBlob } from '@/features/fx/MoodBlob';
+import { moodLook } from '@/features/fx/blob-shape';
+import { Rise } from '@/features/fx/motion';
 import { Stats } from '@/features/cards/parts';
 import { lowDaysLast14, monthCells, moodCounts, pattern } from '@/features/journal/mood';
 import { MoodSeg } from '@/features/journal/parts';
@@ -57,6 +60,8 @@ export default function MoodScreen() {
   const lows = lowDaysLast14(entries, today);
   const todayMood = byDay.get(today)?.mood ?? null;
   const days = cells.filter(Boolean).length;
+  const top = (['Good', 'Okay', 'Low'] as const).reduce<Mood | null>((best, k) => (counts[k] > (best ? counts[best] : 0) ? k : best), null);
+  const blobMood: Mood | null = isCurrent && todayMood ? todayMood : top;
   const head = Array.from({ length: 7 }, (_, i) => WEEKDAY_NAMES[(weekStart + i) % 7]);
   const monthName = formatDay(view, 'monthYear');
 
@@ -70,9 +75,19 @@ export default function MoodScreen() {
 
   return (
     <Screen tab="learn" header={
-      <Header title="Vibe check" sub={isCurrent ? monthName.replace(/ \d+$/, '') : monthName} back={{ label: 'Brain dump', to: 'Journal' }}
+      <Header title="Vibe check" sub={isCurrent ? monthName.replace(/ \d+$/, '') : monthName} back={{ label: 'Journal', to: 'Journal' }}
         right={<View style={{ flexDirection: 'row' }}>{nav('Previous month', 'back', false, () => step(-1))}{nav('Next month', 'go', isCurrent, () => step(1))}</View>} />
     }>
+      <Rise index={0}>
+        <Card>
+          <View style={{ alignItems: 'center', gap: 10, paddingVertical: 6 }}>
+            <MoodBlob mood={blobMood} />
+            <T title size={20} lh={26} w={700} center>{moodLook(blobMood).word}</T>
+            <T size={14} lh={19} color="sub" center>{isCurrent && todayMood ? 'Today' : isCurrent ? 'This month so far' : 'That month, mostly'}</T>
+          </View>
+        </Card>
+      </Rise>
+      <Rise index={1}>
       <Card>
         <View style={{ gap: 6 }} accessibilityRole="grid" accessibilityLabel={`${monthName} moods`}>
           <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -86,7 +101,7 @@ export default function MoodScreen() {
                 const future = d > today;
                 const isToday = d === today;
                 const bg = e?.mood === 'Good' ? c.tint : e?.mood === 'Low' ? c.ink : 'transparent';
-                const fg = e?.mood === 'Good' ? '#1d1d1f' : e?.mood === 'Low' ? c.onink : future ? c.sub : c.ink;
+                const fg = e?.mood === 'Good' ? '#17140f' : e?.mood === 'Low' ? c.onink : future ? c.sub : c.ink;
                 const ring = e?.mood === 'Okay' ? { borderWidth: 2, borderColor: c.ink } : isToday ? { borderWidth: 1, borderColor: c.sub } : null;
                 const day = parseDay(d).d;
                 return (
@@ -109,6 +124,7 @@ export default function MoodScreen() {
           ))}
         </View>
       </Card>
+      </Rise>
       {isCurrent && !todayMood ? (
         <Card>
           <T w={600} style={{ marginBottom: 10 }}>How is today?</T>
@@ -117,7 +133,7 @@ export default function MoodScreen() {
       ) : null}
       <Stats items={[{ n: counts.Good, t: 'good days' }, { n: counts.Okay, t: 'okay' }, { n: counts.Low, t: 'low' }]} />
       <Group rows={[{ title: 'Days with a page', trail: `${counts.pages} of ${days}` }, { title: 'On good days', sub: pattern(habits, entries) }]} />
-      {counts.pages === 0 ? <Note>Nothing logged yet. Pick a mood above or write a page.</Note> : null}
+      {counts.pages === 0 ? <Note>Empty month. Pick a mood or write a page.</Note> : null}
       {lows >= 8 ? <Note>Low for two weeks? Talk to someone you trust or a doctor.</Note> : null}
     </Screen>
   );

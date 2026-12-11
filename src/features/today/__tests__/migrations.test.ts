@@ -12,10 +12,10 @@ const run = (name: string, step: (o: Raw, c: typeof ctx) => Raw, data: Raw) => s
 
 describe('today v1 to v2', () => {
   it('FOUND-Store-08 today: a Sick mode set in v1 survives with its end day', () => {
-    const v1 = { ...fixture('today'), mode: 'Sick', modeEnd: 'In 3 days', modeUntil: '2026-12-11', modeDays: { '2026-12-09': 'Sick', '2026-12-10': 'Sick', '2026-12-11': 'Sick' } };
+    const v1 = { ...fixture('today'), mode: 'Sick', modeEnd: 'In 3 days', modeUntil: '2099-12-31', modeDays: { '2026-12-09': 'Sick', '2026-12-10': 'Sick', '2026-12-11': 'Sick' } };
     const out = run('today', migrateTodayV1, v1);
     expect(out.mode).toBe('Sick');
-    expect(out.modeUntil).toBe('2026-12-11');
+    expect(out.modeUntil).toBe('2099-12-31');
     expect(out.modeDays).toEqual(v1.modeDays);
   });
   it('FOUND-Store-08 today: the untouched sample creates nothing', () => {

@@ -9,6 +9,8 @@ import { go } from '@/lib/routes';
 import { formatDay } from '@/lib/format';
 import { diffDays, useDayKey } from '@/lib/time';
 import { pagesPerDay } from '@/features/goals/progress';
+import { Shelf } from '@/features/reading/Shelf';
+import { shelfLine } from '@/features/reading/spine';
 import { finishedInYear, finishedLastMonth, useReading, type Book } from '@/features/reading/store';
 import { HERO, useTheme } from '@/theme';
 import { Btn, ConfirmSheet, Field, Group, Header, Hero, IconBtn, Screen, Section, Sheet, T, toast, Track } from '@/ui';
@@ -69,13 +71,13 @@ export default function Reading() {
         right={<IconBtn icon="plus" label="Add book" onPress={() => go('GoalAdd', { seg: 'Book' })} />} />
     }>
       {!books.length ? (
-        <Hero bg={HERO.pink} pad={20}>
+        <Hero bg={HERO.rose} pad={20}>
           <T size={26} lh={32} w={700} title em={-0.02}>Nothing on the shelf</T>
-          <T size={15} lh={20} color="sub" style={{ marginTop: 4, marginBottom: 14 }}>Add a book to start.</T>
+          <T size={15} lh={20} color="sub" style={{ marginTop: 4, marginBottom: 14 }}>Add one book. Any book. Even the one you bought in 2022.</T>
           <Btn label="Add a book" onPress={() => go('GoalAdd', { seg: 'Book' })} />
         </Hero>
       ) : (
-        <Hero bg={HERO.pink} pad={20}>
+        <Hero bg={HERO.rose} pad={20}>
           <T size={15} lh={20} color="sub">Reading now</T>
           <T size={26} lh={32} w={700} title em={-0.02} style={{ marginTop: 4, marginBottom: 14 }}>{cur ? cur.title : 'Pick a book from Next up'}</T>
           {cur ? (
@@ -105,6 +107,12 @@ export default function Reading() {
           ) : null}
         </Hero>
       )}
+      {books.length ? (
+        <>
+          <Shelf books={books} />
+          <T size={15} lh={20} color="sub" center>{shelfLine(finishedInYear(books, today), yearGoal)}</T>
+        </>
+      ) : null}
       {next.length ? (
         <>
           <Section title="Next up" />

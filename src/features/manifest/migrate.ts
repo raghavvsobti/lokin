@@ -29,7 +29,7 @@ export function v1Seed(at: Ms): V1 {
       { id: 'japan', title: 'See Japan in spring', text: 'I am walking under the cherry blossoms in Kyoto.', mode: 'Listen', times: ['10:00 pm'], recording: { uri: null, name: 'japan-spring.m4a', secs: 64 }, since: since(281), notifs: [], scheduled: false },
     ],
     pictures: [
-      { id: 'p1', title: 'See Japan in spring', area: 'Travel', art: 'mountain', bg: '#ffd6e7', tall: true, for: ['japan', 'run'] },
+      { id: 'p1', title: 'See Japan in spring', area: 'Travel', art: 'mountain', bg: '#fbe0e6', tall: true, for: ['japan', 'run'] },
       { id: 'p2', title: 'Run 10 km', area: 'Body', art: 'shoe', bg: '#e2f0e8', tall: false, for: ['run'] },
       { id: 'p3', title: 'Home with a balcony', area: 'Home', art: 'house', bg: '#fff1bd', tall: false, for: ['home', 'run'] },
       { id: 'p4', title: 'Lead my own team', area: 'Work', art: 'laptop', bg: '#dfeefa', tall: true, for: [] },

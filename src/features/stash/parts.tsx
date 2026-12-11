@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, Animated, BackHandler, Linking, PanResponder, Platform, Pressable, Share, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { Pop, Strike } from '@/features/fx/Strike';
 import { haptic } from '@/lib/haptics';
 import { useTheme } from '@/theme';
 import { Btn, Card, Check, ConfirmSheet, Field, Icon, Sheet, T, toast, type IconName } from '@/ui';
@@ -252,12 +253,12 @@ export function CheckList({ rows, minH = 52 }: { rows: CheckRow[]; minH?: number
           <View style={{ minHeight: minH, flexDirection: 'row', alignItems: 'center', gap: 4, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
             {r.lead ?? (
               <Pressable onPress={r.onPress} accessibilityRole="checkbox" accessibilityLabel={r.label ?? r.title} accessibilityState={{ checked: r.on }} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                <Check on={r.on} />
+                <Pop on={r.on}><Check on={r.on} /></Pop>
               </Pressable>
             )}
             <Pressable onPress={r.onBody ?? r.onPress} onLongPress={r.onLongPress} accessibilityRole="button" accessibilityLabel={`${r.title}${r.sub ? `, ${r.sub}` : ''}`} style={{ flex: 1, minHeight: minH, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <T lh={22} style={r.on ? { textDecorationLine: 'line-through' } : undefined}>{r.title}</T>
+                <Strike on={r.on}>{(wrapped) => <T lh={22} style={r.on && wrapped ? { textDecorationLine: 'line-through' } : undefined}>{r.title}</T>}</Strike>
                 {r.sub ? <T size={14} lh={19} color="sub">{r.sub}</T> : null}
               </View>
               {r.extra ? <T size={15} color="sub">{r.extra}</T> : null}
@@ -289,7 +290,7 @@ export function PickTile({ on, onPress, label, bg, children, style, order, of }:
       {on ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 16, borderWidth: 3, borderColor: c.tint }} /> : null}
       {on ? (
         <View style={{ position: 'absolute', right: 6, top: 6, width: 26, height: 26, borderRadius: 13, backgroundColor: c.tint, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="check" size={18} color={dark ? '#1d1d1f' : '#ffffff'} sw={2.4} />
+          <Icon name="check" size={18} color={dark ? '#17140f' : '#ffffff'} sw={2.4} />
         </View>
       ) : null}
     </Pressable>

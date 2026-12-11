@@ -129,9 +129,9 @@ export default function FitAdd() {
           </View>
         )}
         <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, flexDirection: 'row', gap: 8 }}>
-          <Btn label={photo ? 'Retake' : 'Take photo'} bg="#ffffff" color="#1d1d1f" onPress={() => void shoot('camera')} style={{ flex: 1 }} />
-          <Btn label="Choose photo" bg="#ffffff" color="#1d1d1f" onPress={() => void shoot('files')} style={{ flex: 1 }} />
-          {photo ? <Btn label="Remove" bg="#ffffff" color="#1d1d1f" onPress={() => { setDirty(true); setPhoto(null); }} /> : null}
+          <Btn label={photo ? 'Retake' : 'Take photo'} bg="#ffffff" color="#17140f" onPress={() => void shoot('camera')} style={{ flex: 1 }} />
+          <Btn label="Choose photo" bg="#ffffff" color="#17140f" onPress={() => void shoot('files')} style={{ flex: 1 }} />
+          {photo ? <Btn label="Remove" bg="#ffffff" color="#17140f" onPress={() => { setDirty(true); setPhoto(null); }} /> : null}
         </View>
       </View>
       {problem ? <T size={14} lh={19} color="danger" accessibilityRole="alert">{problem}</T> : null}

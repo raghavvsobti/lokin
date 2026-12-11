@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { clockOf, markOf, modeMet, nextPending, sessionsOf, streakOf, type Mode, type Slot } from '@/features/manifest/logic';
+import { Glow } from '@/features/fx/Glow';
 import { NotHere, PictureFill } from '@/features/manifest/parts';
 import { useManifest } from '@/features/manifest/store';
 import { undoable } from '@/features/manifest/undo';
@@ -79,7 +80,7 @@ export default function ManifestSession() {
     if (params.id) return <Screen header={<Header title="That one is gone" back={{ label: 'Manifest it', to: 'Manifest' }} />}><NotHere to="Manifest" /></Screen>;
     return (
       <Screen header={<Header title="Nothing to do" sub="Write a manifestation first" back={{ label: 'Close', to: 'Manifest' }} />}>
-        <Note>Your sessions show up here at their reminder times.</Note>
+        <Note>Your sessions show up here at their reminder times. Nothing to do till then.</Note>
       </Screen>
     );
   }
@@ -143,17 +144,20 @@ export default function ManifestSession() {
         </View>
       ) : null}
 
-      <Hero bg={HERO.lav} pad={20}>
+      <View>
+      <Glow seed={m.id} lit={mk.done} style={{ position: 'absolute', left: -10, right: -10, top: -26, bottom: -26 }} />
+      <Hero bg={HERO.sky} pad={20}>
         <T size={15} lh={20} style={{ marginBottom: 8 }}>Say it slowly. Feel it.</T>
         <T size={28} lh={34} w={800} title em={-0.02} accessibilityRole="header" style={{ marginBottom: m.mode !== 'Listen' ? 14 : 0 }}>{m.text}</T>
         {m.mode !== 'Listen' ? (
           <Pressable onPress={() => { if (mk.done) return; haptic.select(); useManifest.getState().setMark(today, m.id, slot.id, { read: !mk.read }); }}
             accessibilityRole="switch" accessibilityLabel="I read it" accessibilityState={{ checked: mk.read, disabled: mk.done }}
-            style={{ minHeight: 48, borderRadius: 24, backgroundColor: mk.read ? '#1d1d1f' : 'rgba(255,255,255,.6)', alignItems: 'center', justifyContent: 'center' }}>
-            <T w={600} color={mk.read ? '#ffffff' : '#1d1d1f'}>{mk.read ? 'Read it' : 'I read it'}</T>
+            style={{ minHeight: 48, borderRadius: 24, backgroundColor: mk.read ? '#17140f' : 'rgba(255,255,255,.6)', alignItems: 'center', justifyContent: 'center' }}>
+            <T w={600} color={mk.read ? '#ffffff' : '#17140f'}>{mk.read ? 'Read it' : 'I read it'}</T>
           </Pressable>
         ) : null}
       </Hero>
+      </View>
 
       {needsAudio ? (
         recMissing ? (

@@ -20,7 +20,7 @@ import { T, ToastHost } from '@/ui';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-/** Tab roots switch without a slide, like a tab bar. Everything else slides in. */
+/** Tab roots cross-fade, like a tab bar. Everything else slides in from the right. */
 const ROOTS = ['index', 'squad', 'glow', 'brain', 'stash'];
 
 function Nav() {
@@ -28,7 +28,7 @@ function Nav() {
   return (
     <>
       <StatusBar style={dark ? 'light' : 'dark'} />
-      <Stack screenOptions={({ route }) => ({ headerShown: false, contentStyle: { backgroundColor: c.paper }, animation: ROOTS.includes(route.name) ? 'none' : 'default' })} />
+      <Stack screenOptions={({ route }) => ({ headerShown: false, contentStyle: { backgroundColor: c.paper }, animation: ROOTS.includes(route.name) ? 'fade' : 'slide_from_right', animationDuration: ROOTS.includes(route.name) ? 160 : 260 })} />
     </>
   );
 }
@@ -67,13 +67,13 @@ export default function Root() {
 /** Expo Router shows this when a screen throws. */
 export function ErrorBoundary({ error, retry }: { error: Error; retry: () => void }) {
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 32, backgroundColor: '#f2effb' }}>
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 32, backgroundColor: '#efe8da' }}>
       <T size={28} lh={32} w={800} title center accessibilityRole="header">Something broke. Your data is safe.</T>
-      <Pressable onPress={retry} accessibilityRole="button" style={{ minHeight: 54, paddingHorizontal: 28, borderRadius: 27, backgroundColor: '#c6ff3d', justifyContent: 'center' }}>
-        <T w={600} color="#1d1d1f">Retry</T>
+      <Pressable onPress={retry} accessibilityRole="button" style={{ minHeight: 54, paddingHorizontal: 28, borderRadius: 27, backgroundColor: '#ff5c39', justifyContent: 'center' }}>
+        <T w={600} color="#17140f">Retry</T>
       </Pressable>
       <Pressable onPress={() => void Clipboard.setStringAsync(`${error.name}: ${error.message}`)} accessibilityRole="button" style={{ minHeight: 54, paddingHorizontal: 28, justifyContent: 'center' }}>
-        <T w={600} color="#1d1d1f">Copy details</T>
+        <T w={600} color="#17140f">Copy details</T>
       </Pressable>
     </View>
   );

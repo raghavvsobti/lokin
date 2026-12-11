@@ -138,14 +138,14 @@ export default function Report() {
     }>
       {picked ? null : <Seg options={PERIODS} value={period} onChange={(p) => { setPreviewOn(false); setPeriod(p); }} />}
       {!snap && !preview ? (
-        <Hero bg={HERO.lime} pad={0} style={{ paddingVertical: 18, paddingHorizontal: 20 }}>
+        <Hero bg={HERO.pop} pad={0} style={{ paddingVertical: 18, paddingHorizontal: 20 }}>
           <T size={26} lh={31} w={800} title em={-0.02}>No recap yet</T>
           <T lh={22} style={{ marginTop: 6, marginBottom: 14 }}>{firstLands}</T>
           <Btn label={shown === 'Month' ? 'Preview this month so far' : 'Preview this week so far'} kind="s" onPress={() => setPreviewOn(true)} />
         </Hero>
       ) : null}
       {view ? (
-        <Hero bg={HERO.lime} pad={0} style={{ paddingVertical: 18, paddingHorizontal: 20 }}>
+        <Hero bg={HERO.pop} pad={0} style={{ paddingVertical: 18, paddingHorizontal: 20 }}>
           <T size={26} lh={31} w={800} title em={-0.02}>{view.big}</T>
           <T lh={22} style={{ marginTop: 6, marginBottom: view.tiles.length ? 14 : 0 }}>{view.sub}</T>
           {view.tiles.length ? (

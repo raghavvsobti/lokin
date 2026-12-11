@@ -23,7 +23,7 @@ import { queueImages } from '../mocks';
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true), getStringAsync: jest.fn(async () => '') }));
 
 const params = (p: Record<string, string>) => (useLocalSearchParams as jest.Mock).mockReturnValue(p);
-const piece = (over: Partial<ClothInput> = {}): ClothInput => ({ name: 'Tee', cat: 'Shirt', color: '#1d1d1f', size: 'M', count: 1, season: 'All year', brand: '', photos: [], ...over });
+const piece = (over: Partial<ClothInput> = {}): ClothInput => ({ name: 'Tee', cat: 'Shirt', color: '#17140f', size: 'M', count: 1, season: 'All year', brand: '', photos: [], ...over });
 const shop = (name: string, aisle = 'Dairy') => useLists.getState().addShop({ name, aisle, qty: 1, note: '' });
 
 beforeEach(() => {
@@ -39,7 +39,7 @@ describe('Things', () => {
   it('DRIP-Things-01 a fresh install has no Handle this and shows the empty note', async () => {
     await renderScreen(<Things />);
     expect(screen.queryByText('Handle this')).toBeNull();
-    expect(screen.getByText('Nothing here yet. Start with the drip or the vault.')).toBeTruthy();
+    expect(screen.getByText('Empty drawer. Start with the drip or the vault.')).toBeTruthy();
   });
 
   it('DRIP-Things-03 the shopping row counts unticked items', async () => {
@@ -347,11 +347,11 @@ describe('Outfit and FitAdd', () => {
 describe('Lists', () => {
   it('DRIP-Lists-01 DRIP-Lists-02 the empty and all-bought notes', async () => {
     const { unmount } = await renderScreen(<Lists />);
-    expect(screen.getByText('Nothing to buy. Tap + to add.')).toBeTruthy();
+    expect(screen.getByText('Nothing to buy. Fridge full? Tap + when it is not.')).toBeTruthy();
     await unmount();
     useLists.getState().toggleShop(shop('Milk'));
     await renderScreen(<Lists />);
-    expect(screen.getByText('All bought. Tap + to add.')).toBeTruthy();
+    expect(screen.getByText('All bought. Tap + for round two.')).toBeTruthy();
   });
 
   it('DRIP-Lists-03 DRIP-Lists-04 aisles group and a ticked item sinks to Bought', async () => {

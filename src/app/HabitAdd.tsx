@@ -101,7 +101,7 @@ export default function HabitAdd() {
 
   return (
     <Screen gap={12} header={<Header title={h ? 'Edit habit' : 'New habit'} sub={h ? h.name : 'Name it, set a time, pick days.'} onBack={cancel} back={{ label: 'Cancel', to: 'Routine' }} right={<NavBtn label="Save" onPress={ok ? () => { void save(); } : undefined} />} />}>
-      <NameCard label="Habit" value={name} onChangeText={onName} placeholder="Gym" bg={HERO.lime} multiline={false} />
+      <NameCard label="Habit" value={name} onChangeText={onName} placeholder="Gym" bg={HERO.pop} multiline={false} />
       {duplicate ? <T size={14} lh={19} color="sub" style={{ marginHorizontal: 4 }}>{`You already have a habit called ${trimmed}.`}</T> : null}
       <TimeCard minutes={time} onMinutes={setTime} days={days} onDays={setDays} label={formatTime}
         footer={<T size={15} color="sub" center style={{ marginTop: 10 }}>{days.some(Boolean) ? `${daysCount(days)}. Rest days never break the streak.` : 'Pick at least one day.'}</T>} />

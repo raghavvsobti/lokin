@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, Image, Linking, View } from 'react-native';
 
 import { formatDay } from '@/lib/format';
@@ -8,9 +8,12 @@ import { mediaExists, pickPhotos, removeMedia, uriOf, type MediaRef } from '@/li
 import { live } from '@/lib/record';
 import { go } from '@/lib/routes';
 import { addDays, isDay, useDayKey, type Day } from '@/lib/time';
+import { InkLine } from '@/features/fx/InkLine';
+import { Rise } from '@/features/fx/motion';
 import { AllPagesSheet } from '@/features/journal/AllPagesSheet';
 import { MoodSeg } from '@/features/journal/parts';
 import { MAX_TEXT, promptIdFor, promptText, useJournal, yearAgo, type Mood } from '@/features/journal/store';
+import { useTheme } from '@/theme';
 import { Btn, Card, ConfirmSheet, Field, Group, Header, IconBtn, Icon, Note, Screen, Section, T, toast, type RowSpec } from '@/ui';
 
 /** Artboard: design/screens/Journal.dc.html. `?day=2026-12-01` opens an older page. */
@@ -19,6 +22,20 @@ const excerpt = (s: string) => {
   const t = s.trim();
   return Array.from(t).length > 120 ? `${Array.from(t).slice(0, 120).join('')}…` : t;
 };
+
+/** Ruled lines and a red margin behind the writing, like a late-night notebook page. */
+function Paper({ children, lines = 9 }: { children: ReactNode; lines?: number }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ backgroundColor: c.card, borderRadius: 20, overflow: 'hidden', paddingHorizontal: 20, paddingVertical: 16, transform: [{ rotate: '-0.4deg' }] }}>
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }}>
+        {Array.from({ length: lines }, (_, i) => <View key={i} style={{ position: 'absolute', left: 0, right: 0, top: 96 + i * 29, height: 1, backgroundColor: c.line, opacity: 0.7 }} />)}
+        <View style={{ position: 'absolute', top: 0, bottom: 0, left: 12, width: 1.5, backgroundColor: c.tint, opacity: 0.35 }} />
+      </View>
+      {children}
+    </View>
+  );
+}
 
 function Page({ day, confirm, setConfirm }: { day: Day; confirm: boolean; setConfirm: (v: boolean) => void }) {
   const entries = useJournal((s) => s.entries);
@@ -94,10 +111,11 @@ function Page({ day, confirm, setConfirm }: { day: Day; confirm: boolean; setCon
 
   return (
     <>
-        <Card>
+        <Rise index={0}><Paper>
           <T size={15} lh={20} color="sub" style={{ marginBottom: 2 }}>{promptText(promptId)}</T>
-          <T size={14} lh={19} color="sub" style={{ marginBottom: 8 }}>Only you see this.</T>
-          <Field value={text} onChangeText={onText} multiline size={20} lh={29} placeholder="Write a few lines" accessibilityLabel={promptText(promptId)} style={{ minHeight: 145 }} onBlur={flush} />
+          <InkLine width={Math.min(220, Array.from(promptText(promptId)).length * 7)} play={day.length} />
+          <T size={14} lh={19} color="sub" style={{ marginTop: 4, marginBottom: 8 }}>Only you see this. Promise.</T>
+          <Field value={text} onChangeText={onText} multiline size={20} lh={29} placeholder="Dump it here" accessibilityLabel={promptText(promptId)} style={{ minHeight: 145 }} onBlur={flush} />
           {tooLong ? <T size={15} lh={20} w={600} accessibilityLiveRegion="polite">That is a long page. Start a new one tomorrow.</T> : null}
           {photo ? (
             photoOk ? <Image source={{ uri: uriOf(photo) }} style={{ marginTop: 12, width: '100%', aspectRatio: 4 / 3, borderRadius: 16 }} accessibilityLabel="Photo for this page" />
@@ -118,7 +136,7 @@ function Page({ day, confirm, setConfirm }: { day: Day; confirm: boolean; setCon
               <Btn label="Open settings" kind="s" onPress={() => Linking.openSettings().catch(() => toast('No connection, or no app to open this.'))} />
             </View>
           ) : null}
-        </Card>
+        </Paper></Rise>
         <Section title="Throwback" />
         {rows.length ? null : <Note>Your old pages show up here.</Note>}
         <Group rows={[
@@ -143,7 +161,7 @@ export default function Journal() {
   const newDay = !param && opened !== today;
   return (
     <Screen tab="learn" gap={16} header={
-      <Header title="Brain dump" sub={formatDay(opened, 'long')} back={{ label: 'Brain', to: 'Cards' }}
+      <Header title="Journal" sub={formatDay(opened, 'long')} back={{ label: 'Brain', to: 'Cards' }}
         right={has ? <IconBtn icon="bin" label="Delete page" onPress={() => setConfirm(true)} /> : undefined} />
     }>
       {newDay ? (

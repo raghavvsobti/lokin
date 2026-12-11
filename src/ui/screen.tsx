@@ -13,6 +13,7 @@ import { selectUnread, useInbox } from '@/lib/inbox';
 import { useSettings } from '@/lib/settings';
 import * as stats from '@/lib/stats';
 import { BADGE, HERO, useTheme } from '@/theme';
+import { Backdrop } from './backdrop';
 import { DockGlow } from './dock-glow';
 import { SandText } from './sand-text';
 import { Icon } from './icon';
@@ -55,9 +56,9 @@ export function Header({ title, sub, back, right, onBack }: { title: string; sub
   );
 }
 
-const LOGO = '<svg width="30" height="30" viewBox="0 0 30 30"><rect width="30" height="30" rx="10" fill="#c6ff3d"/><path d="M10.5 13.5v-2.3a4.5 4.5 0 019 0v2.3" fill="none" stroke="#1d1d1f" stroke-width="2.4" stroke-linecap="round"/><rect x="8" y="13" width="14" height="10" rx="3.5" fill="#1d1d1f"/><circle cx="15" cy="18" r="1.7" fill="#c6ff3d"/></svg>';
+const LOGO = '<svg width="30" height="30" viewBox="0 0 30 30"><rect width="30" height="30" rx="10" fill="#ff5c39"/><path d="M10.5 13.5v-2.3a4.5 4.5 0 019 0v2.3" fill="none" stroke="#17140f" stroke-width="2.4" stroke-linecap="round"/><rect x="8" y="13" width="14" height="10" rx="3.5" fill="#17140f"/><circle cx="15" cy="18" r="1.7" fill="#ff5c39"/></svg>';
 
-/** The lokin wordmark: lime square with a padlock, then "lokin" in Gabarito 800. */
+/** The lokin wordmark: tomato square with a padlock, then "lokin" in Gabarito 800. */
 export function Logo() {
   return (
     <Pressable onPress={() => go('Main')} accessibilityRole="button" accessibilityLabel="lokin home" style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
@@ -101,8 +102,8 @@ export function TabHeader({ title, sub, mid, right }: { title: string; sub?: Rea
           ) : null}
         </Pressable>
         <Pressable onPress={() => go('Settings')} accessibilityRole="button" accessibilityLabel="Profile and settings"
-          style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: HERO.lav, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-          {initial ? <T w={700} color="#1d1d1f">{initial}</T> : <View testID="avatar-glyph"><Icon name="people" size={22} color="#1d1d1f" /></View>}
+          style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: HERO.sky, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+          {initial ? <T w={700} color="#17140f">{initial}</T> : <View testID="avatar-glyph"><Icon name="people" size={22} color="#17140f" /></View>}
         </Pressable>
       </View>
     </View>
@@ -152,6 +153,10 @@ const TAIL = { damping: 20, stiffness: 150, mass: 0.8 } as const;
 const BAR_H = 66;
 const PRESS = { damping: 15, stiffness: 420 } as const;
 const PAD = 5;
+/** The dock is an ink pill in both modes (a touch lighter in dark so it reads on near-black paper). */
+const DOCK_BG = '#17140f';
+const DOCK_BG_DARK = '#2a251d';
+const DOCK_OFF = '#bdb3a0';
 
 function DockTab({ t, i, on, dot, onPress }: { t: (typeof TABS)[number]; i: number; on: boolean; dot: boolean; onPress: () => void }) {
   const { c } = useTheme();
@@ -166,10 +171,10 @@ function DockTab({ t, i, on, dot, onPress }: { t: (typeof TABS)[number]; i: numb
       style={{ flex: 1, height: 56, alignItems: 'center', justifyContent: 'center' }}>
       <Animated.View style={[{ alignItems: 'center', gap: 2 }, lift]}>
         <View>
-          <Icon name={t.icon} size={24} color={on ? '#1d1d1f' : c.sub} sw={on ? 2.1 : 1.7} />
-          {dot ? <View style={{ position: 'absolute', top: -1, right: -5, width: 9, height: 9, borderRadius: 5, backgroundColor: BADGE, borderWidth: 1.5, borderColor: on ? HERO.lime : c.bar }} /> : null}
+          <Icon name={t.icon} size={24} color={on ? '#17140f' : DOCK_OFF} sw={on ? 2.1 : 1.7} />
+          {dot ? <View style={{ position: 'absolute', top: -1, right: -5, width: 9, height: 9, borderRadius: 5, backgroundColor: on ? '#17140f' : HERO.pop, borderWidth: 1.5, borderColor: on ? HERO.pop : DOCK_BG }} /> : null}
         </View>
-        <T size={12} lh={15} w={on ? 700 : 500} color={on ? '#1d1d1f' : 'sub'} maxFontSizeMultiplier={1.3}>{t.label}</T>
+        <T size={12} lh={15} w={on ? 700 : 500} color={on ? '#17140f' : DOCK_OFF} maxFontSizeMultiplier={1.3}>{t.label}</T>
       </Animated.View>
     </Pressable>
   );
@@ -177,12 +182,12 @@ function DockTab({ t, i, on, dot, onPress }: { t: (typeof TABS)[number]; i: numb
 
 /**
  * Floating dock: 14 from the sides, 20 from the bottom, at most 520 wide.
- * A lime highlight slides from the last tab to this one with a spring; each
+ * A tomato highlight slides from the last tab to this one with a spring; each
  * tab sinks a little while pressed and gives a light buzz. Reduce motion
  * turns the slide and the press into instant changes.
  */
 export function TabBar({ active }: { active: TabKey }) {
-  const { c, dark } = useTheme();
+  const { dark } = useTheme();
   const insets = useSafeAreaInsets();
   const dots = useTabDots();
   const keyboard = useKeyboardOpen();
@@ -212,10 +217,11 @@ export function TabBar({ active }: { active: TabKey }) {
   if (keyboard) return null;
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 14, right: 14, bottom: 16 + Math.max(0, insets.bottom - 8), alignItems: 'center' }}>
+      <View style={{ width: '100%', maxWidth: 520 }}>
+      <View pointerEvents="none" style={{ position: 'absolute', top: 4, bottom: -4, left: 3, right: -3, borderRadius: 34, backgroundColor: dark ? 'rgba(0,0,0,0.6)' : 'rgba(23,20,15,0.2)' }} />
       <View testID="tabbar" accessibilityRole="tablist" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-        style={{ width: '100%', maxWidth: 520, flexDirection: 'row', padding: PAD, borderRadius: 34, backgroundColor: c.bar,
-          borderWidth: StyleSheet.hairlineWidth, borderColor: dark ? 'rgba(255,255,255,0.10)' : 'rgba(20,10,50,0.08)',
-          shadowColor: '#140a32', shadowOpacity: dark ? 0.5 : 0.16, shadowRadius: 24, shadowOffset: { width: 0, height: 14 }, elevation: 14 }}>
+        style={{ width: '100%', maxWidth: 520, flexDirection: 'row', padding: PAD, borderRadius: 34, backgroundColor: dark ? DOCK_BG_DARK : DOCK_BG,
+          borderWidth: 1.5, borderColor: dark ? 'rgba(246,240,228,0.18)' : '#17140f' }}>
         <DockGlow lead={lead} tail={tail} cell={cell} pad={PAD} height={BAR_H} />
         {TABS.map((t, i) => {
           const dotKey = DOT_OF[t.key];
@@ -228,6 +234,7 @@ export function TabBar({ active }: { active: TabKey }) {
               }} />
           );
         })}
+      </View>
       </View>
     </View>
   );
@@ -247,6 +254,7 @@ export function Screen({ header, children, gap = 16, tab, scroll = true, bg, sty
   const pad = { paddingTop: 4, paddingHorizontal: 16, paddingBottom: (tab ? 112 : 12) + insets.bottom, gap };
   return (
     <KeyboardAvoidingView behavior={keyboardBehavior()} style={{ flex: 1, backgroundColor: bg ?? c.paper, paddingTop: insets.top }}>
+      {bg ? null : <Backdrop />}
       {header}
       {scroll ? (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={[pad, style]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>

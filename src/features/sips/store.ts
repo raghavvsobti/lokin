@@ -29,8 +29,8 @@ export const caffeine = (d: Drink, s: Size): number => Math.round(MG[d] * SIZE_X
 
 /* ---------- art ---------- */
 
-const MUG = (fill: string) => `<path d="M28 44h56v26a28 28 0 01-56 0z" fill="#ffffff" stroke="#1d1d1f" stroke-width="4"/><path d="M33 50h46v18a23 23 0 01-46 0z" fill="${fill}"/><path d="M84 52h6a10 10 0 010 20h-7" fill="none" stroke="#1d1d1f" stroke-width="4"/><path d="M44 14c-4 6 4 10 0 18M58 14c-4 6 4 10 0 18M72 14c-4 6 4 10 0 18" fill="none" stroke="#1d1d1f" stroke-width="3" stroke-linecap="round" opacity=".45"/><path d="M20 102h72" stroke="#1d1d1f" stroke-width="4" stroke-linecap="round"/>`;
-const GLASS = '<path d="M38 30h44l-6 76H44z" fill="#ffffff" stroke="#1d1d1f" stroke-width="4" stroke-linejoin="round"/><path d="M41 48h38l-4 54H45z" fill="#3b2416"/><rect x="50" y="58" width="12" height="12" rx="3" fill="#ffffff" opacity=".6"/><path d="M66 30l8-20" stroke="#1d1d1f" stroke-width="5" stroke-linecap="round"/>';
+const MUG = (fill: string) => `<path d="M28 44h56v26a28 28 0 01-56 0z" fill="#ffffff" stroke="#17140f" stroke-width="4"/><path d="M33 50h46v18a23 23 0 01-46 0z" fill="${fill}"/><path d="M84 52h6a10 10 0 010 20h-7" fill="none" stroke="#17140f" stroke-width="4"/><path d="M44 14c-4 6 4 10 0 18M58 14c-4 6 4 10 0 18M72 14c-4 6 4 10 0 18" fill="none" stroke="#17140f" stroke-width="3" stroke-linecap="round" opacity=".45"/><path d="M20 102h72" stroke="#17140f" stroke-width="4" stroke-linecap="round"/>`;
+const GLASS = '<path d="M38 30h44l-6 76H44z" fill="#ffffff" stroke="#17140f" stroke-width="4" stroke-linejoin="round"/><path d="M41 48h38l-4 54H45z" fill="#3b2416"/><rect x="50" y="58" width="12" height="12" rx="3" fill="#ffffff" opacity=".6"/><path d="M66 30l8-20" stroke="#17140f" stroke-width="5" stroke-linecap="round"/>';
 
 type Family = 'coffee' | 'milky' | 'chai' | 'tea' | 'cold';
 const family = (d: Drink): Family =>

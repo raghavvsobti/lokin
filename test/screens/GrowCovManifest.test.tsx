@@ -35,7 +35,7 @@ const recording = (media: MediaRef | null, over: Partial<Recording> = {}): Recor
   create<Recording>({ id: 'r1', manifestationId: 'm1', media, legacyUri: null, missing: false, secs: 40, source: 'recorded', label: 'Your voice', ...over } as never);
 const put = (items: Manifestation[], recordings: Recording[] = [], pictures: Picture[] = []) => useManifest.setState({ ...empty(), items, recordings, pictures });
 const pic = (p: Partial<Picture> = {}): Picture =>
-  create<Picture>({ title: 'Lisbon', area: 'Travel', media: null, legacyUri: null, missing: false, art: 'shoe', bg: '#ffd6e7', width: 300, height: 300, manifestationIds: [], sort: 0, ...p } as never);
+  create<Picture>({ title: 'Lisbon', area: 'Travel', media: null, legacyUri: null, missing: false, art: 'shoe', bg: '#fbe0e6', width: 300, height: 300, manifestationIds: [], sort: 0, ...p } as never);
 const pushed = () => router.router.push as jest.Mock;
 
 let audio: FakeAudio;

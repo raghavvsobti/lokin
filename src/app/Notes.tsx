@@ -52,7 +52,7 @@ export default function Notes() {
       ) : (
         <>
           <Grid cols={2} gap={10}>
-            <FolderTile name="All notes" count={liveCount} bg={HERO.lime} onPress={() => go('NoteList', { f: 'all' })} />
+            <FolderTile name="All notes" count={liveCount} bg={HERO.pop} onPress={() => go('NoteList', { f: 'all' })} />
             {folders.map((f) => (
               <FolderTile key={f.id} name={f.name} count={per.get(f.id) ?? 0} bg={FOLDER_BG[f.color]}
                 onPress={() => go('NoteList', { f: f.id })} onLongPress={() => setSheet(f)} />

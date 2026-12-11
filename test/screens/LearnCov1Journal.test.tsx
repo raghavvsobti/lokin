@@ -42,7 +42,7 @@ const resumeListeners = () => {
   return fns;
 };
 
-describe('Journal (Brain dump)', () => {
+describe('Journal', () => {
   it('LEARN-Journal-11 a route with tomorrow opens today’s page instead', async () => {
     page(TODAY, { text: 'Today’s words' });
     params({ day: '2026-12-11' });
@@ -142,7 +142,7 @@ describe('Mood (Vibe check)', () => {
     // Next month is allowed again from November.
     expect(screen.getByLabelText('Next month').props.accessibilityState).toMatchObject({ disabled: false });
   });
-  it('LEARN-Mood-07 tapping a day opens the Brain dump page for that day', async () => {
+  it('LEARN-Mood-07 tapping a day opens the Journal page for that day', async () => {
     await renderScreen(<Mood />);
     await fireEvent.press(screen.getByLabelText('5 December'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/Journal', params: { day: '2026-12-05' } });
@@ -180,9 +180,9 @@ describe('Mood (Vibe check)', () => {
   });
   it('LEARN-Mood-15 an empty month says nothing is logged yet', async () => {
     await renderScreen(<Mood />);
-    expect(screen.getByText('Nothing logged yet. Pick a mood above or write a page.')).toBeTruthy();
+    expect(screen.getByText('Empty month. Pick a mood or write a page.')).toBeTruthy();
     await act(async () => { moods([['2026-12-02', 'Good']]); });
-    expect(screen.queryByText('Nothing logged yet. Pick a mood above or write a page.')).toBeNull();
+    expect(screen.queryByText('Empty month. Pick a mood or write a page.')).toBeNull();
   });
   it('LEARN-Mood-16 a screen reader hears a cell as "5 December, Good"', async () => {
     moods([['2026-12-05', 'Good'], ['2026-12-06', 'Low']]);

@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AppState } from 'react-native';
+import { AppState, StyleSheet } from 'react-native';
 import { renderHook } from '@testing-library/react-native';
 import * as router from 'expo-router';
 
@@ -46,8 +46,9 @@ describe('Main', () => {
     addHabit(long, 420);
     await renderScreen(<Main />);
     const row = screen.getAllByRole('checkbox')[0];
-    expect(row.props.style.minHeight).toBeGreaterThanOrEqual(54);
-    expect(row.props.style.height).toBeUndefined();
+    const style = StyleSheet.flatten(row.props.style);
+    expect(style.minHeight).toBeGreaterThanOrEqual(54);
+    expect(style.height).toBeUndefined();
     expect(screen.getByText(long).props.numberOfLines).toBeUndefined();
     const time = screen.getByText('7:00 am');
     expect(time.props.numberOfLines).toBeUndefined();
@@ -123,18 +124,18 @@ describe('Main', () => {
     expect(screen.getByLabelText('0 of 1 done, open routine')).toBeTruthy();
   });
 
-  it('TODAY-Main-13 target 3 with 5 planned says "Do 3 to light your flame."', async () => {
+  it('TODAY-Main-13 target 3 with 5 planned says "Tick 3 and the flame lights."', async () => {
     ['A', 'B', 'C', 'D', 'E'].forEach((n, i) => addHabit(n, 360 + i * 30));
     useHabits.setState({ target: 3 });
     await renderScreen(<Main />);
-    expect(screen.getByText('Do 3 to light your flame.')).toBeTruthy();
+    expect(screen.getByText('Tick 3 and the flame lights.')).toBeTruthy();
   });
 
-  it('TODAY-Main-13 target All says nothing about lights', async () => {
+  it('TODAY-Main-13 target All counts every habit toward the flame', async () => {
     ['A', 'B'].forEach((n, i) => addHabit(n, 360 + i * 30));
     useHabits.setState({ target: 'all' });
     await renderScreen(<Main />);
-    expect(screen.queryByText(/light your flame/)).toBeNull();
+    expect(screen.getByText('Tick 2 and the flame lights.')).toBeTruthy();
   });
 
   it('TODAY-Main-14 a water goal shows what is drunk of it', async () => {

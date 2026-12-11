@@ -26,7 +26,7 @@ beforeEach(async () => {
 describe('Cards', () => {
   it('LEARN-Cards-02 with no cards the hero says so and offers a card, with no grade buttons', async () => {
     await renderScreen(<Brain />);
-    expect(screen.getByText('No cards yet')).toBeTruthy();
+    expect(screen.getByText('Deck is empty')).toBeTruthy();
     expect(screen.getByText('Make a card')).toBeTruthy();
     expect(screen.queryByText('Easy')).toBeNull();
   });
@@ -36,7 +36,7 @@ describe('Cards', () => {
     await renderScreen(<><Brain /><ToastHost /></>);
     await fireEvent.press(screen.getByText('Flip'));
     await fireEvent.press(screen.getByText('Easy'));
-    await waitFor(() => expect(screen.getByText('All caught up')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Nothing due. Nice.')).toBeTruthy());
     expect(useCards.getState().cards[0].interval).toBe(7);
   });
   it('LEARN-Cards-12 the Brain rows show no number that is not from a stat', async () => {

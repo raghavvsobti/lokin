@@ -92,7 +92,7 @@ export default function Supplies() {
           <Pressable key={o} onPress={() => setSeg(o)} accessibilityRole="tab" accessibilityState={{ selected: o === seg }} accessibilityLabel={badge(o) ? `${o}, ${badge(o)} low` : o}
             style={{ flex: 1, minHeight: 44, paddingHorizontal: 6, borderRadius: 22, backgroundColor: o === seg ? c.seg : 'transparent', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}>
             <T size={15} w={600} center>{o}</T>
-            {badge(o) ? <View style={{ minWidth: 20, height: 20, borderRadius: 10, backgroundColor: LOW, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 }}><T size={12} lh={16} w={700} color="#1d1d1f">{String(badge(o))}</T></View> : null}
+            {badge(o) ? <View style={{ minWidth: 20, height: 20, borderRadius: 10, backgroundColor: LOW, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 }}><T size={12} lh={16} w={700} color="#17140f">{String(badge(o))}</T></View> : null}
           </Pressable>
         ))}
       </View>

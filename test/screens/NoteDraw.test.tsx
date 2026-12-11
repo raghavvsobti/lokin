@@ -10,7 +10,7 @@ import { fireEvent, renderScreen, screen } from '../render';
 
 const T0 = Date.UTC(2026, 11, 10, 12, 0, 0);
 const params = (p: Record<string, string>) => (router.useLocalSearchParams as jest.Mock).mockReturnValue(p);
-const stroke = (n: number): Stroke => ({ d: `M${n} 0L${n} 50`, color: '#1d1d1f', width: 5 });
+const stroke = (n: number): Stroke => ({ d: `M${n} 0L${n} 50`, color: '#17140f', width: 5 });
 
 /** Press, drag through the points and lift on the canvas. */
 async function draw(pts: [number, number][]) {

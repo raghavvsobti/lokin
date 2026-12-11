@@ -137,7 +137,7 @@ export default function TodoEdit() {
       <Header title={title} sub={prog} back={{ label: 'Tasks', to: 'Todo' }} onBack={cancel}
         right={isNew ? <NavBtn label="Save" onPress={draft.title.trim() ? save : undefined} /> : <NavBtn label={rename ? 'Done' : 'Rename'} onPress={() => setRename((v) => !v)} />} />
     }>
-      {isNew || rename ? <NameCard label="Task" value={t.title} onChangeText={(v) => patch({ title: v.slice(0, TITLE_MAX) })} placeholder="Plan Mumbai trip" bg={HERO.lime} /> : null}
+      {isNew || rename ? <NameCard label="Task" value={t.title} onChangeText={(v) => patch({ title: v.slice(0, TITLE_MAX) })} placeholder="Plan Mumbai trip" bg={HERO.pop} /> : null}
       <Track pct={total ? (n / total) * 100 : 0} h={10} color={c.tint} />
       {total ? (
         <Card padH={16} padV={2}>

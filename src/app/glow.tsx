@@ -11,7 +11,8 @@ import { GLOW_ICONS } from '@/features/glow/parts';
 import { ExpiryRow, DoseRow } from '@/features/medicine/MedRow';
 import { daysLeft, live, onGlowList } from '@/features/medicine/logic';
 import { useMedicine } from '@/features/medicine/store';
-import { Bottle } from '@/features/water/Bottle';
+import { ChunkyArc } from '@/features/glow/ChunkyArc';
+import { CountText, Rise, Spring } from '@/features/glow/fx';
 import { goalOr, waterStep, fill } from '@/features/water/logic';
 import { addWater } from '@/features/water/actions';
 import { useWater, useWaterToday } from '@/features/water/store';
@@ -38,20 +39,22 @@ function WaterCard() {
   const step = waterStep(prefs);
   const p = fill(goal, ml);
   return (
-    <Card padH={16} padV={10}>
+    <Card padH={16} padV={14}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <Pressable onPress={() => go('Water')} accessibilityRole="link" accessibilityLabel={`Open water, ${litres(ml).replace(/\s?L$/, ' litres')} of ${litres(goal).replace(/\s?L$/, '')}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <Bottle pct={p} w={38} h={82} label={`Water bottle, ${Math.round(p * 100)}% full`} />
+          <ChunkyArc size={84} stroke={14} pct={p} color={c.water} label={`Water, ${Math.round(p * 100)}% of the goal`}>
+            <T size={15} w={700} title>{`${Math.round(p * 100)}%`}</T>
+          </ChunkyArc>
           <View style={{ flex: 1, minWidth: 0 }}>
             <T w={600}>Water</T>
-            <T size={26} lh={32} w={700} title em={-0.02}>{litres(ml)}</T>
+            <CountText size={28} lh={34} w={700} title em={-0.02} value={ml} format={(n) => litres(Math.round(n))} />
             <T size={14} lh={19} color="sub">of {litres(goal)}</T>
           </View>
         </Pressable>
-        <Pressable onPress={() => addWater(step.ml)} accessibilityRole="button" accessibilityLabel={`Add ${step.label}`}
-          style={({ pressed }) => ({ minHeight: 48, minWidth: 48, paddingHorizontal: 18, borderRadius: 24, backgroundColor: c.water, justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
-          <T w={600} color={c.onwater}>{step.label}</T>
-        </Pressable>
+        <Spring onPress={() => addWater(step.ml)} accessibilityRole="button" accessibilityLabel={`Add ${step.label}`}
+          style={{ minHeight: 48, minWidth: 48, paddingHorizontal: 18, borderRadius: 24, backgroundColor: c.water, justifyContent: 'center' }}>
+          <T w={700} color={c.onwater}>{step.label}</T>
+        </Spring>
       </View>
     </Card>
   );
@@ -86,7 +89,7 @@ function MealCard() {
       </View>
       <T size={14} lh={19} color="sub">What you ate</T>
       <Field value={food} onChangeText={(t) => { setFood(t); clearTimeout(timer.current); pending.current = () => saveFood(t); timer.current = setTimeout(() => saveFood(t), 800); }} onBlur={() => saveFood(food)}
-        placeholder="Type what you ate" multiline accessibilityLabel="What you ate" />
+        placeholder="What is on the plate?" multiline accessibilityLabel="What you ate" />
     </Card>
   );
 }
@@ -123,14 +126,14 @@ export default function Glow() {
   ];
 
   return (
-    <Screen tab="health" gap={14} header={<TabHeader title="Glow" />}>
-      <WaterCard />
-      <MealCard />
-      <Section title="Medicine" right="See all" onRight={() => go('Medicine')} />
-      <View style={{ backgroundColor: 'transparent' }}>
+    <Screen tab="health" gap={16} header={<TabHeader title="Glow" />}>
+      <Rise i={0}><WaterCard /></Rise>
+      <Rise i={1}><MealCard /></Rise>
+      <Rise i={2}><Section title="Medicine" right="See all" onRight={() => go('Medicine')} /></Rise>
+      <Rise i={3}>
         <MedList taking={taking} expiring={expiring} empty={cabinet.length === 0} day={day} pill={pill} />
-      </View>
-      <Group rows={rows} />
+      </Rise>
+      <Rise i={4}><Group rows={rows} /></Rise>
     </Screen>
   );
 }

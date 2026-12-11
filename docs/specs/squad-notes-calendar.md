@@ -612,6 +612,7 @@ type Sketch = Meta & { noteId: string, strokes: { d: string, color: string, widt
 | SQUAD-Notes-09 | P1 | component | Delete a folder with 3 notes | Confirm | Notes show under All notes with no folder, folder tombstoned |
 | SQUAD-Notes-10 | P1 | component | Long press Ideas | Open sheet | Rename and Delete are not offered |
 | SQUAD-Notes-11 | P1 | unit | Tags "Work", " work ", "#work" | `normTag` | All become "work" |
+| SQUAD-Notes-12a | P1 | unit | Folder tile | `tiltOf(id)` | Same id gives the same angle, never beyond 1.5 degrees (`notes/tilt.ts`) |
 | SQUAD-Notes-12 | P1 | unit | Note binned 31 days ago | `purge()` at startup | Note, its attachments and sketch are removed |
 | SQUAD-Notes-13 | P1 | unit | Binned note 29 days old | `purge()` | Kept |
 | SQUAD-Notes-14 | P1 | component | Shared row in P1 | Render | Row not shown |
@@ -1374,3 +1375,10 @@ Only decisions the product owner must make.
 18. Do kids appear as birthdays in Squad and Calendar?
 19. Calendar: show tasks due and reminders on the month, or keep them on Today only?
 20. Festival calendar (Diwali, Holi and others) is a suggested addition. In scope for this group or a separate list?
+
+## Squad revamp (friend-group layer)
+
+- **Who to ping** (orange hero on Squad): the friend most overdue on their call gap, a number breaking ties. WhatsApp, Call and Botim in one tap (`links.ts`), "Add their number" when there is none, and "Already talked? Log it" logs a call with Undo. Hidden when nobody is due. Tests SQUAD-People-30 to 34.
+- **Rings**: each face sits in a ring that fills with the share of the call gap gone by and turns green to tomato (`vibe.ts`, `spokering.native.tsx`; web and tests draw a plain ring). Avatars are stickers whose color comes from the name. Rows show a "Birthday in N days" chip inside 30 days. Tests SQUAD-Vibe-01 to 10.
+- **Motion**: rows rise in staggered, buttons spring under the thumb, "days late" counts up (`motion.tsx`). Reduced motion shows the end state.
+- Copy: empty Squad reads "Add the people you would actually text back."

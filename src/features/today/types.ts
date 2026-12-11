@@ -14,4 +14,6 @@ export type TodayData = {
   /** Day -> mode, so streaks know which days were paused. */
   modeDays: Record<string, Mode>;
   briefLogs: BriefLog[];
+  /** The last day the flame confetti went off. It goes off once a day. */
+  burstDay?: Day;
 };

@@ -437,3 +437,52 @@ describe('Map', () => {
     if (loc.requestForegroundPermissionsAsync) expect(loc.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
   });
 });
+
+describe('People, friend-group layer', () => {
+  it('SQUAD-People-30 Who to ping picks the most overdue friend and offers WhatsApp, Call and Botim', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined as never);
+    jest.spyOn(Linking, 'canOpenURL').mockResolvedValue(true);
+    const fresh = one({ name: 'Kit', everyDays: 14, phone: '+971501110000' });
+    state().logCall(fresh, Date.parse(NOW) - 2 * 864e5);
+    const id = one({ name: 'Asha', everyDays: 14, phone: '+971501234567' });
+    state().logCall(id, Date.parse(NOW) - 30 * 864e5);
+    await renderScreen(<People />);
+    expect(screen.getByText('WHO TO PING')).toBeTruthy();
+    expect(screen.getByLabelText(/^Who to ping: Asha\./)).toBeTruthy();
+    expect(screen.queryByLabelText(/^Who to ping: Kit/)).toBeNull();
+    await fireEvent.press(screen.getByLabelText('Call Asha'));
+    expect(open).toHaveBeenCalledWith('tel:+971501234567');
+    expect(screen.getByLabelText('Botim Asha')).toBeTruthy();
+    expect(screen.getByLabelText('WhatsApp Asha')).toBeTruthy();
+  });
+
+  it('SQUAD-People-31 Who to ping can log the chat, with Undo', async () => {
+    const id = one({ name: 'Asha', everyDays: 7 });
+    state().logCall(id, Date.parse(NOW) - 20 * 864e5);
+    await withToasts(<People />);
+    await fireEvent.press(screen.getByLabelText('We spoke, Asha'));
+    expect(state().calls.filter((c) => c.deletedAt === null)).toHaveLength(2);
+    await fireEvent.press(screen.getByLabelText('Undo'));
+    expect(state().calls.filter((c) => c.deletedAt === null)).toHaveLength(1);
+  });
+
+  it('SQUAD-People-32 nobody is due, so no Who to ping', async () => {
+    const id = one({ everyDays: 14 });
+    state().logCall(id, Date.parse(NOW) - 2 * 864e5);
+    await renderScreen(<People />);
+    expect(screen.queryByText('WHO TO PING')).toBeNull();
+  });
+
+  it('SQUAD-People-34 a person with no number gets Add their number', async () => {
+    one({ name: 'Bo', everyDays: 7 });
+    await renderScreen(<People />);
+    await fireEvent.press(screen.getByText('Add their number'));
+    expect(r.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/PersonAdd' }));
+  });
+
+  it('SQUAD-People-33 a birthday inside a month shows a countdown chip on the row', async () => {
+    one({ name: 'Asha', birthday: { d: 20, m: 11 } });
+    await renderScreen(<People />);
+    expect(screen.getByText('Birthday in 10 days')).toBeTruthy();
+  });
+});

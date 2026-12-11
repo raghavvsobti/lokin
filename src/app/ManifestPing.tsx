@@ -79,8 +79,8 @@ export default function ManifestPing() {
         </View>
         <T size={20} lh={25} w={600} color="#ffffff" style={{ marginTop: 6, marginBottom: 2 }}>{heading}</T>
         <T lh={23} color="#ffffff">{target && text ? `${text.body} ${text.tail}` : 'Nothing left for today.'}</T>
-        <View style={{ marginTop: 14, minHeight: 64, borderRadius: 24, backgroundColor: HERO.lav, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }}>
-          <T w={600} color="#1d1d1f">{target ? 'Open session' : 'Open Manifest'}</T>
+        <View style={{ marginTop: 14, minHeight: 64, borderRadius: 24, backgroundColor: HERO.sky, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }}>
+          <T w={600} color="#17140f">{target ? 'Open session' : 'Open Manifest'}</T>
         </View>
       </Pressable>
     </ScrollView>

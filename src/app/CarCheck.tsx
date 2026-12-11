@@ -148,7 +148,7 @@ export default function CarCheck() {
         <T size={15} lh={20}>Next up</T>
         <T size={30} lh={36} w={800} title em={-0.02} style={{ marginVertical: 2 }}>{!top ? 'Nothing logged yet' : top.due ? top.part : 'All caught up'}</T>
         <T style={{ marginBottom: 12 }}>{!top ? 'Log your first job and lokin tracks the rest' : top.due ? top.dueLine : `Next: ${top.part}. ${top.dueLine}`}</T>
-        {top ? <Track pct={top.pct} h={10} color="#1d1d1f" /> : null}
+        {top ? <Track pct={top.pct} h={10} color="#17140f" /> : null}
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
           <Btn label="Log it" onPress={() => go('CarLogAdd', top?.due ? { part: top.part } : undefined)} style={{ flex: 1, paddingHorizontal: 16 }} />
           <Btn label="Update km" kind="s" onPress={() => setEditKm(true)} style={{ flex: 1 }} />

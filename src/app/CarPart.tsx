@@ -106,7 +106,7 @@ export default function CarPart() {
         <T size={15} lh={20}>Left</T>
         <T size={44} lh={48} w={800} title em={-0.03}>{s.last ? s.big : 'Not logged'}</T>
         <T style={{ marginTop: 2, marginBottom: 12 }}>{line}</T>
-        {s.last ? <Track pct={s.pct} h={10} color="#1d1d1f" /> : null}
+        {s.last ? <Track pct={s.pct} h={10} color="#17140f" /> : null}
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
           <Btn label="Log change" onPress={() => go('CarLogAdd', { part })} style={{ flex: 1, paddingHorizontal: 16 }} />
           <Btn label={on ? 'Reminder set' : 'Remind me'} kind="s" onPress={remind} style={{ flex: 1, paddingHorizontal: 16 }} />

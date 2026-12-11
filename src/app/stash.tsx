@@ -15,11 +15,13 @@ import { plural } from '@/lib/format';
 import { useStat } from '@/lib/stats';
 import { useDayKey } from '@/lib/time';
 import { live } from '@/lib/record';
+import { Rise } from '@/features/fx/motion';
 import { SwipeRow } from '@/features/stash/parts';
+import { StickerGrid, type Sticker } from '@/features/stash/Sticker';
 import { expiryText, isExpired, isSoon } from '@/features/vault/logic';
 import { useVaultDocs } from '@/features/vault/docs';
 import { useVault } from '@/features/vault/store';
-import { useTheme } from '@/theme';
+import { HERO, useTheme } from '@/theme';
 import { Card, Icon, Note, Screen, Section, T, TabHeader, type IconName } from '@/ui';
 
 /** Artboard: design/screens/Things.dc.html */
@@ -93,25 +95,25 @@ export default function Things() {
   const tripN = trips?.length ?? 0;
   const lowN = low?.length ?? 0;
   const dripTrail = q(pieces, String);
-  const all: Line[] = [
-    { key: 'tech', icon: lead('laptop'), title: 'Tech flex', trail: q(gadgets, String), to: 'Gadgets' },
-    { key: 'refill', icon: <Icon d='<path d="M9 3h6v3H9zM7 9a2 2 0 012-2h6a2 2 0 012 2v10a2 2 0 01-2 2H9a2 2 0 01-2-2z"/>' size={22} />, title: 'Refill radar', sub: 'Groceries, perfume, pooja kit', trail: low ? (lowN ? `${lowN} low` : 'All stocked') : '--', to: 'Supplies' },
-    { key: 'drip', icon: lead('shirt'), title: 'The drip', sub: inWash ? `${inWash} in the wash` : undefined, trail: dripTrail, spoken: pieces === null ? '--' : plural(pieces, 'piece'), to: 'Wardrobe' },
-    { key: 'lists', icon: lead('bag'), title: 'Shopping and wishlist', trail: q(toBuy, (n) => `${n} to buy`), to: 'Lists' },
-    { key: 'pack', icon: lead('case'), title: 'Packing', trail: trips ? (tripN ? plural(tripN, 'trip') : 'No trips') : '--', to: 'Packing' },
-    { key: 'home', icon: lead('house'), title: 'Adulting', trail: chores ? String(chores.length) : '--', to: 'Home' },
-    { key: 'vault', icon: lead('lock'), title: 'The vault', trail: q(docs, (n) => plural(n, 'doc')), to: 'Vault' },
+  const all: Sticker[] = [
+    { key: 'tech', icon: 'laptop', title: 'Tech flex', trail: q(gadgets, String), to: 'Gadgets', bg: HERO.sky },
+    { key: 'refill', icon: <Icon d='<path d="M9 3h6v3H9zM7 9a2 2 0 012-2h6a2 2 0 012 2v10a2 2 0 01-2 2H9a2 2 0 01-2-2z"/>' size={24} color="#17140f" />, title: 'Refill radar', sub: 'Groceries, perfume, pooja kit', trail: low ? (lowN ? `${lowN} low` : 'All stocked') : '--', to: 'Supplies', bg: HERO.mint },
+    { key: 'drip', icon: 'shirt', title: 'The drip', sub: inWash ? `${inWash} in the wash` : undefined, trail: dripTrail, spoken: pieces === null ? '--' : plural(pieces, 'piece'), to: 'Wardrobe', bg: HERO.rose },
+    { key: 'lists', icon: 'bag', title: 'Shopping and wishlist', trail: q(toBuy, (n) => `${n} to buy`), to: 'Lists', bg: HERO.butter },
+    { key: 'pack', icon: 'case', title: 'Packing', trail: trips ? (tripN ? plural(tripN, 'trip') : 'No trips') : '--', to: 'Packing', bg: HERO.sand },
+    { key: 'home', icon: 'house', title: 'Adulting', trail: chores ? String(chores.length) : '--', to: 'Home', bg: HERO.pop },
+    { key: 'vault', icon: 'lock', title: 'The vault', sub: 'Your boring but important stuff', trail: q(docs, (n) => plural(n, 'doc')), to: 'Vault', bg: 'ink' },
   ];
 
   const nothing = !(pieces ?? 0) && !(toBuy ?? 0) && !(docs ?? 0) && !tripN;
   return (
     <Screen tab="stuff" header={<TabHeader title="Stash" />}>
       {handle.length ? <Section title="Handle this" /> : null}
-      {handle.length ? <Lines lines={handle} /> : null}
-      <Section title="All" />
-      <Lines lines={all} />
+      {handle.length ? <Rise index={0}><Lines lines={handle} /></Rise> : null}
+      <Section title="The drawer" />
+      <StickerGrid items={all} />
       {bad.length ? <Note>{`Could not read your ${bad[0]}. Pull down to retry.`}</Note> : null}
-      {nothing && !bad.length ? <Note>Nothing here yet. Start with the drip or the vault.</Note> : null}
+      {nothing && !bad.length ? <Note>Empty drawer. Start with the drip or the vault.</Note> : null}
     </Screen>
   );
 }

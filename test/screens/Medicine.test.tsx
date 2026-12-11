@@ -26,7 +26,7 @@ const pingsOff = () => usePings.setState((s) => ({ on: { ...s.on, medicine: fals
 describe('Medicine', () => {
   it('GLOW-Medicine-01 an empty cabinet says so and offers Add medicine', async () => {
     await renderScreen(<Medicine />);
-    expect(screen.getByText('Your cabinet is empty.')).toBeTruthy();
+    expect(screen.getByText('Cabinet is bare.')).toBeTruthy();
     expect(screen.getAllByText('Add medicine').length).toBeGreaterThan(0);
   });
 

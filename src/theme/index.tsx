@@ -6,21 +6,22 @@ import { dark, light, type Palette } from './palette';
 
 export { dark, light, type Palette };
 
-/** Hero block colors. Text on top of them is always dark (#1d1d1f). */
+/** Hero block colors. Text on top of them is always dark (#17140f). */
 export const HERO = {
-  lime: '#c6ff3d',
-  pink: '#ff9fd0',
-  lav: '#c9bcff',
-  yellow: '#ffe45c',
-  caffeine: '#ffd9a8',
+  pop: '#ff5c39',
+  rose: '#f6a9bd',
+  sky: '#92c7ff',
+  butter: '#ffd447',
+  sand: '#f0c892',
+  mint: '#8fe0b0',
 } as const;
 
 /** Soft tile backgrounds used behind illustrations (TINT in the design generator). */
-export const TINT = ['#e6e0f6', '#f8e1ee', '#ddf1e6', '#fff1bd', '#dfeefa', '#ffe7d6'] as const;
+export const TINT = ['#f2e3c9', '#f9ddd3', '#dcecd3', '#fbefb8', '#d9e8f2', '#f6d9e0'] as const;
 
-export const FLAME = { outer: '#ff6a13', inner: '#ffcf3d', offOuter: '#c9c3d6', offInner: '#e6e0f6' } as const;
-export const BADGE = '#ff4f8b';
-export const ON_HERO = '#1d1d1f';
+export const FLAME = { outer: '#ff6a13', inner: '#ffcf3d', offOuter: '#cbbfa6', offInner: '#e6dcc6' } as const;
+export const BADGE = '#d93a1b';
+export const ON_HERO = '#17140f';
 
 /** Font families. Titles and big numbers use Gabarito, everything else Inter. */
 export const F = {
@@ -48,12 +49,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 /** Palette used inside hero blocks: dark text on a bright color, in both modes. */
 const heroPalette: Palette = {
   ...light,
-  ink: '#1d1d1f',
-  sub: '#3c3a44',
+  ink: '#17140f',
+  sub: '#3a342a',
   fill: 'rgba(0,0,0,0.10)',
   line: 'rgba(0,0,0,0.15)',
   seg: '#ffffff',
-  tint: '#1d1d1f',
+  tint: '#17140f',
   onink: '#ffffff',
   card: 'rgba(255,255,255,0.55)',
 };

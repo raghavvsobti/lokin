@@ -11,6 +11,6 @@ appId: app.lokin
 - assertVisible: "Open settings"
 - openLink: "lokin:///Journal"
 - tapOn: "Add photo"
-# LEARN-Journal-20: the same prompt on the Brain dump page.
+# LEARN-Journal-20: the same prompt on the Journal page.
 - assertVisible: "Photos are off for lokin"
 - assertVisible: "Open settings"

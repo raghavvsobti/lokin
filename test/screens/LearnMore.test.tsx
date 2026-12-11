@@ -50,7 +50,7 @@ describe('Journal', () => {
 describe('Mood', () => {
   it('LEARN-Mood-10 an empty month says nothing is logged', async () => {
     await renderScreen(<Mood />);
-    expect(screen.getByText('Nothing logged yet. Pick a mood above or write a page.')).toBeTruthy();
+    expect(screen.getByText('Empty month. Pick a mood or write a page.')).toBeTruthy();
   });
 });
 

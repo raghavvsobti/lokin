@@ -21,7 +21,7 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
 
 Format per item: what you see, why it hurts, fix, phase.
 
-1. **A stranger's diary is yours.** Brain dump opens with entries about "Nani", "Kabir" and a deadlift record, plus a "First day at the new gym" page from last year (`src/features/journal/store.ts:36-46`). The Brain row then says "9 days" from that seed (`src/app/brain.tsx:69,76`). Trust dies on day one. Fix: empty store, seed only behind the demo switch. P1.
+1. **A stranger's diary is yours.** Journal opens with entries about "Nani", "Kabir" and a deadlift record, plus a "First day at the new gym" page from last year (`src/features/journal/store.ts:36-46`). The Brain row then says "9 days" from that seed (`src/app/brain.tsx:69,76`). Trust dies on day one. Fix: empty store, seed only behind the demo switch. P1.
 2. **Forty-six words you never learned.** Word bank starts with 46 saved, 29 "locked in", 8 "due now", level Advanced (`src/features/words/store.ts:31-46,54`). You have not seen one of them. Fix: empty bank, level Medium default, seed behind demo. P1.
 3. **Example sentences name other people.** The bundled word list says "Kabir is gregarious at every party", "Nani gives sagacious advice", "Chai stalls are ubiquitous in Delhi", "Mumbai weather is capricious" (`src/features/words/list.ts:16,51,63,71,76,77,91,106`). Every user in every country reads these. Fix: neutral examples. P1.
 4. **"Search any word" searches 106 words.** The placeholder promises any word (`src/app/Dictionary.tsx:34`) but the list has 106 (`list.ts`). SCOPE promises a free open dictionary. Fix: honest copy now, online lookup with local cache later. P1 copy, P3 lookup.
@@ -91,7 +91,7 @@ type Base = {
 
 ### Cards (`src/app/brain.tsx`)
 
-- Purpose: Brain tab root. Review one due flash card, then jump to Word drop, Brain dump, goals, reading, Zen, Manifest, skills, screen time and the recap.
+- Purpose: Brain tab root. Review one due flash card, then jump to Word drop, Journal, goals, reading, Zen, Manifest, skills, screen time and the recap.
 - Works today:
   - Shows the oldest due card, flips on tap, and grades Again or Got it (`brain.tsx:20-60`).
   - Due test uses start of local day (`srs.ts:22-31`).
@@ -113,10 +113,10 @@ type Base = {
   2. Three grades: Forgot, Kinda, Easy, with the interval under each (`tomorrow`, `3 days`, `7 days` and so on, same helper as Memory check). They appear after the flip. Before the flip a single "Flip" button shows.
   3. Forgot re-queues the card at the end of the current session and sets interval 1 for tomorrow. Kinda sets 3. Easy follows 7, 14, 30. This matches SCOPE Memory check.
   4. Undo. A toast "Graded Easy. Undo" for 5 seconds restores the card's previous interval, due day and the review log row.
-  5. Empty states. No cards: hero reads "No cards yet", sub "Make one and it shows up here", button "Make a card" opens CardAdd. All done: hero reads "All caught up", sub "Next one is due tomorrow" or "in 3 days" from the earliest due day.
+  5. Empty states. No cards: hero reads "Deck is empty", sub "Make a card and it lives here", button "Make a card" opens CardAdd. All done: hero reads "Nothing due. Nice.", sub "Next one is due tomorrow" or "in 3 days" from the earliest due day.
   6. Deck chip row above the hero when more than one deck exists. Tap filters the session. Selection persists.
   7. Add entry. A plus icon button "Make a card" in the Brain header right slot opens CardAdd. The hero long-press opens a menu: Edit card, Delete card (with undo). The same actions also live in an "All cards" bottom sheet reached from a "All cards" text button under the grade buttons (see CardAdd item 9).
-  8. Every trail on the list comes from `stats`: Word drop shows first word of today's drop or "Set up" if none, Brain dump shows `${n} day(s)` from `stats.journalStreak()` or "Start" when 0, Big W's shows `${n} active` from `stats.goalsActive()` or "Add one" when 0, Reading era shows `Page ${p}` or "Pick a book", Zen mode shows `stats.zenDays()`, Manifest shows `stats.manifestDays()`, Level up shows `stats.skillCount()`, Screen time shows today's total or "Set up" when Usage Access is off, The recap shows "New" when `stats.recapNew()` else the short range of the latest snapshot or "Soon" when none.
+  8. Every trail on the list comes from `stats`: Word drop shows first word of today's drop or "Set up" if none, Journal shows `${n} day(s)` from `stats.journalStreak()` or "Start" when 0, Big W's shows `${n} active` from `stats.goalsActive()` or "Add one" when 0, Reading era shows `Page ${p}` or "Pick a book", Zen mode shows `stats.zenDays()`, Manifest shows `stats.manifestDays()`, Level up shows `stats.skillCount()`, Screen time shows today's total or "Set up" when Usage Access is off, The recap shows "New" when `stats.recapNew()` else the short range of the latest snapshot or "Soon" when none.
   9. Singular and plural: "1 day", "1 skill". Zero reads "0 days" only for streaks the user has started before. A never-used feature shows a verb ("Start", "Add one", "Set up").
   10. Midnight rollover. A foreground timer or `AppState` change recomputes the due list when the local day changes.
   11. Time zone change or DST day. Due is a day key, not a timestamp, so a card due 2026-12-11 is due from 00:00 local on that date in any zone.
@@ -154,16 +154,16 @@ type CardReview = Base & {
 | ID | Phase | Level | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
 | LEARN-Cards-01 | P1 | unit | New install, demo off | Cards store loads | `cards` is empty and `decks` is empty |
-| LEARN-Cards-02 | P1 | component | No cards | Screen renders | Hero shows "No cards yet" and a "Make a card" button, no grade buttons |
-| LEARN-Cards-03 | P1 | component | 1 due card, interval 0 | Tap Flip then Easy | Card interval 7, dueDay is today plus 7 calendar days, hero shows "All caught up" |
+| LEARN-Cards-02 | P1 | component | No cards | Screen renders | Hero shows "Deck is empty" and a "Make a card" button, no grade buttons |
+| LEARN-Cards-03 | P1 | component | 1 due card, interval 0 | Tap Flip then Easy | Card interval 7, dueDay is today plus 7 calendar days, hero shows "Nothing due. Nice." |
 | LEARN-Cards-04 | P1 | unit | Card interval 7 | Grade Kinda | Interval 3 |
 | LEARN-Cards-05 | P1 | unit | Card interval 14 | Grade Easy | Interval 30 |
 | LEARN-Cards-06 | P1 | component | 2 due cards | Grade first Forgot | Dues tomorrow, and counter reads "2 of 2" on the next card then ends |
 | LEARN-Cards-07 | P1 | component | Card just graded Easy | Tap Undo within 5 s | Interval and dueDay restored, review row soft-deleted |
 | LEARN-Cards-08 | P1 | unit | Today is 2027-03-14 in a DST zone | `dueIn(1)` | Returns `2027-03-15` |
 | LEARN-Cards-09 | P1 | unit | Today is the autumn 25 hour day | Grade Forgot | dueDay is next calendar day, card not due today |
-| LEARN-Cards-10 | P1 | component | Journal has 3 consecutive days | Screen renders | Brain dump trail reads "3 days" |
-| LEARN-Cards-11 | P1 | component | Journal empty | Screen renders | Brain dump trail reads "Start" |
+| LEARN-Cards-10 | P1 | component | Journal has 3 consecutive days | Screen renders | Journal trail reads "3 days" |
+| LEARN-Cards-11 | P1 | component | Journal empty | Screen renders | Journal trail reads "Start" |
 | LEARN-Cards-12 | P1 | unit | Zen has 4 sessions on distinct days | `stats.zenDays()` | 4, and no digit literal exists in `brain.tsx` JSX (grep test) |
 | LEARN-Cards-13 | P1 | component | Usage Access off | Screen renders | Screen time trail reads "Set up" |
 | LEARN-Cards-14 | P1 | component | Unseen snapshot exists | Screen renders | Recap trail reads "New" |
@@ -444,7 +444,7 @@ type WordCache = Base & {
 
 ### Journal (`src/app/Journal.tsx`)
 
-- Purpose: Brain dump. Write today's page with a question, a mood and an optional photo, and look back.
+- Purpose: Journal. Write today's page with a question, a mood and an optional photo, and look back.
 - Works today:
   - One page per local day keyed by day (`journal/store.ts:8,54`).
   - A rotating question by day of year (`journal/store.ts:26-30`).
@@ -466,13 +466,13 @@ type WordCache = Base & {
   1. Route param `day` (YYYY-MM-DD) opens any past day. No param opens today. Future days are not allowed. Header sub shows the long date.
   2. Auto-save. Text saves 800 ms after the last keystroke and on blur, unmount and background. The Save button stays ("Save") and gives haptic and a toast "Saved". It does not navigate.
   3. Mood has no default. The Seg shows nothing selected until tapped. A page may hold only a mood, only text, or both.
-  4. Counting rule. A page counts for the Brain dump streak only if its trimmed text is non-empty. A mood-only page counts for Vibe check but not for the streak.
+  4. Counting rule. A page counts for the Journal streak only if its trimmed text is non-empty. A mood-only page counts for Vibe check but not for the streak.
   5. Streak rule. Consecutive days with a counted page, ending today, or ending yesterday when today is still empty. Computed with `addDays` on day keys.
   6. Question. Picked by day of year from the list and stored on first save as `promptId`. Past pages keep their question. 31 Dec to 1 Jan rolls through without repeats within a week.
   7. Throwback group: "One year ago" (same month and day last year, 28 Feb for a 29 Feb), "Yesterday", "Last week" (7 days ago). Rows show the first 120 characters with an ellipsis. Tap opens that day. If none exist show Note "Your old pages show up here." Always show "Vibe check" and a new row "All pages" that lists pages newest first (50 per page).
   8. Delete. A trash icon on a saved page asks "Delete this page?" with "Delete" and "Cancel". Undo toast for 5 seconds.
   9. Photo. Pick with permission handling as in CardAdd 5. Copy into `documentDirectory/brain/journal/<day>.jpg`. Remove action. Caption under the photo area: "Photos stay on this phone". If the file is missing: placeholder "Photo missing".
-  10. Privacy note, one line under the question: "Only you see this." In P2 add "Text syncs encrypted. Photos stay here." once sync exists.
+  10. Privacy note, one line under the question: "Only you see this. Promise." In P2 add "Text syncs encrypted. Photos stay here." once sync exists.
   11. Edge: midnight rollover while the screen is open. The form keeps the date it opened with and a banner says "It is a new day. Open today's page" with a button.
   12. Edge: very long text (20,000 chars) stays smooth. The field scrolls. Hard cap 20,000 with message "That is a long page. Start a new one tomorrow."
   13. Edge: two quick saves. Last write wins per record (`updatedAt`).
@@ -546,7 +546,7 @@ type JournalEntry = Base & {
   6. Pattern line. Replace "On good days" with a computed correlation only when data allows. For each habit with at least 10 tracked days in the last 60 days, compare mood Good rate on days done vs not done. If the habit has at least 5 done days and 5 not-done days, and the gap is 20 percentage points or more, show: `On days you ${habit.name}, ${p}% of pages are Good`. Pick the largest gap. Else show: "Write a few more pages to see a pattern". Never claim cause.
   7. Care Note. Show "Low for two weeks? Talk to someone you trust or a doctor." only when 8 or more Low days exist in the last 14 days. Otherwise hide it. When shown, keep the exact artboard sentence.
   8. Quick mood. A row "How is today?" with the three moods sets today's mood without text, writing a mood-only entry. Shown on the current month when today has no mood.
-  9. Empty month: calendar blank, stats 0 0 0, Note "Nothing logged yet. Pick a mood above or write a page."
+  9. Empty month: calendar blank, stats 0 0 0, Note "Empty month. Pick a mood or write a page."
   10. Large data. Only the visible month is computed.
   11. Time zone and DST. Month cells come from `new Date(y, m, d)`. Day keys are local.
   12. Leap day. February in a leap year shows 29 cells.
@@ -593,7 +593,7 @@ type JournalEntry = Base & {
   - Always shows "Pick one next step. Then go." even with no goals (`Goals.tsx:38`).
   - Deleting needs the edit screen and has no undo (`GoalAdd.tsx:89`).
 - Spec for real behaviour:
-  1. Empty state. Card: "No goals yet", sub "Pick one thing you want. Add the first step.", button "Add a goal" opens GoalAdd. The footer Note hides.
+  1. Empty state. Card: "No goals yet", sub "Pick one thing you actually want. Add the first step.", button "Add a goal" opens GoalAdd. The footer Note hides. Rows show a Skia gauge (`fx/GoalArc`, SVG on web) with ticks at 25, 50 and 75 percent and a dry caption from `goals/copy.ts`. The footer Note reads "One next step. Then go."
   2. Row content. Title, value (`done of target unit`), sub `Next: <step>` or `By <date>` when no step, 6 px bar. Color tint when on pace, ink when behind. Pace: `done/target >= elapsed/(due-start)` when a due date exists, else always on pace.
   3. Progress sources: `manual` (the user adds), `habit` (days done of the linked habit since the goal start, from the habits log), `books` (finished books this year). Habit and books progress are read-only and show a small label "From Pooja" or "From Reading era".
   4. Quick progress. A "+1" button (44 pt) on manual goals with unit ≠ "". Long press opens a number sheet. Each press writes a `GoalLog` row. Undo toast.
@@ -729,7 +729,7 @@ type GoalLog = Base & { goalId: string, day: string, delta: number }
   - No pages-per-day view, no history, no delete.
   - `finishedAt` uses `Date.now()` so a book finished at 00:30 after midnight reads wrong across zones only in sync, fine locally.
 - Spec for real behaviour:
-  1. Empty state: hero "Nothing on the shelf", sub "Add a book to start.", button "Add a book" goes to GoalAdd with `seg=Book`.
+  1. A decorative spine shelf (`reading/Shelf.tsx`, widths from page count) sits above Next up with a line from `reading/spine.ts` `shelfLine`. Empty state: hero "Nothing on the shelf", sub "Add one book. Any book. Even the one you bought in 2022.", button "Add a book" goes to GoalAdd with `seg=Book`.
   2. Current book. Title, track, `Page p of n`, percent, and "Update page". Edit field accepts digits. Saving a page lower than the current page asks "Go back to page 40?" with "Yes" and "Cancel".
   3. Finish. Saving the last page asks "Mark as finished?" with "Finish" and "Not yet". Finish sets `finishedAt`, writes a `ReadLog`, starts the first Next up book, and shows a toast "Finished. Nice. Undo". Undo reverts status and `finishedAt`.
   4. Pace line under the track when `finishBy` exists: `${x} pages a day to finish by ${date}`. Behind pace shows "Behind by N pages".
@@ -1067,7 +1067,7 @@ One focus line per take-care line, in the same order, then filled from momentum 
 | C6 | `Renew ${name}` | `${n} days left` or `Already expired` |
 | C7 | `Finish a bottle by lunch` (bottle mode) or `A glass with every meal` (glass mode) | `Water is on your Glow tab` |
 | C8 | `Cap ${topApp} at ${hm(limit)}` | `Set it in Screen time` |
-| C9 | `Write one line a day` | `Brain dump takes a minute` |
+| C9 | `Write one line a day` | `Journal takes a minute` |
 
 Momentum fillers, in this order, only when data exists:
 1. `Streak to ${nextMilestone(mainStreak)}` sub `${n} days to go`.

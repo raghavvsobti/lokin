@@ -4,13 +4,15 @@ import { Pressable, View } from 'react-native';
 import { TARGET_LABEL, useHabits } from '@/features/habits/store';
 import { dayState, habitStreak, isDone, mainBest, mainCell, mainStreak, MAX_FREEZES, nextMilestone, replay } from '@/features/habits/streak';
 import type { Target } from '@/features/habits/types';
+import { ChunkyArc } from '@/features/glow/ChunkyArc';
+import { FlameGlow } from '@/features/glow/FlameGlow';
 import { Lead, MonthCalendar, WeekFlames } from '@/features/today/parts';
 import { useToday } from '@/features/today/store';
 import { formatDay, plural } from '@/lib/format';
 import { go } from '@/lib/routes';
 import { monthRange, useDayKey } from '@/lib/time';
 import { FLAME } from '@/theme';
-import { Card, Checks, EmptyState, Flame, Group, H2, Header, Hero, Icon, Screen, Sheet, T, Track } from '@/ui';
+import { Card, Checks, EmptyState, Group, H2, Header, Hero, Icon, Screen, Sheet, T } from '@/ui';
 
 /** Artboard: design/screens/Streak.dc.html */
 
@@ -47,11 +49,11 @@ export default function Streak() {
     <Screen tab="today" gap={12} header={<Header title="On fire" back={{ label: 'Today', to: 'Main' }} />}>
       <Hero bg="#fff0a8" style={{ paddingVertical: 18, paddingHorizontal: 14 }}>
         <View accessible accessibilityLabel={n ? `${n} day streak, since ${formatDay(since, 'short')}` : 'No streak yet'} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 18, marginBottom: 16 }}>
-          <Flame size={104} lit={n > 0} />
+          <FlameGlow size={104} lit={n > 0} />
           <View style={{ flexShrink: 1 }}>
             <T size={72} lh={72} w={700} title em={-0.04}>{String(n)}</T>
             <T color="sub">day streak</T>
-            <T size={14} lh={19} color="#5f596e">{n ? `Since ${formatDay(since, 'short')}` : 'Light today to start one'}</T>
+            <T size={14} lh={19} color="#5f596e">{n ? `Since ${formatDay(since, 'short')}` : 'Tick one habit and the fire starts'}</T>
             {best > n ? <T size={14} lh={19} color="#5f596e">{`Best ${best}`}</T> : null}
           </View>
         </View>
@@ -65,7 +67,11 @@ export default function Streak() {
 
       <Card>
         <H2 title={`Next: ${next} days`} right={`${next - n} to go`} />
-        <View style={{ marginTop: 10 }}><Track pct={Math.min(100, (n / next) * 100)} h={10} color={FLAME.outer} /></View>
+        <View style={{ marginTop: 12, alignItems: 'center' }}>
+          <ChunkyArc size={96} stroke={14} pct={Math.min(1, n / next)} color={FLAME.outer} label={`${n} of ${next} days`}>
+            <T size={20} lh={24} w={700} title>{String(n)}</T>
+          </ChunkyArc>
+        </View>
       </Card>
 
       <Card padH={8} padV={12}>
@@ -76,7 +82,7 @@ export default function Streak() {
               <Pressable key={h.id} onPress={() => go('Habit', { id: h.id })} accessibilityRole="link" accessibilityLabel={`${h.name}, ${plural(k, 'day')}${h.counts ? '' : ', not counted'}`}
                 style={{ flexBasis: '20%', flexGrow: 1, minWidth: 64, alignItems: 'center', gap: 3, minHeight: 44 }}>
                 <T size={13} lh={18} color="sub" center>{h.short}</T>
-                <Flame size={30} lit={isDone(data, h.id, now)} />
+                <FlameGlow size={30} lit={isDone(data, h.id, now)} />
                 <T w={700}>{String(k)}</T>
                 {h.counts ? null : <T size={11} lh={14} color="sub" center>Not counted</T>}
               </Pressable>

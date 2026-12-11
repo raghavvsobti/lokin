@@ -137,9 +137,9 @@ function RedPanel({ number, onCall }: { number: string; onCall: () => void }) {
       <T color={c.ondanger} style={{ marginTop: 6, marginBottom: 16 }}>Do not wait for medicine to work.</T>
       <View style={{ gap: 10 }}>
         <Pressable ref={first} onPress={onCall} accessibilityRole="button" style={({ pressed }) => [white, pressed && { opacity: 0.75 }]}>
-          <T w={600} lh={20} color="#1d1d1f" center>{`Call ${number}`}</T>
+          <T w={600} lh={20} color="#17140f" center>{`Call ${number}`}</T>
         </Pressable>
-        <Btn label="Show my card" bg="#ffffff" color="#1d1d1f" to="Emergency" />
+        <Btn label="Show my card" bg="#ffffff" color="#17140f" to="Emergency" />
       </View>
     </View>
   );

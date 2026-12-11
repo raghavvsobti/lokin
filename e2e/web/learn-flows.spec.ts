@@ -7,7 +7,7 @@ test('LEARN-Cards-E01 make a card, flip it and grade it', async ({ app }) => {
   await app.getByText('Save', { exact: true }).click();
   await app.getByLabel('New deck').fill('Space');
   await app.getByText('Make deck', { exact: true }).click();
-  await expect(app.getByText('Flip')).toBeVisible();
+  await expect(app.getByText('Flip', { exact: true })).toBeVisible();
 });
 
 test('LEARN-Words-E01 the daily drop shows three words with Knew it and New to me', async ({ app }) => {
@@ -31,7 +31,7 @@ test('LEARN-Report-E01 the recap opens, and a first-day preview is a quiet week'
 
 test('LEARN-Cards-16 a fresh Brain shows the empty hero and no sample names or numbers', async ({ app }) => {
   await app.goto('/brain');
-  await expect(app.getByText('No cards yet')).toBeVisible();
+  await expect(app.getByText('Deck is empty')).toBeVisible();
   for (const name of ['Nani', 'Kabir', 'Asha', 'Jupiter', '9 days', 'Said 12 days', '3 skills', '2h 40m']) await expect(app.getByText(name)).toHaveCount(0);
 });
 

@@ -7,7 +7,9 @@ test('DRIP-Things-17 one piece and one shopping item show as 1 and 1 to buy on S
   await saved(app, 'wardrobe', 'White tee');
   await app.goto('/ListAdd');
   await app.getByLabel('Item').fill('Milk');
-  await app.getByLabel('Save').click();
+  await app.getByLabel('Save', { exact: true }).click();
+  // Wait for the write before leaving, or Stash can load before Milk is saved.
+  await saved(app, 'lists', 'Milk');
   await app.goto('/stash');
   await expect(app.getByLabel('The drip, 1 piece')).toBeVisible();
   await expect(app.getByText('1 to buy')).toBeVisible();

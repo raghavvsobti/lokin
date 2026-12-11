@@ -46,7 +46,10 @@ done
 adb logcat -c
 adb shell am start -W -a android.intent.action.VIEW -d "$SCHEME:///HabitAdd" "$PKG" >/dev/null 2>&1
 sleep 5
-tap_text "Habit" || echo "WARN: habit name field not found"
+# Tap the text box itself. Tapping its label does not focus it.
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+box=$(adb shell cat /sdcard/ui.xml | tr '>' '>\n' | grep -F 'class="android.widget.EditText"' | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/')
+if [ -n "$box" ]; then set -- $box; adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); else echo "WARN: habit name field not found"; fi
 sleep 1
 adb shell input text "Stretchtest"
 sleep 1
@@ -55,7 +58,7 @@ tap_text "Save" || echo "WARN: Save not found"
 sleep 4
 shot habit-saved
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-if adb shell cat /sdcard/ui.xml | grep -q 'text="New habit"'; then echo "HABIT SAVE: STUCK on New habit"; else echo "HABIT SAVE: left the screen"; fi
+if adb shell cat /sdcard/ui.xml | grep -q 'Name it first'; then echo "HABIT SAVE: refused, the name never got typed (probe problem)"; elif adb shell cat /sdcard/ui.xml | grep -q 'text="New habit"'; then echo "HABIT SAVE: STUCK on New habit"; else echo "HABIT SAVE: left the screen"; fi
 adb shell am start -W -a android.intent.action.VIEW -d "$SCHEME:///Routine" "$PKG" >/dev/null 2>&1
 sleep 4
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1

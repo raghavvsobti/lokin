@@ -40,17 +40,11 @@ jobs:
           target: google_apis
           script: |
             adb install -r android/app/build/outputs/apk/release/app-release.apk
-            adb logcat -c
-            adb shell monkey -p app.lokin -c android.intent.category.LAUNCHER 1
-            sleep 25
-            adb logcat -d -v time > logcat.txt || true
-            echo "===== CRASH ====="; grep -nE "FATAL EXCEPTION|AndroidRuntime|ReactNativeJS|Hermes|JavascriptException|Error:|TypeError|ReferenceError|RangeError|Invariant" logcat.txt | head -150 || true
-            echo "===== PROCESS ====="; adb shell pidof app.lokin || echo "lokin is not running"
-            adb exec-out screencap -p > launch.png || true
+            bash scripts/launch-check.sh lokin
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: logcat
           path: |
             logcat.txt
-            launch.png
+            shot-*.png

@@ -7,14 +7,12 @@ import { newAlarm, useAlarms } from '@/features/alarms/store';
 import { useHabit, useHabits } from '@/features/habits/store';
 import { ICONS, type HabitIcon, type Mode } from '@/features/habits/types';
 import { daysCount, EVERY_DAY, type Days } from '@/features/today/dates';
-import { Nudge, type NudgeRef } from '@/features/today/Nudge';
 import { Lead, TimeCard } from '@/features/today/parts';
 import { formatTime, plural } from '@/lib/format';
-import { haptic } from '@/lib/haptics';
 import { useNotifyStatus } from '@/lib/notify';
 import { back, go } from '@/lib/routes';
 import { HERO } from '@/theme';
-import { Btn, Checks, Chips, ConfirmSheet, Field, Group, Header, NameCard, NavBtn, Screen, Sheet, T, TimeField, toast } from '@/ui';
+import { Btn, Checks, Chips, ConfirmSheet, Field, Group, Header, NameCard, NavBtn, Screen, Sheet, T, TimeField, toast, Nudge, refuse, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/HabitAdd.dc.html. Add and edit. */
 
@@ -101,11 +99,9 @@ export default function HabitAdd() {
     toast("Couldn't save. Try again.");
   };
   // Save with something missing: buzz, shake the part that needs you and say what is missing.
-  const refuse = () => {
+  const refuseSave = () => {
     setTried(true);
-    haptic.warning();
-    if (!trimmed) nameBox.current?.shake();
-    if (!days.some(Boolean)) dayBox.current?.shake();
+    refuse(!trimmed && nameBox, !days.some(Boolean) && dayBox);
   };
   const cancel = () => (dirty ? setAsking('discard') : back('Routine'));
   const remove = () => {
@@ -118,7 +114,7 @@ export default function HabitAdd() {
   };
 
   return (
-    <Screen gap={12} header={<Header title={h ? 'Edit habit' : 'New habit'} sub={h ? h.name : 'Name it, set a time, pick days.'} onBack={cancel} back={{ label: 'Cancel', to: 'Routine' }} right={<NavBtn label="Save" onPress={ok ? () => { save().catch(failed); } : refuse} />} />}>
+    <Screen gap={12} header={<Header title={h ? 'Edit habit' : 'New habit'} sub={h ? h.name : 'Name it, set a time, pick days.'} onBack={cancel} back={{ label: 'Cancel', to: 'Routine' }} right={<NavBtn label="Save" onPress={ok ? () => { save().catch(failed); } : refuseSave} />} />}>
       <Nudge ref={nameBox} testID="name-box"><NameCard label="Habit" value={name} onChangeText={onName} placeholder="Gym" bg={HERO.pop} multiline={false} /></Nudge>
       {tried && !trimmed ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>Name it first.</T> : null}
       {duplicate ? <T size={14} lh={19} color="sub" style={{ marginHorizontal: 4 }}>{`You already have a habit called ${trimmed}.`}</T> : null}

@@ -36,6 +36,12 @@ describe('TabHeader', () => {
     expect(screen.getByRole('button', { name: 'Profile and settings' })).toBeTruthy();
   });
 
+  it('START-TabHeader-14 the logo opens Today', async () => {
+    await renderScreen(<TabHeader title="Squad" />);
+    fireEvent.press(screen.getByRole('button', { name: 'lokin home' }));
+    expect(router.navigate).toHaveBeenCalledWith('/');
+  });
+
   it('START-TabHeader-01 the avatar shows a whole emoji', async () => {
     expect(initialOf('🙂 Sam')).toBe('🙂');
     useSettings.setState({ name: '🙂 Sam' });

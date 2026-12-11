@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 
 import '@/features/glow/selectors';
@@ -17,7 +17,9 @@ import { goalOr, waterStep, fill } from '@/features/water/logic';
 import { addWater } from '@/features/water/actions';
 import { useWater, useWaterToday } from '@/features/water/store';
 import { useMode } from '@/features/today/store';
-import { litres, plural } from '@/lib/format';
+import { litres, plural, relDay } from '@/lib/format';
+import { upcomingFasts } from '@/features/calendar/fasts';
+import { useCalendar } from '@/features/calendar/store';
 import { go } from '@/lib/routes';
 import { useStat } from '@/lib/stats';
 import { useDayKey, useNow } from '@/lib/time';
@@ -114,13 +116,19 @@ export default function Glow() {
 
   const salonSub = !salon ? 'Log your first visit' : salon.inDays > 0 ? `Next haircut in ${plural(salon.inDays, 'day')}` : salon.inDays === 0 ? 'Next haircut today' : `Haircut due ${plural(-salon.inDays, 'day')} ago`;
   const gymSub = sick && mode === 'Sick' ? 'Rest while sick' : !gymToday ? 'Pick a split' : gymToday.type === 'Rest' ? 'Today: rest day' : `Today: ${gymToday.type.toLowerCase()} day`;
+  const fasts = useCalendar((s) => s.fasts);
+  const fastDates = useCalendar((s) => s.fastDates);
+  const fastList = useMemo(() => upcomingFasts(fasts, fastDates, day), [fasts, fastDates, day]);
+  const nextFast = fastList[0];
+  const fastCount = fastList.length;
   const sickSub = sick ? `Day ${sickDays ?? 1}. ${sick.symptom}` : undefined;
 
   const rows: RowSpec[] = [
     { lead: <Icon d={GLOW_ICONS.cup} size={22} />, title: 'Sip check', sub: cups ? `Coffee and tea. ${plural(cups, 'cup')} today` : 'No cups yet today', to: 'Sips' },
     { lead: <Icon d={GLOW_ICONS.scissors} size={22} />, title: 'Fresh cuts', sub: salonSub, to: 'Salon' },
     { lead: <Icon d={GLOW_ICONS.dumbbell} size={22} />, title: 'Gym era', sub: gymSub, to: 'GymPlan' },
-    { lead: <Icon d={GLOW_ICONS.pulse} size={22} />, title: 'Recharge', trail: steps != null ? `${litresFree(steps)} steps` : 'Not connected', to: 'Body' },
+    { lead: <Icon d={GLOW_ICONS.pulse} size={22} />, title: 'Recharge', sub: steps != null ? `${litresFree(steps)} steps` : 'Sleep, steps and gym', to: 'Body' },
+    { lead: <Icon name="moon" size={22} />, title: 'Fasting', sub: nextFast?.next ? `${nextFast.rule.name}, ${relDay(nextFast.next.date, day).toLowerCase()}` : fastCount ? 'Your fast days' : 'Ekadashi, Purnima or your own', to: 'Fast' },
     { lead: <Icon d={GLOW_ICONS.thermo} size={22} />, title: 'I feel sick', sub: sickSub, to: 'Sick' },
     { lead: <Icon d={GLOW_ICONS.cross} size={22} />, title: 'Emergency card', to: 'Emergency' },
   ];

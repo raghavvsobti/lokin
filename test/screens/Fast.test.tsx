@@ -1,5 +1,6 @@
 import Fast from '@/app/Fast';
-import { EKADASHI, useCalendar } from '@/features/calendar/store';
+import '@/features';
+import { EKADASHI, seed, useCalendar } from '@/features/calendar/store';
 import { blankMed, useMedicine } from '@/features/medicine/store';
 import { registry } from '@/lib/registry';
 import * as router from 'expo-router';
@@ -26,9 +27,10 @@ beforeEach(async () => {
 const leftBack = () => (router.router.back as jest.Mock).mock.calls.length + (router.router.replace as jest.Mock).mock.calls.length;
 
 describe('Fast', () => {
-  it('SQUAD-Fast-01 no id says this fast is not here', async () => {
+  it('SQUAD-Fast-01 no id opens the list of fasts, not an error', async () => {
     await open();
-    expect(screen.getByText("This fast isn't here.")).toBeTruthy();
+    expect(screen.queryByText("This fast isn't here.")).toBeNull();
+    expect(screen.getByText('Add a fast')).toBeTruthy();
   });
 
   it('SQUAD-Fast-02 an unknown id says the same', async () => {
@@ -172,5 +174,38 @@ describe('Fast', () => {
     const tree = screen.toJSON();
     [tree].flat().forEach(walk);
     expect(bad).toEqual([]);
+  });
+});
+
+describe('Fasting, a way in', () => {
+  const Glow = require('@/app/glow').default as () => React.JSX.Element;
+  const Main = require('@/app/index').default as () => React.JSX.Element;
+
+  it('GLOW-Fast-40 with no fast picked the screen lists nothing, explains, and Add a fast opens a new event set to Fast', async () => {
+    useCalendar.setState({ events: [], fasts: [], fastDates: [] });
+    params({});
+    await renderScreen(<Fast />);
+    expect(screen.getByText('No fasts yet.')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Add a fast'));
+    expect(router.router.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/EventAdd', params: { kind: 'Fast' } }));
+  });
+
+  it('GLOW-Fast-41 with fasts saved it lists each with its next day, and a row opens that fast', async () => {
+    useCalendar.setState(seed(Date.now()));
+    params({});
+    await renderScreen(<Fast />);
+    expect(screen.getByText('Ekadashi')).toBeTruthy();
+    expect(screen.getByText('Purnima')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Ekadashi'));
+    expect(router.router.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/Fast', params: expect.objectContaining({ id: expect.any(String) }) }));
+  });
+
+  it('GLOW-Fast-42 Glow has a Fasting row and Today always has a Calendar row', async () => {
+    useCalendar.setState({ events: [], fasts: [], fastDates: [] });
+    await renderScreen(<Glow />);
+    await fireEvent.press(screen.getByText('Fasting'));
+    expect(router.router.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/Fast' }));
+    await renderScreen(<Main />);
+    expect(screen.getByText('Events, flights and fasts')).toBeTruthy();
   });
 });

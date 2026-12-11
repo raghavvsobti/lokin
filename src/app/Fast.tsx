@@ -5,13 +5,14 @@ import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { fastDayFor, nextFastDays, placeFor, sunriseNote, HAVE_LABEL } from '@/features/calendar/fasts';
+import { fastDayFor, nextFastDays, placeFor, sunriseNote, upcomingFasts, HAVE_LABEL } from '@/features/calendar/fasts';
 import { longDay, shortDay } from '@/features/calendar/format';
 import { Choice } from '@/features/calendar/parts';
 import { HAVES, useCalendar, type Have } from '@/features/calendar/store';
 import { reconcile } from '@/lib/notify';
 import { back, go } from '@/lib/routes';
 import { useStat } from '@/lib/stats';
+import { relDay } from '@/lib/format';
 import { addDays, isDay, useDayKey, type Day } from '@/lib/time';
 import { Btn, Card, ConfirmSheet, EmptyState, Field, Group, H2, Header, Labeled, Note, Screen, Section, Seg, Sheet, T, Toggles, toast } from '@/ui';
 
@@ -45,6 +46,26 @@ export default function Fast() {
   const [warn, setWarn] = useState('');
   const [renaming, setRenaming] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+
+  // Opened with no fast picked (from Glow, Today or search): the list of your fasts.
+  if (!id) {
+    const list = upcomingFasts(rules, dates, today);
+    return (
+      <Screen tab="today" gap={14} header={<Header title="Fasting" sub={list.length ? 'Your fast days, soonest first' : undefined} back={{ label: 'Back', to: 'Calendar' }} />}>
+        {list.length ? (
+          <Group rows={list.map(({ rule: r, next }) => ({
+            key: r.id, lead: 'moon' as const, title: r.name,
+            sub: next ? `${relDay(next.date, today)}, ${longDay(next.date)}` : 'No day coming up',
+            onPress: () => go('Fast', next ? { id: r.id, raw: next.raw } : { id: r.id }),
+          }))} />
+        ) : (
+          <EmptyState icon="moon" title="No fasts yet." body="Add Ekadashi, Purnima, a weekly fast or a single day. lokin works out the dates and pings you the evening before." />
+        )}
+        <Btn label="Add a fast" onPress={() => go('EventAdd', { kind: 'Fast' })} />
+        <Note>Fast days also show on the Calendar. Medicines you take with food get flagged on a fast day.</Note>
+      </Screen>
+    );
+  }
 
   if (!rule) {
     return (

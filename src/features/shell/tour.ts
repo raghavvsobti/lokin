@@ -65,6 +65,7 @@ export const TOUR: readonly TourStep[] = [
       { icon: 'cup', name: 'Sip check', line: 'Coffee, tea, drinks. See your caffeine for the day.', to: 'Sips' },
       { icon: 'walk', name: 'Gym era', line: 'A weekly plan, sets you tick off and a rest timer.', to: 'GymPlan' },
       { icon: 'moon', name: 'Recharge', line: 'Log last night’s sleep. Seven nights as stars.', to: 'Body' },
+      { icon: 'moon', name: 'Fasting', line: 'Ekadashi, Purnima or your own. Dates worked out, a ping the evening before.', to: 'Fast' },
       { icon: 'temp', name: 'I feel sick', line: 'A sick diary: symptoms, temperature, what you took.', to: 'Sick' },
       { icon: 'cross', name: 'Emergency card', line: 'Blood group, allergies, who to call. Shows even on the lock screen.', to: 'Emergency' },
     ],

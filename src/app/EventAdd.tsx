@@ -107,17 +107,19 @@ function DeleteSheet({ repeating, title, onThis, onAll, onClose }: { repeating: 
 
 export default function EventAdd() {
   const { c } = useTheme();
-  const { id, date: dateParam, day: dayParam } = useLocalSearchParams<{ id?: string; date?: string; day?: string }>();
+  const { id, date: dateParam, day: dayParam, kind: kindParam } = useLocalSearchParams<{ id?: string; date?: string; day?: string; kind?: string }>();
   const events = useCalendar((s) => s.events);
   const existing = id ? liveEvents({ events }).find((e) => e.id === id) : undefined;
   const missing = !!id && !existing;
   const today = dayKey();
   const edit = !!existing;
 
+  // A new event can open on a kind ("Add a fast"). Anything else falls back to Plan.
+  const startKind: Kind = (KINDS as readonly string[]).includes(kindParam ?? '') ? (kindParam as Kind) : 'Plan';
   const base = existing
     ? { kind: existing.kind as Kind, time: existing.time, allDay: existing.time === null, rep: existing.repeat as string, rem: existing.remind as string }
-    : defaults('Plan');
-  const [kind, setKind] = useState<Kind>(existing?.kind ?? 'Plan');
+    : defaults(startKind);
+  const [kind, setKind] = useState<Kind>(existing?.kind ?? startKind);
   const [title, setTitle] = useState(existing?.title ?? '');
   const [date, setDate] = useState<Day>(existing?.date ?? (isDay(dateParam) ? dateParam : today));
   const [allDay, setAllDay] = useState(base.allDay);

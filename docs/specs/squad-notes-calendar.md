@@ -1083,7 +1083,7 @@ type FastDate = Meta & { ruleId: string, computed: string, date: string, confirm
 
 | ID | Phase | Level | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
-| SQUAD-Fast-01 | P1 | component | No `id` | Render | "This fast isn't here." |
+| SQUAD-Fast-01 | P1 | component | No `id` | Render | The list of fasts with "Add a fast", no error |
 | SQUAD-Fast-02 | P1 | component | Unknown `id` | Render | Same not found state |
 | SQUAD-Fast-03 | P1 | component | Unconfirmed date | Tap Confirm | `FastDate.confirmedAt` set and the user returns to Calendar |
 | SQUAD-Fast-04 | P1 | component | Unconfirmed date | Tap Change, pick +1 day | New date saved and confirmed |

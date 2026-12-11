@@ -178,7 +178,7 @@ New files, all inside the group's features: `src/features/glow/format.ts` (money
 | GLOW-Health-16 | P1 | component | Screen reader on | Read the Take button | Label is "Take Vitamin D, 1 of 3" [R9] |
 | GLOW-Health-17 | P1 | component | Medicine name of 60 characters, font scale 2 | Render | Name wraps, no ellipsis, row at least 44 [R9] |
 | GLOW-Health-18 | P3 | e2e (Maestro) | Health Connect connected, 6,240 steps | Open Glow | Recharge trail "6,240 steps" [R7] |
-| GLOW-Health-19 | P1 | component | Health Connect not available | Render | Recharge trail "Not connected" [R7] |
+| GLOW-Health-19 | P1 | component | Health Connect not available | Render | Recharge sub "Sleep, steps and gym" [R7] |
 | GLOW-Health-20 | P1 | e2e (Playwright) | Airplane mode | Add water and log a dose | Both succeed, no error banner [R10] |
 
 ### Water (`src/app/Water.tsx`)
@@ -1459,3 +1459,13 @@ Each task is sized for one engineer in under a day. IDs in brackets are the test
 10. **Meals.** The meal card has no history screen and no reader except the recap's eat out count. Keep it, add a history, or drop it?
 11. **Gym streak.** Do planned rest days extend the streak (current rule) or only bridge it (proposed)?
 12. **Custom exercises.** Do users add their own exercises to the library?
+
+## Fasting, a way in (11 Dec 2026)
+
+The fast screens were only reachable from a fast row on the Calendar, and the Calendar only from an event row on Today. Now: Glow has a Fasting row; Today always has a Calendar row; `Fast` with no id is the list of your fasts with each next day and an "Add a fast" button that opens a new event set to Fast.
+
+| ID | Phase | Kind | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| GLOW-Fast-40 | P1 | component | No fasts | Open Fasting, tap Add a fast | Empty state explains; a new event opens with kind Fast |
+| GLOW-Fast-41 | P1 | component | Fasts saved | Open Fasting, tap one | Each listed with its next day; the fast opens |
+| GLOW-Fast-42 | P1 | component | Any | Glow and Today render | Fasting row on Glow; Calendar row always on Today |

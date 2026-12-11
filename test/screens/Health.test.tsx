@@ -121,8 +121,9 @@ describe('Glow tab', () => {
     expect(screen.getByText('Rest while sick')).toBeTruthy();
   });
 
-  it('GLOW-Health-19 Recharge reads "Not connected" without Health Connect', async () => {
+  it('GLOW-Health-19 Recharge says what it holds, never "Not connected" (sleep is logged by hand)', async () => {
     await renderScreen(<Glow />);
-    expect(screen.getByText('Not connected')).toBeTruthy();
+    expect(screen.queryByText('Not connected')).toBeNull();
+    expect(screen.getByText('Sleep, steps and gym')).toBeTruthy();
   });
 });

@@ -91,6 +91,13 @@ export type FastDay = { rule: FastRule; raw: Day; date: Day; confirmed: boolean;
 const touched = (dates: readonly FastDate[], ruleId: string, raw: Day): FastDate | undefined =>
   dates.find((d) => d.ruleId === ruleId && d.computed === raw && d.deletedAt === null);
 
+/** Every live fast with its next day, soonest first. A rule with no coming day sorts last. */
+export function upcomingFasts(rules: readonly FastRule[], dates: readonly FastDate[], today: Day, place: Place = placeFor(), tithi: TithiFn = tithiAtMs): { rule: FastRule; next: FastDay | null }[] {
+  return rules.filter((r) => r.deletedAt === null)
+    .map((rule) => ({ rule, next: nextFastDays(rule, dates, today, 1, place, tithi)[0] ?? null }))
+    .sort((a, b) => (a.next?.date ?? '9999') < (b.next?.date ?? '9999') ? -1 : (a.next?.date ?? '9999') > (b.next?.date ?? '9999') ? 1 : a.rule.name.localeCompare(b.rule.name));
+}
+
 /** The fast days of a rule whose final date falls in the month, after the user's moves. */
 export function fastDaysInMonth(r: FastRule, dates: readonly FastDate[], y: number, m: number, place: Place = placeFor(), tithi: TithiFn = tithiAtMs): FastDay[] {
   // The three month window: last month, this month, next month, once each.

@@ -169,6 +169,9 @@ export default function Main() {
   if (event && event.day <= addDays(now, 1)) {
     const when = event.time === null ? (event.day === now ? 'All day' : `${relDay(event.day, now)}, all day`) : event.day === now ? formatTime(event.time) : `${relDay(event.day, now)}, ${formatTime(event.time)}`;
     rows.push({ lead: <Lead name="cal" />, title: event.title, sub: when, to: 'Calendar' });
+  } else {
+    // Always a way in, even with nothing coming up.
+    rows.push({ lead: <Lead name="cal" />, title: 'Calendar', sub: 'Events, flights and fasts', to: 'Calendar' });
   }
   rows.push(
     { lead: <Lead name="tick" />, title: 'Tasks', sub: 'Things to finish', trail: `${open} open`, to: 'Todo' },

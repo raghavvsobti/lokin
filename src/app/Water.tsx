@@ -133,7 +133,7 @@ export default function Water() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.line }}>
           <T w={600} style={{ flex: 1 }}>Daily goal</T>
           <StepBtn label="−" a11y={`Lower goal to ${spoken(stepGoal(goal, -1))}`} onPress={() => step(-1)} />
-          <T w={600} center style={{ width: 58 }}>{litres(goal)}</T>
+          <T w={600} center style={{ minWidth: 58 }}>{litres(goal)}</T>
           <StepBtn label="+" a11y={`Raise goal to ${spoken(stepGoal(goal, 1))}`} onPress={() => step(1)} />
         </View>
         <T size={13} lh={18} color="sub" style={{ marginTop: 8 }}>Told to limit fluids? Use your doctor's number.</T>

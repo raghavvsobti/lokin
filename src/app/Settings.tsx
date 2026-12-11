@@ -186,6 +186,7 @@ export default function Settings() {
       <QuietHoursSheet open={open === 'quiet'} onClose={close} />
       <Sheet open={open === 'export'} onClose={close} title="Export everything">
         <T size={15} lh={20} color="sub">Saves what is on this phone as one file you can keep. Photos and recordings are not in this file yet.</T>
+        <T size={15} lh={20} w={600} color="danger">This file is not encrypted. It includes your locked notes. Keep it somewhere private.</T>
         <Btn label={exporting ? 'Exporting' : 'Export everything'} onPress={() => void doExport()} disabled={exporting} />
         <Btn label="Close" kind="s" onPress={close} />
       </Sheet>

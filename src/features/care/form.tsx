@@ -65,7 +65,7 @@ export function NameInput({ label, value, onChangeText, size = 26, lh = 32, plac
   return (
     <Card padH={20} padV={16}>
       <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>{label}</T>
-      <Field value={value} onChangeText={onChangeText} placeholder={placeholder} size={size} lh={lh} multiline numberOfLines={1} scrollEnabled={false}
+      <Field value={value} onChangeText={onChangeText} placeholder={placeholder} size={size} lh={lh} multiline scrollEnabled={false}
         style={{ minHeight: 44, height: Math.max(lh, h) }} onContentSizeChange={(e) => setH(Math.ceil(e.nativeEvent.contentSize.height))} accessibilityLabel={label} />
       {error ? <T size={14} lh={19} color="danger" style={{ marginTop: 6 }} accessibilityLiveRegion="polite">{error}</T> : null}
     </Card>

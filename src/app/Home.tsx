@@ -13,6 +13,7 @@ import { go } from '@/lib/routes';
 import { useStat } from '@/lib/stats';
 import { useTheme } from '@/theme';
 import { Btn, Card, ConfirmSheet, DateField, Group, Header, Icon, IconBtn, Screen, Section, Sheet, T, toast, type IconName } from '@/ui';
+import { rowMain, rowWrap } from '@/features/fx/rowfit';
 
 /** Artboard: design/screens/Home.dc.html (Adulting) */
 
@@ -27,13 +28,13 @@ function ChoreRow({ c: chore, today, first, onOpen }: { c: Chore; today: string;
     <Pressable onPress={() => onOpen(chore)} accessibilityRole="button" accessibilityLabel={label}
       accessibilityActions={[{ name: 'done', label: 'Done today' }, { name: 'edit', label: 'Edit' }, { name: 'delete', label: 'Delete' }]}
       onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'edit') go('HomeAdd', { id: chore.id }); else onOpen(chore); }}
-      style={({ pressed }) => ({ minHeight: 50, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.line, opacity: pressed ? 0.6 : 1 })}>
+      style={({ pressed }) => ({ ...rowWrap, minHeight: 50, paddingVertical: 8, borderTopWidth: first ? 0 : 1, borderTopColor: c.line, opacity: pressed ? 0.6 : 1 })}>
       <Icon name={LEAD[chore.for]} />
-      <View style={{ flex: 1, minWidth: 0 }}>
+      <View style={rowMain}>
         <T lh={22}>{chore.name}</T>
         <T size={14} lh={19} color="sub">{chore.note || everyLine(chore.everyMonths)}</T>
       </View>
-      <View style={{ maxWidth: '45%', flexShrink: 1, alignItems: 'flex-end' }}>
+      <View style={{ flexShrink: 1, alignItems: 'flex-end' }}>
         {d.soon ? <Strong color={d.overdue ? 'danger' : 'ink'}>{d.text}</Strong> : <T size={15} lh={20} color="sub" style={{ textAlign: 'right' }}>{d.text}</T>}
       </View>
     </Pressable>

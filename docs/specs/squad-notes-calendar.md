@@ -1417,6 +1417,22 @@ Rules:
 | SQUAD-Map-56 | P1 | component | A saved place | Row tapped | Camera flies there |
 | SQUAD-Map-57 | P1 | component | A dropped pin | Send this spot | Share sheet gets address and link |
 | SQUAD-Map-58 | P1 | component | Search with no match | Submitted | A line says so, map stays |
+| SQUAD-Map-60 | P1 | unit | Same city, two people | `geoKey` | Key is per person and city, ignores case and spacing |
+| SQUAD-Map-61 | P1 | unit | People with and without city, cached, tried | `needsGeocode` | Only uncached live people with a city, once |
+| SQUAD-Map-62 | P1 | unit | 1 to 8 bubbles | `fanOffsets` | Lone bubble at 0,0, a ring with at least 56 px between bubbles |
+| SQUAD-Map-63 | P1 | unit | Pins in one city and elsewhere | `fanOut` | Shared pins fan out in a stable order, lone pins stay |
+| SQUAD-Map-64 | P1 | unit | 0, 1, many spots | `fitTarget` | none, point, or west/south/east/north box |
+| SQUAD-Map-65 | P1 | unit | Friend with 3, 0, 1 days or none | `friendLines` | Last spoke line and "Pinned in Dubai because you saved it. Not their live spot." |
+| SQUAD-Map-66 | P1 | unit | Bubble 0, 3, 40 | `popDelay` | 0, 210, 560 ms (capped) |
+| SQUAD-Map-70 | P1 | component | Person with city, no cache | Open Map | One `findPlace`, cached in places `geo`, one bubble at that spot |
+| SQUAD-Map-71 | P1 | component | Cached city | Open Map | No lookup, bubble drawn |
+| SQUAD-Map-72 | P1 | component | Two people, same city | Open Map | Two bubbles with different fan offsets |
+| SQUAD-Map-73 | P1 | component | Friend with number | Tap bubble | Camera flies at zoom 11, card shows honest line, WhatsApp, Call and Open profile on, Close hides it |
+| SQUAD-Map-74 | P1 | component | Friend without number | Tap bubble | WhatsApp and Call off, card says to add a number |
+| SQUAD-Map-75 | P1 | component | Friend and a fix | Press Fit everyone | One `fit` with the box around both and padding, no `flyTo` |
+| SQUAD-Map-76 | P1 | component | Render | Open sheet content | Start sharing off with its line, "On the map" and the not-live note |
+| SQUAD-Map-77 | P1 | component | No friends, no fix | Render | No Fit everyone button |
+| SQUAD-Map-78 | P1 | component | Lookup finds nothing | Render twice | No bubble, one lookup only |
 
 ## Squad filter tabs (11 Dec 2026)
 

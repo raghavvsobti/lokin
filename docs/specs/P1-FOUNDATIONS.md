@@ -918,7 +918,7 @@ export function ConfirmSheet(p: {
 }): JSX.Element
 ```
 
-Behaviour: `EmptyState` centres one icon, one title line, an optional body line and one `Btn`. `toast` shows one at a time above the tab bar, newest replaces older, the action is a 44 pt button, the message is a polite live region. `ConfirmSheet` disables the confirm button until the typed word matches, closes itself and calls `onCancel` after 60 s, and ignores a second confirm tap.
+Behaviour: `EmptyState` centres one icon, one title line, an optional body line and one `Btn`. `toast` shows one at a time above the tab bar (springs in, swipe sideways to dismiss, a thin line drains, a light buzz), newest replaces older (the old one slides down while the new one rises), the action is a 44 pt button, the message is a polite live region. `ConfirmSheet` disables the confirm button until the typed word matches, closes itself and calls `onCancel` after 60 s, and ignores a second confirm tap.
 
 | ID | Level | Given | When | Then |
 | --- | --- | --- | --- | --- |
@@ -930,6 +930,19 @@ Behaviour: `EmptyState` centres one icon, one title line, an optional body line 
 | FOUND-Feedback-06 | component | `ConfirmSheet` with `typeToConfirm: 'delete'` | Type "delet", then " Delete " | Disabled, then enabled |
 | FOUND-Feedback-07 | component | Open sheet | Advance 60 s | `onCancel` called and sheet closed |
 | FOUND-Feedback-08 | component | Enabled confirm | Tap twice fast | `onConfirm` called once |
+| UI-Motion-01 | unit | Sheet drag release | `dy` 130, or a quick flick, or a short slow drag | Dismiss, dismiss, settle |
+| UI-Motion-02 | unit | Toast swipe release | 90 px, a fast fling, a short slow swipe | Dismiss, dismiss, stay |
+| UI-Motion-03 | unit | `countAt` | t = 0, 0.5, 1 and 2 | Old value, eased past halfway, new value, new value |
+| UI-Sheet-01 | component | `Sheet` open | Render, tap the scrim | Grab handle present, title is a header, `onClose` once |
+| UI-Sheet-02 | component | `ConfirmSheet` open | Render | Grab handle and both buttons present |
+| UI-Toast-01 | component | `toast('Saved.')` | Show, advance 5 s | One light haptic, a progress line, gone after 5 s |
+| UI-List-01 | component | `Group` with one row that has `to` | Press it | Route pushed, one chevron |
+| UI-List-02 | component | `Toggles`, `Checks`, `Switch` | Press each | Roles and state kept, `onChange` flips, each switch has a thumb |
+| UI-Skeleton-01 | component | `Skeleton` | Render | A block hidden from screen readers |
+| UI-Skeleton-02 | component | `EmptyState` with an icon | Render | A doodle for the icon and the title |
+| UI-TabHeader-20 | component | `TabHeader` | Press Search | Button before the bell, pushes `Search` |
+| UI-Count-01 | component | `CountUp value={42}` | Render | Shows 42, label 42 |
+| UI-Count-02 | component | `CountUp` 100 then 250 with a formatter | Advance 700 ms | Shows the formatted new value |
 
 ## F12. Test harness
 

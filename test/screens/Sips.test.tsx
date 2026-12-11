@@ -29,7 +29,7 @@ describe('Sips', () => {
 
   it.each(['GLOW-Sips-04', 'GLOW-Sips-12', 'GLOW-Sips-18'])('%s no cups: default quick buttons, no chart data, usuals empty line', async () => {
     await renderScreen(<Sips />);
-    for (const t of ['No data yet', 'No cups yet today.', 'Log a cup and save it as a usual.']) expect(screen.getByText(t)).toBeTruthy();
+    for (const t of ['Log a cup and the week fills in here.', 'No cups yet today.', 'Log a cup and save it as a usual.']) expect(screen.getByText(t)).toBeTruthy();
     for (const q of ['Coffee', 'Tea', 'Green tea']) expect(screen.getByLabelText(`Log ${q}`)).toBeTruthy();
   });
 });

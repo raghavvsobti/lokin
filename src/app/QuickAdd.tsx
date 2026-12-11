@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { useHabits } from '@/features/habits/store';
@@ -22,7 +23,9 @@ export default function QuickAdd() {
   const glass = useWater((s) => s.glass);
   const bottle = useWater((s) => s.bottle);
   const clock = useNow(30_000);
-  const [text, setText] = useState('');
+  // Search hands over what was typed ("Add it instead"). Capped, and only ever used as starting text.
+  const given = useLocalSearchParams<{ text?: string }>().text;
+  const [text, setText] = useState(() => (typeof given === 'string' ? given.slice(0, 200) : ''));
   const [error, setError] = useState<string>();
   const [pick, setPick] = useState<Extract<QuickIntent, { kind: 'squad' }> | null>(null);
   // Set when Save was tapped with nothing to file, so the missing part turns red.

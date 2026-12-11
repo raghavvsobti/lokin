@@ -1,4 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
+import { useSecureScreen } from '@/features/security/secureScreen';
 import { useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
@@ -123,6 +124,8 @@ function Editor({ id, folder, tag }: { id: string; folder?: string; tag?: string
     });
   });
   const note = stored ?? draft;
+  // A locked note never shows in screenshots or the recents thumbnail.
+  useSecureScreen('note', !!note.locked);
   const ro = !!note.binnedAt;
 
   const [panel, setPanel] = useState<Panel>('');

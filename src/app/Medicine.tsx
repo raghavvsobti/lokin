@@ -11,6 +11,7 @@ import { go } from '@/lib/routes';
 import { useDayKey } from '@/lib/time';
 import { useTheme } from '@/theme';
 import { Card, EmptyState, Header, Icon, IconBtn, Note, Screen, Section, T } from '@/ui';
+import { rowMain, rowTrail, rowWrap } from '@/features/fx/rowfit';
 
 /** Artboard: design/screens/Medicine.dc.html. Safety rules HS-1 to HS-9 bind this screen. */
 
@@ -25,20 +26,20 @@ function MedRow({ item }: { item: Extract<Item, { k: 'row' }> }) {
   return (
     <Pressable onPress={() => go('MedAdd', { id: m.id })} accessibilityRole="button" accessibilityLabel={`${m.name}. ${detail}. ${trail}`}
       style={({ pressed }) => [{
-        minHeight: 50, paddingVertical: 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.card,
+        ...rowWrap, minHeight: 50, paddingVertical: 8, paddingHorizontal: 16, backgroundColor: c.card,
         borderTopWidth: item.first ? 0 : 1, borderTopColor: c.line,
         borderTopLeftRadius: item.first ? 22 : 0, borderTopRightRadius: item.first ? 22 : 0,
         borderBottomLeftRadius: item.last ? 22 : 0, borderBottomRightRadius: item.last ? 22 : 0,
       }, pressed && { opacity: 0.6 }]}>
       {pill}
-      <View style={{ flex: 1, minWidth: 0 }}>
+      <View style={rowMain}>
         <T lh={22}>{m.name}</T>
         {detail ? <T size={14} lh={19} color="sub">{detail}</T> : null}
       </View>
-      <View style={{ maxWidth: '55%', flexShrink: 1, alignItems: 'flex-end' }}>
-        <T size={15} lh={20} color="sub" style={{ textAlign: 'right' }}>{trail}</T>
+      <View style={rowTrail}>
+        <T size={15} lh={20} color="sub" style={{ flexShrink: 1, textAlign: 'right' }}>{trail}</T>
+        <Icon name="go" size={18} color="sub" />
       </View>
-      <Icon name="go" size={18} color="sub" />
     </Pressable>
   );
 }

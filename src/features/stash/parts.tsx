@@ -6,6 +6,7 @@ import { Pop, Strike } from '@/features/fx/Strike';
 import { haptic } from '@/lib/haptics';
 import { useTheme } from '@/theme';
 import { Btn, Card, Check, ConfirmSheet, Field, Icon, Sheet, T, toast, type IconName } from '@/ui';
+import { rowMain, rowWrap } from '@/features/fx/rowfit';
 
 /* ---------- device helpers ---------- */
 
@@ -48,7 +49,7 @@ export async function openLink(url: string): Promise<void> {
 
 /* ---------- rows ---------- */
 
-const rowStyle = (first: boolean, line: string): ViewStyle => ({ minHeight: 50, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: line });
+const rowStyle = (first: boolean, line: string): ViewStyle => ({ ...rowWrap, minHeight: 50, paddingVertical: 8, borderTopWidth: first ? 0 : 1, borderTopColor: line });
 
 /**
  * A settings-like row inside a `RowsCard`: title left, grey value right.
@@ -59,8 +60,8 @@ export function ValueRow({ title, value, onPress, icon, first, chevron, bold, ch
   const inner = (
     <>
       {icon ? <Icon name={icon} size={22} /> : null}
-      <View style={{ flex: 1, minWidth: 0 }}><T lh={22}>{title}</T></View>
-      {children ?? (value ? <View style={{ maxWidth: '55%' }}><T size={15} lh={20} w={bold ? 600 : 400} color={bold ? 'ink' : 'sub'} style={{ textAlign: 'right' }}>{value}</T></View> : null)}
+      <View style={rowMain}><T lh={22}>{title}</T></View>
+      {children ?? (value ? <View style={{ flexShrink: 1 }}><T size={15} lh={20} w={bold ? 600 : 400} color={bold ? 'ink' : 'sub'} style={{ textAlign: 'right' }}>{value}</T></View> : null)}
       {chevron ? <Icon name="go" size={18} color="sub" /> : null}
     </>
   );
@@ -76,7 +77,7 @@ export function InputRow({ title, value, onChangeText, placeholder, first, maxLe
   return (
     <ValueRow title={title} first={first}>
       <Field value={value} onChangeText={onChangeText} placeholder={placeholder} size={15} lh={20} maxLength={maxLength} accessibilityLabel={title}
-        style={{ maxWidth: '55%', minWidth: 90, minHeight: 44, textAlign: 'right', paddingVertical: 12, marginVertical: -4 }} />
+        style={{ flexGrow: 1, flexBasis: 120, minHeight: 44, textAlign: 'right', paddingVertical: 12, marginVertical: -4 }} />
     </ValueRow>
   );
 }

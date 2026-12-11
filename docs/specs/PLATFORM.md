@@ -1197,6 +1197,24 @@ type RestoreSnapshot = { id: Id, createdAt: Ms, expiresAt: Ms, path: string }
 | PLATFORM-Privacy-25 | P4 | component | Restore dry run | File is picked | Counts per area show before anything applies |
 | PLATFORM-Privacy-26 | P4 | e2e (Playwright) | Web build with sample data | Export then erase then restore (web file API) | Data returns, as proof of the round trip |
 | PLATFORM-Privacy-27 | P2 | unit | Add a person | First time | The third party warning shows once |
+| SEC-Screen-01 | P1 | unit | A screen uses `useSecureScreen('lock')` | Mounts, then unmounts | Capture is blocked while mounted and allowed again after |
+| SEC-Screen-02 | P1 | unit | `on` is false, then true, then false | Hook rerenders | Blocks only while `on` is true |
+| SEC-Screen-03 | P1 | unit | The native call rejects | Hook mounts | Nothing throws |
+| SEC-Url-01 | P1 | unit | https, http, tel, mailto links | `safeUrl` runs | Returned as given |
+| SEC-Url-02 | P1 | unit | javascript, intent, file, content, data, market, control characters, bare host | `safeUrl` runs | Null |
+| SEC-Url-03 | P1 | unit | A typed phone number | `telUrl` runs | Digits and a leading plus only, null without digits |
+| SEC-Import-01 | P4 | unit | A real export | `checkImport` runs | ok with the data of known stores |
+| SEC-Import-02 | P4 | unit | Too big, not JSON, wrong shape | `checkImport` runs | Refused with a reason |
+| SEC-Import-03 | P4 | unit | A store version above ours, and an unknown store | `checkImport` runs | `newer` refusal, unknown store dropped |
+| SEC-Import-04 | P4 | unit | `__proto__` or `constructor` key at any depth | `checkImport` runs | `unsafe-key` and no prototype pollution |
+| SEC-Export-01 | P1 | unit | Vault index entry with `plain` and `name` | Export builds | Neither is in the file |
+| SEC-Export-02 | P1 | unit | Other stores | Export builds | Pass through, file name has only the date |
+| SEC-Export-03 | P1 | unit | Live snapshot | Export builds | Snapshot is not changed |
+| SEC-NoteLock-01 | P1 | unit | Unlocked note, app away longer than 30 s | App returns | Locked again |
+| SEC-NoteLock-02 | P1 | unit | Unlocked note, short trip away | App returns | Still open |
+| SEC-NoteLock-03 | P1 | unit | Unlocked note, clock set back while away | App returns | Locked again |
+| SEC-Manifest-01 | P1 | unit | `app.json` | Android block read | Storage, overlay and write-contacts permissions are blocked |
+| SEC-Manifest-02 | P1 | unit | `app.json` | Android block read | No permission is both asked and blocked, backup off |
 
 ---
 

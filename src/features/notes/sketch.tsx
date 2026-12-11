@@ -15,6 +15,7 @@ export type Tool = (typeof TOOLS)[number];
 /** The four fixed inks. The eraser is not an ink: it removes the strokes it touches. */
 const INK: Record<Exclude<Tool, 'Eraser'>, Omit<Stroke, 'd'>> = {
   Pen: { color: '#17140f', width: 5 },
+  // lg-allow: a stroke width, not a box
   Marker: { color: '#cf3a1c', width: 14, opacity: 0.45 },
   Ruler: { color: '#17140f', width: 5 },
 };

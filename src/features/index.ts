@@ -26,6 +26,7 @@ import './reading/store';
 import './recap/store';
 import './places/store';
 import './salon/store';
+import './search/store';
 import './screentime/store';
 import './sips/store';
 import './squad/store';

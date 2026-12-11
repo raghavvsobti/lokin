@@ -10,6 +10,7 @@ import { haptic } from '@/lib/haptics';
 
 import { F, useTheme } from '@/theme';
 import { Icon, T, inputStyle } from '@/ui';
+import { rowMain, rowWrap } from '@/features/fx/rowfit';
 
 export const tapHaptic = (): void => haptic.tap();
 export const doneHaptic = (): void => haptic.success();
@@ -28,7 +29,7 @@ export function useBackGuard(active: boolean, onBlock: () => void): void {
 
 /**
  * A group row (canvas `group()` row) whose right-hand value is a text input
- * styled exactly like the static value: 15px, sub color, right aligned, max 55%.
+ * styled exactly like the static value: 15px, sub color, right aligned.
  */
 export function EditRow({ lead, title, sub, value, onChangeText, placeholder, prefix, suffix, keyboardType, first, onBlur }: {
   lead?: ReactNode;
@@ -54,7 +55,7 @@ export function EditRow({ lead, title, sub, value, onChangeText, placeholder, pr
       <View style={{ width: '46%', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
         {prefix && value ? <T size={15} lh={20} color="sub" style={{ marginRight: 2 }}>{prefix.trim()}</T> : null}
         <TextInput value={value} onChangeText={onChangeText} onBlur={onBlur} placeholder={placeholder} placeholderTextColor={c.sub} keyboardType={keyboardType}
-          accessibilityLabel={title} numberOfLines={1}
+          accessibilityLabel={title}
           style={[inputStyle(c.ink, 15, 20, false), { flex: 1, minWidth: 0, minHeight: 44, textAlign: 'right' }]} />
         {suffix && value ? <T size={15} lh={20} color="sub" style={{ marginLeft: 4 }}>{suffix.trim()}</T> : null}
       </View>
@@ -102,12 +103,12 @@ export function CycleRow({ title, sub, value, onPress, first }: { title: string;
   const { c } = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}, ${value}`} accessibilityHint="Tap to change"
-      style={({ pressed }) => ({ minHeight: 50, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.line, opacity: pressed ? 0.6 : 1 })}>
-      <View style={{ flex: 1, minWidth: 0 }}>
+      style={({ pressed }) => ({ ...rowWrap, minHeight: 50, paddingVertical: 8, borderTopWidth: first ? 0 : 1, borderTopColor: c.line, opacity: pressed ? 0.6 : 1 })}>
+      <View style={rowMain}>
         <T lh={22}>{title}</T>
         {sub ? <T size={14} lh={19} color="sub">{sub}</T> : null}
       </View>
-      <T size={15} lh={20} color="sub" style={{ maxWidth: '55%', textAlign: 'right' }}>{value}</T>
+      <T size={15} lh={20} color="sub" style={{ flexShrink: 1, textAlign: 'right' }}>{value}</T>
     </Pressable>
   );
 }

@@ -152,7 +152,7 @@ export default function ListAdd() {
           <ValueRow first title="How many"><Stepper value={qty} onChange={mark(setQty)} min={1} max={99} label="how many" /></ValueRow>
         )}
         {w ? (
-          <ValueRow title="Priority"><View style={{ maxWidth: '60%' }}><Pills options={PRIORITIES} value={priority} onChange={mark(setPriority)} wrap /></View></ValueRow>
+          <ValueRow title="Priority"><View style={{ flexShrink: 1 }}><Pills options={PRIORITIES} value={priority} onChange={mark(setPriority)} wrap /></View></ValueRow>
         ) : (
           <ValueRow title="Aisle" value={aisle} onPress={() => setAisleOpen(true)} chevron />
         )}

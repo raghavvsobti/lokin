@@ -1,4 +1,4 @@
-import { addressLine, distanceM, distanceText, mapsUrl, nearestSaved, shareText, stepToward, zoomFor } from '../logic';
+import { addressLine, distanceM, distanceText, fanOffsets, fanOut, firstName, fitTarget, friendLines, geoKey, mapsUrl, nearestSaved, needsGeocode, popDelay, shareText, stepToward, zoomFor } from '../logic';
 
 const DUBAI = { lat: 25.2048, lng: 55.2708 };
 const MARINA = { lat: 25.0805, lng: 55.1403 };
@@ -44,5 +44,53 @@ describe('places logic', () => {
     expect(zoomFor(120)).toBe(15);
     expect(zoomFor(2000)).toBe(12.5);
     expect(zoomFor(null)).toBe(15);
+  });
+
+  it('SQUAD-Map-60 the cache key is per person and per city, ignoring case and spacing', () => {
+    expect(geoKey('p1', ' Dubai ')).toBe('p1|dubai');
+    expect(geoKey('p1', 'New   York')).toBe('p1|new york');
+    expect(geoKey('p2', 'Dubai')).not.toBe(geoKey('p1', 'Dubai'));
+  });
+  it('SQUAD-Map-61 only people with a city and no cached spot need a lookup, once', () => {
+    const people = [{ id: 'a', city: 'Dubai' }, { id: 'b', city: ' ' }, { id: 'c' }, { id: 'd', city: 'Pune', deletedAt: 5 }, { id: 'e', city: 'Pune' }];
+    expect(needsGeocode(people, {}).map((x) => x.id)).toEqual(['a', 'e']);
+    expect(needsGeocode(people, { [geoKey('a', 'Dubai')]: DUBAI }).map((x) => x.id)).toEqual(['e']);
+    expect(needsGeocode(people, {}, new Set([geoKey('e', 'Pune')])).map((x) => x.id)).toEqual(['a']);
+    expect(needsGeocode([{ id: 'a', city: 'Abu Dhabi' }], { [geoKey('a', 'Dubai')]: DUBAI })).toHaveLength(1);
+  });
+  it('SQUAD-Map-62 a lone bubble stays put and a group fans into a ring with room between bubbles', () => {
+    expect(fanOffsets(1)).toEqual([[0, 0]]);
+    expect(fanOffsets(2)[0]![0]).toBeCloseTo(0, 5);
+    expect(fanOffsets(2)[0]![1]).toBeLessThan(0);
+    for (const n of [2, 3, 5, 8]) {
+      const o = fanOffsets(n, 56);
+      expect(o).toHaveLength(n);
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) expect(Math.hypot(o[i]![0] - o[j]![0], o[i]![1] - o[j]![1])).toBeGreaterThanOrEqual(56);
+    }
+  });
+  it('SQUAD-Map-63 pins in the same city fan out and pins elsewhere do not', () => {
+    const o = fanOut([{ id: 'b', ...DUBAI }, { id: 'a', ...DUBAI }, { id: 'c', ...MARINA }, { id: 'd', lat: DUBAI.lat + 0.00001, lng: DUBAI.lng }]);
+    expect(o.c).toEqual([0, 0]);
+    expect(new Set([o.a, o.b, o.d].map((x) => x!.join())).size).toBe(3);
+    expect(fanOut([{ id: 'b', ...DUBAI }, { id: 'a', ...DUBAI }])).toEqual(fanOut([{ id: 'a', ...DUBAI }, { id: 'b', ...DUBAI }]));
+  });
+  it('SQUAD-Map-64 fit target is nothing, one point, or the box around everyone', () => {
+    expect(fitTarget([])).toEqual({ kind: 'none' });
+    expect(fitTarget([DUBAI])).toEqual({ kind: 'point', at: DUBAI });
+    expect(fitTarget([DUBAI, { lat: DUBAI.lat + 0.0001, lng: DUBAI.lng }]).kind).toBe('point');
+    expect(fitTarget([DUBAI, MARINA, { lat: 19.07, lng: 72.87 }])).toEqual({ kind: 'bounds', bounds: [55.1403, 19.07, 72.87, 25.2048] });
+  });
+  it('SQUAD-Map-65 the card says the city is one you saved, and when you last spoke', () => {
+    expect(friendLines('Rohan Mehta', 'Dubai', 3)).toEqual({ title: 'Rohan Mehta', where: 'Dubai', last: 'Last spoke 3 days ago', honest: 'Pinned in Dubai because you saved it. Not their live spot.' });
+    expect(friendLines('Nani', 'Pune', null).last).toBe('No call logged yet');
+    expect(friendLines('Nani', 'Pune', 0).last).toBe('Last spoke today');
+    expect(friendLines('Nani', 'Pune', 1).last).toBe('Last spoke yesterday');
+    expect(firstName('Rohan Mehta')).toBe('Rohan');
+    expect(firstName('  Asha ')).toBe('Asha');
+  });
+  it('SQUAD-Map-66 the spring-in stagger is capped', () => {
+    expect(popDelay(0)).toBe(0);
+    expect(popDelay(3)).toBe(210);
+    expect(popDelay(40)).toBe(560);
   });
 });

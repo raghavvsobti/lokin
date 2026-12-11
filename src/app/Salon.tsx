@@ -9,6 +9,7 @@ import { go } from '@/lib/routes';
 import { useDayKey } from '@/lib/time';
 import { HERO, TINT, useTheme } from '@/theme';
 import { Btn, EmptyState, Group, Header, Hero, Icon, IconBtn, Screen, Section, T, TextBtn } from '@/ui';
+import { rowMain, rowWrap } from '@/features/fx/rowfit';
 
 /** Artboard: design/screens/Salon.dc.html */
 
@@ -19,18 +20,18 @@ function VisitRow({ v, index, count }: { v: Visit; index: number; count: number 
   return (
     <Pressable onPress={() => go('SalonVisit', { id: v.id })} accessibilityRole="button" accessibilityLabel={rowLabel(v, formatDay(v.date, 'long'))}
       style={({ pressed }) => [{
-        minHeight: 64, paddingVertical: 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.card,
+        ...rowWrap, minHeight: 64, paddingVertical: 8, paddingHorizontal: 16, backgroundColor: c.card,
         borderTopWidth: index === 0 ? 0 : 1, borderTopColor: c.line,
         borderTopLeftRadius: index === 0 ? 22 : 0, borderTopRightRadius: index === 0 ? 22 : 0,
         borderBottomLeftRadius: index === count - 1 ? 22 : 0, borderBottomRightRadius: index === count - 1 ? 22 : 0,
       }, pressed && { opacity: 0.6 }]}>
       <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: TINT[index % TINT.length], alignItems: 'center', justifyContent: 'center' }}><Icon d={GLOW_ICONS.scissors} size={26} /></View>
-      <View style={{ flex: 1, minWidth: 0 }}>
+      <View style={rowMain}>
         <T lh={22}>{formatDay(v.date, 'short')}</T>
         {sub ? <T size={14} lh={19} color="sub">{sub}</T> : null}
       </View>
       {v.price ? (
-        <View style={{ maxWidth: '55%', flexShrink: 1, alignItems: 'flex-end' }}>
+        <View style={{ flexShrink: 1, alignItems: 'flex-end' }}>
           <T size={15} lh={20} color="sub" style={{ textAlign: 'right' }}>{formatMoney(v.price)}</T>
         </View>
       ) : null}

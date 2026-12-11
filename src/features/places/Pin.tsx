@@ -1,7 +1,76 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { HERO } from '@/theme';
-import { View } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
+import { Pressable, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
+
+import { Face } from '@/features/squad/parts';
+import { T } from '@/ui';
+
+import { firstName } from './logic';
+import type { FriendPin } from './LiveMap';
+
+const CREAM = '#fbf8f1';
+const INK = '#17140f';
+/** Bubble, pointer and name label. The pointer tip sits `TIP` px below the middle of the marker. */
+export const BUBBLE = 56;
+const POINTER = 8;
+const LABEL = 20;
+/** How far to push a marker up so the pointer tip lands on its spot (marker is anchored at its centre). */
+export const TIP_LIFT = (BUBBLE + POINTER + LABEL) / 2 - (BUBBLE + POINTER);
+
+/** A bubble with a white ring and a small pointer, springing in after `delay` ms. Snap Map style. */
+function Bubble({ children, name, delay, selected, onPress, label, tone }: { children: ReactNode; name: string; delay: number; selected?: boolean; onPress?: () => void; label: string; tone?: string }) {
+  const reduce = useReducedMotion();
+  const pop = useSharedValue(reduce ? 1 : 0);
+  const sel = useSharedValue(selected ? 1 : 0);
+  useEffect(() => {
+    if (!reduce) pop.value = withDelay(delay, withSpring(1, { damping: 9, stiffness: 180, mass: 0.8 }));
+  }, [delay, reduce, pop]);
+  useEffect(() => {
+    sel.value = reduce ? (selected ? 1 : 0) : withSpring(selected ? 1 : 0, { damping: 12, stiffness: 260 });
+  }, [selected, reduce, sel]);
+  const st = useAnimatedStyle(() => ({ opacity: Math.min(1, pop.value * 2), transform: [{ scale: pop.value * (1 + 0.14 * sel.value) }] }));
+  return (
+    <Animated.View style={[{ alignItems: 'center', height: BUBBLE + POINTER + LABEL, minWidth: BUBBLE }, st]}>
+      {/* The pointer: a square turned 45 degrees, painted first so the bubble covers its top half. */}
+      <View style={{ position: 'absolute', top: BUBBLE - 6, width: 12, height: 12, backgroundColor: selected ? (tone ?? INK) : CREAM, transform: [{ rotate: '45deg' }] }} />
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!selected }} hitSlop={4}
+        style={{ width: BUBBLE, height: BUBBLE, borderRadius: BUBBLE / 2, backgroundColor: CREAM, alignItems: 'center', justifyContent: 'center', borderWidth: selected ? 3 : 0, borderColor: tone ?? INK, elevation: 5, shadowColor: INK, shadowOpacity: 0.3, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } }}>
+        {children}
+      </Pressable>
+      <View style={{ minHeight: LABEL, maxWidth: 120, paddingHorizontal: 7, borderRadius: LABEL / 2, backgroundColor: INK, justifyContent: 'center', marginTop: POINTER }}>
+        <T size={12} lh={16} w={700} color={CREAM} center>{name}</T>
+      </View>
+    </Animated.View>
+  );
+}
+
+/** A friend on the map: their face in a ringed bubble, first name under it. */
+export function FriendBubble({ f, selected, onPress }: { f: FriendPin; selected: boolean; onPress: () => void }) {
+  return (
+    <Bubble name={firstName(f.name)} delay={f.delay} selected={selected} onPress={onPress} label={`${f.name}, saved in ${f.city}`}>
+      <Face p={f.person} size={BUBBLE - 8} />
+    </Bubble>
+  );
+}
+
+/** You: your initial in a bubble, with the pulse ring breathing out behind it. */
+export function MeBubble({ initial }: { initial: string }) {
+  const reduce = useReducedMotion();
+  const p = useSharedValue(0);
+  useEffect(() => {
+    if (!reduce) p.value = withRepeat(withTiming(1, { duration: 1800, easing: Easing.out(Easing.quad) }), -1, false);
+  }, [reduce, p]);
+  const ring = useAnimatedStyle(() => ({ opacity: 0.45 * (1 - p.value), transform: [{ scale: 0.6 + p.value * 1.4 }] }));
+  return (
+    <View accessibilityLabel="You" style={{ width: 96, height: 96, alignItems: 'center', justifyContent: 'center' }}>
+      <Animated.View style={[{ position: 'absolute', width: 64, height: 64, borderRadius: 32, backgroundColor: HERO.pop }, ring]} />
+      <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: HERO.pop, borderWidth: 3, borderColor: CREAM, alignItems: 'center', justifyContent: 'center', elevation: 5 }}>
+        <T size={18} lh={22} w={700} title color={INK}>{initial}</T>
+      </View>
+    </View>
+  );
+}
 
 /**
  * The pin that stays in the middle of the map while the map moves under it. It lifts while

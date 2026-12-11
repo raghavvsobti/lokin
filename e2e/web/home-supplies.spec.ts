@@ -32,8 +32,9 @@ test('STASH-SupplyItem-08 Bought it then Save shows the buy in history and updat
 
 test('STASH-Supplies-14 a long-pressed item can be deleted, with Undo offered', async ({ app }) => {
   await addMilk(app, false);
-  await app.getByLabel(/^Milk, /).click({ button: 'right' }).catch(() => undefined);
-  await app.getByLabel(/^Milk, /).dispatchEvent('contextmenu');
+  // The row is the link. The drain meter next to it carries its own "Milk, 100% left" label.
+  await app.getByRole('link', { name: /^Milk, / }).click({ button: 'right' }).catch(() => undefined);
+  await app.getByRole('link', { name: /^Milk, / }).dispatchEvent('contextmenu');
   const del = app.getByText('Delete', { exact: true });
   if (await del.count()) {
     await del.first().click();

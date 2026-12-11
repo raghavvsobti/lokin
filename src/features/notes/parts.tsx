@@ -11,6 +11,7 @@ import { Btn, ConfirmSheet, Icon, Pills, Sheet as ModalSheet, T, inputStyle } fr
 import { snippet, subOf, titleOf, whenLabel } from './format';
 import { unlock, unlocked } from './lock';
 import { COLORS, IDEAS_ID, type Attachment, type Folder, type FolderColor, type Note } from './store';
+import { rowMain, rowTrail, rowWrap } from '@/features/fx/rowfit';
 
 export const FOLDER_BG: Record<FolderColor, string> = { lime: HERO.pop, lav: HERO.sky, pink: HERO.rose, yellow: HERO.butter };
 const TILE_ORDER = [HERO.pop, HERO.sky, HERO.rose, HERO.butter];
@@ -164,16 +165,16 @@ export function NoteRow({ n, atts, pos = 'only', sub, onPress, onLongPress, onSw
       <Pressable onPress={onPress ?? (() => void openNote(n))} onLongPress={onLongPress} accessibilityRole="button" accessibilityLabel={noteLabel(n, atts)}
         accessibilityActions={actions?.map((a) => ({ name: a.name, label: a.label }))}
         onAccessibilityAction={(e) => actions?.find((a) => a.name === e.nativeEvent.actionName)?.run()}
-        style={({ pressed }) => [{ minHeight: 50, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: pos === 'first' || pos === 'only' ? 0 : 1, borderTopColor: c.line, opacity: pressed ? 0.6 : 1 }]}>
+        style={({ pressed }) => [{ ...rowWrap, minHeight: 50, paddingVertical: 8, borderTopWidth: pos === 'first' || pos === 'only' ? 0 : 1, borderTopColor: c.line, opacity: pressed ? 0.6 : 1 }]}>
         {lead ? <Icon name={lead} /> : null}
-        <View style={{ flex: 1, minWidth: 0 }}>
+        <View style={rowMain}>
           <T lh={22}>{titleOf(n)}</T>
           {sub ?? <T size={14} lh={19} color="sub">{subOf(n, false, atts)}</T>}
         </View>
-        <View style={{ maxWidth: '40%', flexShrink: 1, alignItems: 'flex-end' }}>
-          <T size={15} lh={20} color="sub" style={{ textAlign: 'right' }}>{whenLabel(line)}</T>
+        <View style={rowTrail}>
+          <T size={15} lh={20} color="sub" style={{ flexShrink: 1, textAlign: 'right' }}>{whenLabel(line)}</T>
+          <Icon name="go" size={18} color="sub" />
         </View>
-        <Icon name="go" size={18} color="sub" />
       </Pressable>
     </View>
   );

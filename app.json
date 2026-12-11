@@ -29,6 +29,12 @@
         "SCHEDULE_EXACT_ALARM",
         "USE_BIOMETRIC",
         "VIBRATE"
+      ],
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.WRITE_CONTACTS",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ]
     },
     "web": {

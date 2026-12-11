@@ -64,3 +64,83 @@ export function zoomFor(accuracy: number | null | undefined): number {
   if (accuracy <= 300) return 15;
   return 12.5;
 }
+
+/* ---------- friends on the map ---------- */
+
+/** What the places store caches for one geocoded city. */
+export type Geo = Record<string, Spot>;
+
+/** Cache key for one person's city. A new city or a rename of the city gives a new key, so it geocodes again. */
+export const geoKey = (personId: string, city: string): string => `${personId}|${city.trim().toLowerCase().replace(/\s+/g, ' ')}`;
+
+type CityPerson = { id: string; city?: string | null; deletedAt?: unknown };
+
+/** People with a city that has no cached position yet, in list order. Deleted people and blank cities are skipped. */
+export function needsGeocode<P extends CityPerson>(people: readonly P[], cache: Geo, tried: ReadonlySet<string> = new Set()): { id: string; city: string; key: string }[] {
+  const out: { id: string; city: string; key: string }[] = [];
+  for (const p of people) {
+    const city = p.city?.trim();
+    if (!city || (p.deletedAt != null && p.deletedAt !== null)) continue;
+    const key = geoKey(p.id, city);
+    if (!cache[key] && !tried.has(key)) out.push({ id: p.id, city, key });
+  }
+  return out;
+}
+
+/** The first word of a name: the label under a bubble. */
+export const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? '';
+
+/**
+ * Pixel offsets that fan `n` bubbles of `size` px around one point so none overlap. One bubble
+ * stays put. The first goes straight up, then clockwise. Pixels, not degrees, so the ring
+ * looks the same at every zoom.
+ */
+export function fanOffsets(n: number, size = 56): [number, number][] {
+  if (n <= 1) return [[0, 0]];
+  const r = Math.max(size * 0.7, (size + 6) / (2 * Math.sin(Math.PI / n)));
+  return Array.from({ length: n }, (_, i) => {
+    const a = -Math.PI / 2 + (2 * Math.PI * i) / n;
+    return [Math.round(r * Math.cos(a) * 10) / 10, Math.round(r * Math.sin(a) * 10) / 10] as [number, number];
+  });
+}
+
+export type Pin = Spot & { id: string };
+
+/** Offset for every pin: pins that share a place (about 100 m) fan out, lone pins get [0, 0]. */
+export function fanOut(pins: readonly Pin[], size = 56): Record<string, [number, number]> {
+  const groups = new Map<string, Pin[]>();
+  for (const p of pins) {
+    const k = `${p.lat.toFixed(3)},${p.lng.toFixed(3)}`;
+    groups.set(k, [...(groups.get(k) ?? []), p]);
+  }
+  const out: Record<string, [number, number]> = {};
+  for (const list of groups.values()) {
+    const sorted = [...list].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    const offs = fanOffsets(sorted.length, size);
+    sorted.forEach((p, i) => { out[p.id] = offs[i]!; });
+  }
+  return out;
+}
+
+/** west, south, east, north: the order MapLibre wants. */
+export type Bounds = [number, number, number, number];
+export type FitTarget = { kind: 'none' } | { kind: 'point'; at: Spot } | { kind: 'bounds'; bounds: Bounds };
+
+/** Where the camera should go to show every spot. One spot is a point to fly to, no spots is nothing. Does not handle the date line. */
+export function fitTarget(spots: readonly Spot[]): FitTarget {
+  if (!spots.length) return { kind: 'none' };
+  let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+  for (const p of spots) { w = Math.min(w, p.lng); e = Math.max(e, p.lng); s = Math.min(s, p.lat); n = Math.max(n, p.lat); }
+  // Spots within about 100 m of each other are one point.
+  if (e - w < 0.001 && n - s < 0.001) return { kind: 'point', at: { lat: (n + s) / 2, lng: (e + w) / 2 } };
+  return { kind: 'bounds', bounds: [w, s, e, n] };
+}
+
+/** The lines on a friend's card. Honest: the city is one you saved for them, not where they are. */
+export function friendLines(name: string, city: string, daysSince: number | null): { title: string; where: string; last: string; honest: string } {
+  const last = daysSince == null ? 'No call logged yet' : daysSince <= 0 ? 'Last spoke today' : daysSince === 1 ? 'Last spoke yesterday' : `Last spoke ${daysSince} days ago`;
+  return { title: name, where: city, last, honest: `Pinned in ${city} because you saved it. Not their live spot.` };
+}
+
+/** Stagger for bubble number `i` springing in, capped so a big squad does not wait. */
+export const popDelay = (i: number): number => Math.min(i, 8) * 70;

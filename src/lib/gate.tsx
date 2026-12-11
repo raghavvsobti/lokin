@@ -1,5 +1,6 @@
 import * as LocalAuthentication from 'expo-local-authentication';
 import { router, useSegments } from 'expo-router';
+import * as ScreenCapture from 'expo-screen-capture';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, Linking, Platform, Pressable, View } from 'react-native';
 
@@ -146,6 +147,14 @@ export function Gate({ children, lockExtra }: { children: ReactNode; /** Shown u
   }, [hydrated, unlock]);
 
   const showLock = lockOn && locked;
+  // While the lock covers the app, screenshots and the recents thumbnail are blocked (FLAG_SECURE),
+  // so the app switcher never shows what is under the lock.
+  const covered = showLock || (lockOn && peek);
+  useEffect(() => {
+    if (Platform.OS === 'web' || !covered) return undefined;
+    void Promise.resolve(ScreenCapture.preventScreenCaptureAsync('gate')).catch(() => undefined);
+    return () => { void Promise.resolve(ScreenCapture.allowScreenCaptureAsync('gate')).catch(() => undefined); };
+  }, [covered]);
   useEffect(() => setLockedState(showLock), [showLock]);
 
   const cover = !hydrated || target !== null;

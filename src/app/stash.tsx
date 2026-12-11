@@ -23,6 +23,7 @@ import { useVaultDocs } from '@/features/vault/docs';
 import { useVault } from '@/features/vault/store';
 import { HERO, useTheme } from '@/theme';
 import { Card, Icon, Note, Screen, Section, T, TabHeader, type IconName } from '@/ui';
+import { rowMain, rowTrail, rowWrap } from '@/features/fx/rowfit';
 
 /** Artboard: design/screens/Things.dc.html */
 
@@ -40,16 +41,16 @@ function Lines({ lines }: { lines: Line[] }) {
       {lines.map((l, i) => (
         <SwipeRow key={l.key} onDelete={l.onDismiss} label={l.title} actionLabel="Dismiss">
           <Pressable onPress={() => go(l.to, l.params)} accessibilityRole="button" accessibilityLabel={`${l.title}, ${l.spoken ?? l.trail}`}
-            style={({ pressed }) => ({ minHeight: 50, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line, opacity: pressed ? 0.6 : 1 })}>
+            style={({ pressed }) => ({ ...rowWrap, minHeight: 50, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.line, opacity: pressed ? 0.6 : 1 })}>
             {l.icon}
-            <View style={{ flex: 1, minWidth: 0 }}>
+            <View style={rowMain}>
               <T lh={22}>{l.title}</T>
               {l.sub ? <T size={14} lh={19} color="sub">{l.sub}</T> : null}
             </View>
-            <View style={{ maxWidth: '55%', flexShrink: 1, alignItems: 'flex-end' }}>
-              <T size={15} lh={20} w={600} color="sub" style={{ textAlign: 'right' }}>{l.trail}</T>
+            <View style={rowTrail}>
+              <T size={15} lh={20} w={600} color="sub" style={{ flexShrink: 1, textAlign: 'right' }}>{l.trail}</T>
+              <Icon name="go" size={18} color="sub" />
             </View>
-            <Icon name="go" size={18} color="sub" />
           </Pressable>
         </SwipeRow>
       ))}

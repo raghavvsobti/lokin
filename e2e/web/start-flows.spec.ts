@@ -132,10 +132,12 @@ test('START-Settings-19 Dark appearance survives a reload', async ({ page }) => 
     .toBe('dark');
 });
 
-test('START-TabHeader-13 keyboard focus moves logo, bell, avatar', async ({ app }) => {
+test('START-TabHeader-13 keyboard focus moves logo, search, bell, avatar', async ({ app }) => {
   await app.goto('/squad');
   await expect(app.getByRole('button', { name: 'lokin home' })).toBeVisible();
   await app.getByRole('button', { name: 'lokin home' }).focus();
+  await app.keyboard.press('Tab');
+  await expect(app.getByRole('button', { name: 'Search' })).toBeFocused();
   await app.keyboard.press('Tab');
   await expect(app.getByRole('button', { name: /^Notifications/ })).toBeFocused();
   await app.keyboard.press('Tab');

@@ -81,7 +81,7 @@ export default function Exercise() {
         <Card>
           {ex.tips.map((t, i) => (
             <View key={t} style={{ flexDirection: 'row', gap: 6 }}>
-              <T lh={24} style={{ width: 20 }}>{`${i + 1}.`}</T>
+              <T lh={24} style={{ minWidth: 22 }}>{`${i + 1}.`}</T>
               <T lh={24} style={{ flex: 1 }}>{t}</T>
             </View>
           ))}

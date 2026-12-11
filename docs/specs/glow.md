@@ -1252,6 +1252,19 @@ The lock screen setting is `settings.emergencyOnLock: boolean` in `@/lib/setting
 | GLOW-Emergency-23 | P1 | component | Screen reader | Focus edit icon | "Edit First contact" [R10] |
 | GLOW-Emergency-40 | P1 | component | Emergency number editor with 1 digit | Press Done | Buzzes once, nothing saved, red "Use 2 to 5 digits.", gone once fixed |
 
+### Layout guard and fill gauges (large font, dark mode)
+
+| ID | Phase | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| LG1 | P1 | unit | Source of the Glow, Brain and Stash screens | Scan for `numberOfLines` | None. Names and titles wrap |
+| LG2 | P1 | unit | Same sources | Scan for a fixed `width:` on a text box | None. Use `minWidth` or flex |
+| LG3 | P1 | unit | Same sources | Scan for `maxWidth: 'NN%'` | None. Rows use `rowWrap`, `rowMain`, `rowTrail` from `fx/rowfit.ts`, so the value drops under the title when space is short |
+| LG4 | P1 | unit | Same sources | Scan for `textTransform: 'uppercase'` and ALL CAPS literals | None |
+| LG5 | P1 | unit | Same sources | Scan rows of 3 or more flex buttons | Each has `flexWrap` |
+| LG6 | P1 | unit | Same sources | Scan `<Hero>` blocks for `c.sub`, `c.ink`, `c.tint` | None. Hero text is dark by default |
+| FX-Gauge-01 to 05 | P1 | unit | `fx/gauge-shape.ts`, `fx/Gauges.tsx` | Clamp, level, paths, bar heights, plain fallbacks | Values as in `fx/__tests__/gauges.test.tsx`. Native draws the same with Skia and a spring, still when reduce motion is on |
+| GLOW-Sips-19 | P1 | component | No cups in 7 days | Open Sip check | The week chart is replaced by "Log a cup and the week fills in here." No fake bars |
+
 ## Cross-feature contracts
 
 ### Selectors this group publishes in `src/lib/stats.ts` (P1)

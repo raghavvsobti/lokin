@@ -1,4 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
+import { useSecureScreen } from '@/features/security/secureScreen';
 import { useRef, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
@@ -11,6 +12,7 @@ import { localePrefs } from '@/lib/format';
 import { useNow } from '@/lib/time';
 import { useTheme } from '@/theme';
 import { Btn, ConfirmSheet, Field, Header, Icon, Note, Screen, Section, Sheet, T, Nudge, refuse, type NudgeRef } from '@/ui';
+import { rowMain, rowWrap } from '@/features/fx/rowfit';
 
 /** Artboard: design/screens/Emergency.dc.html. `?ro=1` is the read only card shown on the lock screen. */
 
@@ -30,12 +32,12 @@ function Row({ title, value, onPress, first, label, hint }: { title: string; val
   const { c } = useTheme();
   const body = (
     <>
-      <T lh={22} style={{ flex: 1 }}>{title}</T>
-      {value ? <T size={15} lh={20} color="sub" style={{ maxWidth: '55%', textAlign: 'right' }}>{value}</T>
+      <T lh={22} style={rowMain}>{title}</T>
+      {value ? <T size={15} lh={20} color="sub" style={{ flexShrink: 1, textAlign: 'right' }}>{value}</T>
         : onPress ? <T size={15} lh={20} w={600} color="sub">Add</T> : null}
     </>
   );
-  const st = { minHeight: 50, paddingVertical: 8, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.line };
+  const st = { ...rowWrap, minHeight: 50, paddingVertical: 8, borderTopWidth: first ? 0 : 1, borderTopColor: c.line };
   return onPress ? (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label ?? (value ? `${title}, ${value}` : `${title}, add`)} accessibilityHint={hint}
       style={({ pressed }) => [st, pressed && { opacity: 0.6 }]}>{body}</Pressable>
@@ -44,6 +46,8 @@ function Row({ title, value, onPress, first, label, hint }: { title: string; val
 
 export default function Emergency() {
   const { c } = useTheme();
+  // Blood group, allergies and contacts stay out of screenshots and recents.
+  useSecureScreen('emergency');
   const { ro } = useLocalSearchParams<{ ro?: string }>();
   const readOnly = ro === '1';
   const at = useNow();
@@ -89,10 +93,10 @@ export default function Emergency() {
         <Pressable onPress={callable ? () => dial(dialString(p.phone)) : readOnly ? undefined : editIt} onLongPress={readOnly ? undefined : editIt}
           accessibilityRole="button" accessibilityLabel={p.name || p.phone ? `${title}, ${value}${callable ? '' : ', No number'}` : `${title}, add`}
           accessibilityHint={callable ? 'Calls. Long press to edit' : 'Edit'}
-          style={({ pressed }) => ({ flex: 1, minHeight: 50, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.6 : 1 })}>
-          <T lh={22} style={{ flex: 1 }}>{title}</T>
+          style={({ pressed }) => ({ ...rowWrap, flex: 1, minHeight: 50, paddingVertical: 8, opacity: pressed ? 0.6 : 1 })}>
+          <T lh={22} style={rowMain}>{title}</T>
           {value ? (
-            <View style={{ maxWidth: '55%', alignItems: 'flex-end' }}>
+            <View style={{ flexShrink: 1, alignItems: 'flex-end' }}>
               <T size={15} lh={20} color="sub" style={{ textAlign: 'right' }}>{value}</T>
               {!callable ? <T size={13} lh={18} color="sub">No number</T> : null}
             </View>

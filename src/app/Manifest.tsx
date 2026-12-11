@@ -16,6 +16,7 @@ import { haptic } from '@/lib/haptics';
 import { HERO, useTheme } from '@/theme';
 import { Btn, Card, ConfirmSheet, DateField, Field, Flame, Group, Header, Hero, Icon, IconBtn, Screen, Section, Sheet, T } from '@/ui';
 import { manifestedDays, manifestedLine } from '@/features/manifest/logic';
+import { rowMain, rowWrap } from '@/features/fx/rowfit';
 
 /** Artboard: design/screens/Manifest.dc.html */
 
@@ -31,12 +32,12 @@ function ItemRow({ m, today, first, onOpen, onMenu }: { m: Manifestation; today:
   return (
     <View style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: first ? 0 : 1, borderTopColor: c.line }}>
       <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${m.title}, ${sub(m)}${paused ? ', paused' : ''}`}
-        style={({ pressed }) => ({ flex: 1, minHeight: 50, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.6 : 1 })}>
-        <View style={{ flex: 1, minWidth: 0 }}>
+        style={({ pressed }) => ({ ...rowWrap, flex: 1, minHeight: 50, paddingVertical: 8, opacity: pressed ? 0.6 : 1 })}>
+        <View style={rowMain}>
           <T lh={22}>{m.title}</T>
           <T size={14} lh={19} color="sub">{paused ? 'Paused' : sub(m)}</T>
         </View>
-        <T size={15} lh={20} color="sub" style={{ textAlign: 'right', maxWidth: '40%' }}>{`Day ${diffDays(m.since, today) + 1}`}</T>
+        <T size={15} lh={20} color="sub" style={{ flexShrink: 1, textAlign: 'right' }}>{`Day ${diffDays(m.since, today) + 1}`}</T>
       </Pressable>
       <Pressable onPress={onMenu} accessibilityRole="button" accessibilityLabel={`Options for ${m.title}`} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}>
         <Icon d={DOTS} size={22} sw={3} />

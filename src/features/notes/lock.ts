@@ -20,7 +20,8 @@ export function appStateChanged(state: string, at: Ms = now()): boolean {
   }
   const away = leftAt === null ? 0 : at - leftAt;
   leftAt = null;
-  if (state === 'active' && away > RELOCK_MS && unlocked.size > 0) {
+  // A clock set back while away gives a negative gap: lock rather than stay open.
+  if (state === 'active' && (away > RELOCK_MS || away < 0) && unlocked.size > 0) {
     unlocked.clear();
     return true;
   }

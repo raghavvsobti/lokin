@@ -1,34 +1,17 @@
 import { Camera, Map, Marker, type CameraRef, type ViewStateChangeEvent } from '@maplibre/maplibre-react-native';
-import { HERO } from '@/theme';
 import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { View, type NativeSyntheticEvent } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { T } from '@/ui';
 
 import type { LiveMapProps } from './LiveMap';
 import { stepToward, type Spot } from './logic';
+import { FriendBubble, MeBubble, TIP_LIFT } from './Pin';
 
 export type { LiveMapProps, LiveMapRef } from './LiveMap';
 
 /** Free OpenStreetMap vector tiles from OpenFreeMap. No key, no bill. */
 const STYLE = { light: 'https://tiles.openfreemap.org/styles/liberty', dark: 'https://tiles.openfreemap.org/styles/dark' } as const;
-
-/** Your dot: a tomato core with a ring that breathes out, like a ride app. */
-function MeDot() {
-  const reduce = useReducedMotion();
-  const p = useSharedValue(0);
-  useEffect(() => {
-    if (!reduce) p.value = withRepeat(withTiming(1, { duration: 1800, easing: Easing.out(Easing.quad) }), -1, false);
-  }, [reduce, p]);
-  const ring = useAnimatedStyle(() => ({ opacity: 0.45 * (1 - p.value), transform: [{ scale: 0.4 + p.value * 1.6 }] }));
-  return (
-    <View style={{ width: 64, height: 64, alignItems: 'center', justifyContent: 'center' }}>
-      <Animated.View style={[{ position: 'absolute', width: 40, height: 40, borderRadius: 20, backgroundColor: HERO.pop }, ring]} />
-      <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: HERO.pop, borderWidth: 3, borderColor: '#fbf8f1', elevation: 4 }} />
-    </View>
-  );
-}
 
 /** The dot glides to each new fix. It never jumps. */
 function useGlide(target: Spot | null): Spot | null {
@@ -50,13 +33,14 @@ function useGlide(target: Spot | null): Spot | null {
   return at;
 }
 
-export function LiveMap({ ref, start, me, saved, dark, onMoveStart, onSettle }: LiveMapProps) {
+export function LiveMap({ ref, start, me, saved, friends, selectedId, onPickFriend, meInitial, dark, onMoveStart, onSettle }: LiveMapProps) {
   const cam = useRef<CameraRef>(null);
   const first = useRef(start).current;
   const dot = useGlide(me);
 
   useImperativeHandle(ref, () => ({
     flyTo: (s, zoom) => cam.current?.flyTo({ center: [s.lng, s.lat], ...(zoom ? { zoom } : {}), duration: 900 }),
+    fit: (bounds, padding) => cam.current?.fitBounds(bounds, { padding, duration: 1100, easing: 'fly' }),
   }), []);
 
   const will = (e: NativeSyntheticEvent<ViewStateChangeEvent>) => { if (e.nativeEvent.userInteraction) onMoveStart(); };
@@ -79,7 +63,12 @@ export function LiveMap({ ref, start, me, saved, dark, onMoveStart, onSettle }: 
           </View>
         </Marker>
       ))}
-      {dot ? <Marker id="me" lngLat={[dot.lng, dot.lat]} anchor="center"><MeDot /></Marker> : null}
+      {friends.map((f) => (
+        <Marker key={f.id} id={`friend-${f.id}`} lngLat={[f.lng, f.lat]} anchor="center" offset={[f.offset[0], f.offset[1] + TIP_LIFT]} selected={f.id === selectedId}>
+          <FriendBubble f={f} selected={f.id === selectedId} onPress={() => onPickFriend(f.id)} />
+        </Marker>
+      ))}
+      {dot ? <Marker id="me" lngLat={[dot.lng, dot.lat]} anchor="center"><MeBubble initial={meInitial} /></Marker> : null}
     </Map>
   );
 }

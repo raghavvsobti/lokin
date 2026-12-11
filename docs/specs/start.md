@@ -1119,6 +1119,28 @@ Settings, Make it yours, Theme. Five themes: Bodega (default), Matcha, Blueprint
 | START-Tour-13 | P1 | component | Tour | Swipe lands on page 3 | Progress shows step 3 |
 | START-Tour-20 | P1 | component | Tour not seen | Opened, a feature row tapped | Marked seen, that screen opens |
 | START-Tour-21 | P1 | component | Signed in, tour not seen, no sample data | Today opens | The tour opens once; never again once seen |
+| SEARCH-Rank-01 | P1 | unit | Items with accents and capitals | Search | Case and accents are ignored |
+| SEARCH-Rank-02 | P1 | unit | "gam" | Ranked | The start of a word beats the middle of one |
+| SEARCH-Rank-03 | P1 | unit | Title and body matches | Ranked | A title match beats a body match |
+| SEARCH-Rank-04 | P1 | unit | Same match, different age | Ranked | Newer first |
+| SEARCH-Rank-05 | P1 | unit | New mid-word, old word-start | Ranked | Recency never beats a better match |
+| SEARCH-Rank-06 | P1 | unit | Two word query | Ranked | Every word must match, in any order |
+| SEARCH-Rank-07 | P1 | unit | An exact title | Ranked | It is on top |
+| SEARCH-Rank-08 | P1 | unit | Matches of two kinds | Ranked | Grouped by kind, strongest group first, counts are totals |
+| SEARCH-Rank-09 | P1 | unit | Twelve matches in one group | Ranked | Five show, "Show all 12" shows the rest |
+| SEARCH-Rank-10 | P1 | unit | A title and a query | Highlight | The matched part is bold, ignoring case and accents |
+| SEARCH-Rank-11 | P1 | unit | Seven opened results | Recents kept | Last six, newest first, each once |
+| SEARCH-Screen-01 | P1 | component | Empty search | Opened | Recent, Jump to chips; a chip opens its screen |
+| SEARCH-Screen-02 | P1 | component | Typing | 60 ms, then 130 ms | Nothing at 60 ms, grouped results with counts after |
+| SEARCH-Screen-03 | P1 | component | A person result | Tapped | Person opens with the id and it becomes a recent |
+| SEARCH-Screen-04 | P1 | component | Seven matches | Show all 7 | The group expands |
+| SEARCH-Screen-05 | P1 | component | No match | Typed | A dry line and "Add it instead" opens Quick add with the text |
+| SEARCH-Screen-06 | P1 | component | "water", "theme", "pings" | Typed | The screens are found |
+| SEARCH-Collect-01 | P1 | component | A locked note, a binned note, an open note | Collected | Only the open note; locked title and text never appear |
+| SEARCH-Collect-02 | P1 | component | A deleted person | Collected | Not found |
+| SEARCH-Collect-03 | P1 | component | Vault locked, then open, then resuming | Collected | Names only while open and not resuming |
+| SEARCH-Collect-04 | P1 | component | A habit | Collected | Opens Habit with its id |
+| SEARCH-Store-01 | P1 | component | Eight opens | Recents | Six kept, newest first |
 | START-Pings-30 | P1 | unit | All allowed | Check built | Three green rows with the next ping time |
 | START-Pings-31 | P1 | unit | Notifications blocked | Check built | Row offers phone settings |
 | START-Pings-32 | P1 | unit | Exact alarms off | Check built | Row says pings can run late, offers the fix |

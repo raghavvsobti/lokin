@@ -16,6 +16,7 @@ import { useStat } from '@/lib/stats';
 import { dayKey, useDayKey } from '@/lib/time';
 import { useTheme } from '@/theme';
 import { Btn, Card, ConfirmSheet, Field, Group, Header, Hero, IconBtn, Nudge, Pills, refuse, Screen, Section, Sheet, T, toast, Track, type NudgeRef } from '@/ui';
+import { rowMain, rowWrap } from '@/features/fx/rowfit';
 
 /** Artboard: design/screens/CarCheck.dc.html */
 
@@ -25,12 +26,12 @@ function PartRow({ s, first, unit }: { s: PartStatus; first: boolean; unit: Dist
   return (
     <Pressable onPress={() => go('CarPart', { id: s.part })} accessibilityRole="link" accessibilityLabel={label}
       style={({ pressed }) => ({ minHeight: 44, paddingVertical: 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.line, opacity: pressed ? 0.7 : 1 })}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12 }}>
-        <View style={{ flex: 1, minWidth: 0 }}>
+      <View style={rowWrap}>
+        <View style={rowMain}>
           <T w={600} lh={22}>{s.part}</T>
           <T size={14} lh={19} color="sub">{s.last ? s.done : 'Not logged yet'}</T>
         </View>
-        {s.last ? <T size={15} lh={20} w={s.due ? 600 : 400} color={s.due ? 'ink' : 'sub'} style={{ maxWidth: '45%', textAlign: 'right' }}>{s.left}</T> : null}
+        {s.last ? <T size={15} lh={20} w={s.due ? 600 : 400} color={s.due ? 'ink' : 'sub'} style={{ flexShrink: 1, textAlign: 'right' }}>{s.left}</T> : null}
       </View>
       {s.last ? <View style={{ marginTop: 8 }} accessible accessibilityRole="progressbar" accessibilityLabel={`${s.part} used`} accessibilityValue={{ min: 0, max: 100, now: s.pct }}><Track pct={s.pct} h={8} color={s.due ? LOW : c.tint} /></View> : null}
     </Pressable>

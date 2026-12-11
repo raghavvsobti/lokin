@@ -1,35 +1,53 @@
 import '@/features/squad/selectors';
-import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, ScrollView, Share, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Linking, PanResponder, ScrollView, Share, View } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { addressOf, askLocation, findPlace, firstFix, watchFix, type Fix } from '@/features/places/geo';
-import { LiveMap, type LiveMapRef } from '@/features/places/LiveMap';
-import { distanceM, distanceText, nearestSaved, shareText, zoomFor, type Spot } from '@/features/places/logic';
+import { LiveMap, type FriendPin, type LiveMapRef } from '@/features/places/LiveMap';
+import { distanceM, distanceText, fanOut, fitTarget, friendLines, geoKey, needsGeocode, nearestSaved, popDelay, shareText, zoomFor, type Spot } from '@/features/places/logic';
 import { CenterPin } from '@/features/places/Pin';
 import { usePlaces, type PlaceKind } from '@/features/places/store';
-import { statusLine } from '@/features/squad/logic';
+import { daysSinceCall, openWhatsApp, statusLine } from '@/features/squad/logic';
+import { callWays } from '@/features/squad/links';
+import { Face } from '@/features/squad/parts';
 import { SPANS, useSquad } from '@/features/squad/store';
 import { haptic } from '@/lib/haptics';
+import { live } from '@/lib/record';
+import { go } from '@/lib/routes';
+import { useSettings } from '@/lib/settings';
 import { useStat } from '@/lib/stats';
+import { dayKey, now } from '@/lib/time';
 import { useTheme } from '@/theme';
 import { Btn, Card, Field, Group, Header, Icon, Note, Press, Screen, Section, Seg, T, toast } from '@/ui';
 
 /** Before the first fix the map shows the whole world. */
 const WORLD = { lat: 20, lng: 30, zoom: 2 };
+/** City level: close enough to see the city, far enough to see its neighbours. */
+const CITY_ZOOM = 11;
+/** The floating tab bar sits under the sheet. */
+const NAV = 96;
+const SEARCH = 76;
 
 /**
- * "Where y’all at". A live map that works like a ride app: the map slides under a pin that
- * stays in the middle, the pin names the address it lands on, and your own dot pulses and
- * glides as you move. Location is asked for only when you tap Find me. Sharing your live
- * spot with the squad still needs squad accounts, so that part stays off.
+ * "Where y’all at". A full-height live map with your squad on it as avatar bubbles, like a
+ * snap map, except honest: a friend sits in the city you saved for them, not where they are.
+ * The map slides under a centre pin that names the address, your own bubble pulses and glides,
+ * and a bottom sheet (peek or open) holds the address card, places, friends and sharing.
+ * Location is asked for only when you tap Find me. Live sharing still needs squad accounts.
  */
 export default function MapScreen() {
   const { c, dark } = useTheme();
   const insets = useSafeAreaInsets();
+  const reduce = useReducedMotion();
   const span = useSquad((s) => s.span);
+  const people = useSquad((s) => s.people);
+  const calls = useSquad((s) => s.calls);
+  const name = useSettings((s) => s.name);
   const sharingWithMe = useStat('squad.sharingWithMe') ?? 0;
   const saved = usePlaces((s) => s.saved);
+  const geo = usePlaces((s) => s.geo);
   const start = useRef(usePlaces.getState().last ?? WORLD).current;
 
   const map = useRef<LiveMapRef>(null);
@@ -41,13 +59,78 @@ export default function MapScreen() {
   const [address, setAddress] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [query, setQuery] = useState('');
-  const [touching, setTouching] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
   const stop = useRef<() => void>(() => undefined);
   const followRef = useRef(false);
   const lookup = useRef(0);
+  const tried = useRef(new Set<string>());
 
   useEffect(() => { followRef.current = follow; }, [follow]);
   useEffect(() => () => stop.current(), []);
+
+  /* ---------- friends ---------- */
+
+  const folks = useMemo(() => live(people).filter((p) => p.city?.trim()), [people]);
+  // Each person's city is looked up once and kept. A new city is a new key.
+  useEffect(() => {
+    const keys = folks.map((p) => geoKey(p.id, p.city!));
+    usePlaces.getState().pruneGeo(keys);
+    const todo = needsGeocode(folks, usePlaces.getState().geo, tried.current);
+    if (!todo.length) return undefined;
+    let dead = false;
+    void (async () => {
+      for (const t of todo) {
+        tried.current.add(t.key);
+        const hit = await findPlace(t.city);
+        if (dead) return;
+        if (hit) usePlaces.getState().setGeo(t.key, hit);
+      }
+    })();
+    return () => { dead = true; };
+  }, [folks]);
+
+  const friends = useMemo<FriendPin[]>(() => {
+    const placed = folks.flatMap((p) => { const at = geo[geoKey(p.id, p.city!)]; return at ? [{ p, at }] : []; });
+    const fan = fanOut(placed.map(({ p, at }) => ({ id: p.id, ...at })));
+    return placed.map(({ p, at }, i) => ({ id: p.id, name: p.name, city: p.city!.trim(), person: p, lat: at.lat, lng: at.lng, offset: fan[p.id] ?? [0, 0], delay: popDelay(i) }));
+  }, [folks, geo]);
+  const who = friends.find((f) => f.id === picked) ?? null;
+  const whoPerson = who ? folks.find((p) => p.id === who.id) ?? null : null;
+
+  /* ---------- the sheet: peek and open ---------- */
+
+  const [box, setBox] = useState(0);
+  const [peek, setPeek] = useState(150);
+  const [open, setOpen] = useState(false);
+  const t = useSharedValue(0);
+  const navPad = NAV + insets.bottom;
+  const openH = Math.max(280, box - SEARCH - navPad - 16);
+  const range = Math.max(0, openH - peek);
+  const startT = useRef(0);
+  const rangeRef = useRef(range);
+  rangeRef.current = range;
+
+  const snap = (to: 0 | 1) => {
+    setOpen(to === 1);
+    t.value = reduce ? to : withSpring(to, { damping: 20, stiffness: 220 });
+  };
+  const pan = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 4,
+    onPanResponderGrant: () => { startT.current = t.value; },
+    onPanResponderMove: (_, g) => { t.value = Math.min(1, Math.max(0, startT.current - g.dy / Math.max(1, rangeRef.current))); },
+    onPanResponderRelease: (_, g) => {
+      const moved = Math.abs(g.dy) < 6 && Math.abs(g.dx) < 6;
+      const to = moved ? (startT.current > 0.5 ? 0 : 1) : g.vy < -0.3 ? 1 : g.vy > 0.3 ? 0 : t.value > 0.5 ? 1 : 0;
+      snap(to);
+    },
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [t, reduce]);
+
+  const sheet = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - t.value) * range }] }));
+  const rideFade = useAnimatedStyle(() => ({ opacity: 1 - t.value }));
+
+  /* ---------- the map ---------- */
 
   const settle = (at: Spot, zoom: number, byUser: boolean) => {
     setLifted(false);
@@ -63,6 +146,7 @@ export default function MapScreen() {
   };
 
   const findMe = async () => {
+    setPicked(null);
     if (me) { setFollow(true); map.current?.flyTo(me, zoomFor(me.accuracy)); return; }
     setFinding(true);
     const asked = await askLocation();
@@ -87,7 +171,30 @@ export default function MapScreen() {
     const hit = await findPlace(query);
     if (!hit) { toast('Found nothing by that name.'); return; }
     setFollow(false);
+    setPicked(null);
     map.current?.flyTo(hit, 15.5);
+  };
+
+  const pickFriend = (id: string) => {
+    const f = friends.find((x) => x.id === id);
+    if (!f) return;
+    haptic.select();
+    setPicked(id);
+    setFollow(false);
+    snap(0);
+    map.current?.flyTo(f, CITY_ZOOM);
+  };
+
+  /** Zoom out or in so every friend and you are on screen. */
+  const fit = () => {
+    haptic.tap();
+    setPicked(null);
+    setFollow(false);
+    const spots: Spot[] = [...friends, ...(me ? [me] : [])];
+    const goal = fitTarget(spots);
+    if (goal.kind === 'none') { toast('Nobody to fit yet. Save a city for someone, or tap the target.'); return; }
+    if (goal.kind === 'point') { map.current?.flyTo(goal.at, CITY_ZOOM); return; }
+    map.current?.fit(goal.bounds, { top: SEARCH + 40, left: 56, right: 56, bottom: peek + navPad + 90 });
   };
 
   const ready = !!center && address !== null;
@@ -105,70 +212,130 @@ export default function MapScreen() {
   const send = () => { if (center) void Share.share({ message: shareText(here?.label ?? address ?? 'Meet me here', center) }).catch(() => undefined); };
 
   const fab = { width: 52, height: 52, borderRadius: 26, backgroundColor: c.card, borderWidth: 1.5, borderColor: c.ink, alignItems: 'center', justifyContent: 'center' } as const;
+  const meInitial = (name.trim()[0] ?? 'Y').toUpperCase();
+  const canFit = friends.length > 0 || !!me;
+
+  const lines = who ? friendLines(who.name, who.city, daysSinceCall(calls, who.id, dayKey(now()))) : null;
+  const ways = callWays(whoPerson?.phone);
+  const callUrl = ways.find((w) => w.key === 'phone')?.url ?? null;
 
   return (
     <Screen tab="people" scroll={false} style={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }} header={<Header title="Where y’all at" back={{ label: 'Squad', to: 'People' }} />}>
-      <ScrollView scrollEnabled={!touching} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: 4, paddingHorizontal: 16, paddingBottom: 112 + insets.bottom, gap: 16 }}>
-        <View onTouchStart={() => setTouching(true)} onTouchEnd={() => setTouching(false)} onTouchCancel={() => setTouching(false)}
-          style={{ height: 420, borderRadius: 24, borderWidth: 1.5, borderColor: c.line, overflow: 'hidden', backgroundColor: c.land }}>
-          <LiveMap ref={map} start={start} me={me} saved={saved} dark={dark}
-            onMoveStart={() => { setLifted(true); setFollow(false); }} onSettle={settle} />
-          <CenterPin lifted={lifted} />
-          <View style={{ position: 'absolute', top: 12, left: 12, right: 12, minHeight: 52, borderRadius: 26, backgroundColor: c.card, borderWidth: 1.5, borderColor: c.ink, flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 4 }}>
-            <Field value={query} onChangeText={setQuery} placeholder="Search a place" accessibilityLabel="Search a place" returnKeyType="search" onSubmitEditing={search} style={{ flexGrow: 1, flexShrink: 1, minHeight: 48 }} />
-            {query ? <Press onPress={search} accessibilityRole="button" accessibilityLabel="Search" style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: c.ink, justifyContent: 'center' }}><T size={15} lh={20} w={600} color={c.onink}>Go</T></Press> : null}
-          </View>
-          <View style={{ position: 'absolute', right: 12, bottom: 12 }}>
+      <View style={{ flex: 1, backgroundColor: c.land }} onLayout={(e) => setBox(e.nativeEvent.layout.height)}>
+        <LiveMap ref={map} start={start} me={me} saved={saved} friends={friends} selectedId={picked} onPickFriend={pickFriend} meInitial={meInitial} dark={dark}
+          onMoveStart={() => { setLifted(true); setFollow(false); setPicked(null); }} onSettle={settle} />
+        {who ? null : <CenterPin lifted={lifted} />}
+
+        <View style={{ position: 'absolute', top: 8, left: 12, right: 12, minHeight: 52, borderRadius: 26, backgroundColor: c.card, borderWidth: 1.5, borderColor: c.ink, flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 4 }}>
+          <Field value={query} onChangeText={setQuery} placeholder="Search a place" accessibilityLabel="Search a place" returnKeyType="search" onSubmitEditing={search} style={{ flexGrow: 1, flexShrink: 1, minHeight: 48 }} />
+          {query ? <Press onPress={search} accessibilityRole="button" accessibilityLabel="Search" style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: c.ink, justifyContent: 'center' }}><T size={15} lh={20} w={600} color={c.onink}>Go</T></Press> : null}
+        </View>
+
+        {/* The sheet. Its top edge carries the two round buttons, so they ride up and down with it. */}
+        <Animated.View style={[{ position: 'absolute', left: 8, right: 8, bottom: 0, height: openH + navPad, borderRadius: 24, backgroundColor: c.paper, borderWidth: 1.5, borderColor: c.line, overflow: 'visible' }, sheet]}>
+          <Animated.View pointerEvents={open ? 'none' : 'box-none'} style={[{ position: 'absolute', right: 4, top: -(52 * 2 + 8 + 12), gap: 8 }, rideFade]}>
+            {canFit ? (
+              <Press onPress={fit} accessibilityRole="button" accessibilityLabel="Fit everyone" style={fab}>
+                <Icon d='<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none"/><circle cx="12" cy="12" r="2.4"/>' size={24} color={c.ink} />
+              </Press>
+            ) : null}
             <Press onPress={findMe} accessibilityRole="button" accessibilityLabel={follow ? 'Following you' : 'Find me'} accessibilityState={{ selected: follow }} style={[fab, follow ? { backgroundColor: c.ink } : null]}>
               {finding ? <ActivityIndicator color={c.ink} /> : <Icon d='<circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5" fill="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" fill="none"/>' size={24} color={follow ? c.onink : c.ink} />}
             </Press>
-          </View>
-        </View>
+          </Animated.View>
 
-        <Card>
-          <T size={22} lh={28} w={700} title em={-0.01}>{title}</T>
-          <T size={15} lh={20} color="sub" style={{ marginTop: 2 }}>{away ?? (me ? 'Drag the map. The pin stays put.' : 'Tap the target to find yourself.')}</T>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
-            {here ? (
-              <Btn kind="s" label={`Remove ${here.kind === 'Spot' ? 'this spot' : here.label}`} onPress={() => usePlaces.getState().remove(here.id)} />
+          <View onLayout={(e) => setPeek(Math.ceil(e.nativeEvent.layout.height))} {...pan.panHandlers}
+            accessible accessibilityRole="adjustable" accessibilityLabel={open ? 'Close the sheet' : 'Open the sheet'}
+            accessibilityActions={[{ name: 'increment', label: 'Open' }, { name: 'decrement', label: 'Close' }]}
+            onAccessibilityAction={(e) => snap(e.nativeEvent.actionName === 'increment' ? 1 : 0)}
+            style={{ paddingHorizontal: 18, paddingBottom: 14 }}>
+            <View style={{ minHeight: 28, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: c.line }} />
+            </View>
+            <T size={22} lh={28} w={700} title em={-0.01}>{title}</T>
+            <T size={15} lh={20} color="sub" style={{ marginTop: 2 }}>{away ?? (me ? 'Drag the map. The pin stays put.' : 'Tap the target to find yourself.')}</T>
+          </View>
+
+          <ScrollView scrollEnabled={open} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }}
+            contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 112 + insets.bottom, gap: 16 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {here ? (
+                <Btn kind="s" label={`Remove ${here.kind === 'Spot' ? 'this spot' : here.label}`} onPress={() => usePlaces.getState().remove(here.id)} />
+              ) : (
+                <>
+                  <Btn kind="s" label="Save as Home" disabled={!ready} onPress={() => save('Home')} />
+                  <Btn kind="s" label="Save as Work" disabled={!ready} onPress={() => save('Work')} />
+                  <Btn kind="s" label="Save spot" disabled={!ready} onPress={() => save('Spot')} />
+                </>
+              )}
+              <Btn label="Send this spot" disabled={!ready} onPress={send} />
+            </View>
+
+            <Section title="On the map" />
+            {friends.length ? (
+              <Group rows={friends.map((f) => ({
+                key: f.id, lead: <Face p={f.person} size={36} />, title: f.name, sub: f.city,
+                trail: me ? distanceText(distanceM(me, f)) : undefined,
+                onPress: () => pickFriend(f.id),
+              }))} />
             ) : (
-              <>
-                <Btn kind="s" label="Save as Home" disabled={!ready} onPress={() => save('Home')} />
-                <Btn kind="s" label="Save as Work" disabled={!ready} onPress={() => save('Work')} />
-                <Btn kind="s" label="Save spot" disabled={!ready} onPress={() => save('Spot')} />
-              </>
+              <Card><T size={15} lh={20} color="sub">Nobody yet. Give someone a city on their profile and they show up here.</T></Card>
             )}
-            <Btn label="Send this spot" disabled={!ready} onPress={send} />
+            <Note>Friends sit in the city you saved for them. It is not where they are right now.</Note>
+
+            {saved.length ? (
+              <>
+                <Section title="Your places" />
+                <Group rows={saved.map((p) => ({
+                  lead: 'pin' as const, title: p.label, sub: p.kind === 'Spot' ? undefined : p.address,
+                  trail: me ? distanceText(distanceM(me, p)) : undefined,
+                  onPress: () => { setFollow(false); setPicked(null); snap(0); map.current?.flyTo(p, 16); },
+                }))} />
+              </>
+            ) : null}
+
+            <Section title="Live with the squad" />
+            <Card>
+              <T size={22} lh={28} w={700} title em={-0.01}>Share my location</T>
+              {/* P1 has no grants, so nobody is ever listed. */}
+              <T size={15} lh={20} color="sub">{statusLine([], span)}</T>
+            </Card>
+            <Seg options={SPANS} value={span} onChange={(v) => useSquad.getState().setSpan(v)} />
+            <View style={{ opacity: 0.5 }}>
+              <Btn label="Start sharing" onPress={() => {}} disabled />
+            </View>
+            <T size={14} lh={19} color="sub">Sharing arrives with squad accounts.</T>
+            <Section title="Sharing with you" />
+            <Group rows={[{ title: sharingWithMe ? `${sharingWithMe} sharing` : 'Nobody yet' }]} />
+            <Note>Map data from OpenStreetMap. The map loads from the internet. Your saved places stay on this phone.</Note>
+          </ScrollView>
+        </Animated.View>
+
+        {who && whoPerson && lines ? (
+          <View testID="friend-card" style={{ position: 'absolute', left: 8, right: 8, bottom: navPad + peek + 10 }}>
+            <Card>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Face p={whoPerson} size={52} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <T size={20} lh={26} w={700} title>{lines.title}</T>
+                  <T size={15} lh={20} color="sub">{lines.where}</T>
+                  <T size={15} lh={20} color="sub">{lines.last}</T>
+                </View>
+                <Press onPress={() => setPicked(null)} accessibilityRole="button" accessibilityLabel="Close" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon d='<path d="M6 6l12 12M18 6L6 18" fill="none"/>' size={20} color={c.sub} />
+                </Press>
+              </View>
+              <T size={14} lh={19} color="sub" style={{ marginTop: 10 }}>{lines.honest}</T>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+                <Btn label="WhatsApp" disabled={!whoPerson.phone} onPress={() => { void openWhatsApp('', whoPerson.phone); }} />
+                <Btn kind="s" label="Call" disabled={!callUrl} onPress={() => { if (callUrl) void Linking.openURL(callUrl).catch(() => undefined); }} />
+                <Btn kind="s" label="Open profile" onPress={() => go('Person', { id: whoPerson.id })} />
+              </View>
+              {whoPerson.phone ? null : <T size={14} lh={19} color="sub" style={{ marginTop: 8 }}>Add their number on their profile to message or call.</T>}
+            </Card>
           </View>
-        </Card>
-
-        {saved.length ? (
-          <>
-            <Section title="Your places" />
-            <Group rows={saved.map((p) => ({
-              lead: 'pin' as const, title: p.label, sub: p.kind === 'Spot' ? undefined : p.address,
-              trail: me ? distanceText(distanceM(me, p)) : undefined,
-              onPress: () => { setFollow(false); map.current?.flyTo(p, 16); },
-            }))} />
-          </>
         ) : null}
-
-        <Section title="Live with the squad" />
-        <Card>
-          <T size={22} lh={28} w={700} title em={-0.01}>Share my location</T>
-          {/* P1 has no grants, so nobody is ever listed. */}
-          <T size={15} lh={20} color="sub">{statusLine([], span)}</T>
-        </Card>
-        <Seg options={SPANS} value={span} onChange={(v) => useSquad.getState().setSpan(v)} />
-        <View style={{ opacity: 0.5 }}>
-          <Btn label="Start sharing" onPress={() => {}} disabled />
-        </View>
-        <T size={14} lh={19} color="sub">Sharing arrives with squad accounts.</T>
-        <Section title="Sharing with you" />
-        <Group rows={[{ title: sharingWithMe ? `${sharingWithMe} sharing` : 'Nobody yet' }]} />
-        <Note>Map data from OpenStreetMap. The map loads from the internet. Your saved places stay on this phone.</Note>
-      </ScrollView>
+      </View>
     </Screen>
   );
 }

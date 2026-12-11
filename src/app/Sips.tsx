@@ -12,10 +12,14 @@ import { useStat } from '@/lib/stats';
 import { minOf, useDayKey, useNow, weekday } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
 import { Art, Btn, Card, Header, Hero, Icon, IconBtn, Row, Screen, Section, Sheet, T, TimeField, toast } from '@/ui';
+import { Vessel } from '@/features/fx/Gauges';
+import { rowMain, rowWrap } from '@/features/fx/rowfit';
+import { CountText } from '@/features/glow/fx';
 
 /** Artboard: design/screens/Sips.dc.html */
 
 const BAR = { ok: '', high: '#ff6a13', over: '#d1281f' } as const;
+const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'] as const;
 
 function Chart() {
   const { c } = useTheme();
@@ -25,11 +29,19 @@ function Chart() {
   const days = chartDays(cups, today, limit);
   const avg = avg7(cups, today);
   const max = Math.max(5, ...days.map((x) => x.cups));
+  if (avg === null) {
+    return (
+      <Card padH={16} padV={14}>
+        <T w={600}>Last 7 days</T>
+        <T size={15} lh={20} color="sub" style={{ marginTop: 4 }}>Log a cup and the week fills in here.</T>
+      </Card>
+    );
+  }
   return (
     <Card padH={16} padV={14}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 4, gap: 8 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 4, columnGap: 8 }}>
         <T w={600}>Last 7 days</T>
-        <T size={15} color="sub">{avg === null ? 'No data yet' : `Avg ${avg} a day`}</T>
+        <T size={15} color="sub">{`Avg ${avg} a day`}</T>
       </View>
       <T size={13} lh={18} color="sub" style={{ marginBottom: 8 }}>Orange is close to your limit.</T>
       <View style={{ height: 150, flexDirection: 'row', alignItems: 'flex-end', gap: 6 }} accessible accessibilityLabel={`Cups per day: ${days.map((x) => x.label).join('. ')}`}>
@@ -40,7 +52,7 @@ function Chart() {
             <View key={x.day} style={{ flex: 1, alignItems: 'center', gap: 4 }} accessibilityLabel={x.label}>
               <T size={13} lh={17} w={isToday ? 700 : 400} color={isToday ? 'ink' : 'sub'}>{String(x.cups)}</T>
               <View style={{ width: '100%', maxWidth: 30, height: Math.round((x.cups * 80) / max), minHeight: x.cups ? 4 : 0, borderRadius: 8, backgroundColor: color }} />
-              <T size={13} lh={16} color="sub">{'MTWTFSS'[weekday(x.day)]}</T>
+              <T size={13} lh={16} color="sub">{DAY_LETTERS[weekday(x.day)]}</T>
               <T size={13} lh={16} w={isToday ? 700 : 600}>{String(Number(x.day.slice(8)))}</T>
             </View>
           );
@@ -82,23 +94,24 @@ export default function Sips() {
     <Screen tab="health" gap={12}
       header={<Header title="Sip check" sub="Coffee and tea log" back={{ label: 'Glow', to: 'Health' }} right={<IconBtn icon="plus" label="Log a cup" to="SipAdd" />} />}>
       <Hero bg={HERO.sand} pad={18}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}>
           <T size={15} lh={20}>Today</T>
           <T size={15} lh={20}>Limit {s.limitMg} mg</T>
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
-          <T size={44} lh={50} w={800} title em={-0.03}>{`${n} ${n === 1 ? 'cup' : 'cups'}`}</T>
-          <T w={600}>{mg} mg</T>
-        </View>
-        <View style={{ height: 10, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.12)', overflow: 'hidden', marginBottom: 8 }}>
-          <View style={{ height: 10, borderRadius: 10, width: `${Math.min(100, (mg / s.limitMg) * 100)}%`, backgroundColor: lv === 'ok' ? '#17140f' : BAR[lv] }} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 10 }}>
+          <Vessel kind="cup" size={64} pct={s.limitMg > 0 ? mg / s.limitMg : 0} color={lv === 'ok' ? '#17140f' : BAR[lv]} track="rgba(0,0,0,0.12)"
+            label={`Caffeine, ${mg} of ${s.limitMg} milligrams`} />
+          <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', columnGap: 8, flexWrap: 'wrap' }}>
+            <CountText size={44} lh={50} w={800} title em={-0.03} value={n} format={(v) => `${Math.round(v)} ${Math.round(v) === 1 ? 'cup' : 'cups'}`} />
+            <T w={600}>{mg} mg</T>
+          </View>
         </View>
         <T size={15} lh={20} style={{ marginBottom: close ? 2 : 14 }}>{heroMessage(mg, s.limitMg, s.lastCup, minOf(at))}</T>
         {close ? <T size={15} lh={20} w={600} style={{ marginBottom: 14 }}>{close}</T> : null}
-        <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {quickSet(s.cups).map((q) => (
             <Pressable key={q.label} onPress={() => quick(q)} accessibilityRole="button" accessibilityLabel={`Log ${q.label}`}
-              style={({ pressed }) => ({ flex: 1, minWidth: 44, minHeight: 76, paddingVertical: 6, paddingHorizontal: 4, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center', gap: 2, opacity: pressed ? 0.7 : 1 })}>
+              style={({ pressed }) => ({ flexGrow: 1, flexBasis: 88, minHeight: 76, paddingVertical: 6, paddingHorizontal: 4, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center', gap: 2, opacity: pressed ? 0.7 : 1 })}>
               <Art xml={cupArt(q.spec.drink)} size={36} />
               <T size={14} lh={18} w={600} center>{`+ ${q.label}`}</T>
             </Pressable>
@@ -111,15 +124,15 @@ export default function Sips() {
         {today.length ? today.map((r, i) => (
           <Pressable key={r.id} onPress={() => go('SipAdd', { id: r.id })} onLongPress={() => setMenu({ kind: 'cup', cup: r })} accessibilityRole="button"
             accessibilityLabel={`${cupName(r.drink, r.milk)}. ${cupSub(r, at)}`} accessibilityHint="Long press to delete"
-            style={{ minHeight: 64, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+            style={{ ...rowWrap, minHeight: 64, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
             <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: cupTint(r.drink), alignItems: 'center', justifyContent: 'center' }}>
               <Icon d={GLOW_ICONS.cup} size={26} color="#17140f" sw={1.8} />
             </View>
-            <View style={{ flex: 1, minWidth: 0 }}>
+            <View style={rowMain}>
               <T lh={22}>{cupName(r.drink, r.milk)}</T>
               <T size={14} lh={19} color="sub">{cupSub(r, at)}</T>
             </View>
-            {r.price ? <T size={15} lh={20} color="sub" style={{ maxWidth: '40%', textAlign: 'right' }}>{formatMoney(r.price)}</T> : null}
+            {r.price ? <T size={15} lh={20} color="sub" style={{ flexShrink: 1, textAlign: 'right' }}>{formatMoney(r.price)}</T> : null}
           </Pressable>
         )) : <View style={{ minHeight: 64, justifyContent: 'center' }}><T color="sub">No cups yet today.</T></View>}
       </View>

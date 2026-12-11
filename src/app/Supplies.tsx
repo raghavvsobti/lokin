@@ -15,7 +15,8 @@ import { go } from '@/lib/routes';
 import { useStat } from '@/lib/stats';
 import { useDayKey, type Day } from '@/lib/time';
 import { useTheme } from '@/theme';
-import { Btn, Card, ConfirmSheet, Group, Header, IconBtn, Note, Screen, Sheet, T, Track, toast } from '@/ui';
+import { Drain } from '@/features/fx/Gauges';
+import { Btn, Card, ConfirmSheet, Group, Header, IconBtn, Note, Screen, Sheet, T, toast } from '@/ui';
 
 /** Artboard: design/screens/Supplies.dc.html (Refill radar) */
 
@@ -37,10 +38,10 @@ function Row({ s, today, first, onMenu }: { s: Supply; today: Day; first: boolea
   const pill = onList ? 'On your list' : 'Add to list';
   return (
     <View style={{ paddingVertical: 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.line }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 }}>
         <Pressable onPress={() => go('SupplyItem', { id: s.id })} onLongPress={() => onMenu(s)} accessibilityRole="link" accessibilityLabel={label}
           accessibilityActions={[{ name: 'bought', label: 'Bought it' }, { name: 'remind', label: 'Remind me' }, { name: 'edit', label: 'Edit' }, { name: 'delete', label: 'Delete' }]}
-          onAccessibilityAction={(e) => void act(e.nativeEvent.actionName)} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
+          onAccessibilityAction={(e) => void act(e.nativeEvent.actionName)} style={{ flexGrow: 1, flexShrink: 1, flexBasis: 150, minHeight: 44, justifyContent: 'center' }}>
           <T w={600} lh={22}>{s.name}</T>
           <T size={14} lh={19} color="sub">{buyLine(l.last, today, s.stocked)}</T>
         </Pressable>
@@ -50,8 +51,8 @@ function Row({ s, today, first, onMenu }: { s: Supply; today: Day; first: boolea
         </Pressable>
       </View>
       {l.known ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
-          <View style={{ flex: 1 }}><Track pct={l.pct} h={8} color={l.low ? LOW : c.tint} /></View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 4, marginTop: 8 }}>
+          <View style={{ flexGrow: 1, flexBasis: 100 }}><Drain pct={l.pct / 100} height={10} color={l.low ? LOW : c.tint} label={`${s.name}, ${l.pct}% left`} /></View>
           <T size={14} lh={19} w={l.low ? 600 : 400} color={l.low ? 'ink' : 'sub'}>{levelLine(l, buys.length)}</T>
         </View>
       ) : null}

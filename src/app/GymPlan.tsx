@@ -1,6 +1,7 @@
 import { Pressable, View } from 'react-native';
 
 import { GLOW_ICONS, Stats } from '@/features/glow/parts';
+import { WeekBars } from '@/features/fx/Gauges';
 import { Rise } from '@/features/glow/fx';
 import { LIBRARY } from '@/features/gym/library';
 import { dayTitle, DAY_LETTERS, DAY_NAMES, exList, gymBest, gymStreak, nameOf, plannedDays, splitText, tileWord, typicalMinutes, weekStats, weight } from '@/features/gym/logic';
@@ -96,6 +97,14 @@ export default function GymPlan() {
       </Rise>
       <Rise i={2}>
       <Card>
+        {hasPlan ? (
+          <View style={{ marginBottom: 16 }}>
+            <WeekBars color={c.tint} days={g.days.map((d, i) => ({
+              label: DAY_LETTERS[i], today: i === wd,
+              state: doneOn(i) ? 'done' : d.type === 'Rest' ? 'rest' : i < wd ? 'missed' : 'planned',
+            }))} />
+          </View>
+        ) : null}
         <Stats items={[
           { value: `${wk.done} of ${wk.planned || plannedDays(g.days)}`, label: 'this week' },
           { value: String(streak), label: 'day streak' },

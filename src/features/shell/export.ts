@@ -12,11 +12,31 @@ import { dayKey, now } from '@/lib/time';
 export function buildExport(at = now()): { manifest: { app: 'lokin'; exportedAt: number; schema: Record<string, number>; media: false }; data: Record<string, unknown> } {
   const schema: Record<string, number> = {};
   for (const e of registry.list()) schema[e.name] = e.version;
-  return { manifest: { app: 'lokin', exportedAt: at, schema, media: false }, data: registry.snapshotAll() };
+  return { manifest: { app: 'lokin', exportedAt: at, schema, media: false }, data: redact(registry.snapshotAll()) };
+}
+
+/**
+ * Take what must never sit in a plain file out of a copy of the snapshot: the vault index keeps a
+ * legacy plain copy of a document until its first unlock, and a document name while "Show names in
+ * alerts" is on. The encrypted list and the key are not in any store, so they are not exported.
+ */
+function redact(data: Record<string, unknown>): Record<string, unknown> {
+  const vault = data.vault as { docs?: Record<string, unknown>[] } | undefined;
+  if (!vault || !Array.isArray(vault.docs)) return data;
+  return { ...data, vault: { ...vault, docs: vault.docs.map(({ plain: _plain, name: _name, ...rest }) => rest) } };
 }
 
 /** File name for today, `lokin-export-2026-12-10.json`. */
 export const exportName = (at = now()): string => `lokin-export-${dayKey(at)}.json`;
+
+/** Delete export files an earlier run left in the cache. The file holds everything in plain text, so it must not linger. */
+export function sweepExports(): void {
+  try {
+    for (const f of Paths.cache.list()) if (f instanceof File && /^lokin-export-.*\.json$/.test(f.name)) f.delete();
+  } catch {
+    // Nothing to sweep, or the cache is not listable. The next export tries again.
+  }
+}
 
 /** Write the export and open the share sheet. Records the time on success. */
 export async function exportEverything(): Promise<void> {
@@ -28,6 +48,7 @@ export async function exportEverything(): Promise<void> {
     a.download = exportName(at);
     a.click();
   } else {
+    sweepExports();
     const file = new File(Paths.cache, exportName(at));
     if (file.exists) file.delete();
     file.create({ intermediates: true });

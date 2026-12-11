@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { keyboardBehavior } from './keyboard';
 import * as Router from 'expo-router';
-import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
+import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { back as goBack, go, TABS, type TabKey } from '@/lib/routes';
@@ -18,6 +18,13 @@ import { SandText } from './sand-text';
 import { Icon } from './icon';
 import { BrandMark } from './brand';
 import { T } from './text';
+
+/* ---------- scroll feel ---------- */
+
+/** What a `Screen` shares with its header and dock: how far the body scrolled, and how hard it is being pushed (0..1). */
+type ScrollFeel = { y: SharedValue<number>; pull: SharedValue<number> };
+const ScrollCtx = createContext<ScrollFeel | null>(null);
+const SCROLL_SPRING = { damping: 14, stiffness: 220, mass: 0.7 } as const;
 
 /* ---------- headers ---------- */
 
@@ -69,7 +76,7 @@ export function Logo() {
 
 /**
  * Header for the five tab roots: logo, optional middle (Today: streak chip and +),
- * bell with unread count (opens Inbox), avatar (opens Settings). Then the title row.
+ * search (opens Search), bell with unread count (opens Inbox), avatar (opens Settings). Then the title row.
  */
 export function TabHeader({ title, sub, mid, right }: { title: string; sub?: ReactNode; mid?: ReactNode; right?: ReactNode }) {
   const { c } = useTheme();
@@ -77,20 +84,29 @@ export function TabHeader({ title, sub, mid, right }: { title: string; sub?: Rea
   const unread = useInbox(selectUnread);
   const name = useSettings((s) => s.name);
   const initial = initialOf(name);
+  const feel = useContext(ScrollCtx);
+  const reduce = useReducedMotion();
+  const shrink = useSharedValue(0);
+  // The large title shrinks a little as the body scrolls (to 86 percent over the first 80 px).
+  const title_ = useAnimatedStyle(() => ({ transform: [{ scale: 1 - 0.14 * Math.min(1, Math.max(0, (feel && !reduce ? feel.y.value : shrink.value) / 80)) }] }));
   // The title row comes first in the tree so screen readers read the page name before the bell and
   // avatar (START-TabHeader-11). `column-reverse` keeps the artboard's visual order.
   return (
     <View style={{ paddingTop: 8, paddingHorizontal: 20, paddingBottom: 12, flexDirection: 'column-reverse' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <View style={{ minWidth: 0, flexShrink: 1 }}>
+        <Animated.View style={[{ minWidth: 0, flexShrink: 1, transformOrigin: 'left center' }, title_]}>
           <SandText size={38} lh={40} w={800} em={-0.02} accessibilityRole="header">{title}</SandText>
           {sub ? typeof sub === 'string' ? <T size={15} lh={20} color="sub">{sub}</T> : sub : null}
-        </View>
+        </Animated.View>
         {right}
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
         <Logo />
         <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>{mid}</View>
+        <Pressable onPress={() => go('Search')} accessibilityRole="button" accessibilityLabel="Search"
+          style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+          <Icon name="find" size={22} />
+        </Pressable>
         <Pressable onPress={() => go('Inbox')} accessibilityRole="button" accessibilityLabel={unread > 0 ? `Notifications, ${unread} new` : 'Notifications'}
           style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
           <Icon name="bell" size={22} />
@@ -195,6 +211,13 @@ export function TabBar({ active }: { active: TabKey }) {
   const [width, setWidth] = useState(0);
   const lead = useSharedValue(lastIndex);
   const tail = useSharedValue(lastIndex);
+  const feel = useContext(ScrollCtx);
+  const idle = useSharedValue(0);
+  // A subtle stretch while the body is pushed past its end or flung fast: a touch wider, a touch flatter.
+  const stretch = useAnimatedStyle(() => {
+    const p = reduce ? 0 : (feel ? feel.pull.value : idle.value);
+    return { transform: [{ scaleX: 1 + 0.03 * p }, { scaleY: 1 - 0.05 * p }] };
+  });
 
   const slide = useCallback(() => {
     const from = lastIndex;
@@ -216,7 +239,7 @@ export function TabBar({ active }: { active: TabKey }) {
   if (keyboard) return null;
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 14, right: 14, bottom: 16 + Math.max(0, insets.bottom - 8), alignItems: 'center' }}>
-      <View style={{ width: '100%', maxWidth: 520 }}>
+      <Animated.View testID="dock-stretch" style={[{ width: '100%', maxWidth: 520 }, stretch]}>
       <View pointerEvents="none" style={{ position: 'absolute', top: 4, bottom: -4, left: 3, right: -3, borderRadius: 34, backgroundColor: dark ? 'rgba(0,0,0,0.6)' : 'rgba(23,20,15,0.2)' }} />
       <View testID="tabbar" accessibilityRole="tablist" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
         style={{ width: '100%', maxWidth: 520, flexDirection: 'row', padding: PAD, borderRadius: 34, backgroundColor: dark ? DOCK_BG_DARK : DOCK_BG,
@@ -234,7 +257,7 @@ export function TabBar({ active }: { active: TabKey }) {
           );
         })}
       </View>
-      </View>
+      </Animated.View>
     </View>
   );
 }
@@ -251,12 +274,27 @@ export function Screen({ header, children, gap = 16, tab, scroll = true, bg, sty
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const pad = { paddingTop: 4, paddingHorizontal: 16, paddingBottom: (tab ? 112 : 12) + insets.bottom, gap };
+  const y = useSharedValue(0);
+  const pull = useSharedValue(0);
+  const last = useRef(0);
+  const feel = useRef<ScrollFeel>({ y, pull }).current;
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+    const at = contentOffset.y;
+    const over = Math.max(-at, at - (contentSize.height - layoutMeasurement.height), 0);
+    y.value = at;
+    pull.value = Math.min(1, Math.max(over / 60, Math.abs(at - last.current) / 60));
+    last.current = at;
+  };
+  const rest = () => { pull.value = withSpring(0, SCROLL_SPRING); };
   return (
+    <ScrollCtx.Provider value={feel}>
     <KeyboardAvoidingView behavior={keyboardBehavior()} style={{ flex: 1, backgroundColor: bg ?? c.paper, paddingTop: insets.top }}>
       {bg ? null : <Backdrop />}
       {header}
       {scroll ? (
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={[pad, style]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={[pad, style]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+          scrollEventThrottle={16} onScroll={onScroll} onScrollEndDrag={rest} onMomentumScrollEnd={rest}>
           {children}
         </ScrollView>
       ) : (
@@ -265,5 +303,6 @@ export function Screen({ header, children, gap = 16, tab, scroll = true, bg, sty
       {footer}
       {tab ? <TabBar active={tab} /> : null}
     </KeyboardAvoidingView>
+    </ScrollCtx.Provider>
   );
 }

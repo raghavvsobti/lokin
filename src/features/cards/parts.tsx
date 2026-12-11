@@ -3,6 +3,7 @@ import { Pressable, View, type TextInputProps } from 'react-native';
 
 import { useTheme } from '@/theme';
 import { Card, Field, T } from '@/ui';
+import { rowMain, rowWrap } from '@/features/fx/rowfit';
 
 /**
  * Small parts shared by the Brain screens that the kit does not have.
@@ -58,9 +59,9 @@ export function ProgressItem({ title, value, sub, pct, color, onPress, first, ac
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: first ? 0 : 1, borderTopColor: c.line }}>
       <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={label}
         style={({ pressed }) => ({ flex: 1, minWidth: 44, paddingVertical: 10, minHeight: 44, opacity: pressed ? 0.6 : 1 })}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, marginBottom: 2 }}>
-          <T w={600} style={{ flexShrink: 1 }}>{title}</T>
-          <T color="sub" style={{ textAlign: 'right', maxWidth: '55%' }}>{value}</T>
+        <View style={{ ...rowWrap, marginBottom: 2 }}>
+          <T w={600} style={rowMain}>{title}</T>
+          <T color="sub" style={{ flexShrink: 1, textAlign: 'right' }}>{value}</T>
         </View>
         {sub ? <T size={14} lh={19} color="sub" style={{ marginBottom: 9 }}>{sub}</T> : null}
         <View style={{ height: 6, borderRadius: 6, backgroundColor: c.fill, overflow: 'hidden' }}>

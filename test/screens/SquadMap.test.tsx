@@ -1,7 +1,9 @@
 import { Share } from 'react-native';
 
 import Map from '@/app/Map';
+import { geoKey } from '@/features/places/logic';
 import { empty, usePlaces } from '@/features/places/store';
+import { seed as squadSeed, useSquad } from '@/features/squad/store';
 import { registry } from '@/lib/registry';
 import { empty as noSettings, useSettings } from '@/lib/settings';
 import { act, fireEvent, renderScreen, screen } from '../render';
@@ -15,13 +17,14 @@ jest.mock('@/features/places/geo', () => ({
 }));
 // A map stand-in that lets a test move the map and reports where the screen sent the camera.
 const flown: unknown[] = [];
-let api: { onMoveStart: () => void; onSettle: (c: { lat: number; lng: number }, zoom: number, byUser: boolean) => void } | null = null;
+const fitted: unknown[] = [];
+let api: { onMoveStart: () => void; onSettle: (c: { lat: number; lng: number }, zoom: number, byUser: boolean) => void; friends: { id: string; name: string; offset: number[] }[]; selectedId: string | null; onPickFriend: (id: string) => void } | null = null;
 jest.mock('@/features/places/LiveMap', () => {
   const React = require('react');
   const { View } = require('react-native');
   return {
-    LiveMap: (p: { ref?: { current: unknown }; onMoveStart: () => void; onSettle: never }) => {
-      React.useImperativeHandle(p.ref, () => ({ flyTo: (...a: unknown[]) => flown.push(a) }));
+    LiveMap: (p: { ref?: { current: unknown }; onMoveStart: () => void; onSettle: never; friends: never; selectedId: never; onPickFriend: never }) => {
+      React.useImperativeHandle(p.ref, () => ({ flyTo: (...a: unknown[]) => flown.push(a), fit: (...a: unknown[]) => fitted.push(a) }));
       api = p;
       return React.createElement(View, { testID: 'live-map' });
     },
@@ -38,6 +41,8 @@ beforeEach(async () => {
   usePlaces.setState(empty());
   useSettings.setState({ ...noSettings(), mode: 'local', onboarded: true, name: 'Sam' });
   flown.length = 0;
+  fitted.length = 0;
+  useSquad.setState({ people: [], calls: [] });
   jest.clearAllMocks();
 });
 
@@ -124,5 +129,103 @@ describe('Map, the live part', () => {
     await act(async () => { fireEvent(screen.getByLabelText('Search a place'), 'submitEditing'); });
     expect(geo.findPlace).toHaveBeenCalledWith('zzzz');
     expect(flown).toEqual([]);
+  });
+
+  describe('friends on the map', () => {
+    const ROHAN = () => squadSeed().people.find((p) => p.name.startsWith('Rohan'))!;
+    const DUBAI = { lat: 25.2048, lng: 55.2708 };
+
+    it('SQUAD-Map-70 a person with a city is looked up once, cached, and drawn at the cached spot', async () => {
+      const rohan = ROHAN();
+      useSquad.setState({ people: [rohan] });
+      geo.findPlace.mockResolvedValue(DUBAI);
+      await renderScreen(<Map />);
+      expect(geo.findPlace).toHaveBeenCalledTimes(1);
+      expect(geo.findPlace).toHaveBeenCalledWith('Dubai');
+      expect(usePlaces.getState().geo[geoKey(rohan.id, 'Dubai')]).toEqual(DUBAI);
+      expect(api!.friends).toEqual([expect.objectContaining({ id: rohan.id, lat: DUBAI.lat, lng: DUBAI.lng, offset: [0, 0] })]);
+    });
+
+    it('SQUAD-Map-71 a cached city is not looked up again', async () => {
+      const rohan = ROHAN();
+      useSquad.setState({ people: [rohan] });
+      usePlaces.setState({ geo: { [geoKey(rohan.id, 'Dubai')]: DUBAI } });
+      geo.findPlace.mockClear();
+      await renderScreen(<Map />);
+      expect(geo.findPlace).not.toHaveBeenCalled();
+      expect(api!.friends).toHaveLength(1);
+    });
+
+    it('SQUAD-Map-72 two friends in one city fan out, and a failed lookup shows nobody', async () => {
+      const rohan = ROHAN();
+      const other = { ...rohan, id: 'zed', name: 'Zed' };
+      useSquad.setState({ people: [rohan, other] });
+      geo.findPlace.mockResolvedValue(DUBAI);
+      await renderScreen(<Map />);
+      expect(api!.friends).toHaveLength(2);
+      expect(api!.friends[0]!.offset).not.toEqual(api!.friends[1]!.offset);
+    });
+
+    it('SQUAD-Map-78 a failed lookup shows nobody and is not retried on every render', async () => {
+      useSquad.setState({ people: [{ ...ROHAN(), city: 'Nowhere' }] });
+      geo.findPlace.mockResolvedValue(null);
+      const r = await renderScreen(<Map />);
+      await r.rerender(<Map />);
+      expect(api!.friends).toEqual([]);
+      expect(geo.findPlace).toHaveBeenCalledTimes(1);
+    });
+
+    it('SQUAD-Map-73 tapping a bubble flies there and opens the card with honest copy and the three buttons', async () => {
+      const rohan = ROHAN();
+      useSquad.setState({ people: [{ ...rohan, phone: '+971501234567' }] });
+      usePlaces.setState({ geo: { [geoKey(rohan.id, 'Dubai')]: DUBAI } });
+      await renderScreen(<Map />);
+      await act(async () => { api!.onPickFriend(rohan.id); });
+      expect(flown[0]).toEqual([expect.objectContaining(DUBAI), 11]);
+      expect(api!.selectedId).toBe(rohan.id);
+      expect(screen.getByText('Pinned in Dubai because you saved it. Not their live spot.')).toBeTruthy();
+      expect(screen.getByText('No call logged yet')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'WhatsApp' }).props.accessibilityState?.disabled).toBe(false);
+      expect(screen.getByRole('button', { name: 'Call' }).props.accessibilityState?.disabled).toBe(false);
+      expect(screen.getByRole('button', { name: 'Open profile' })).toBeTruthy();
+      await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Close' })); });
+      expect(screen.queryByTestId('friend-card')).toBeNull();
+    });
+
+    it('SQUAD-Map-74 without a number WhatsApp and Call are off and the card says why', async () => {
+      const rohan = ROHAN();
+      useSquad.setState({ people: [rohan] });
+      usePlaces.setState({ geo: { [geoKey(rohan.id, 'Dubai')]: DUBAI } });
+      await renderScreen(<Map />);
+      await act(async () => { api!.onPickFriend(rohan.id); });
+      expect(screen.getByRole('button', { name: 'WhatsApp' }).props.accessibilityState?.disabled).toBe(true);
+      expect(screen.getByText('Add their number on their profile to message or call.')).toBeTruthy();
+    });
+
+    it('SQUAD-Map-75 Fit everyone fits friends and you with one camera move', async () => {
+      const rohan = ROHAN();
+      useSquad.setState({ people: [rohan] });
+      usePlaces.setState({ geo: { [geoKey(rohan.id, 'Dubai')]: DUBAI } });
+      geo.firstFix.mockResolvedValueOnce({ lat: 19.05, lng: 72.83, accuracy: 12 });
+      await renderScreen(<Map />);
+      await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Find me' })); });
+      flown.length = 0;
+      await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Fit everyone' })); });
+      expect(flown).toEqual([]);
+      expect(fitted).toEqual([[[55.2708, 19.05, 72.83, 25.2048].map((n) => expect.closeTo(n, 4)), expect.objectContaining({ left: 56, right: 56 })]]);
+    });
+
+    it('SQUAD-Map-77 with nobody on the map and no fix there is no Fit everyone button', async () => {
+      await renderScreen(<Map />);
+      expect(screen.queryByRole('button', { name: 'Fit everyone' })).toBeNull();
+    });
+
+    it('SQUAD-Map-76 live sharing stays off with its line, and the friend list says the city is not live', async () => {
+      await renderScreen(<Map />);
+      expect(screen.getByRole('button', { name: 'Start sharing' }).props.accessibilityState?.disabled).toBe(true);
+      expect(screen.getByText('Sharing arrives with squad accounts.')).toBeTruthy();
+      expect(screen.getByText('On the map')).toBeTruthy();
+      expect(screen.getByText('Friends sit in the city you saved for them. It is not where they are right now.')).toBeTruthy();
+    });
   });
 });

@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, View } from 'react-native';
 
 import { dialString, MIRROR_KEY, type CardMirror } from '@/features/glow/emergency';
+import { useSecureScreen } from '@/features/security/secureScreen';
+import { telUrl } from '@/features/security/safeUrl';
 import { useSettings } from '@/lib/settings';
 import { HERO, useTheme } from '@/theme';
 import { T } from '@/ui';
@@ -17,6 +19,12 @@ export async function readMirror(): Promise<CardMirror | null> {
   }
 }
 
+/** Dial through the allow-list: digits and a plus only. */
+const dial = (n: string) => {
+  const u = telUrl(n);
+  if (u) void Linking.openURL(u).catch(() => undefined);
+};
+
 const line = (label: string, v: string) => (v.trim() ? <T key={label} lh={22}><T w={600}>{label}: </T>{v}</T> : null);
 
 /**
@@ -28,6 +36,8 @@ export function LockEmergency() {
   const on = useSettings((s) => s.emergencyOnLock);
   const [open, setOpen] = useState(false);
   const [card, setCard] = useState<CardMirror | null>(null);
+  // Mounted only while the lock shows: no screenshot or recents thumbnail of the card.
+  useSecureScreen('lock-emergency', on);
   useEffect(() => {
     let live = true;
     if (on && open) void readMirror().then((m) => live && setCard(m));
@@ -53,13 +63,13 @@ export function LockEmergency() {
       {line('Conditions', (card.conditions ?? []).join(', '))}
       {line('Medicines', [...(card.meds ?? []), card.otherMeds ?? ''].filter((x) => x.trim()).join(', '))}
       {card.number ? (
-        <Pressable onPress={() => void Linking.openURL(`tel:${card.number}`).catch(() => undefined)} accessibilityRole="button"
+        <Pressable onPress={() => dial(card.number)} accessibilityRole="button"
           style={{ minHeight: 48, borderRadius: 24, backgroundColor: HERO.pop, justifyContent: 'center', alignItems: 'center', marginTop: 4 }}>
           <T w={600} color="#17140f">Call {card.number}</T>
         </Pressable>
       ) : null}
       {people.map((p) => (
-        <Pressable key={`${p.name}${p.phone}`} onPress={() => void Linking.openURL(`tel:${dialString(p.phone)}`).catch(() => undefined)} accessibilityRole="button"
+        <Pressable key={`${p.name}${p.phone}`} onPress={() => dial(dialString(p.phone))} accessibilityRole="button"
           style={{ minHeight: 44, justifyContent: 'center' }}>
           <T w={600}>Call {p.name || p.phone}</T>
         </Pressable>

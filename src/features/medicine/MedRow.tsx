@@ -10,6 +10,7 @@ import { useMedicine, type Med } from './store';
 import { toast } from '@/ui/feedback';
 import { haptic } from '@/lib/haptics';
 import { go } from '@/lib/routes';
+import { rowMain, rowWrap } from '@/features/fx/rowfit';
 
 /** One medicine on Glow: a Take button with its dose count, or "Taken 9:02 am". A long press takes the last dose back. */
 export function DoseRow({ med, first, today }: { med: Med; first?: boolean; today: string }) {
@@ -30,9 +31,9 @@ export function DoseRow({ med, first, today }: { med: Med; first?: boolean; toda
   return (
     <Pressable onPress={() => go('MedAdd', { id: med.id })} onLongPress={p.taken ? undo : undefined} accessibilityRole="button"
       accessibilityLabel={`${med.name}. ${sub}`} accessibilityHint={p.taken ? 'Long press to take the last dose back' : undefined}
-      style={{ minHeight: 64, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.line }}>
+      style={{ ...rowWrap, minHeight: 64, paddingVertical: 8, borderTopWidth: first ? 0 : 1, borderTopColor: c.line }}>
       <Icon d={GLOW_ICONS.pill} size={22} />
-      <View style={{ flex: 1, minWidth: 0 }}>
+      <View style={rowMain}>
         <T lh={22} w={600}>{med.name}</T>
         <T size={14} lh={19} color="sub">{sub}</T>
       </View>
@@ -55,7 +56,7 @@ export function ExpiryRow({ med, first, today }: { med: Med; first?: boolean; to
         <T lh={22} w={600}>{med.name}</T>
         <T size={14} lh={19} color="sub">{med.stock !== null ? `${med.stock} ${med.unit} left` : med.purpose}</T>
       </View>
-      <T size={15} lh={20} w={600} style={{ textAlign: 'right', maxWidth: '45%' }}>{line}</T>
+      <T size={15} lh={20} w={600} style={{ flexShrink: 1, textAlign: 'right' }}>{line}</T>
     </Pressable>
   );
 }

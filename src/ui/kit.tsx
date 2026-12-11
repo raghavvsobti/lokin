@@ -2,8 +2,9 @@
  * The lokin UI kit. Each part mirrors a helper from the design canvas generator,
  * so screens read like their artboards in design/screens/<Name>.dc.html.
  */
-import { Children, Fragment, useState, type ReactNode } from 'react';
+import { Children, Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, TextInput, View, type LayoutChangeEvent, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import { go } from '@/lib/routes';
@@ -13,6 +14,7 @@ import { Icon, type IconName } from './icon';
 import { Press } from './press';
 import { splitStyle } from './surface';
 import { T } from './text';
+import { Tick } from './tick';
 
 const EDGE = 'rgba(23,20,15,0.35)';
 
@@ -179,8 +181,16 @@ export function Group({ rows, style }: { rows: RowSpec[]; style?: StyleProp<View
   );
 }
 
+const ROW_SPRING = { damping: 16, stiffness: 420, mass: 0.6 } as const;
+
+/** A row. Pressed it scales to 0.98 and takes a tint, and its chevron nudges 2px forward. Reduce motion keeps the tint only. */
 export function Row({ lead, title, sub, trail, to, onPress, chevron, first }: RowSpec & { first?: boolean }) {
   const { c } = useTheme();
+  const reduce = useReducedMotion();
+  const k = useSharedValue(0);
+  const lift = useAnimatedStyle(() => ({ transform: [{ scale: 1 - 0.02 * k.value }] }));
+  const tint = useAnimatedStyle(() => ({ opacity: k.value }));
+  const nudge = useAnimatedStyle(() => ({ transform: [{ translateX: 2 * k.value }] }));
   const press = onPress ?? (to ? () => go(to) : undefined);
   const inner = (
     <>
@@ -194,12 +204,17 @@ export function Row({ lead, title, sub, trail, to, onPress, chevron, first }: Ro
           {typeof trail === 'string' || typeof trail === 'number' ? <T size={15} lh={20} color="sub" style={{ textAlign: 'right' }}>{trail}</T> : trail}
         </View>
       ) : null}
-      {to || chevron ? <Icon name="go" size={18} color="sub" /> : null}
+      {to || chevron ? <Animated.View testID="row-chevron" style={nudge}><Icon name="go" size={18} color="sub" /></Animated.View> : null}
     </>
   );
   const st: ViewStyle = { minHeight: 50, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.line };
   return press ? (
-    <Pressable onPress={press} accessibilityRole="button" style={({ pressed }) => [st, pressed && { opacity: 0.6 }]}>{inner}</Pressable>
+    <Pressable onPress={press} accessibilityRole="button" style={st}
+      onPressIn={() => { k.value = reduce ? 1 : withSpring(1, ROW_SPRING); }}
+      onPressOut={() => { k.value = reduce ? 0 : withSpring(0, ROW_SPRING); }}>
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: first ? 0 : 1, bottom: 0, left: -8, right: -8, borderRadius: 14, backgroundColor: c.fill }, tint]} />
+      <Animated.View style={[{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }, lift]}>{inner}</Animated.View>
+    </Pressable>
   ) : (
     <View style={st}>{inner}</View>
   );
@@ -224,12 +239,18 @@ export function Toggles({ rows, minH = 58 }: { rows: { title: string; sub?: stri
   );
 }
 
-/** The 50x30 switch drawn on the canvas. */
+/** The 50x30 switch drawn on the canvas. The thumb springs between its ends. */
 export function Switch({ on }: { on: boolean }) {
   const { c } = useTheme();
+  const reduce = useReducedMotion();
+  const x = useSharedValue(on ? 20 : 0);
+  useEffect(() => {
+    x.value = reduce ? (on ? 20 : 0) : withSpring(on ? 20 : 0, { damping: 12, stiffness: 300, mass: 0.7 });
+  }, [on, reduce, x]);
+  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
   return (
-    <View style={{ width: 50, height: 30, padding: 2, borderRadius: 15, backgroundColor: on ? c.tint : c.sub, flexDirection: 'row', justifyContent: on ? 'flex-end' : 'flex-start' }}>
-      <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: '#ffffff' }} />
+    <View style={{ width: 50, height: 30, padding: 2, borderRadius: 15, backgroundColor: on ? c.tint : c.sub }}>
+      <Animated.View testID="switch-thumb" style={[{ width: 26, height: 26, borderRadius: 13, backgroundColor: '#ffffff' }, thumb]} />
     </View>
   );
 }
@@ -254,12 +275,21 @@ export function Checks({ rows, minH = 52 }: { rows: { title: string; sub?: strin
   );
 }
 
+/** Round check. Ticking pops it and the tick draws itself (Skia on Android, the plain icon elsewhere). */
 export function Check({ on, size = 26 }: { on: boolean; size?: number }) {
   const { c } = useTheme();
+  const reduce = useReducedMotion();
+  const pop = useSharedValue(1);
+  useEffect(() => {
+    if (!on || reduce) return;
+    pop.value = 0.8;
+    pop.value = withSpring(1, { damping: 8, stiffness: 320, mass: 0.6 });
+  }, [on, reduce, pop]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: on ? c.tint : c.sub, backgroundColor: on ? c.tint : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-      {on ? <Icon name="check" size={18} color={c.onink} sw={2.4} /> : null}
-    </View>
+    <Animated.View style={[{ width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: on ? c.tint : c.sub, backgroundColor: on ? c.tint : 'transparent', alignItems: 'center', justifyContent: 'center' }, style]}>
+      {on ? <Tick size={18} color={c.onink} /> : null}
+    </Animated.View>
   );
 }
 

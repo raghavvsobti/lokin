@@ -132,6 +132,17 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
 | TODAY-Main-18 | P4 | component | Screen reader on | Focus rows in order | Order matches requirement 17 and each habit row reads name, time and streak |
 | TODAY-Main-19 | P1 | e2e (Maestro) | Fresh APK, notifications granted | Add habit Gym 7:00, tick it | Row filled, chip shows 1 and lit if target is 1 |
 | TODAY-Main-20 | P4 | component | 40 habits | Render | Habits render in a `FlatList` and fewer than 40 rows mount on first render |
+| TODAY-UpNext-01 | P1 | unit | Nothing with a time left today | Next thing asked | Null, so no line shows |
+| TODAY-UpNext-02 | P1 | unit | A habit, a reminder, a dose and an event today | Next thing asked | The earliest one ahead wins across all four kinds |
+| TODAY-UpNext-03 | P1 | unit | Ticked habit, done reminder, all day event | Next thing asked | They are skipped |
+| TODAY-UpNext-04 | P1 | unit | Medicine with some doses taken | Next thing asked | Taken doses use up the earliest slots |
+| TODAY-UpNext-05 | P1 | unit | Two things at the same minute, now | Next thing asked | Counts as ahead; medicine first on a tie |
+| TODAY-UpNext-06 | P1 | unit | A habit at 6:30 pm | Line built | "Next: Gym at 6:30 pm" |
+| TODAY-UpNext-10 | P1 | component | A habit at 6:30 pm, now 9 am | Today opens | The hero says "Next: Gym at 6:30 pm" |
+| TODAY-UpNext-11 | P1 | component | An 11 am event and a 6:30 pm habit | Today opens | The hero names the event |
+| TODAY-UpNext-12 | P1 | component | Only a habit that has passed | Today opens | No Next line |
+| TODAY-Sheet-01 | P1 | component | A habit row | Long press | Sheet with See streak and Edit, no Skip (no store action for it), nothing ticked; See streak opens Habit |
+| TODAY-Sheet-02 | P1 | component | The habit sheet | Edit | HabitAdd opens with the habit id |
 
 - Data model: none owned.
 

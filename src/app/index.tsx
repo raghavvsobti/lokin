@@ -10,6 +10,7 @@ import { candidates, pickOne, type OneThing } from '@/features/today/oneThing';
 import { OneThingSheet } from '@/features/today/OneThingSheet';
 import { Confetti } from '@/features/today/Confetti';
 import { shouldBurst } from '@/features/today/confetti';
+import { HabitSheet } from '@/features/today/HabitSheet';
 import { Lead } from '@/features/today/parts';
 import { Press } from '@/features/today/Press';
 import { Rise } from '@/features/today/Rise';
@@ -17,6 +18,10 @@ import { SkyArc } from '@/features/today/SkyArc';
 import { skyPosition } from '@/features/today/sky';
 import { MODE_CHIP, useMode, useToday } from '@/features/today/store';
 import { useCountUp } from '@/features/today/useCountUp';
+import { nextUp, upNextLine } from '@/features/today/upNext';
+import { dueDate, isDoneNow, useTasks } from '@/features/tasks/store';
+import { useMedicine } from '@/features/medicine/store';
+import { live } from '@/lib/record';
 import { dayStory, greet, partOfDay, type Part } from '@/features/today/voice';
 import { haptic } from '@/lib/haptics';
 import { useStoreHealth } from '@/lib/registry';
@@ -24,7 +29,7 @@ import { formatDay, formatTime, litres, plural, relDay } from '@/lib/format';
 import { go } from '@/lib/routes';
 import { useSettings } from '@/lib/settings';
 import { useStat } from '@/lib/stats';
-import { addDays, minOf, parseDay, useDayKey, useNow } from '@/lib/time';
+import { addDays, dayKey, minOf, parseDay, useDayKey, useNow } from '@/lib/time';
 import { HERO, ON_HERO, useTheme } from '@/theme';
 import { Card, DayRing, EmptyState, Flame, Group, Hero, Icon, IconBtn, Screen, Section, T, TabHeader, toast, useShake, type RowSpec } from '@/ui';
 
@@ -44,10 +49,10 @@ function StreakChip({ n, lit }: { n: number; lit: boolean }) {
   );
 }
 
-function HabitRow({ h, on, days, first, last, next, onPress }: { h: Habit; on: boolean; days: number; first: boolean; last: boolean; next: boolean; onPress: () => void }) {
+function HabitRow({ h, on, days, first, last, next, onPress, onLongPress }: { h: Habit; on: boolean; days: number; first: boolean; last: boolean; next: boolean; onPress: () => void; onLongPress: () => void }) {
   const { c } = useTheme();
   return (
-    <Press onPress={onPress} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`${h.name}, ${formatTime(h.time)}, ${plural(days, 'day')} streak`}
+    <Press onPress={onPress} onLongPress={onLongPress} accessibilityHint="Hold for more" accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`${h.name}, ${formatTime(h.time)}, ${plural(days, 'day')} streak`}
       style={{ minHeight: next ? 64 : 54, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 20, backgroundColor: next ? c.fill : 'transparent', marginVertical: next ? 2 : 0 }}>
       <T size={16} lh={20} color={next ? 'ink' : 'sub'} w={next ? 600 : 400} style={{ width: 72, textAlign: 'right' }}>{formatTime(h.time)}</T>
       <View style={{ width: 28, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' }}>
@@ -90,6 +95,11 @@ export default function Main() {
   const overdue = useStat('squad.overdueCalls');
   const pages = useStat('journal.pageDays', { from: now, to: now });
   const unreadable = useStoreHealth().habits === 'readonly';
+  const reminders = useTasks((st) => st.reminders);
+  const meds = useMedicine((st) => st.meds);
+  const doseLog = useMedicine((st) => st.doses);
+  const todayEvents = useStat('calendar.eventsOn', now);
+  const [menu, setMenu] = useState<Habit | null>(null);
 
   const list = data.habits.filter((h) => scheduledOn(h, now, modeDays)).sort((a, b) => a.time - b.time || a.order - b.order);
   const done = list.filter((h) => isDone(data, h.id, now)).length;
@@ -101,6 +111,13 @@ export default function Main() {
   const story = dayStory({ done, total: list.length, lit, target: data.target, part });
   const sky = skyPosition(nowMin);
   const shownDone = useCountUp(done);
+  const up = nextUp({
+    nowMin,
+    habits: list.map((h) => ({ name: h.name, time: h.time, done: isDone(data, h.id, now) })),
+    reminders: live(reminders).filter((r) => dueDate(r, now) === now).map((r) => ({ title: r.title, time: r.time, done: isDoneNow(r, now) })),
+    meds: live(meds).filter((m) => m.remindTimes.length > 0).map((m) => ({ name: m.name, times: m.remindTimes, taken: live(doseLog).filter((d) => d.medId === m.id && dayKey(d.at) === now).length })),
+    events: (todayEvents ?? []).map((e) => ({ title: e.title, time: e.time })),
+  });
   const nextId = list.find((h) => !isDone(data, h.id, now))?.id ?? null;
 
   // The flame confetti: once a day, from the ring.
@@ -202,6 +219,7 @@ export default function Main() {
                   </Pressable>
                   <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
                     <T size={22} lh={27} w={700} title em={-0.01}>{story.line}</T>
+                    {up ? <T size={15} lh={20} w={600} accessibilityLabel={upNextLine(up)}>{upNextLine(up)}</T> : null}
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 }}>
                       <T size={15} lh={20} color="sub">{`${formatDay(now, 'long')}.`}</T>
                       <Pressable onPress={() => go('Modes')} accessibilityRole="link" accessibilityLabel={`Day mode, ${MODE_CHIP[mode]}`} hitSlop={8} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center' }}>
@@ -216,7 +234,7 @@ export default function Main() {
               <Section title={nextId ? 'Next up' : list.length ? 'All ticked' : 'Today'} />
               <Card padH={0} padV={8} style={{ paddingLeft: 8, paddingRight: 16 }}>
                 {list.length ? list.map((h, i) => (
-                  <HabitRow key={h.id} h={h} on={isDone(data, h.id, now)} days={habitStreak(data, h, modeDays, now)} first={i === 0} last={i === list.length - 1} next={h.id === nextId} onPress={() => press(h)} />
+                  <HabitRow key={h.id} h={h} on={isDone(data, h.id, now)} days={habitStreak(data, h, modeDays, now)} first={i === 0} last={i === list.length - 1} next={h.id === nextId} onPress={() => press(h)} onLongPress={() => { haptic.select(); setMenu(h); }} />
                 )) : <T color="sub" style={{ padding: 8 }}>{mode === 'Normal' ? 'Rest day. Nothing planned.' : `${MODE_CHIP[mode]}. Habits are paused.`}</T>}
               </Card>
             </Rise>
@@ -229,6 +247,9 @@ export default function Main() {
           <Section title="The rest" />
           <Group rows={rows} />
         </Rise>
+        <HabitSheet name={menu?.name ?? ''} open={!!menu} onClose={() => setMenu(null)}
+          onStreak={() => { const id = menu?.id; setMenu(null); if (id) go('Habit', { id }); }}
+          onEdit={() => { const id = menu?.id; setMenu(null); if (id) go('HabitAdd', { id }); }} />
         <OneThingSheet open={one.open} pick={pickOne(things, one.n)} more={things.length > 1} onClose={() => setOne({ open: false, n: 0 })} onDo={doOne} onAnother={() => { haptic.select(); setOne((o) => ({ open: true, n: o.n + 1 })); }} />
       </Screen>
       <Confetti burstKey={burstKey} origin={origin} />

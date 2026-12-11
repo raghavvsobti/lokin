@@ -9,7 +9,7 @@ import { TimeCard } from '@/features/today/parts';
 import { formatTime } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { openExactAlarmSettings, useNotifyStatus } from '@/lib/notify';
-import { back, go } from '@/lib/routes';
+import { back, go, isRoute } from '@/lib/routes';
 import { HERO } from '@/theme';
 import { Btn, Card, Checks, ConfirmSheet, EmptyState, Group, Header, NameCard, NavBtn, Screen, Seg, Sheet, T, TimeField, Toggles, toast, Nudge, refuse, type NudgeRef } from '@/ui';
 
@@ -69,7 +69,8 @@ export default function AlarmEdit() {
       return;
     }
     if (needsPermission && a.on) toast('Saved. It will not ring until you allow notifications.');
-    if (link && !stored) go(link, { alarmId: saved });
+    // `link` can come from a deep link: only ever go to a real screen.
+    if (link && !stored && isRoute(link)) go(link, { alarmId: saved });
     else back('Alarms');
   };
   // Save with the days or the times wrong: buzz and shake the block. The red line under it is always shown.

@@ -193,17 +193,17 @@ export default function Grow() {
           <T style={{ marginTop: 4, marginBottom: 14 }}>{pick?.title}</T>
         )}
         {state === 'done' && pick ? <T size={15} lh={20} color="sub" style={{ marginBottom: 10 }}>{`Learned ${formatDay(pick.learnedOn ?? today, 'short')}`}</T> : null}
-        <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {state === 'empty' || state === 'cleared' ? (
-            <Btn kind="s" label="Add a topic" style={{ flex: 1 }} onPress={() => setSheet({ kind: 'topic' })} />
+            <Btn kind="s" label="Add a topic" style={{ flexGrow: 1, flexBasis: 130 }} onPress={() => setSheet({ kind: 'topic' })} />
           ) : state === 'done' && pick ? (
             <>
-              <Btn kind="s" label="Done" style={{ flex: 1 }} onPress={() => { if (g.unlearn(pick.id, today)) undefined; }} />
+              <Btn kind="s" label="Done" style={{ flexGrow: 1, flexBasis: 130 }} onPress={() => { if (g.unlearn(pick.id, today)) undefined; }} />
             </>
           ) : (
-            <Btn kind="s" label="Mark done" style={{ flex: 1 }} onPress={() => pick && learn(pick)} />
+            <Btn kind="s" label="Mark done" style={{ flexGrow: 1, flexBasis: 130 }} onPress={() => pick && learn(pick)} />
           )}
-          <Btn kind="s" label="My list" style={{ flex: 1 }} onPress={() => setList((v) => !v)} />
+          <Btn kind="s" label="My list" style={{ flexGrow: 1, flexBasis: 130 }} onPress={() => setList((v) => !v)} />
         </View>
         {list ? (
           <View style={{ marginTop: 10 }}>

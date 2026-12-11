@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { pauseAlarmsOfHabit, saveAlarm } from '@/features/alarms/actions';
@@ -7,8 +7,10 @@ import { newAlarm, useAlarms } from '@/features/alarms/store';
 import { useHabit, useHabits } from '@/features/habits/store';
 import { ICONS, type HabitIcon, type Mode } from '@/features/habits/types';
 import { daysCount, EVERY_DAY, type Days } from '@/features/today/dates';
+import { Nudge, type NudgeRef } from '@/features/today/Nudge';
 import { Lead, TimeCard } from '@/features/today/parts';
 import { formatTime, plural } from '@/lib/format';
+import { haptic } from '@/lib/haptics';
 import { useNotifyStatus } from '@/lib/notify';
 import { back, go } from '@/lib/routes';
 import { HERO } from '@/theme';
@@ -48,6 +50,10 @@ export default function HabitAdd() {
   const [picking, setPicking] = useState(false);
   const [showPause, setShowPause] = useState(false);
   const [asking, setAsking] = useState<'delete' | 'discard' | null>(null);
+  // Set when Save was tapped with something missing, so the missing part turns red.
+  const [tried, setTried] = useState(false);
+  const nameBox = useRef<NudgeRef>(null);
+  const dayBox = useRef<NudgeRef>(null);
 
   if (id && !h) {
     return (
@@ -94,6 +100,13 @@ export default function HabitAdd() {
     console.error('HABIT_SAVE_FAIL', e instanceof Error ? `${e.message}\n${e.stack ?? ''}` : String(e));
     toast("Couldn't save. Try again.");
   };
+  // Save with something missing: buzz, shake the part that needs you and say what is missing.
+  const refuse = () => {
+    setTried(true);
+    haptic.warning();
+    if (!trimmed) nameBox.current?.shake();
+    if (!days.some(Boolean)) dayBox.current?.shake();
+  };
   const cancel = () => (dirty ? setAsking('discard') : back('Routine'));
   const remove = () => {
     if (!h) return;
@@ -105,11 +118,12 @@ export default function HabitAdd() {
   };
 
   return (
-    <Screen gap={12} header={<Header title={h ? 'Edit habit' : 'New habit'} sub={h ? h.name : 'Name it, set a time, pick days.'} onBack={cancel} back={{ label: 'Cancel', to: 'Routine' }} right={<NavBtn label="Save" onPress={ok ? () => { save().catch(failed); } : undefined} />} />}>
-      <NameCard label="Habit" value={name} onChangeText={onName} placeholder="Gym" bg={HERO.pop} multiline={false} />
+    <Screen gap={12} header={<Header title={h ? 'Edit habit' : 'New habit'} sub={h ? h.name : 'Name it, set a time, pick days.'} onBack={cancel} back={{ label: 'Cancel', to: 'Routine' }} right={<NavBtn label="Save" onPress={ok ? () => { save().catch(failed); } : refuse} />} />}>
+      <Nudge ref={nameBox} testID="name-box"><NameCard label="Habit" value={name} onChangeText={onName} placeholder="Gym" bg={HERO.pop} multiline={false} /></Nudge>
+      {tried && !trimmed ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>Name it first.</T> : null}
       {duplicate ? <T size={14} lh={19} color="sub" style={{ marginHorizontal: 4 }}>{`You already have a habit called ${trimmed}.`}</T> : null}
-      <TimeCard minutes={time} onMinutes={setTime} days={days} onDays={setDays} label={formatTime}
-        footer={<T size={15} color="sub" center style={{ marginTop: 10 }}>{days.some(Boolean) ? `${daysCount(days)}. Rest days never break the streak.` : 'Pick at least one day.'}</T>} />
+      <Nudge ref={dayBox} testID="day-box"><TimeCard minutes={time} onMinutes={setTime} days={days} onDays={setDays} label={formatTime}
+        footer={<T size={15} color={tried && !days.some(Boolean) ? 'danger' : 'sub'} w={tried && !days.some(Boolean) ? 600 : undefined} center accessibilityLiveRegion="polite" style={{ marginTop: 10 }}>{days.some(Boolean) ? `${daysCount(days)}. Rest days never break the streak.` : 'Pick at least one day.'}</T>} /></Nudge>
       <TimeField label="Time" value={time} onChange={setTime} minuteStep={5} />
       <Group rows={[
         { lead: <Lead name="bell" />, title: 'Alarm', trail: h ? (alarm ? 'Edit' : 'Add') : choice, chevron: true,

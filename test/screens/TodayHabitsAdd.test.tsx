@@ -168,3 +168,28 @@ describe('HabitAdd', () => {
     expect(useHabits.getState().habits[0].short).toBe('abcdefgh');
   });
 });
+
+describe('HabitAdd, Save with something missing', () => {
+  const haptics = () => jest.requireMock('expo-haptics') as { notificationAsync: jest.Mock };
+  it('TODAY-HabitAdd-40 no days: Save buzzes, saves nothing and turns the day line red', async () => {
+    await renderScreen(<HabitAdd />);
+    await type('Gym');
+    for (const d of ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) await fireEvent.press(screen.getByLabelText(d));
+    expect(screen.getByText('Pick at least one day.').props.style).not.toEqual(expect.arrayContaining([expect.objectContaining({ color: '#b3261e' })]));
+    haptics().notificationAsync.mockClear();
+    await save();
+    expect(useHabits.getState().habits).toHaveLength(0);
+    expect(haptics().notificationAsync).toHaveBeenCalledTimes(1);
+    const flat = (st: unknown): Record<string, unknown> => Object.assign({}, ...[st].flat(9).filter(Boolean));
+    expect(flat(screen.getByText('Pick at least one day.').props.style).color).toBe('#b3261e');
+    expect(screen.queryByText('Name it first.')).toBeNull();
+  });
+  it('TODAY-HabitAdd-41 no name: Save buzzes and says Name it first', async () => {
+    await renderScreen(<HabitAdd />);
+    await save();
+    expect(useHabits.getState().habits).toHaveLength(0);
+    expect(screen.getByText('Name it first.')).toBeTruthy();
+    await type('Gym');
+    expect(screen.queryByText('Name it first.')).toBeNull();
+  });
+});

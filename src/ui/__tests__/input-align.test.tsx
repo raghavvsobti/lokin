@@ -44,3 +44,10 @@ describe('inputs line up with their labels', () => {
     expect(bad).toEqual([]);
   });
 });
+
+it('UI-Input-04 on a hero block the placeholder is faded ink, so an example never reads as a filled-in value', async () => {
+  const { Hero } = require('@/ui') as typeof import('@/ui');
+  await renderScreen(<><Hero bg="#ff5c39"><Field accessibilityLabel="on hero" placeholder="Gym" /></Hero><Field accessibilityLabel="plain" placeholder="Gym" /></>);
+  expect(screen.getByLabelText('on hero').props.placeholderTextColor).toBe('rgba(23,20,15,0.42)');
+  expect(screen.getByLabelText('plain').props.placeholderTextColor).not.toBe('rgba(23,20,15,0.42)');
+});

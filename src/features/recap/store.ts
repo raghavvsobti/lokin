@@ -43,6 +43,7 @@ export const seed = (at: Ms = 0): RecapData => ({
     period: 'Week', startDay: '2026-11-30' as Day, endDay: '2026-12-06' as Day, scheduledFor: at, deliveredAt: at, seenAt: null, interstitialShownAt: null, plans: {},
     kind: 'full', title: 'The recap', range: '30 Nov to 6 Dec', big: 'Best week this month. You ate.', sub: '24 day streak. Gym 5 times.',
     tiles: [{ n: '91%', t: 'habits' }, { n: '7h 5m', t: 'sleep' }, { n: '2.1 L', t: 'water' }],
+    wins: [{ key: 'win:habits', t: '91% of habits done', s: '32 of 35 ticks this week' }, { key: 'win:gym', t: 'Gym 5 times', s: 'Showing up counts' }, { key: 'win:sleep', t: 'Slept well', s: 'Average 7h 5m a night' }],
     care: [{ key: 'sleep', t: 'Sleep dipped Friday', s: '5h 40m. Screens after 11 pm' }, { key: 'food', t: 'Ate out 4 times', s: 'Up from 2 last week' }, { key: 'call', t: 'Asha is waiting', s: 'No call in 21 days' }],
     focus: [{ key: 'lights', t: 'Lights out by 11 pm', s: 'Phone charges outside the room' }, { key: 'call', t: 'Call Asha by Wednesday', s: 'Takes 10 minutes' }, { key: 'cook', t: 'Cook 2 dinners at home', s: 'Plan them tonight' }],
     ping: { title: 'Your week just dropped', body: 'Best week this month. 24 day streak. See what to fix and what to focus on.' },

@@ -209,7 +209,8 @@ describe('HabitAdd', () => {
 describe('Todo and Tasks', () => {
   it('TODAY-Todo-01 empty copy', async () => {
     await renderScreen(<Todo />);
-    expect(screen.getByText('No tasks yet. Tap + to add one.')).toBeTruthy();
+    expect(screen.getByText('No tasks yet.')).toBeTruthy();
+    expect(screen.getByText('Add a task')).toBeTruthy();
   });
   it('TODAY-Todo-03 the circle ticks and TODAY-Todo-06 late shows', async () => {
     const id = useTasks.getState().addTodo({ title: 'Pay rent', due: '2026-12-07' });
@@ -265,7 +266,8 @@ describe('Alarms', () => {
   });
   it('TODAY-Alarms-01 empty copy', async () => {
     await renderScreen(<Alarms />);
-    expect(screen.getByText('No alarms yet. Add one with +.')).toBeTruthy();
+    expect(screen.getByText('No alarms yet.')).toBeTruthy();
+    expect(screen.getByText('Add an alarm')).toBeTruthy();
   });
   it('TODAY-Alarms-02 sorted by time', async () => {
     useAlarms.setState({ alarms: [create({ ...newAlarm({ label: 'Late', timeMin: 480 }) } as never), create({ ...newAlarm({ label: 'Off', timeMin: 300, on: false }) } as never), create({ ...newAlarm({ label: 'Early', timeMin: 360 }) } as never)] as never });

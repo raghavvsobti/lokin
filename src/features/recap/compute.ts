@@ -56,6 +56,8 @@ export type Computed = {
   big: string;
   sub: string;
   tiles: Tile[];
+  /** What went right, up to 3 lines. Older stored recaps have none. */
+  wins?: Line[];
   care: Line[];
   focus: Line[];
   ping: { title: string; body: string };
@@ -172,6 +174,21 @@ function subPieces(s: PeriodStats): string[] {
   return out;
 }
 
+/** Up to 3 things that went right, in a fixed order. Never invents: each line needs its number. */
+export function winsOf(s: PeriodStats, rate: number | null): Line[] {
+  const out: Line[] = [];
+  const unit = s.period === 'Week' ? 'week' : 'month';
+  if (rate !== null && rate >= 70) out.push({ key: 'win:habits', t: `${rate}% of habits done`, s: `${s.habitDone} of ${s.habitExpected} ticks this ${unit}` });
+  if ((s.gymSessions ?? 0) > 0) out.push({ key: 'win:gym', t: `Gym ${s.gymSessions} ${s.gymSessions === 1 ? 'time' : 'times'}`, s: 'Showing up counts' });
+  if ((s.pagesRead ?? 0) >= 20) out.push({ key: 'win:pages', t: `${new Intl.NumberFormat().format(s.pagesRead!)} pages read`, s: s.book ? s.book.title : 'Your shelf is growing' });
+  if ((s.booksDone ?? 0) > 0) out.push({ key: 'win:books', t: `${plural(s.booksDone!, 'book')} finished`, s: 'On the shelf now' });
+  if ((s.journalPages ?? 0) >= 3) out.push({ key: 'win:journal', t: `${plural(s.journalPages!, 'journal page')}`, s: 'Future you says thanks' });
+  const sl = s.sleep && s.sleep.nights >= 3 ? s.sleep : null;
+  if (sl && sl.avgMin >= 420) out.push({ key: 'win:sleep', t: 'Slept well', s: `Average ${duration(sl.avgMin)} a night` });
+  if (s.waterAvgMl != null && s.waterGoalMl && s.waterAvgMl / s.waterGoalMl >= 0.9) out.push({ key: 'win:water', t: 'Water on point', s: `${litres(s.waterAvgMl)} a day` });
+  return out.slice(0, 3);
+}
+
 function tilesOf(s: PeriodStats, rate: number | null): Tile[] {
   const t: Tile[] = [];
   if (rate !== null) t.push({ n: `${rate}%`, t: 'habits' });
@@ -237,5 +254,5 @@ export function compute(s: PeriodStats): Computed {
   const tail = 'See what to fix and what to focus on.';
   let body = `${big} ${pieces[0] ?? ''} ${tail}`.replace(/\s+/g, ' ');
   if (body.length >= 120) body = `${big} ${tail}`;
-  return { kind: 'full', title, range, big, sub, tiles: tilesOf(s, rate), care, focus: focus.slice(0, 3), ping: { title: pingTitle, body: body.slice(0, 119) } };
+  return { kind: 'full', title, range, big, sub, tiles: tilesOf(s, rate), wins: winsOf(s, rate), care, focus: focus.slice(0, 3), ping: { title: pingTitle, body: body.slice(0, 119) } };
 }

@@ -62,7 +62,7 @@ export default function Salon() {
         <T>{next ? everyText(next) : 'Log a visit to start the countdown'}</T>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
           {next ? <Btn label={remindLabel} onPress={remind} style={{ flex: 1 }} /> : <Btn label="Log a visit" to="SalonAdd" style={{ flex: 1 }} />}
-          <Btn label="Show last cut" kind="s" disabled={!next} onPress={next ? () => go('SalonVisit', { id: next.last.id }) : undefined} style={{ flex: 1 }} />
+          {next ? <Btn label="Show last cut" kind="s" onPress={() => go('SalonVisit', { id: next.last.id })} style={{ flex: 1 }} /> : null}
         </View>
         {s.reminderOn && (perm === 'denied' || perm === 'blocked') ? (
           <View style={{ marginTop: 8 }}>
@@ -92,7 +92,7 @@ export default function Salon() {
         keyExtractor={(v) => v.id}
         renderItem={({ item, index }) => <VisitRow v={item} index={index} count={visits.length} />}
         ListHeaderComponent={top}
-        ListEmptyComponent={<EmptyState title="No visits yet." body="Log your first visit to start the countdown." action={{ label: 'Log a visit', to: 'SalonAdd' }} />}
+        ListEmptyComponent={<EmptyState title="No visits yet." body="Log your first visit above. Photos and the exact order live here after." />}
         ListFooterComponent={foot}
         initialNumToRender={12}
         maxToRenderPerBatch={12}

@@ -62,17 +62,15 @@ export default function Wardrobe() {
   const sub = (i: Cloth) => (inWash(i, today) ? 'In the wash' : [i.size, colorName(i.color).toLowerCase(), i.count > 1 ? `${i.count} of them` : ''].filter(Boolean).join(', '));
   const row = (i: Cloth, extra?: string): RowSpec => ({ key: i.id, lead: <Thumb item={i} />, title: i.name, sub: extra ?? sub(i), chevron: true, onPress: () => go('ClothItem', { id: i.id }) });
 
-  const rows: RowSpec[] = [
-    ...(cat ? shown.map((i) => row(i)) : least.map((i) => row(i, `Not worn lately. ${sub(i)}`))),
-    { key: 'fit', lead: <Icon name="shirt" size={22} />, title: 'Fit check', trail: wash ? `${wash} in the wash` : 'All clean', to: 'Outfit' },
-  ];
+  const rows: RowSpec[] = cat ? shown.map((i) => row(i)) : least.map((i) => row(i, `Not worn lately. ${sub(i)}`));
+  const fitRow: RowSpec = { key: 'fit', lead: <Icon name="shirt" size={22} />, title: 'Fit check', sub: wash ? `${wash} in the wash` : 'All clean', chevron: true, to: 'Outfit' };
 
   return (
     <Screen tab="stuff" header={<Header title="The drip" sub={plural(total, 'piece')} back={{ label: 'Stash', to: 'Things' }} right={<IconBtn icon="plus" label="Add item" to="ClothPhotos" />} />}>
       {!items.length ? (
         <EmptyState icon="shirt" title="Nothing in the drip yet" body="Add a piece. Photo, name, done." action={{ label: 'Add a piece', to: 'ClothPhotos' }} />
       ) : null}
-      <Grid cols={2} gap={12}>
+      {items.length ? <Grid cols={2} gap={12}>
         {tiles.map((k, ti) => {
           const list = items.filter((i) => i.cat === k);
           const n = pieces(list);
@@ -93,20 +91,21 @@ export default function Wardrobe() {
             </Rise>
           );
         })}
-      </Grid>
-      {items.length ? (
-        <BtnRow>
-          <Btn label={copied ? 'Copied' : 'Copy for AI'} onPress={copy} style={{ flex: 1 }} />
-          <Btn label="Share list" kind="s" onPress={() => shareText('The drip', wardrobeText(items, wears, fits, today))} style={{ flex: 1 }} />
-        </BtnRow>
-      ) : null}
+      </Grid> : null}
+      {items.length ? <Group rows={[fitRow]} /> : null}
       {cat && inCat.length > SEARCH_AFTER ? (
         <View style={{ backgroundColor: c.card, borderRadius: 16, paddingHorizontal: 16, minHeight: 48, justifyContent: 'center' }}>
           <Field value={q} onChangeText={setQ} placeholder={`Search ${CAT_PLURAL[cat].toLowerCase()}`} accessibilityLabel="Search" />
         </View>
       ) : null}
       {!cat && least.length ? <Section title="Worn least" /> : null}
-      {items.length ? <Group rows={rows} /> : null}
+      {rows.length ? <Group rows={rows} /> : null}
+      {items.length ? (
+        <BtnRow>
+          <Btn label={copied ? 'Copied' : 'Copy for AI'} kind="s" onPress={copy} style={{ flex: 1 }} />
+          <Btn label="Share list" kind="s" onPress={() => shareText('The drip', wardrobeText(items, wears, fits, today))} style={{ flex: 1 }} />
+        </BtnRow>
+      ) : null}
     </Screen>
   );
 }

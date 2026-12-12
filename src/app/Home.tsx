@@ -12,7 +12,7 @@ import { live } from '@/lib/record';
 import { go } from '@/lib/routes';
 import { useStat } from '@/lib/stats';
 import { useTheme } from '@/theme';
-import { Btn, Card, ConfirmSheet, DateField, Group, Header, Icon, IconBtn, Screen, Section, Sheet, T, toast, type IconName } from '@/ui';
+import { Btn, Card, ConfirmSheet, DateField, EmptyState, Group, Header, Icon, IconBtn, Screen, Section, Sheet, T, toast, type IconName } from '@/ui';
 import { rowMain, rowWrap } from '@/features/fx/rowfit';
 
 /** Artboard: design/screens/Home.dc.html (Adulting) */
@@ -82,7 +82,7 @@ export default function Home() {
       header={<Header title="Adulting" back={{ label: 'Stash', to: 'Things' }} right={<IconBtn icon="plus" label="Add item" to="HomeAdd" />} />}>
       <Group rows={[{ lead: 'car', title: 'Car check', sub: carRow.sub, trail: <Strong color="sub">{carRow.trail}</Strong>, to: 'CarCheck' }]} />
       {chores.length === 0 && warranties.length === 0 ? (
-        <T color="sub" center>Nothing to keep up with yet. Tap + for things like PUC, AC cleaning, a service.</T>
+        <EmptyState icon="house" title="Nothing to keep up with yet" body="Add the things that sneak up on you: PUC, AC cleaning, a service, a warranty." action={{ label: 'Add the first one', to: 'HomeAdd' }} />
       ) : null}
       {chores.length ? <Section title="Coming up" /> : null}
       {chores.length ? (

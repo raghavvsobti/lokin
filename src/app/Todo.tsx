@@ -81,7 +81,7 @@ export default function Todo() {
         <Card padH={16} padV={2}>{rows.map((t, i) => <TaskRow key={t.id} t={t} first={i === 0} today={today} />)}</Card>
       ) : (
         <Card>
-          {seg === 'Done' ? <T color="sub">Nothing done yet. Tick one.</T> : todos.length === 0 && !main ? <EmptyState icon="tick" title="No tasks yet. Tap + to add one." /> : <T color="sub">Nothing left. You ate.</T>}
+          {seg === 'Done' ? <T color="sub">Nothing done yet. Tick one.</T> : todos.length === 0 && !main ? <EmptyState icon="tick" title="No tasks yet." body="One small thing is a fine start." action={{ label: 'Add a task', to: 'TodoEdit' }} /> : <T color="sub">Nothing left. You ate.</T>}
         </Card>
       )}
       {seg === 'Done' && done.length ? <T size={15} color="sub" onPress={() => setClearing(true)} accessibilityRole="button" style={{ minHeight: 44, textAlignVertical: 'center' }}>Clear done</T> : null}

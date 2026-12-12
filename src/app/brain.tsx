@@ -166,7 +166,7 @@ export default function Brain() {
       <Rise index={1}><Section title="Daily pages" /></Rise>
       <Rise index={2}>
         <Group rows={[
-          { lead: lead('learn'), title: 'Word drop', trail: <Strong color={first ? 'ink' : 'sub'}>{first ?? 'Set up'}</Strong>, to: 'Words' },
+          { lead: lead('learn'), title: 'Word drop', trail: first ? <Strong color="ink">{first}</Strong> : 'Set up', to: 'Words' },
           { lead: lead('pen'), title: 'Journal', trail: streak == null ? 'Start' : plural(streak, 'day'), to: 'Journal' },
           { lead: lead('moon'), title: 'Zen mode', trail: zen == null ? 'Start' : plural(zen, 'day'), to: 'Meditate' },
           { lead: lead('flag'), title: 'Manifest it', trail: said == null ? 'Start' : `Said ${plural(said, 'day')}`, to: 'Manifest' },

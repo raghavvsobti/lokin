@@ -20,7 +20,7 @@ import { closePeriods } from '@/features/recap/snapshot';
 import { latest, snapshotKey, useRecap, type RecapSnapshot } from '@/features/recap/store';
 import { nextSunday, rangeText, titleOf, type Period, type Window } from '@/features/recap/windows';
 import { FLAME, HERO, useTheme } from '@/theme';
-import { Btn, Card, ConfirmSheet, EmptyState, Group, Header, Hero, IconBtn, Screen, Section, Seg, T, toast } from '@/ui';
+import { Btn, Card, ConfirmSheet, EmptyState, Group, Header, Hero, IconBtn, Note, Screen, Section, Seg, T, toast } from '@/ui';
 
 /** Artboard: design/screens/Report.dc.html */
 
@@ -28,6 +28,9 @@ const PERIODS: readonly Period[] = ['Week', 'Month'];
 
 /** First names a snapshot carries: lines keyed `person:<name>`. None yet, so Copy never warns about names it does not have. */
 const snapNames = (s: RecapSnapshot): string[] => [...s.care, ...s.focus].filter((l) => l.key.startsWith('person:')).map((l) => l.key.slice(7));
+
+/** Keeps "11 pm" on one line. */
+const glue = (s: string) => s.replace(/(\d) (am|pm)\b/g, '$1\u00a0$2');
 
 const clockOf = (min: number) => `${Math.floor(min / 60) % 12 || 12}:${String(min % 60).padStart(2, '0')} ${min % 1440 < 720 ? 'am' : 'pm'}`;
 
@@ -41,8 +44,8 @@ function Lines({ rows, dot, plan }: { rows: Line[]; dot: string; plan?: { done: 
           <View key={r.key} style={{ minHeight: 54, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
             <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: dot }} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <T lh={22} w={600}>{r.t}</T>
-              <T size={14} lh={19} color="sub">{r.s}</T>
+              <T lh={22} w={600}>{glue(r.t)}</T>
+              <T size={14} lh={19} color="sub">{glue(r.s)}</T>
             </View>
             {plan ? (
               <Pressable onPress={() => plan.onPlan(r)} accessibilityRole="button" accessibilityLabel={`Plan it: ${r.t}`} hitSlop={4}
@@ -144,6 +147,17 @@ export default function Report() {
           <Btn label={shown === 'Month' ? 'Preview this month so far' : 'Preview this week so far'} kind="s" onPress={() => setPreviewOn(true)} />
         </Hero>
       ) : null}
+      {!snap && !preview ? (
+        <>
+          <Section title="What lands here" />
+          <Group rows={[
+            { key: 'n', lead: 'chart', title: 'Your numbers', sub: 'Habits done, sleep, water and gym, against the last one.' },
+            { key: 'w', lead: 'check', title: 'What went well', sub: 'Streaks, pages, workouts. The wins, said out loud.' },
+            { key: 'f', lead: 'flag', title: 'What to fix', sub: 'Up to 3 things slipping, each with a one tap task.' },
+          ]} />
+          <Note>It only uses what you log. Tick habits and it gets sharper.</Note>
+        </>
+      ) : null}
       {view ? (
         <Hero bg={HERO.pop} pad={0} style={{ paddingVertical: 18, paddingHorizontal: 20 }}>
           <T size={26} lh={31} w={800} title em={-0.02}>{view.big}</T>
@@ -162,6 +176,12 @@ export default function Report() {
       ) : null}
       {view ? (
         <>
+          {view.wins?.length ? (
+            <>
+              <Section title="Went well" />
+              <Lines rows={view.wins} dot={HERO.mint} />
+            </>
+          ) : null}
           {view.care.length ? (
             <>
               <Section title="Take care" />

@@ -133,6 +133,9 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
 | DRIP-Things-14 | P1 | component | Store read throws | Things renders | Row trail "--" and the retry Note shows |
 | DRIP-Things-15 | P1 | component | Font scale 2.0 and a 60 character title | Things renders | Title wraps, no text clipped |
 | DRIP-Things-16 | P1 | e2e (Playwright) | Fresh web export | Open Stash | No stranger names, no sample counts |
+| DRIP-Things-17 | P1 | component | Nothing in the drip, vault, lists or trips | Things renders | Note becomes a card with buttons Add a piece to the drip and Add a document |
+| DRIP-Things-18 | P1 | component | A tile trail longer than the tile, such as All stocked | StickerGrid renders at a narrow width | The header row wraps: a long trail drops under the icon, never clipped or split mid-word |
+| DRIP-Things-19 | P1 | component | ValueRow with a long value and an arrow | Row renders | Value and arrow share one box, the arrow never drops to its own line |
 | DRIP-Things-17 | P1 | e2e (Playwright) | Add 1 piece, 1 shop item | Open Stash | Drip shows 1 and Shopping shows "1 to buy" |
 
 ### Wardrobe (`src/app/Wardrobe.tsx`)

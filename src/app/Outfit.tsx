@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 
 import { formatDay, plural, relDay } from '@/lib/format';
 import { uriOf } from '@/lib/media';
@@ -17,6 +17,7 @@ import { Btn, Card, EmptyState, Group, H2, Header, IconBtn, Note, Screen, Sectio
 const timesLabel = (n: number) => (n <= 1 ? 'First time' : `Worn ${n} times`);
 
 export default function Outfit() {
+  const { width } = useWindowDimensions();
   const { piece } = useLocalSearchParams<{ piece?: string }>();
   const all = useWardrobe((s) => s.items);
   const allFits = useWardrobe((s) => s.fits);
@@ -41,6 +42,7 @@ export default function Outfit() {
   };
 
   const topPieces = top ? shown(top) : [];
+  const pic = Math.max(56, Math.min(100, Math.floor((width - 32 - 40 - 8) / 3)));
   return (
     <Screen tab="stuff" header={<Header title="Fit check" sub={headSub} back={{ label: 'The drip', to: 'Wardrobe' }} right={<IconBtn icon="plus" label="Log outfit" to="FitAdd" />} />}>
       {piece ? <Btn label="Show all fits" kind="s" onPress={() => go('Outfit')} /> : null}
@@ -51,11 +53,12 @@ export default function Outfit() {
               <Image source={{ uri: uriOf(top.photo) }} style={{ width: '100%', height: 220, borderRadius: 16 }} contentFit="cover" accessibilityLabel="" />
             ) : (
               <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 4 }}>
-                {topPieces.slice(0, 3).map((p) => <ClothPic key={p.id} cat={p.cat} color={p.color || undefined} photo={p.photos[0]} box={100} art={100} bg="transparent" />)}
+                {topPieces.slice(0, 3).map((p) => <ClothPic key={p.id} cat={p.cat} color={p.color || undefined} photo={p.photos[0]} box={pic} art={pic} bg="transparent" />)}
                 {topPieces.length > 3 ? <T w={600} color="sub">{`+${topPieces.length - 3}`}</T> : null}
               </View>
             )}
             <H2 title={`${day(top)}, ${where(top).toLowerCase()}`} right={timesLabel(timesWorn(top, allFits))} />
+            <T size={14} lh={19} color="sub">{topPieces.map((p) => p.name).join(', ')}</T>
           </View>
         </Card>
       ) : (

@@ -3,7 +3,7 @@ import { FlatList, Pressable, View } from 'react-native';
 import { GLOW_ICONS } from '@/features/glow/parts';
 import { PillTray } from '@/features/glow/PillTray';
 import { Rise } from '@/features/glow/fx';
-import { dosesOn, live, sectionOf, takenText, trailOf } from '@/features/medicine/logic';
+import { dosesOn, live, purposeAfterFor, sectionOf, takenText, trailOf } from '@/features/medicine/logic';
 import { useMedicine, type Med } from '@/features/medicine/store';
 import { formatDay } from '@/lib/format';
 import { usePings } from '@/lib/notify';
@@ -54,7 +54,7 @@ export default function Medicine() {
     const parts: string[] = [];
     if (m.prescribed && m.course && m.course.endsOn < day) parts.push(`Course ended ${formatDay(m.course.endsOn, 'short')}`);
     else if (m.prescribed) parts.push(`Prescribed${m.when ? `. ${m.when}` : ''}`);
-    else if (m.purpose.trim()) parts.push(`For ${m.purpose.trim().toLowerCase()}`);
+    else if (m.purpose.trim()) parts.push(`For ${purposeAfterFor(m.purpose.trim())}`);
     if (m.stock !== null && sectionOf(m, day) === 'replace') parts.push(`${m.stock} left`);
     const taken = dosesOn(doses, m.id, day);
     if (taken.length) parts.push(`Taken ${takenText(taken[taken.length - 1].at).replace(/^Taken /, '')}`);

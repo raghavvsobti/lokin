@@ -784,6 +784,8 @@ type ReadingPrefs = Base & { yearGoal: number }   // one row, id 'prefs'
 | LEARN-Reading-14 | P1 | component | Reading ping off | Save book with nudge | No notification scheduled |
 | LEARN-Reading-15 | P1 | e2e (Playwright) | Web | Add book, update page, reload | Page persists |
 | LEARN-Reading-16 | P1 | component | Screen reader | Focus Update | Label includes page numbers |
+| LEARN-Reading-17 | P1 | unit | Shelf narrower than its spines | Scale spines | Everything fits on one row, nothing clipped at the right edge |
+| LEARN-Reading-18 | P1 | unit | Sixty books | Scale spines | Never below 40 percent, the rest wraps to a new row |
 
 ### ScreenTime (`src/app/ScreenTime.tsx`)
 
@@ -868,6 +870,7 @@ type UsageSync = Base & {   // one row, id 'sync'
 | LEARN-ScreenTime-05 | P1 | unit | Recap inputs | Build | No screen time metric present when no data |
 | LEARN-ScreenTime-06 | P3 | unit | Spans cross midnight 23:30 to 00:30 | `readDays` logic | 30 min on each day |
 | LEARN-ScreenTime-07 | P3 | unit | 25 hour DST day | Sum spans | Total equals real elapsed foreground time |
+| LEARN-ScreenTime-08 | P1 | component | Web | Render | Lists what the phone shows (today, apps, limits) and says nothing is blocked or uploaded |
 | LEARN-ScreenTime-08 | P3 | unit | Span end before start | Sum | Ignored |
 | LEARN-ScreenTime-09 | P3 | unit | Sync after 10 day gap | Merge | Missing days stay absent, not 0 |
 | LEARN-ScreenTime-10 | P3 | e2e (Maestro) | Fresh install, access off | Open screen | needsAccess screen and Open settings button |
@@ -1233,6 +1236,9 @@ type RecapPrefs = Base & {              // one row
 | LEARN-Report-27 | P1 | unit | Med missed 4 times, style Notification | C5 | Sub "Make it a full alarm" |
 | LEARN-Report-28 | P1 | unit | Car PUC expires in 16 days | C6 | "Car PUC ends soon", "Expires 26 December" |
 | LEARN-Report-29 | P1 | unit | Item expired 3 days ago | C6 | "expired", "Expired 3 days ago", score 100 |
+| LEARN-Report-60 | P1 | unit | Good week | Wins | Up to 3 lines, each carries its number, habits first |
+| LEARN-Report-61 | P1 | unit | Rough week, no gym, no pages | Wins | Empty, nothing invented |
+| LEARN-Report-62 | P1 | unit | Full recap | Compute | Carries wins, shown under "Went well" |
 | LEARN-Report-30 | P1 | unit | Water avg 1.5 L, goal 2.5 L | C7 | "Water ran low", "1.5 L a day against 2.5 L" |
 | LEARN-Report-31 | P1 | unit | Mood Low 8 of 30 days | C9 | "Rough patch in your pages" |
 | LEARN-Report-32 | P1 | unit | 5 candidates | Selection | Top 3 by score, ties by fixed order |

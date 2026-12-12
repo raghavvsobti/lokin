@@ -130,7 +130,7 @@ export default function Onboard() {
           {full ? <T size={14} lh={19} color="sub" accessibilityLiveRegion="polite">Three is plenty for now.</T> : null}
           <Card padH={16} padV={12} style={{ gap: 8 }}>
             <T size={17} lh={22} w={600}>Not on the list? Add your own.</T>
-            <Field value={custom} onChangeText={setCustom} accessibilityLabel="Add your own habit" editable={!full} returnKeyType="done" onSubmitEditing={addCustom} />
+            <Field value={custom} onChangeText={setCustom} placeholder="Meditate" accessibilityLabel="Add your own habit" editable={!full} returnKeyType="done" onSubmitEditing={addCustom} style={{ minHeight: 48, borderRadius: 14, paddingHorizontal: 14, backgroundColor: c.fill }} />
             <BigBtn kind="s" label="Add" onPress={addCustom} disabled={full || !custom.trim()} />
           </Card>
         </>

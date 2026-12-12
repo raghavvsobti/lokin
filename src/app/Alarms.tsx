@@ -69,7 +69,7 @@ export default function Alarms() {
       {alarms.length ? (
         <Card padH={16} padV={2}>{alarms.map((a, i) => <AlarmRow key={a.id} a={a} first={i === 0} denied={denied} />)}</Card>
       ) : (
-        <Card><EmptyState icon="clock" title="No alarms yet. Add one with +." /></Card>
+        <Card><EmptyState icon="clock" title="No alarms yet." body="Pick a time and a sound. Habits can wake you too." action={{ label: 'Add an alarm', to: 'AlarmEdit' }} /></Card>
       )}
       <Group rows={[
         { lead: <Lead name="moon" />, title: 'Quiet hours', sub: `${quietOn ? formatTimeRange(from, to) : 'Off'}. Choose what still rings`, to: 'Pings' },

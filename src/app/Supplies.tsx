@@ -46,8 +46,8 @@ function Row({ s, today, first, onMenu }: { s: Supply; today: Day; first: boolea
           <T size={14} lh={19} color="sub">{buyLine(l.last, today, s.stocked)}</T>
         </Pressable>
         <Pressable onPress={() => { if (onList) go('Lists'); else { addToList(s.id); toast(`${s.name} is on your list`); } }} accessibilityRole="button" accessibilityLabel={`${pill}, ${s.name}`}
-          style={({ pressed }) => ({ minHeight: 44, paddingVertical: 4, paddingHorizontal: 14, borderRadius: 22, backgroundColor: onList ? c.fill : c.ink, justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
-          <T size={15} w={600} color={onList ? c.ink : c.onink}>{pill}</T>
+          style={({ pressed }) => ({ minHeight: 44, paddingVertical: 4, paddingHorizontal: 14, borderRadius: 22, backgroundColor: onList || !l.low ? c.fill : c.ink, justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
+          <T size={15} w={600} color={onList || !l.low ? c.ink : c.onink}>{pill}</T>
         </Pressable>
       </View>
       {l.known ? (
@@ -102,7 +102,10 @@ export default function Supplies() {
           {mine.map((x, i) => <Row key={x.s.id} s={x.s} today={today} first={i === 0} onMenu={setMenu} />)}
         </Card>
       ) : (
-        <Card><T color="sub">{NOTHING}</T></Card>
+        <Card>
+          <T color="sub" style={{ marginBottom: 12 }}>{NOTHING}</T>
+          <Btn label={`Add to ${seg}`} onPress={() => go('SupplyAdd', { seg })} />
+        </Card>
       )}
       {trip ? (
         <Group rows={[{ lead: 'bag', title: 'Grocery trips', sub: tripLine(trip, today), trail: trip.total.map((m) => formatMoney(m)).join(' and ') || undefined, to: 'Lists' }]} />

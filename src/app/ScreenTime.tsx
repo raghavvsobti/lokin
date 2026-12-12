@@ -71,11 +71,18 @@ export default function ScreenTime() {
 
   if (state === 'web') {
     return (
-      <Screen tab="learn" header={<Header title="Screen time" back={{ label: 'Brain', to: 'Cards' }} />}>
+      <Screen tab="learn" gap={14} header={<Header title="Screen time" back={{ label: 'Brain', to: 'Cards' }} />}>
         <Card>
           <T size={17} lh={24} w={600} accessibilityRole="header">Screen time is Android only.</T>
           <T size={15} lh={20} color="sub" style={{ marginTop: 6 }}>Open lokin on an Android phone to see it.</T>
         </Card>
+        <Section title="On your phone" />
+        <Group rows={[
+          { key: 'a', lead: 'clock', title: 'Today so far', sub: 'Total time on your phone, and how it compares with yesterday.' },
+          { key: 'b', lead: 'chart', title: 'Where it went', sub: 'Apps and kinds, biggest first. Video, Social, Games and the rest.' },
+          { key: 'c', lead: 'bell', title: 'Limits', sub: 'Pick an app and a number of minutes. lokin tells you when you pass it. It never blocks anything.' },
+          { key: 'd', lead: 'lock', title: 'Stays on the phone', sub: 'Needs Usage access, which you turn on once. Nothing is uploaded.' },
+        ]} />
       </Screen>
     );
   }

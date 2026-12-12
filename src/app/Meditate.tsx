@@ -119,7 +119,7 @@ export default function Meditate() {
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <T>{s.name}</T>
-                    <T size={14} lh={19} color={missing ? 'danger' : 'sub'}>{missing ? 'Cannot play, file is missing' : `${minutesLabel(s.secs)}. ${s.kind}${s.sample ? '. Sample, no sound' : ''}`}</T>
+                    <T size={14} lh={19} color={missing ? 'danger' : 'sub'}>{missing ? 'Cannot play, file is missing' : `${minutesLabel(s.secs)}. ${s.kind}`}</T>
                   </View>
                 </Pressable>
                 <Pressable onPress={() => setMenu(s.id)} accessibilityRole="button" accessibilityLabel={`Options for ${s.name}`} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>

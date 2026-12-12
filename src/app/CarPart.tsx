@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { CAR_BLUE } from '@/features/car/colors';
 import { everyText, status, visitTotal, newestVisit } from '@/features/car/logic';
@@ -129,7 +129,11 @@ export default function CarPart() {
         { title: 'Spec', sub: note || 'Add a note such as the oil grade', trail: 'Edit', onPress: () => setSpec(note ?? '') },
         bill(history[0]),
       ]} />
-      {history[0] ? <Btn label="Delete the latest visit" kind="s" onPress={() => setDropping(history[0])} /> : null}
+      {history[0] ? (
+        <Pressable onPress={() => setDropping(history[0])} accessibilityRole="button" accessibilityLabel="Delete the latest visit" style={{ minHeight: 44, justifyContent: 'center' }}>
+          <T size={15} lh={20} color="sub">Delete the latest visit</T>
+        </Pressable>
+      ) : null}
       <ConfirmSheet open={!!dropping} title="Delete this visit?" body="It leaves the history." confirmLabel="Delete" danger
         onConfirm={() => { if (dropping) onDelete(dropping); setDropping(null); }} onCancel={() => setDropping(null)} />
       <Sheet open={spec !== null} onClose={() => setSpec(null)} title={`${part} spec`}>

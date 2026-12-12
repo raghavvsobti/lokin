@@ -128,6 +128,13 @@ export default function Settings() {
         { lead: ic('moon'), title: 'Quiet hours', sub: 'Medicine and wishes still ring', trail: quietLine(s), onPress: () => setOpen('quiet') },
         { lead: ic('bell'), title: 'Wake-up calls', sub: 'Times, sounds, quiet hours', trail: alarmsOn ? `${alarmsOn} on` : 'None', to: 'Alarms' },
       ]} />
+      <Section title="Make it yours" />
+      <Card padH={16} padV={2}>
+        <Row first title="Theme" trail={themeOf(s.theme).label} onPress={() => setOpen('theme')} />
+        <Row title="Appearance" trail={toLook[s.appearance]} onPress={() => setOpen('looks')} />
+        <Row title="Time format" trail={toClock[s.timeFormat]} onPress={() => setOpen('clock')} />
+        <Row title="First day of week" trail={toWeek[s.weekStart]} onPress={() => setOpen('week')} />
+      </Card>
       <Section title="Locked down" />
       <Group rows={[
         ...(web ? [] : [{ lead: ic('finger'), title: 'App lock', sub: 'Fingerprint or phone PIN when you open lokin', trail: s.appLock ? 'On' : 'Off', onPress: () => void toggleLock() }]),
@@ -158,13 +165,9 @@ export default function Settings() {
         <Row first title="Sample data" sub={s.demo ? 'Fake people and numbers to look around' : hasData ? 'Clear your data first.' : 'Fake people and numbers to look around'}
           onPress={hasData && !s.demo ? undefined : () => void sampleOn(!s.demo)} trail={s.demo ? 'On' : 'Off'} />
       </Card>
-      <Section title="Make it yours" />
+      <Section title="About lokin" />
       <Card padH={16} padV={2}>
-        <Row first title="Theme" trail={themeOf(s.theme).label} onPress={() => setOpen('theme')} />
-        <Row title="Appearance" trail={toLook[s.appearance]} onPress={() => setOpen('looks')} />
-        <Row title="Time format" trail={toClock[s.timeFormat]} onPress={() => setOpen('clock')} />
-        <Row title="First day of week" trail={toWeek[s.weekStart]} onPress={() => setOpen('week')} />
-        <Row title="Take the tour" sub="The 60 second version of lokin" to="Tour" />
+        <Row first title="Take the tour" sub="The 60 second version of lokin" to="Tour" />
         <Row title="Home screen widget" sub="A preview. The real widget comes later." to="Widget" />
         <Row title="About" trail={version ? `Version ${version}` : undefined} onPress={() => void Linking.openURL('https://github.com/').catch(() => undefined)} />
       </Card>

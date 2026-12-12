@@ -121,7 +121,7 @@ export default function FitAdd() {
 
   return (
     <Screen gap={10} header={<Header title="Fit check" sub={formatDay(day, 'long')} back={{ label: 'Cancel', to: 'Outfit' }} onBack={ask} right={<HeadBtn label="Save" onPress={save} />} />}>
-      <View style={{ backgroundColor: TINT[4], borderRadius: 28, height: 236, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ backgroundColor: TINT[4], borderRadius: 28, height: photo || shown.length ? 236 : 120, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
         {photo ? (
           <Image source={{ uri: uriOf(photo) }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} contentFit="cover" accessibilityLabel="Your fit" />
         ) : (

@@ -313,9 +313,15 @@ describe('EventAdd', () => {
     await open();
     queuePicked(wallDate(2026, 12, 10, 600));
     await fireEvent.press(screen.getByLabelText(/^Time, /));
-    await fireEvent.press(screen.getByLabelText('Remind me, 1 hour before'));
-    await fireEvent.press(screen.getByText('At the time'));
+    // An hour before 10:00 is long gone, so the form has already moved itself to "At the time".
+    await waitFor(() => expect(screen.getByLabelText('Remind me, At the time')).toBeTruthy());
     await waitFor(() => expect(screen.getByText('That reminder time has passed.')).toBeTruthy());
+  });
+
+  it('SQUAD-EventAdd-31 a fresh plan opens with no warning: the reminder falls back to At the time', async () => {
+    await open();
+    expect(screen.queryByText('That reminder time has passed.')).toBeNull();
+    expect(screen.getByLabelText('Remind me, At the time')).toBeTruthy();
   });
 
   it('SQUAD-EventAdd-30 a 200 character title wraps and Save stays reachable', async () => {

@@ -13,8 +13,8 @@ import { formatMoney, localePrefs, plural } from '@/lib/format';
 import { pickFile, pickPhotos, removeMedia, type MediaRef } from '@/lib/media';
 import { back, go } from '@/lib/routes';
 import { diffDays, useDayKey } from '@/lib/time';
-import { useTheme } from '@/theme';
-import { Btn, Card, ConfirmSheet, DateField, Field, Group, Header, NavBtn, Screen, Sheet, T, toast, Icon, Switch, type RowSpec } from '@/ui';
+import { HERO, useTheme } from '@/theme';
+import { Btn, Card, ConfirmSheet, DateField, Field, Group, Header, Hero, NavBtn, Screen, Sheet, T, toast, Icon, Switch, type RowSpec } from '@/ui';
 
 /** Artboard: design/screens/GadgetItem.dc.html */
 
@@ -114,6 +114,13 @@ export default function GadgetItem() {
           <Pressable onPress={() => setMenu(true)} accessibilityRole="button" accessibilityLabel="More" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
             <Icon d='<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>' size={22} />
           </Pressable></View>} />}>
+      {g.warrantyUntil && left !== null ? (
+        <Hero bg={ended ? HERO.rose : left <= 90 ? HERO.butter : HERO.mint}>
+          <T size={14} lh={19} w={600}>Warranty</T>
+          <T title size={30} lh={36} w={700}>{ended ? `Ended ${span(-left)} ago` : left === 0 ? 'Ends today' : `${span(left)} left`}</T>
+          <T size={14} lh={19}>{ended ? `It ran out on ${fullDay(g.warrantyUntil, 'long')}` : `Until ${fullDay(g.warrantyUntil, 'long')}`}</T>
+        </Hero>
+      ) : null}
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Pressable onPress={() => (g.photos[0] ? setViewer(0) : void addPhoto())} accessibilityRole="button" accessibilityLabel={g.photos.length ? `Photo 1 of ${g.photos.length}` : 'Add photo'}
           style={{ flex: 2, minWidth: 0 }}>
@@ -143,7 +150,7 @@ export default function GadgetItem() {
         bill
           ? { lead: 'doc', title: 'Bill', sub: bill.name ?? fileLine(bill), trail: 'Open', onPress: () => void openBill(bill) }
           : { lead: 'doc', title: 'Bill', sub: 'Not added yet', trail: 'Add', onPress: () => void addBill() },
-        { lead: 'lock', title: 'Warranty', sub: ended ? 'Ended' : undefined, trail: g.warrantyUntil ? <Strong color={ended ? 'danger' : 'sub'}>{ended ? `Expired ${span(-(left ?? 0))} ago` : `Until ${fullDay(g.warrantyUntil, 'long')}`}</Strong> : 'Add', onPress: edit },
+        { lead: 'lock', title: 'Warranty', sub: g.warrantyUntil ? (ended ? 'Ended' : `Until ${fullDay(g.warrantyUntil, 'long')}`) : 'No date yet', trail: <Strong color="sub">{g.warrantyUntil ? 'Change' : 'Add'}</Strong>, onPress: edit },
       ]} />
       <Pressable onPress={() => void toggleRemind()} disabled={!g.warrantyRemind && !canRemind} accessibilityRole="switch" accessibilityLabel="Remind me a month before"
         accessibilityState={{ checked: g.warrantyRemind, disabled: !g.warrantyRemind && !canRemind }} accessibilityHint={!canRemind && !g.warrantyRemind ? (ended ? 'The warranty has ended' : 'Add a warranty date first') : undefined}>

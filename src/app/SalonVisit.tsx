@@ -72,7 +72,7 @@ export default function SalonVisit() {
           return (
             <Pressable key={k} onPress={() => photo(k)} accessibilityRole="button" accessibilityLabel={ref ? `${label} photo. Replace` : `${label} photo, add`}
               style={{ flex: 1, height: 170, borderRadius: 22, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-              {ref ? <Image source={{ uri: uriOf(ref) }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : <><Icon d={GLOW_ICONS.scissors} size={40} /><T size={14} lh={19} w={600} style={{ marginTop: 6 }}>Add photo</T></>}
+              {ref ? <Image source={{ uri: uriOf(ref) }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : <><Icon d={GLOW_ICONS.scissors} size={40} color="#17140f" /><T size={14} lh={19} w={600} color="#17140f" style={{ marginTop: 6 }}>Add photo</T></>}
               <TileTag label={label} />
             </Pressable>
           );
@@ -102,7 +102,7 @@ export default function SalonVisit() {
         { title: 'Products used', trail: v.products || 'None' },
       ]} />
       <Btn label={copied ? 'Copied' : 'Copy for next visit'} kind="s" onPress={copy} />
-      <TextBtn label="Delete visit" onPress={() => setDel(true)} />
+      <Pressable onPress={() => setDel(true)} accessibilityRole="button" accessibilityLabel="Delete visit" style={{ minHeight: 44, paddingHorizontal: 4, justifyContent: 'center' }}><T color="danger">Delete visit</T></Pressable>
       <ConfirmSheet open={del} title="Delete this visit?" confirmLabel="Delete" cancelLabel="Keep it" danger onCancel={() => setDel(false)} onConfirm={remove} />
     </Screen>
   );

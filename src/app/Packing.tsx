@@ -7,11 +7,12 @@ import { CheckList, tick } from '@/features/stash/parts';
 import { suggest, tripDates } from '@/features/lists/packing';
 import { useLists, type PackInput, type Trip } from '@/features/lists/store';
 import { useTheme } from '@/theme';
-import { Btn, Card, DateField, EmptyState, Field, Header, Screen, Sheet, T, toast } from '@/ui';
+import { Btn, Card, DateField, EmptyState, Field, Header, Screen, Sheet, T, toast, Track } from '@/ui';
 
 /** Artboard: design/screens/Packing.dc.html */
 
 export default function Packing() {
+  const { c } = useTheme();
   const tripsAll = useLists((s) => s.trips);
   const templates = useLists((s) => s.templates);
   const a = useLists.getState();
@@ -50,6 +51,12 @@ export default function Packing() {
 
   return (
     <Screen tab="stuff" header={<Header title={trip.place} sub={<Pressable onPress={() => setListOpen(true)} accessibilityRole="button" accessibilityLabel={`${sub}. Choose a trip`} style={{ minHeight: 44, justifyContent: 'center' }}><T size={15} lh={20} color="sub">{sub}</T></Pressable>} back={{ label: 'Stash', to: 'Things' }} />}>
+      {items.length && !past ? (
+        <View style={{ gap: 6 }} accessible accessibilityRole="progressbar" accessibilityLabel="Packed" accessibilityValue={{ min: 0, max: items.length, now: done }}>
+          <Track pct={Math.round((done / items.length) * 100)} h={8} color={done === items.length ? c.tint : undefined} />
+          <T size={14} lh={19} color="sub">{done === items.length ? 'All packed. Zip it and go.' : `${items.length - done} left to pack`}</T>
+        </View>
+      ) : null}
       <CheckList
         rows={items.map((i) => ({
           key: i.id, title: i.name, sub: i.sub, on: i.done, label: `${i.name}${i.sub ? `, ${i.sub}` : ''}, ${i.done ? 'packed' : 'not packed'}`,
@@ -65,10 +72,13 @@ export default function Packing() {
           <Field value={adding} onChangeText={setAdding} onSubmitEditing={add} blurOnSubmit={false} returnKeyType="done" placeholder="Add item" autoFocus accessibilityLabel="Add item" style={{ minHeight: 48 }} />
         </Card>
       ) : (
-        <Btn label="Add item" kind="s" onPress={() => setAdding('')} />
+        <Btn label="Add item" onPress={() => setAdding('')} />
       )}
       <Btn label="Save as a template" kind="s" onPress={() => { a.saveTemplate(trip.id); tick(); toast('Saved as a template'); }} />
-      <Btn label="New trip" kind="s" onPress={() => setNewOpen(true)} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <Btn label="New trip" kind="s" onPress={() => setNewOpen(true)} style={{ flexGrow: 1, flexBasis: 140 }} />
+        {trips.length > 1 ? <Btn label="Switch trip" kind="s" onPress={() => setListOpen(true)} style={{ flexGrow: 1, flexBasis: 140 }} /> : null}
+      </View>
       <Sheet open={listOpen} onClose={() => setListOpen(false)} title="Trips">
         <View style={{ gap: 4 }}>
           {trips.map((t) => (

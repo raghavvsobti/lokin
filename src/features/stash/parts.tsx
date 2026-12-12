@@ -61,8 +61,17 @@ export function ValueRow({ title, value, onPress, icon, first, chevron, bold, ch
     <>
       {icon ? <Icon name={icon} size={22} /> : null}
       <View style={rowMain}><T lh={22}>{title}</T></View>
-      {children ?? (value ? <View style={{ flexShrink: 1 }}><T size={15} lh={20} w={bold ? 600 : 400} color={bold ? 'ink' : 'sub'} style={{ textAlign: 'right' }}>{value}</T></View> : null)}
-      {chevron ? <Icon name="go" size={18} color="sub" /> : null}
+      {children ? (
+        <>
+          {children}
+          {chevron ? <Icon name="go" size={18} color="sub" /> : null}
+        </>
+      ) : value || chevron ? (
+        <View style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          {value ? <View style={{ flexShrink: 1 }}><T size={15} lh={20} w={bold ? 600 : 400} color={bold ? 'ink' : 'sub'} style={{ textAlign: 'right' }}>{value}</T></View> : null}
+          {chevron ? <Icon name="go" size={18} color="sub" /> : null}
+        </View>
+      ) : null}
     </>
   );
   return onPress ? (

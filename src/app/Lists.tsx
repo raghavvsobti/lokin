@@ -41,8 +41,8 @@ export default function Lists() {
     if (i.done || i.source !== 'supply' || !id || !useSupplies.getState().items.some((x) => x.id === id && x.deletedAt === null)) return;
     toast(`Bought ${i.name}?`, { action: { label: 'Log it', onPress: () => { boughtFromList(id); } }, ms: 10_000 });
   };
-  const shopRow = (i: ShopItem): CheckRow => ({
-    key: i.id, title: i.name, sub: i.note ? `${i.aisle}, ${i.note}` : i.aisle, extra: i.qty > 1 ? String(i.qty) : '', on: i.done,
+  const shopRow = (i: ShopItem, grouped = false): CheckRow => ({
+    key: i.id, title: i.name, sub: grouped ? i.note || undefined : i.note ? `${i.aisle}, ${i.note}` : i.aisle, extra: i.qty > 1 ? String(i.qty) : '', on: i.done,
     label: `${i.name}, ${i.aisle}, ${i.qty}`,
     onPress: () => { tick(); a.toggleShop(i.id); offerLog(i); },
     onBody: () => go('ListAdd', { item: i.id }),
@@ -93,17 +93,17 @@ export default function Lists() {
       {!w ? groups.map((g) => (
         <View key={g.name} style={{ gap: 8 }}>
           <H2 title={g.name} />
-          <CheckList rows={g.rows.map(shopRow)} minH={58} />
+          <CheckList rows={g.rows.map((r) => shopRow(r, true))} minH={58} />
         </View>
       )) : null}
       {!w && bought.length ? (
         <View style={{ gap: 8 }}>
           <H2 title="Bought" />
-          <CheckList rows={bought.map(shopRow)} minH={58} />
+          <CheckList rows={bought.map((r) => shopRow(r))} minH={58} />
         </View>
       ) : null}
       {!any && (w || !bought.length) ? (
-        <EmptyState icon="bag" title={w ? 'Nothing on the wishlist' : 'Nothing to buy'} body={emptyText} action={{ label: w ? 'Add a wish' : 'Add an item', to: 'ListAdd' }} />
+        <EmptyState icon="bag" title={w ? 'Nothing on the wishlist' : 'Nothing to buy'} body={w ? 'Dream a little. Tap + when something catches your eye.' : shop.length ? 'All bought. Tap + for round two.' : 'Fridge full? Add something when it is not.'} action={{ label: w ? 'Add a wish' : 'Add an item', to: 'ListAdd' }} />
       ) : (
         <>
           <Note>{any ? (w ? 'Tap when it’s treat yourself day.' : 'Tap to tick it off. Swipe to bin it.') : emptyText}</Note>

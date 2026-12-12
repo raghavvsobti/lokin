@@ -117,6 +117,7 @@ export default function Emergency() {
         style={({ pressed }) => ({ minHeight: 64, borderRadius: 32, backgroundColor: c.danger, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
         <T size={20} w={700} color={c.ondanger}>Call emergency services</T>
       </Pressable>
+      {!readOnly && !card.blood && !card.allergies.length && !card.conditions.length ? <Note>Fill in blood group and allergies once. A stranger holding your phone can read them in a hurry.</Note> : null}
       <RowsCard>
         <Row first title="Emergency number" value={`${number} (${regionName(region)})`} onPress={readOnly ? undefined : () => open({ kind: 'number', text: card.numberOverride ?? '' })} />
         <Row title="Blood group" value={card.blood} onPress={readOnly ? undefined : () => open({ kind: 'blood' })} />

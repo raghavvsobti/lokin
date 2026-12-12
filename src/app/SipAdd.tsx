@@ -79,7 +79,7 @@ export default function SipAdd() {
       <Labeled label="Where"><Pills options={WHERES} value={f.where} onChange={(where) => up({ where })} /></Labeled>
       {f.where === 'Cafe' && places.length ? <Chips single options={places} values={places.includes(f.place) ? [f.place] : []} onToggle={(place) => up({ place })} /> : null}
       <Nudge ref={priceBox} testID="price-box"><RowsCard>
-        {f.where === 'Cafe' ? <EditRow first title="Cafe" value={f.place} onChangeText={(place) => up({ place })} placeholder="Cafe name" /> : null}
+        {f.where === 'Cafe' ? <EditRow first wide title="Cafe" value={f.place} onChangeText={(place) => up({ place })} placeholder="Cafe name" /> : null}
         <EditRow first={f.where !== 'Cafe'} title="Paid" sub="Kept as a record" value={price} prefix={currency} onChangeText={(v) => { setPrice(v.replace(/[^\d.,]/g, '')); setError(''); }} placeholder="0" keyboardType="decimal-pad" />
         <Row title="Caffeine" sub="Estimated from drink and size" trail={`${mgOf(f.drink, f.size)} mg`} />
       </RowsCard></Nudge>

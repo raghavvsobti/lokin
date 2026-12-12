@@ -625,7 +625,7 @@ type Step = { id: string, title: string, doneAt: string | null }
 
 | ID | Phase | Level | Given | When | Then |
 |---|---|---|---|---|---|
-| TODAY-Todo-01 | P1 | component | Fresh install | Render | "No tasks yet. Tap + to add one." |
+| TODAY-Todo-01 | P1 | component | Fresh install | Render | "No tasks yet." with an "Add a task" button |
 | TODAY-Todo-02 | P1 | component | A task | Tap the row | TodoEdit opens, task not ticked |
 | TODAY-Todo-03 | P1 | component | A task | Tap the circle | Ticked and snackbar with Undo |
 | TODAY-Todo-04 | P1 | component | Snackbar | Press Undo | Task open again |
@@ -925,7 +925,7 @@ type Alarm = Rec & { label: string, kind: AlarmKind, timeMin: number, endMin: nu
 
 | ID | Phase | Level | Given | When | Then |
 |---|---|---|---|---|---|
-| TODAY-Alarms-01 | P1 | component | Fresh install | Render | "No alarms yet. Add one with +." |
+| TODAY-Alarms-01 | P1 | component | Fresh install | Render | "No alarms yet." with an "Add an alarm" button |
 | TODAY-Alarms-02 | P1 | unit | Alarm times 07:00, 06:00 on, 05:00 off | Sort | 06:00, 07:00, 05:00 |
 | TODAY-Alarms-03 | P1 | unit | Daily alarm 07:00 | `desired()` | One DAILY id `lokin:alarm:a1:0` |
 | TODAY-Alarms-04 | P1 | unit | Alarm Mon, Wed, Fri | `desired()` | Three WEEKLY with weekdays 2, 4, 6 |

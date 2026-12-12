@@ -218,7 +218,6 @@ export default function People() {
   if (people.length === 0) {
     return (
       <Screen tab="people" header={header}>
-        {mapRow}
         {kidRows}
         <EmptyState icon="heart" title="Your squad is empty." body="Add the people you would actually text back." action={{ label: 'Add someone', to: 'PersonAdd' }} />
       </Screen>

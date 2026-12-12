@@ -14,7 +14,7 @@ import { diffDays, useDayKey } from '@/lib/time';
 import { useStat } from '@/lib/stats';
 import { haptic } from '@/lib/haptics';
 import { HERO, useTheme } from '@/theme';
-import { Btn, Card, ConfirmSheet, DateField, Field, Flame, Group, Header, Hero, Icon, IconBtn, Screen, Section, Sheet, T } from '@/ui';
+import { Btn, Card, ConfirmSheet, DateField, Field, Flame, Group, Header, Hero, Icon, IconBtn, Note, Screen, Section, Sheet, T } from '@/ui';
 import { manifestedDays, manifestedLine } from '@/features/manifest/logic';
 import { rowMain, rowWrap } from '@/features/fx/rowfit';
 
@@ -152,6 +152,8 @@ export default function Manifest() {
           <Btn label={total ? 'All sessions done today' : 'No sessions today'} disabled />
         )}
       </Hero>
+
+      {live.length === 0 ? <Note>Write what you want as if it is already true. Read it, or play your own voice, a few times a day. Do every session and the flame lights up.</Note> : null}
 
       {live.length ? <Section title="Manifesting" /> : null}
       {live.length ? (

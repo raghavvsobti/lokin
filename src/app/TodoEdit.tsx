@@ -14,7 +14,8 @@ import { back, go } from '@/lib/routes';
 import { SaveBar } from '@/features/today/SaveBar';
 import { addDays, dayKey, type Day } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
-import { Btn, Card, Check, Chips, ConfirmSheet, DateField, EmptyState, Field, Group, Header, IconBtn, NameCard, NavBtn, Screen, Sheet, T, Toggles, toast, Track, Nudge, refuse, type NudgeRef, type RowSpec } from '@/ui';
+import { NameBox } from '@/features/shell/NameBox';
+import { Btn, Card, Check, Chips, ConfirmSheet, DateField, EmptyState, Field, Group, Header, IconBtn, NavBtn, Screen, Sheet, T, Toggles, toast, Track, Nudge, refuse, type NudgeRef, type RowSpec } from '@/ui';
 
 /** Artboard: design/screens/TodoEdit.dc.html. Task detail with steps; also the new-task screen. */
 
@@ -145,7 +146,7 @@ export default function TodoEdit() {
       <Header title={title} sub={prog} back={{ label: 'Tasks', to: 'Todo' }} onBack={cancel}
         right={isNew ? <NavBtn label="Save" onPress={save} /> : <NavBtn label={rename ? 'Done' : 'Rename'} onPress={() => setRename((v) => !v)} />} />
     }>
-      {isNew || rename ? <Nudge ref={nameBox} testID="name-box"><NameCard label="Task" value={t.title} onChangeText={(v) => patch({ title: v.slice(0, TITLE_MAX) })} placeholder="Plan Mumbai trip" bg={HERO.pop} /></Nudge> : null}
+      {isNew || rename ? <Nudge ref={nameBox} testID="name-box"><NameBox label="Task" value={t.title} onChangeText={(v) => patch({ title: v.slice(0, TITLE_MAX) })} placeholder="Plan Mumbai trip" bg={HERO.pop} /></Nudge> : null}
       {isNew && tried && !draft.title.trim() ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>Name it first.</T> : null}
       {total ? <Track pct={(n / total) * 100} h={10} color={c.tint} /> : null}
       {total ? (

@@ -84,6 +84,7 @@ export default function Reading() {
             <View style={{ flex: 1, minWidth: 0 }}>
               <T size={15} lh={20} color="sub">Reading now</T>
               <T size={26} lh={32} w={700} title em={-0.02} style={{ marginTop: 4 }}>{cur ? cur.title : 'Pick a book from Next up'}</T>
+              {cur?.note ? <T size={15} lh={20} color="sub" style={{ marginTop: 2 }}>{cur.note}</T> : null}
             </View>
           </View>
           {cur ? (
@@ -127,7 +128,7 @@ export default function Reading() {
       {done.length ? (
         <>
           <Section title="Finished" />
-          <Group rows={done.map((b) => ({ key: b.id, title: b.title, sub: b.finishedDay ? formatDay(b.finishedDay, 'short') : undefined, onPress: () => setPick(b) }))} />
+          <Group rows={done.map((b) => ({ key: b.id, title: b.title, sub: [b.note, b.finishedDay ? formatDay(b.finishedDay, 'short') : ''].filter(Boolean).join(', ') || undefined, onPress: () => setPick(b) }))} />
         </>
       ) : null}
       {books.length ? (

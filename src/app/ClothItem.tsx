@@ -96,9 +96,9 @@ export default function ClothItem() {
         <ValueRow title="In the laundry" value={laundryValue(item, today)} onPress={() => { setUntil(item.washUntil && washing ? item.washUntil : addDays(today, item.washDays ?? WASH_DAYS)); setLaundry(true); }} chevron />
         <ValueRow title="Worn with" value={withText || 'Nothing yet'} onPress={() => go('Outfit', { piece: item.id })} chevron />
       </RowsCard>
-      <Btn label="Wore it today" kind="s" disabled={wornToday} onPress={() => { tick(); wore(item.id); }} style={{ minHeight: 64 }} />
+      <Btn label="Wore it today" kind={wornToday ? 's' : 'p'} disabled={wornToday} onPress={() => { tick(); wore(item.id); }} style={{ minHeight: 64 }} />
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <Btn label="Fit check with it" onPress={() => go('FitAdd', { pre: item.id })} style={{ flex: 1, minHeight: 64 }} />
+        <Btn label="Fit check with it" kind="s" onPress={() => go('FitAdd', { pre: item.id })} style={{ flex: 1, minHeight: 64 }} />
         <Btn label="Delete" kind="s" onPress={() => (inFits >= 3 ? setSure(true) : del())} style={{ minHeight: 64 }} />
       </View>
       <Sheet open={laundry} onClose={() => setLaundry(false)} title="In the laundry">

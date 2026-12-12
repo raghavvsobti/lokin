@@ -39,7 +39,7 @@ describe('Things', () => {
   it('DRIP-Things-01 a fresh install has no Handle this and shows the empty note', async () => {
     await renderScreen(<Things />);
     expect(screen.queryByText('Handle this')).toBeNull();
-    expect(screen.getByText('Empty drawer. Start with the drip or the vault.')).toBeTruthy();
+    expect(screen.getByText('Empty drawer.')).toBeTruthy();
   });
 
   it('DRIP-Things-03 the shopping row counts unticked items', async () => {
@@ -347,7 +347,7 @@ describe('Outfit and FitAdd', () => {
 describe('Lists', () => {
   it('DRIP-Lists-01 DRIP-Lists-02 the empty and all-bought notes', async () => {
     const { unmount } = await renderScreen(<Lists />);
-    expect(screen.getByText('Nothing to buy. Fridge full? Tap + when it is not.')).toBeTruthy();
+    expect(screen.getByText('Fridge full? Add something when it is not.')).toBeTruthy();
     await unmount();
     useLists.getState().toggleShop(shop('Milk'));
     await renderScreen(<Lists />);
@@ -357,8 +357,8 @@ describe('Lists', () => {
   it('DRIP-Lists-03 DRIP-Lists-04 aisles group and a ticked item sinks to Bought', async () => {
     shop('Milk', 'Dairy'); shop('Soap', 'Home');
     await renderScreen(<Lists />);
-    expect(screen.getAllByText('Dairy').length).toBeGreaterThan(1);
-    expect(screen.getAllByText('Home').length).toBeGreaterThan(1);
+    expect(screen.getAllByText('Dairy').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Home').length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByLabelText('Milk, Dairy, 1'));
     expect(screen.getByText('Bought')).toBeTruthy();
   });
@@ -373,7 +373,7 @@ describe('Lists', () => {
   it('DRIP-Lists-08 long press opens a sheet and deletes nothing yet', async () => {
     shop('Milk');
     await renderScreen(<Lists />);
-    await fireEvent(screen.getByLabelText('Milk, Dairy'), 'longPress');
+    await fireEvent(screen.getByLabelText('Milk'), 'longPress');
     expect(screen.getByText('Edit')).toBeTruthy();
     expect(useLists.getState().shop[0].deletedAt).toBeNull();
   });
@@ -381,7 +381,7 @@ describe('Lists', () => {
   it('DRIP-Lists-09 the row body opens the item to edit', async () => {
     const id = shop('Milk');
     await renderScreen(<Lists />);
-    await fireEvent.press(screen.getByLabelText('Milk, Dairy'));
+    await fireEvent.press(screen.getByLabelText('Milk'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/ListAdd', params: { item: id } });
   });
 

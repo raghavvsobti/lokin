@@ -202,11 +202,12 @@ describe('GadgetItem', () => {
     put(g);
     params({ id: g.id });
     await renderScreen(<GadgetItem />);
-    const order = ['Photo 1 of 1', 'Got it on', 'Paid', 'Serial number', 'Bill', 'Warranty', 'Remind me a month before', 'Service log'];
+    const order = ['Photo 1 of 1', 'Got it on', 'Paid', 'Serial number', 'Bill', 'Change', 'Remind me a month before', 'Service log'];
     const json = JSON.stringify(screen.toJSON());
     const at = order.map((t) => json.indexOf(t));
     expect(at.every((x) => x >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(json.indexOf('Warranty')).toBeLessThan(json.indexOf('Photo 1 of 1'));
     for (const node of screen.getAllByRole('button')) {
       const st = StyleSheet.flatten(node.props.style) ?? {};
       if (st.minHeight !== undefined || st.height !== undefined) expect(Math.max(st.minHeight ?? 0, st.height ?? 0)).toBeGreaterThanOrEqual(44);
@@ -222,12 +223,12 @@ describe('GadgetItem', () => {
     expect(screen.getByText('Croma bill.pdf')).toBeTruthy();
   });
 
-  it('STASH-GadgetItem-07 an ended warranty reads Expired and the switch is disabled', async () => {
+  it('STASH-GadgetItem-07 an ended warranty reads Ended and the switch is disabled', async () => {
     const g = gadget({ warrantyUntil: '2026-11-19' });
     put(g);
     params({ id: g.id });
     await renderScreen(<GadgetItem />);
-    expect(screen.getByText(/Expired/)).toBeTruthy();
+    expect(screen.getAllByText(/Ended/).length).toBeGreaterThan(0);
     const sw = screen.getByRole('switch');
     expect(sw.props.accessibilityState?.disabled ?? sw.props.disabled).toBeTruthy();
   });

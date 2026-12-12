@@ -10,13 +10,11 @@ import { decideRoute } from '@/lib/routes';
 import { setSettings, useSettings } from '@/lib/settings';
 import { useTheme } from '@/theme';
 import { Rise } from '@/features/today/Rise';
-import { Art, Card, Field, Icon, T, TextBtn } from '@/ui';
+import { BrandMark, Card, Field, Icon, T, TextBtn } from '@/ui';
 import { keyboardBehavior } from '@/ui/keyboard';
 import { SandText } from '@/ui/sand-text';
 
 /** Artboard: design/screens/Login.dc.html */
-
-const MARK = '<rect width="96" height="96" rx="28" fill="#ff5c39"/><g transform="translate(16 12) scale(1.300)"><path d="M25 2c2 10 17 17 17 33a18 18 0 01-36 0c0-8 4-13 8-17 1 4 3 6 5 7C18 15 20 8 25 2z" fill="#17140f"/><circle cx="24" cy="35" r="5.500" fill="#ff5c39"/><path d="M22 37h4l2 10h-8z" fill="#ff5c39"/></g>';
 
 export default function Login() {
   const { c } = useTheme();
@@ -75,7 +73,7 @@ export default function Login() {
       <ScrollView ref={scroll} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + (step === 'start' ? 176 : 48), paddingHorizontal: 28, paddingBottom: insets.bottom + 48 }} keyboardShouldPersistTaps="handled">
         <Rise i={0}>
           <View accessible accessibilityRole="image" accessibilityLabel="lokin" style={{ transform: [{ rotate: '-6deg' }], alignSelf: 'flex-start' }}>
-            <Art xml={MARK} size={112} viewBox="0 0 96 96" />
+            <BrandMark size={112} tile />
           </View>
         </Rise>
         <Rise i={1}>
@@ -90,7 +88,7 @@ export default function Login() {
             <>
               <Card padH={20} padV={16} style={{ gap: 6 }}>
                 <T size={18} lh={24} w={600}>What do we call you?</T>
-                <Field value={name} onChangeText={(s) => { setName(s); setMsg(undefined); }} accessibilityLabel="Name" autoComplete="name" textContentType="name" autoFocus
+                <Field value={name} onChangeText={(s) => { setName(s); setMsg(undefined); }} accessibilityLabel="Name" autoComplete="name" textContentType="name" placeholder="Your name" autoFocus
                   returnKeyType="done" blurOnSubmit onSubmitEditing={begin} />
               </Card>
               <BigBtn label="Continue" onPress={begin} />

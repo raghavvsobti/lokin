@@ -27,11 +27,13 @@ export function StickerGrid({ items }: { items: Sticker[] }) {
           <Rise key={s.key} index={i} style={{ width: wide ? '100%' : '50%', padding: 6 }}>
             <Springy onPress={() => go(s.to)} accessibilityRole="button" accessibilityLabel={`${s.title}, ${s.spoken ?? s.trail}`} tilt={TILT[i % TILT.length]} to={0.94}
               style={{ backgroundColor: bg, borderRadius: 26, minHeight: wide ? 96 : 132, padding: 16, borderWidth: 3, borderColor: dark ? c.line : '#ffffff', shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 3, justifyContent: 'space-between', gap: 14 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 8, rowGap: 4 }}>
                 <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: ink ? (dark ? 'rgba(23,20,15,0.12)' : 'rgba(255,255,255,0.16)') : 'rgba(255,255,255,0.55)', alignItems: 'center', justifyContent: 'center' }}>
                   {typeof s.icon === 'string' ? <Icon name={s.icon as IconName} size={24} color={ink ? c.onink : ON_HERO} /> : s.icon}
                 </View>
-                <T title size={22} lh={28} w={700} color={fg}>{s.trail}</T>
+                <View style={{ flexGrow: 1, flexShrink: 1, minWidth: 0 }}>
+                  <T title size={22} lh={28} w={700} color={fg} style={{ textAlign: 'right' }}>{s.trail}</T>
+                </View>
               </View>
               <View>
                 <T w={600} lh={22} color={fg}>{s.title}</T>

@@ -200,7 +200,7 @@ export default function Main() {
   if (overdue && overdue.length > 0) rows.push({ lead: <Lead name="call" />, title: 'Calls', sub: `${overdue.length} overdue`, to: 'Squad' });
   rows.push({ lead: <Lead name="pen" />, title: 'Journal', sub: pages && pages.length ? 'Written today' : 'Write today’s page', to: 'Journal' });
   // A total note count says nothing about today (absurd item 21): the row has no trail.
-  rows.push({ lead: <Lead name="pen" />, title: 'Notes', to: 'Notes' });
+  rows.push({ lead: <Lead name="doc" />, title: 'Notes', sub: 'Lists, sketches, loose thoughts', to: 'Notes' });
 
   const heroBg = HERO_BG[part];
   const empty = data.habits.length === 0;

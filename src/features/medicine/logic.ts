@@ -230,3 +230,8 @@ export function missedDoses(meds: readonly Med[], doses: readonly DoseLog[], fro
   return out;
 }
 
+
+/** A purpose to sit after "For": lowercased, except names that carry a capital inside (Vitamin D, ORS). */
+export function purposeAfterFor(t: string): string {
+  return /[A-Z]/.test(t.slice(1)) ? t : t.toLowerCase();
+}

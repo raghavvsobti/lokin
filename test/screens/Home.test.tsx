@@ -31,7 +31,7 @@ beforeEach(() => {
 describe('Home', () => {
   it('STASH-Home-01 a fresh install shows the empty line and a Set up car row, no Coming up', async () => {
     await renderScreen(<Home />);
-    expect(screen.getByText('Nothing to keep up with yet. Tap + for things like PUC, AC cleaning, a service.')).toBeTruthy();
+    expect(screen.getByText('Nothing to keep up with yet')).toBeTruthy();
     expect(screen.getByText('No car added')).toBeTruthy();
     expect(screen.getByText('Set up')).toBeTruthy();
     expect(screen.queryByText('Coming up')).toBeNull();

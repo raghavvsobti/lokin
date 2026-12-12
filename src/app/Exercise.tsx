@@ -67,8 +67,7 @@ export default function Exercise() {
 
   return (
     <Screen tab="health" gap={16}
-      header={<Header title={ex.name} sub={TARGETS[ex.muscle]} back={backTo} right={inDay ? <NavBtn label="Swap" onPress={() => go('ExercisePick', { day: String(day), swap: id })} /> : undefined} />}>
-      <Card padH={16} padV={10}><T size={14} lh={19} color="sub">{ex.gear}</T></Card>
+      header={<Header title={ex.name} sub={`${TARGETS[ex.muscle]}. ${ex.gear}.`} back={backTo} right={inDay ? <NavBtn label="Swap" onPress={() => go('ExercisePick', { day: String(day), swap: id })} /> : undefined} />}>
       <Btn label={video.label} kind="s" onPress={open} />
       <RowsCard>
         <EditRow first title="Sets and reps" value={f.sr} onChangeText={(s) => setF({ ...f, sr: s })} onBlur={saveSr} placeholder="3 × 12" />

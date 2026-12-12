@@ -127,6 +127,7 @@ export default function MapScreen() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [t, reduce]);
 
+  const bodyFade = useAnimatedStyle(() => ({ opacity: Math.min(1, t.value * 2.5) }));
   const sheet = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - t.value) * range }] }));
   const rideFade = useAnimatedStyle(() => ({ opacity: 1 - t.value }));
 
@@ -256,6 +257,8 @@ export default function MapScreen() {
             <T size={15} lh={20} color="sub" style={{ marginTop: 2 }}>{away ?? (me ? 'Drag the map. The pin stays put.' : 'Tap the target to find yourself.')}</T>
           </View>
 
+          {/* Closed, the first row of the body used to show through the floating bar. It fades in as the sheet opens. */}
+          <Animated.View style={[{ flex: 1 }, bodyFade]}>
           <ScrollView scrollEnabled={open} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }}
             contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 112 + insets.bottom, gap: 16 }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -309,6 +312,7 @@ export default function MapScreen() {
             <Group rows={[{ title: sharingWithMe ? `${sharingWithMe} sharing` : 'Nobody yet' }]} />
             <Note>Map data from OpenStreetMap. The map loads from the internet. Your saved places stay on this phone.</Note>
           </ScrollView>
+          </Animated.View>
         </Animated.View>
 
         {who && whoPerson && lines ? (

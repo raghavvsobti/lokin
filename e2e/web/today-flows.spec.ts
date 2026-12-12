@@ -30,7 +30,7 @@ test('TODAY-Todo-17 create a task, tick it, see it in Done', async ({ app }) => 
 
 test('TODAY-Alarms-01 an empty Alarms screen says so', async ({ app }) => {
   await app.goto('/Alarms');
-  await expect(app.getByText('No alarms yet. Add one with +.')).toBeVisible();
+  await expect(app.getByText('No alarms yet.')).toBeVisible();
 });
 
 test('TODAY-AlarmEdit-17 create an alarm, it shows in Alarms with the browser banner', async ({ app }) => {

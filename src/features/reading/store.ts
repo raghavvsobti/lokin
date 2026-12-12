@@ -37,20 +37,40 @@ export const MAX_PAGES = 5000;
 /** A fresh install: no books, a goal of 12 a year. */
 export const empty = (): ReadingData => ({ books: [], logs: [], prefs: { yearGoal: 12 } });
 
-/** The Reading artboard: one in progress, two waiting, nine finished (two last month). */
-export const seed = (at: Ms): ReadingData => {
+type SeedTitles = { now: [string, string]; kabir: [string, string]; running: [string, string]; done: (i: number) => [string, string] };
+
+/** First-run shelf: real books, so day one reads like a person owns it. The author sits in the note. */
+const TITLES: SeedTitles = {
+  now: ['Normal People', 'Sally Rooney'],
+  kabir: ['The Remains of the Day', 'Kazuo Ishiguro. Kabir swears by it'],
+  running: ['What I Talk About When I Talk About Running', 'Haruki Murakami. From your wishlist'],
+  done: (i) => [
+    ['Atomic Habits', 'James Clear'], ['The Alchemist', 'Paulo Coelho'], ['Born a Crime', 'Trevor Noah'], ['Deep Work', 'Cal Newport'],
+    ['The Midnight Library', 'Matt Haig'], ['Educated', 'Tara Westover'], ['Sapiens', 'Yuval Noah Harari'], ['Klara and the Sun', 'Kazuo Ishiguro'], ['The Psychology of Money', 'Morgan Housel'],
+  ][i] as [string, string],
+};
+
+/** The v1 sample shelf, kept so the v2 migration can still recognise and drop it. */
+const LEGACY_TITLES: SeedTitles = {
+  now: ['My current book', ''],
+  kabir: ['A book from Kabir', 'Part two'],
+  running: ['A book on running', 'From your wishlist'],
+  done: (i) => [`Finished book ${i + 1}`, ''],
+};
+
+const seedWith = (at: Ms, t: SeedTitles): ReadingData => {
   const today = dayKey(at);
   const { y, m } = parseDay(today);
   const monthStart = `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-01`;
   const lastMonth = addDays(monthStart, -10);
   const base = { startedDay: null, finishedDay: null, finishByDay: null, nudge: null };
   const done = (i: number, day: Day) =>
-    create<Book>({ id: seedId('reading', `done${i}`), title: `Finished book ${i + 1}`, note: '', pages: 250, page: 250, status: 'done', ...base, startedDay: addDays(day, -14), finishedDay: day }, at);
+    create<Book>({ id: seedId('reading', `done${i}`), title: t.done(i)[0], note: t.done(i)[1], pages: 250, page: 250, status: 'done', ...base, startedDay: addDays(day, -14), finishedDay: day }, at);
   return {
     books: [
-      create<Book>({ id: seedId('reading', 'now'), title: 'My current book', note: '', pages: 280, page: 112, status: 'now', ...base, startedDay: addDays(today, -20) }, at),
-      create<Book>({ id: seedId('reading', 'kabir'), title: 'A book from Kabir', note: 'Part two', pages: 300, page: 0, status: 'next', ...base }, at + 1),
-      create<Book>({ id: seedId('reading', 'running'), title: 'A book on running', note: 'From your wishlist', pages: 280, page: 0, status: 'next', ...base }, at + 2),
+      create<Book>({ id: seedId('reading', 'now'), title: t.now[0], note: t.now[1], pages: 280, page: 112, status: 'now', ...base, startedDay: addDays(today, -20) }, at),
+      create<Book>({ id: seedId('reading', 'kabir'), title: t.kabir[0], note: t.kabir[1], pages: 300, page: 0, status: 'next', ...base }, at + 1),
+      create<Book>({ id: seedId('reading', 'running'), title: t.running[0], note: t.running[1], pages: 280, page: 0, status: 'next', ...base }, at + 2),
       ...[0, 1, 2, 3, 4, 5, 6].map((i) => done(i, `${y}-${String(Math.min(m, i + 1)).padStart(2, '0')}-${String(10 + i).padStart(2, '0')}`)),
       done(7, addDays(monthStart, -12)),
       done(8, addDays(monthStart, -3)),
@@ -59,6 +79,9 @@ export const seed = (at: Ms): ReadingData => {
     prefs: { yearGoal: 12 },
   };
 };
+
+/** The Reading artboard: one in progress, two waiting, nine finished (two last month). */
+export const seed = (at: Ms): ReadingData => seedWith(at, TITLES);
 
 export type NewBook = { title: string; pages: number; finishByDay: Day | null; nudgeMin: Min | null };
 
@@ -82,7 +105,7 @@ export const useReading = persisted('reading', {
   version: 3,
   empty,
   seed,
-  migrations: { 2: dropSeedStep(() => seed(now()), empty, ['createdAt', 'updatedAt']), 3: (old, ctx) => (isV3(old) ? old : migrateReadingV3(old, ctx.now)) as never },
+  migrations: { 2: dropSeedStep(() => seedWith(now(), LEGACY_TITLES), empty, ['createdAt', 'updatedAt']), 3: (old, ctx) => (isV3(old) ? old : migrateReadingV3(old, ctx.now)) as never },
   actions: (set, get): ReadingActions => ({
     addBook: (b) => {
       const hasNow = live(get().books).some((x) => x.status === 'now');

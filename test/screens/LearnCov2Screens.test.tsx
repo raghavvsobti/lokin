@@ -270,6 +270,14 @@ describe('ScreenTime screen', () => {
     expect(screen.queryByText(/\d+h\b|\d+m\b|\bmin\b/)).toBeNull();
     restore();
   });
+  it('LEARN-ScreenTime-08 off Android it says what the phone will show, and that nothing is blocked or uploaded', async () => {
+    const restore = asOs('web');
+    await renderScreen(<ScreenTime />);
+    expect(screen.getByText('Where it went')).toBeTruthy();
+    expect(screen.getByText(/It never blocks anything/)).toBeTruthy();
+    expect(screen.getByText(/Nothing is uploaded/)).toBeTruthy();
+    restore();
+  });
   it('LEARN-ScreenTime-03 on Android with no usage module in the build it says Android only and shows no numbers', async () => {
     const restore = asOs('android');
     await renderScreen(<ScreenTime />);

@@ -23,3 +23,16 @@ export function shelfLine(done: number, goal: number): string {
   if (done === 1) return `${done} of ${goal}. A start.`;
   return `${done} of ${goal}. Keep going.`;
 }
+
+export const SHELF_GAP = 4;
+export const SHELF_PAD = 12;
+/** Spines never shrink below this fraction of their width (40 percent). Past it the shelf wraps to a second row. */
+const MIN_SCALE = 0.4;
+
+/** The scale that fits every spine on one row, or 1 when they already fit. */
+export function shelfScale(widths: readonly number[], avail: number): number {
+  if (!widths.length || avail <= 0) return 1;
+  const room = avail - SHELF_PAD * 2 - SHELF_GAP * (widths.length - 1) - 12;
+  const total = widths.reduce((a, b) => a + b, 0);
+  return Math.max(MIN_SCALE, Math.min(1, room / total));
+}

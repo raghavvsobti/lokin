@@ -1037,6 +1037,7 @@ type FastDate = Meta & { ruleId: string, computed: string, date: string, confirm
 | SQUAD-EventAdd-31 | P1 | e2e (Playwright) | Fresh install | Add "Dentist" for tomorrow 9:00 | Calendar shows it, Today shows it as next |
 | SQUAD-EventAdd-32 | P1 | e2e (Maestro) | Android emulator | Add an event 2 minutes ahead with "At the time" | A notification arrives and tapping opens Calendar |
 | SQUAD-EventAdd-40 | P1 | component | Title empty | Press Save | Buzzes once, nothing saved, red "Add a title first." under the title, gone once typed |
+| SQUAD-EventAdd-31 | P1 | component | Remind row | Open a new plan | No "has passed" warning. Reminder reads "At the time" while an hour before is already behind |
 
 ### Fast (`src/app/Fast.tsx`)
 

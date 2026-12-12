@@ -14,7 +14,8 @@ import { SaveBar } from '@/features/today/SaveBar';
 import { back } from '@/lib/routes';
 import { dayKey, minOf, now, useDayKey, type Day } from '@/lib/time';
 import { HERO } from '@/theme';
-import { Btn, Card, Checks, ConfirmSheet, DateField, EmptyState, Field, Group, Header, NameCard, NavBtn, Screen, Seg, Sheet, T, TimeField, toast, Nudge, refuse, type NudgeRef } from '@/ui';
+import { NameBox } from '@/features/shell/NameBox';
+import { Btn, Card, Checks, ConfirmSheet, DateField, EmptyState, Field, Group, Header, NavBtn, Screen, Seg, Sheet, T, TimeField, toast, Nudge, refuse, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/RemindEdit.dc.html. New and edit reminder. */
 
@@ -106,7 +107,7 @@ export default function RemindEdit() {
 
   return (
     <Screen tab="today" gap={14} footer={stored ? undefined : <SaveBar dock label="Add reminder" onPress={ok ? () => { void save(); } : refuseSave} />} header={<Header title={stored ? 'Edit reminder' : 'New reminder'} back={{ label: 'Reminders', to: 'Tasks' }} onBack={cancel} right={<NavBtn label="Save" onPress={ok ? () => { void save(); } : refuseSave} />} />}>
-      <Nudge ref={nameBox} testID="name-box"><NameCard label="Remind me to" value={r.title} onChangeText={(v) => set({ title: v })} placeholder="Pick up laundry" bg={HERO.pop} size={28} /></Nudge>
+      <Nudge ref={nameBox} testID="name-box"><NameBox label="Remind me to" value={r.title} onChangeText={(v) => set({ title: v })} placeholder="Pick up laundry" bg={HERO.pop} size={28} /></Nudge>
       {tried && !r.title.trim() ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>Name it first.</T> : null}
       <Seg options={SHOWN} value={r.trigger} onChange={(v: Trigger) => set({ trigger: v })} />
       {r.trigger === 'Time' ? (

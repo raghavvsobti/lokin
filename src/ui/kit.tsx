@@ -434,8 +434,10 @@ export function Seg<V extends string>({ options, value, onChange }: { options: r
 
 /** Borderless text input, as the canvas `field()` textarea. */
 export function Field({ size = 17, lh = 24, style, ...p }: TextInputProps & { size?: number; lh?: number }) {
-  const { c } = useTheme();
-  return <TextInput placeholderTextColor={c.sub} {...p} style={[inputStyle(c.ink, size, lh, !!p.multiline), style]} />;
+  const { c, onHero } = useTheme();
+  // On a coloured hero the secondary ink is nearly as dark as typed text, so an example like
+  // "Gym" read as a value already filled in. There the placeholder is a faded ink instead.
+  return <TextInput placeholderTextColor={onHero ? 'rgba(23,20,15,0.42)' : c.sub} {...p} style={[inputStyle(c.ink, size, lh, !!p.multiline), style]} />;
 }
 
 /**
@@ -454,7 +456,7 @@ export function NameCard({ label, value, onChangeText, placeholder, bg, size = 2
   const inner = (
     <>
       <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>{label}</T>
-      <Field value={value} onChangeText={onChangeText} placeholder={placeholder} size={size} lh={Math.round(size * 1.25)} multiline={multiline} numberOfLines={1} accessibilityLabel={label} />
+      <Field value={value} onChangeText={onChangeText} placeholder={placeholder} size={size} lh={Math.round(size * 1.25)} multiline={multiline} accessibilityLabel={label} />
     </>
   );
   return bg ? <Hero bg={bg} pad={0} style={{ paddingHorizontal: 20, paddingVertical: 16 }}>{inner}</Hero> : <Card padH={20} padV={16}>{inner}</Card>;

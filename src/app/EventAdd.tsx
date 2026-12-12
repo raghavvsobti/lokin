@@ -68,7 +68,7 @@ function ChoiceRow({ title, trail, lead, open, onToggle, children }: { title: st
   return (
     <Card padH={16} padV={2}>
       <Pressable onPress={onToggle} accessibilityRole="button" accessibilityLabel={`${title}, ${trail}`} accessibilityState={{ expanded: open }}
-        style={{ ...rowWrap, minHeight: 52, paddingVertical: 8 }}>
+        style={{ ...rowWrap, minHeight: 56, paddingVertical: 8 }}>
         {lead ? <Icon name={lead} size={22} /> : null}
         <View style={rowMain}><T lh={22}>{title}</T></View>
         <View style={rowTrail}>
@@ -130,7 +130,11 @@ export default function EventAdd() {
   const [time, setTime] = useState<Min | null>(base.time);
   const [tz, setTz] = useState<string>(existing?.tz ?? activeTz());
   const [rep, setRep] = useState<string>(base.rep);
-  const [rem, setRem] = useState<string>(base.rem);
+  // A fresh plan starts at the next full hour today, so "1 hour before" has always gone by already.
+  // It opened with a warning nobody caused. Until you pick a reminder yourself, the form uses
+  // one that still rings: "At the time" when an hour before is already behind you.
+  const [remPick, setRem] = useState<string | null>(existing ? base.rem : null);
+  const [remBase, setRemBase] = useState<string>(base.rem);
   const [docId, setDocId] = useState<string | null>(existing?.vaultDocId ?? null);
   const [open, setOpen] = useState<'' | 'zone' | 'rep' | 'rem'>('');
   // The red line sits under the block at fault: `hintAt` says which, `hint` says what.
@@ -142,6 +146,7 @@ export default function EventAdd() {
   const [deleting, setDeleting] = useState(false);
   const saving = useRef(false);
   const picked = usePickedDoc((s) => s.picked);
+  const rem = remPick ?? (remBase === '1 hour before' && time !== null && !allDay && firstReminderPassed({ remind: '1 hour before', time, tz: kind === 'Flight' ? tz : null, date }, now()) ? 'At the time' : remBase);
   const start = useRef(JSON.stringify([kind, title, date, allDay, time, tz, rep, rem, docId]));
 
   useEffect(() => {
@@ -165,7 +170,7 @@ export default function EventAdd() {
   const blocked = needTitle && !title.trim();
   const pickKind = (k: Kind) => {
     const d = defaults(k);
-    setKind(k); setAllDay(d.allDay); setTime(d.time); setRep(d.rep); setRem(d.rem); setOpen(''); setHint('');
+    setKind(k); setAllDay(d.allDay); setTime(d.time); setRep(d.rep); setRemBase(d.rem); setRem(null); setOpen(''); setHint('');
   };
 
   const weekdayName = WEEKDAYS[weekday(date)]!;

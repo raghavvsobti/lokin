@@ -2,7 +2,7 @@ import { expect, saved, test } from './fixtures';
 
 test('DRIP-Things-16 a fresh web export shows no stranger names and no sample counts', async ({ app }) => {
   await app.goto('/stash');
-  await expect(app.getByText('Empty drawer. Start with the drip or the vault.')).toBeVisible();
+  await expect(app.getByText('Empty drawer.')).toBeVisible();
   for (const name of ['Navy bomber jacket', 'Passport', 'Mumbai', 'Driving licence']) await expect(app.getByText(name)).toHaveCount(0);
 });
 
@@ -75,7 +75,7 @@ test('DRIP-Packing-23 a new trip to Mumbai gets the suggested list', async ({ ap
 
 test('DRIP-Vault-40 the web build says the vault needs the Android app and stores nothing', async ({ app }) => {
   await app.goto('/Vault');
-  await expect(app.getByText('The vault needs the Android app.')).toBeVisible();
+  await expect(app.getByText('The vault lives on your phone.')).toBeVisible();
 });
 
 test('DRIP-ClothPhotos-17 the web file picker takes one photo and Next opens ClothAdd', async ({ app }) => {

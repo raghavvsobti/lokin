@@ -21,7 +21,7 @@ function Side({ label, bg, value, onChange, placeholder, error }: { label: strin
     <Hero bg={bg} pad={0} style={{ paddingHorizontal: 20, paddingVertical: 16 }}>
       <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>{label}</T>
       <Field value={value} onChangeText={(s: string) => onChange(Array.from(s).slice(0, MAX).join(''))} placeholder={placeholder} size={22} lh={32} multiline accessibilityLabel={label} style={{ maxHeight: 6 * 32 }} />
-      {error ? <T size={15} lh={20} w={600} color="danger" accessibilityLiveRegion="polite" style={{ marginTop: 6 }}>{error}</T> : null}
+      {error ? <T size={15} lh={20} w={700} color="danger" accessibilityLiveRegion="polite" style={{ marginTop: 8, alignSelf: 'flex-start', backgroundColor: '#fbf8f1', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 2, overflow: 'hidden' }}>{error}</T> : null}
     </Hero>
   );
 }

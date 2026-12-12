@@ -1170,3 +1170,13 @@ App lock now covers the app with a full lock screen: tomato sunrise, the lokin m
 | START-Gate-33 | P1 | component | Phone with only a PIN | Launch | One "Unlock with phone PIN" button, no fingerprint |
 
 The tour now has eight pages and covers every tab and tool, each row opening its screen. It opens once by itself for anyone who has not seen it, new or existing, but not over sample data. Settings, "Take the tour" opens it again.
+
+## Every page, round A (12 Dec 2026)
+
+Pings groups its switches under Your day, People and Housekeeping; Settings puts Make it yours right after Nudges and moves the tour, widget and version into About lokin; a long task or reminder title wraps instead of clipping at one line; the first-run Login mark is the app icon tile.
+
+| ID | Phase | Kind | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| SHELL-Pings-20 | P1 | component | Pings opens | Render | Headings Your day, People and Housekeeping, every switch under one of them |
+| SHELL-Settings-20 | P1 | component | Settings opens | Render | Sections run Nudges, Make it yours, Your stuff, About lokin, Exit doors |
+| SHELL-NameBox-01 | P1 | component | A long title | Render the name card | The input is multiline with no line cap and no fixed height |

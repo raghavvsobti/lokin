@@ -30,6 +30,13 @@ const SUB: Record<PingRowId, string> = {
   headsUp: 'Warranties, car, home, documents, haircuts, packing',
 };
 
+/** The switches in three groups, so eleven rows read as a few decisions. Any row not listed lands in the last group. */
+const GROUPS: { title: string; ids: PingRowId[] }[] = [
+  { title: 'Your day', ids: ['habits', 'medicine', 'water', 'sip', 'manifest'] },
+  { title: 'People', ids: ['wish', 'squad'] },
+  { title: 'Housekeeping', ids: ['refill', 'headsUp', 'cards', 'recap'] },
+];
+
 export default function Pings() {
   const { c } = useTheme();
   const on = usePings((s) => s.on);
@@ -68,7 +75,32 @@ export default function Pings() {
   const testPing = async () => toast(testPingLine(await sendTestPing()));
 
   const rowOn = (id: PingRowId) => PING_ROWS.find((r) => r.id === id)!.kinds.some((k) => on[k]);
-  const sub = (id: PingRowId) => (blocked ? 'Allow notifications first' : id === 'water' ? (waterLine ?? 'Not set yet. Turn it on in Water.') : SUB[id]);
+  const sub = (id: PingRowId) => (blocked ? 'Allow notifications first' : id === 'water' ? (waterLine ?? SUB.water) : SUB[id]);
+
+  const fix = checks.some((r) => !r.ok);
+  const groups = [...GROUPS.map((g) => ({ title: g.title, rows: g.ids.flatMap((id) => PING_ROWS.filter((r) => r.id === id)) }))];
+  const seen = new Set(GROUPS.flatMap((g) => g.ids));
+  const rest = PING_ROWS.filter((r) => !seen.has(r.id));
+  if (rest.length) groups[groups.length - 1]!.rows.push(...rest);
+  const checkBlock = (
+    <View style={{ gap: 12 }}>
+      <Section title="Not getting pings?" />
+        <Card padH={16} padV={2}>
+          {checks.map((r, i) => (
+            <Pressable key={r.id} disabled={!r.fix} onPress={() => void (r.fix === 'exact' ? openExactAlarmSettings() : openNotifySettings())} accessibilityRole={r.fix ? 'button' : 'text'}
+              accessibilityLabel={`${r.title}. ${r.sub}${r.fix ? ' Fix it.' : ''}`}
+              style={{ minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+              <View testID={`check-${r.id}-${r.ok ? 'ok' : 'bad'}`} style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: r.ok ? '#2e9e5b' : c.danger }} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <T lh={22}>{r.title}</T>
+                <T size={14} lh={19} color="sub">{r.sub}</T>
+              </View>
+              {r.fix ? <T w={600}>Fix</T> : null}
+            </Pressable>
+          ))}
+        </Card>
+    </View>
+  );
 
   return (
     <Screen gap={12} header={<Header title="Pings" sub="You pick what buzzes" back={{ label: 'Settings', to: 'Settings' }} />}>
@@ -78,21 +110,27 @@ export default function Pings() {
           <Pressable onPress={() => void openNotifySettings()} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}><T w={600}>Open settings</T></Pressable>
         </Card>
       ) : null}
-      <Card padH={16} padV={2}>
-        {PING_ROWS.map((r, i) => {
-          const v = rowOn(r.id);
-          return (
-            <Pressable key={r.id} disabled={blocked} onPress={() => void toggle(r.id, !v)} accessibilityRole="switch" accessibilityLabel={`${r.title}, ${v ? 'on' : 'off'}`} accessibilityState={{ checked: v, disabled: blocked }}
-              style={{ minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line, opacity: blocked ? 0.5 : 1 }}>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <T lh={22}>{r.title}</T>
-                <T size={14} lh={19} color="sub">{sub(r.id)}</T>
-              </View>
-              <Switch on={v} />
-            </Pressable>
-          );
-        })}
-      </Card>
+      {fix ? checkBlock : null}
+      {groups.map((g) => (
+        <View key={g.title} style={{ gap: 12 }}>
+          <Section title={g.title} />
+          <Card padH={16} padV={2}>
+            {g.rows.map((r, i) => {
+              const v = rowOn(r.id);
+              return (
+                <Pressable key={r.id} disabled={blocked} onPress={() => void toggle(r.id, !v)} accessibilityRole="switch" accessibilityLabel={`${r.title}, ${v ? 'on' : 'off'}`} accessibilityState={{ checked: v, disabled: blocked }}
+                  style={{ minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line, opacity: blocked ? 0.5 : 1 }}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <T lh={22}>{r.title}</T>
+                    <T size={14} lh={19} color="sub">{sub(r.id)}</T>
+                  </View>
+                  <Switch on={v} />
+                </Pressable>
+              );
+            })}
+          </Card>
+        </View>
+      ))}
       <Group rows={[
         { lead: <Icon name="moon" size={22} />, title: 'Quiet hours', sub: 'Medicine and wishes still ring', trail: quietLine({ quietOn, quietFromMin, quietToMin }), onPress: () => setSheet(true) },
       ]} />
@@ -108,21 +146,7 @@ export default function Pings() {
         {briefOn ? <TimeField label="Brief time" value={briefMin} onChange={(m) => void change({ briefMin: m })} minuteStep={5} /> : null}
       </Card>
       <Note>Missed one? Everything lands in Notifications too.</Note>
-      <Section title="Not getting pings?" />
-      <Card padH={16} padV={2}>
-        {checks.map((r, i) => (
-          <Pressable key={r.id} disabled={!r.fix} onPress={() => void (r.fix === 'exact' ? openExactAlarmSettings() : openNotifySettings())} accessibilityRole={r.fix ? 'button' : 'text'}
-            accessibilityLabel={`${r.title}. ${r.sub}${r.fix ? ' Fix it.' : ''}`}
-            style={{ minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
-            <View testID={`check-${r.id}-${r.ok ? 'ok' : 'bad'}`} style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: r.ok ? '#2e9e5b' : c.danger }} />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <T lh={22}>{r.title}</T>
-              <T size={14} lh={19} color="sub">{r.sub}</T>
-            </View>
-            {r.fix ? <T w={600}>Fix</T> : null}
-          </Pressable>
-        ))}
-      </Card>
+      {fix ? null : checkBlock}
       <Btn label="Send a test ping" onPress={() => void testPing()} />
       <Note>Lock the phone after you tap, then wait 5 seconds. If the test never shows, open the phone settings for lokin and set Battery to No restrictions. Some phones stop pings to save power.</Note>
       <QuietHoursSheet open={sheet} onClose={() => setSheet(false)} />

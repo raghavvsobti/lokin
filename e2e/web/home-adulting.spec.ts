@@ -2,7 +2,7 @@ import { expect, test } from './fixtures';
 
 test('STASH-Home-02 a fresh install shows Adulting with no seeded chores or warranty', async ({ app }) => {
   await app.goto('/Home');
-  await expect(app.getByText('Nothing to keep up with yet. Tap + for things like PUC, AC cleaning, a service.')).toBeVisible();
+  await expect(app.getByText('Nothing to keep up with yet')).toBeVisible();
   await expect(app.getByText('Washing machine')).toHaveCount(0);
   await expect(app.getByText('AC cleaning', { exact: true })).toHaveCount(0);
 });

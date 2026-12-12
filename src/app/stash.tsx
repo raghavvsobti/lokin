@@ -22,7 +22,7 @@ import { expiryText, isExpired, isSoon } from '@/features/vault/logic';
 import { useVaultDocs } from '@/features/vault/docs';
 import { useVault } from '@/features/vault/store';
 import { HERO, useTheme } from '@/theme';
-import { Card, Icon, Note, Screen, Section, T, TabHeader, type IconName } from '@/ui';
+import { Btn, Card, Icon, Note, Screen, Section, T, TabHeader, type IconName } from '@/ui';
 import { rowMain, rowTrail, rowWrap } from '@/features/fx/rowfit';
 
 /** Artboard: design/screens/Things.dc.html */
@@ -102,7 +102,7 @@ export default function Things() {
     { key: 'drip', icon: 'shirt', title: 'The drip', sub: inWash ? `${inWash} in the wash` : undefined, trail: dripTrail, spoken: pieces === null ? '--' : plural(pieces, 'piece'), to: 'Wardrobe', bg: HERO.rose },
     { key: 'lists', icon: 'bag', title: 'Shopping and wishlist', trail: q(toBuy, (n) => `${n} to buy`), to: 'Lists', bg: HERO.butter },
     { key: 'pack', icon: 'case', title: 'Packing', trail: trips ? (tripN ? plural(tripN, 'trip') : 'No trips') : '--', to: 'Packing', bg: HERO.sand },
-    { key: 'home', icon: 'house', title: 'Adulting', trail: chores ? String(chores.length) : '--', to: 'Home', bg: HERO.pop },
+    { key: 'home', icon: 'house', title: 'Adulting', trail: chores ? (chores.length ? `${chores.length} due` : 'All clear') : '--', to: 'Home', bg: HERO.pop },
     { key: 'vault', icon: 'lock', title: 'The vault', sub: 'Your boring but important stuff', trail: q(docs, (n) => plural(n, 'doc')), to: 'Vault', bg: 'ink' },
   ];
 
@@ -114,7 +114,16 @@ export default function Things() {
       <Section title="The drawer" />
       <StickerGrid items={all} />
       {bad.length ? <Note>{`Could not read your ${bad[0]}. Pull down to retry.`}</Note> : null}
-      {nothing && !bad.length ? <Note>Empty drawer. Start with the drip or the vault.</Note> : null}
+      {nothing && !bad.length ? (
+        <Card>
+          <T w={600} lh={22}>Empty drawer.</T>
+          <T size={14} lh={19} color="sub" style={{ marginTop: 2, marginBottom: 12 }}>Start with one thing you own or one paper you would hate to lose.</T>
+          <View style={{ gap: 8 }}>
+            <Btn label="Add a piece to the drip" to="ClothAdd" />
+            <Btn label="Add a document" kind="s" to="DocAdd" />
+          </View>
+        </Card>
+      ) : null}
     </Screen>
   );
 }

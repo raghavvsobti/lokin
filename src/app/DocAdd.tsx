@@ -144,7 +144,7 @@ export default function DocAdd() {
   if (web) {
     return (
       <Screen header={<Header title="Add to the vault" back={{ label: 'Cancel', to: 'Vault' }} />}>
-        <EmptyState icon="lock" title="The vault needs the Android app." body="Documents are encrypted on your phone, so there is nothing to add here." />
+        <EmptyState icon="lock" title="Add documents on your phone." body="Scanning and encrypting happen on the Android app, so a browser cannot add to the vault. Open lokin on your phone to scan a passport, licence or ticket." action={{ label: 'Back to the vault', to: 'Vault' }} />
       </Screen>
     );
   }

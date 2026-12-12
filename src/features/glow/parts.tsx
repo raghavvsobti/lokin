@@ -31,7 +31,7 @@ export function useBackGuard(active: boolean, onBlock: () => void): void {
  * A group row (canvas `group()` row) whose right-hand value is a text input
  * styled exactly like the static value: 15px, sub color, right aligned.
  */
-export function EditRow({ lead, title, sub, value, onChangeText, placeholder, prefix, suffix, keyboardType, first, onBlur }: {
+export function EditRow({ lead, title, sub, value, onChangeText, placeholder, prefix, suffix, keyboardType, first, onBlur, wide }: {
   lead?: ReactNode;
   title: string;
   sub?: string;
@@ -43,6 +43,8 @@ export function EditRow({ lead, title, sub, value, onChangeText, placeholder, pr
   keyboardType?: KeyboardTypeOptions;
   first?: boolean;
   onBlur?: () => void;
+  /** A text value (a place name) rather than a number: give the input more of the row. */
+  wide?: boolean;
 }) {
   const { c } = useTheme();
   return (
@@ -52,7 +54,7 @@ export function EditRow({ lead, title, sub, value, onChangeText, placeholder, pr
         <T lh={22}>{title}</T>
         {sub ? <T size={14} lh={19} color="sub">{sub}</T> : null}
       </View>
-      <View style={{ width: '46%', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
+      <View style={{ width: wide ? '62%' : '46%', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
         {prefix && value ? <T size={15} lh={20} color="sub" style={{ marginRight: 2 }}>{prefix.trim()}</T> : null}
         <TextInput value={value} onChangeText={onChangeText} onBlur={onBlur} placeholder={placeholder} placeholderTextColor={c.sub} keyboardType={keyboardType}
           accessibilityLabel={title}

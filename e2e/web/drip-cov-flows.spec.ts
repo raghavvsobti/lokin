@@ -33,6 +33,6 @@ test('DRIP-Outfit-17 two pieces, log a fit, and Fit check shows the fit', async 
 
 test('DRIP-DocAdd-32 the web export says The vault needs the Android app. on DocAdd', async ({ app }) => {
   await app.goto('/DocAdd');
-  await expect(app.getByText('The vault needs the Android app.')).toBeVisible();
+  await expect(app.getByText('Add documents on your phone.')).toBeVisible();
   await expect(app.getByLabel('Name', { exact: true })).toHaveCount(0);
 });

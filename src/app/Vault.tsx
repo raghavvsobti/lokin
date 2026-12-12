@@ -112,7 +112,7 @@ export default function Vault() {
   if (web) {
     return (
       <Screen tab="stuff" header={<Header title="The vault" back={{ label: 'Stash', to: 'Things' }} />}>
-        <EmptyState icon="lock" title="The vault needs the Android app." body="Documents are encrypted on your phone, so there is nothing to open here." />
+        <EmptyState icon="lock" title="The vault lives on your phone." body="Passport, licence, tickets: they are encrypted on the Android app and never leave it, so a browser has nothing to open. Add and read them there." action={{ label: 'Back to Stash', to: 'Things' }} />
       </Screen>
     );
   }

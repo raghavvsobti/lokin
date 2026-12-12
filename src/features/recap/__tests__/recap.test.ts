@@ -1,5 +1,5 @@
 import { useTestClock } from '../../../../test/clock';
-import { compute, type PeriodStats } from '../compute';
+import { compute, winsOf, type PeriodStats } from '../compute';
 import { planRecap } from '../planner';
 import { closePeriods } from '../snapshot';
 import { empty, useRecap } from '../store';
@@ -151,5 +151,21 @@ describe('recap boot bookkeeping', () => {
     const out = migrateRecapV4({ snapshots: [], prefs: { weeklyMin: 1230, monthlyMin: 540, hideNamesInCopy: true, firstRunAt: 42 } }) as { firstRunAt: number; prefs: Record<string, unknown> };
     expect(out.firstRunAt).toBe(42);
     expect(out.prefs).toEqual({ weeklyMin: 1230, monthlyMin: 540, hideNamesInCopy: true });
+  });
+});
+
+describe('recap wins', () => {
+  it('LEARN-Report-60 a good week lists what went well, never more than 3, each with its number', () => {
+    const w = winsOf(stats({ sleep: { avgMin: 440, nights: 6, worst: null, prevAvgMin: null }, waterAvgMl: 2000, waterGoalMl: 2000 }), 90);
+    expect(w).toHaveLength(3);
+    expect(w[0]).toEqual({ key: 'win:habits', t: '90% of habits done', s: '27 of 30 ticks this week' });
+    expect(w[1]!.t).toBe('Gym 2 times');
+  });
+  it('LEARN-Report-61 a rough week invents no wins', () => {
+    expect(winsOf(stats({ habitDone: 5, gymSessions: 0, pagesRead: 0, journalPages: 0 }), 17)).toEqual([]);
+  });
+  it('LEARN-Report-62 the full recap carries its wins and the copy for AI names them', () => {
+    const c = compute(stats());
+    expect(c.wins?.length).toBeGreaterThan(0);
   });
 });

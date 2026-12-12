@@ -1,7 +1,7 @@
 import { makeDose, makeMed } from '../../../../test/factories';
 import { atMin } from '@/lib/time';
 import { useTestClock } from '../../../../test/clock';
-import { allergyHit, courseError, currentLine, currentMeds, dayCount, expiryText, labelGapEnds, parseLabelNumber, progressOf, sectionOf, seeDoctor, sickMatches, trailOf } from '../logic';
+import { allergyHit, courseError, currentLine, currentMeds, dayCount, expiryText, labelGapEnds, parseLabelNumber, progressOf, purposeAfterFor, sectionOf, seeDoctor, sickMatches, trailOf } from '../logic';
 import { monthEnd } from '../store';
 
 const NOW = '2026-12-10T10:00';
@@ -168,5 +168,13 @@ describe('currentMeds', () => {
     const m = makeMed({ name: 'Dosed' });
     expect(currentMeds([m], [makeDose({ medId: m.id, at: now - 5 * 86_400_000 })], now)).toHaveLength(1);
     expect(currentMeds([{ ...m, deletedAt: 1 }], [], now)).toHaveLength(0);
+  });
+});
+
+describe('purposeAfterFor', () => {
+  it('MED-FOR-1 lowercases plain purposes and keeps names with capitals', () => {
+    expect(purposeAfterFor('Fever and pain')).toBe('fever and pain');
+    expect(purposeAfterFor('Vitamin D')).toBe('Vitamin D');
+    expect(purposeAfterFor('ORS')).toBe('ORS');
   });
 });

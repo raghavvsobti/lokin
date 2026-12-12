@@ -2,6 +2,10 @@
 // Usage: WEB_DIR=/tmp/dist-x PORT=8801 node scripts/shots.mjs <outDir> <dark|light> <width> Route1 Route2 ...
 // Width 320 stands in for a phone with a large system font: the same squeeze on every row.
 // Routes are artboard names (Water, Person). "Main" is Today. A route may carry a query: "Fast?x=1".
+// MODE=sample (default) uses the sample data. MODE=empty is a set-up app with no data at all, for
+// empty states. MODE=fresh is a first launch, for Login and onboarding.
+// Add taps after "@": "HabitAdd@Save" clicks the text Save before the shot; "Water@Add a drink@Tea"
+// clicks twice. Use it to see sheets, errors and the state after an action.
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -16,19 +20,30 @@ const page = await browser.newPage({ viewport: { width: Number(width), height: 7
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
 const base = `http://localhost:${port}`;
+const mode = process.env.MODE ?? 'sample';
+if (mode === 'empty') {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('lokin.settings')) localStorage.setItem('lokin.settings', JSON.stringify({ state: { mode: 'local', onboarded: true, appLock: false, name: 'Raghav', tourSeen: true }, version: 2 }));
+  });
+}
 await page.goto(`${base}/`);
-await page.getByText('Try with sample data').click();
+if (mode === 'sample') await page.getByText('Try with sample data').click();
 await page.waitForTimeout(2500);
 const TAB = { Main: '', People: 'squad', Health: 'glow', Cards: 'brain', Things: 'stash' };
 for (const r of routes) {
-  const [name, q] = r.split('?');
+  const [target, ...taps] = r.split('@');
+  const [name, q] = target.split('?');
   errors.length = 0;
   await page.goto(`${base}/${name in TAB ? TAB[name] : name}${q ? `?${q}` : ''}`);
   await page.waitForTimeout(1600);
+  for (const t of taps) {
+    try { await page.getByText(t, { exact: true }).first().click({ timeout: 3000 }); } catch { try { await page.getByLabel(t).first().click({ timeout: 2000 }); } catch { console.log(`  could not tap "${t}" on ${name}`); } }
+    await page.waitForTimeout(700);
+  }
   const h = await page.evaluate(() => Math.max(...[...document.querySelectorAll('*')].map((e) => e.scrollHeight)));
   await page.setViewportSize({ width: Number(width), height: Math.min(3600, Math.max(900, h)) });
   for (let k=0;k<4;k++){ const h2 = await page.evaluate(() => Math.max(...[...document.querySelectorAll('*')].map((e) => e.scrollHeight))); await page.setViewportSize({ width: Number(width), height: Math.min(4000, Math.max(900, h2 + 140)) }); await page.waitForTimeout(300);} 
-  const file = `${out}/${name}-${scheme}-${width}.png`;
+  const file = `${out}/${name}${taps.length ? `+${taps.length}` : ''}-${mode === 'sample' ? '' : `${mode}-`}${scheme}-${width}.png`;
   await page.screenshot({ path: file });
   await page.setViewportSize({ width: Number(width), height: 700 });
   console.log(`${file}${errors.length ? `  PAGE ERROR: ${errors[0]}` : ''}`);

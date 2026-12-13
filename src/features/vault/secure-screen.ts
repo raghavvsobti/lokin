@@ -2,6 +2,7 @@ import * as ScreenCapture from 'expo-screen-capture';
 import { useEffect, useLayoutEffect } from 'react';
 import { Platform } from 'react-native';
 
+import { useShowing } from '@/features/security/focused';
 import { toast } from '@/ui';
 import { useVault } from './store';
 
@@ -12,7 +13,10 @@ const KEY = 'vault';
  * The flag goes on in a layout effect, before the first frame. With "Block screenshots" off it stays off.
  */
 export function useSecureScreen(): void {
-  const block = useVault((s) => s.settings.blockScreenshots);
+  const setting = useVault((s) => s.settings.blockScreenshots);
+  // Only while a vault screen is showing, not while it sits under another screen.
+  const showing = useShowing();
+  const block = setting && showing;
   useLayoutEffect(() => {
     if (Platform.OS === 'web' || !block) return undefined;
     void ScreenCapture.preventScreenCaptureAsync(KEY).catch(() => undefined);

@@ -3,13 +3,13 @@ export type PingKind =
   | 'habit' | 'alarm' | 'task' | 'brief' | 'water' | 'medicine' | 'sip' | 'gym' | 'salon'
   | 'wish' | 'squad' | 'calendar' | 'manifest' | 'zen' | 'learn' | 'cards' | 'words'
   | 'reading' | 'goal' | 'screentime' | 'refill' | 'gadget' | 'car' | 'home' | 'vault'
-  | 'wardrobe' | 'packing' | 'recap';
+  | 'wardrobe' | 'packing' | 'recap' | 'checkin' | 'boost';
 
 /** Android channel families. The OS id is `<id>_v1` (D15). */
-export type ChannelId = 'alarm' | 'alarm_novib' | 'reminder' | 'silent' | 'medicine' | 'digest';
+export type ChannelId = 'alarm' | 'alarm_novib' | 'reminder' | 'silent' | 'medicine' | 'digest' | 'water';
 
 /** The rows on the Pings screen that switch kinds. The Daily brief row switches `briefOn` instead. */
-export type PingRowId = 'manifest' | 'wish' | 'medicine' | 'water' | 'habits' | 'refill' | 'sip' | 'recap' | 'squad' | 'cards' | 'headsUp';
+export type PingRowId = 'manifest' | 'wish' | 'medicine' | 'water' | 'habits' | 'refill' | 'sip' | 'recap' | 'squad' | 'cards' | 'headsUp' | 'checkin' | 'boost';
 
 /** What the engine knows about a kind. */
 export type KindInfo = {
@@ -38,8 +38,8 @@ export const KINDS: Record<PingKind, KindInfo> = {
   habit: k('TODAY', 'reminder', 'habits', 5),
   calendar: k('SQUAD', 'reminder', null, 6),
   manifest: k('GROW', 'reminder', 'manifest', 7, { exact: true }),
-  // On the Reminders channel: a quiet channel never pops up, and some phones hide it completely.
-  water: k('GLOW', 'reminder', 'water', 8),
+  // Its own loud channel with a pouring sound, so you know it is water before you look.
+  water: k('GLOW', 'water', 'water', 8),
   brief: k('TODAY', 'digest', null, 9),
   sip: k('GLOW', 'reminder', 'sip', 9),
   gym: k('GLOW', 'reminder', 'habits', 9),
@@ -60,6 +60,8 @@ export const KINDS: Record<PingKind, KindInfo> = {
   wardrobe: k('DRIP', 'silent', 'headsUp', 10, { digest: true }),
   packing: k('DRIP', 'reminder', 'headsUp', 10, { digest: true }),
   salon: k('GLOW', 'silent', 'headsUp', 10, { digest: true }),
+  checkin: k('GLOW', 'reminder', 'checkin', 9),
+  boost: k('GROW', 'digest', 'boost', 10),
 };
 
 /** All kinds, in table order. */
@@ -75,6 +77,8 @@ const ROW_TITLES: readonly { id: PingRowId; title: string }[] = [
   { id: 'wish', title: 'Midnight wishes' },
   { id: 'medicine', title: 'Medicine' },
   { id: 'water', title: 'Water' },
+  { id: 'checkin', title: 'Daily check-in' },
+  { id: 'boost', title: 'Daily boost' },
   { id: 'habits', title: 'Habits and streak at risk' },
   { id: 'refill', title: 'Refill radar' },
   { id: 'sip', title: 'Sip check' },

@@ -21,6 +21,8 @@ const SUB: Record<PingRowId, string> = {
   wish: 'Birthdays at 12:00 am',
   medicine: 'On time, every time',
   water: 'Not set yet. Turn it on in Water.',
+  checkin: 'Meals, drinks, haircuts. Every 3 hours till answered',
+  boost: 'A random line to keep you going, a few times a day',
   habits: 'When a habit or your streak needs you',
   refill: 'When something runs low',
   sip: 'Before your last-cup time',
@@ -32,7 +34,7 @@ const SUB: Record<PingRowId, string> = {
 
 /** The switches in three groups, so eleven rows read as a few decisions. Any row not listed lands in the last group. */
 const GROUPS: { title: string; ids: PingRowId[] }[] = [
-  { title: 'Your day', ids: ['habits', 'medicine', 'water', 'sip', 'manifest'] },
+  { title: 'Your day', ids: ['habits', 'medicine', 'water', 'checkin', 'sip', 'manifest', 'boost'] },
   { title: 'People', ids: ['wish', 'squad'] },
   { title: 'Housekeeping', ids: ['refill', 'headsUp', 'cards', 'recap'] },
 ];

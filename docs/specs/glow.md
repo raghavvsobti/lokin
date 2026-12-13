@@ -1486,3 +1486,43 @@ The fast screens were only reachable from a fast row on the Calendar, and the Ca
 | GLOW-Fast-40 | P1 | component | No fasts | Open Fasting, tap Add a fast | Empty state explains; a new event opens with kind Fast |
 | GLOW-Fast-41 | P1 | component | Fasts saved | Open Fasting, tap one | Each listed with its next day; the fast opens |
 | GLOW-Fast-42 | P1 | component | Any | Glow and Today render | Fasting row on Glow; Calendar row always on Today |
+
+## Daily check-in (13 Dec 2026)
+
+Screen `CheckIn`. Store `checkin` (v2). Pings kind `checkin`, row "Daily check-in". Asks five things a day: drinks last night, breakfast, lunch, haircut or beard trim, dinner. Each meal is tagged Healthy, Okay or Junk, or Skipped. Pings ring every 3 hours from 10 am to 10 pm by default (2, 3 or 4 hours, start and end adjustable) and each ping names only what is still open and makes sense by then (lunch from 3 pm, haircut from 6 pm, dinner from 9 pm). A haircut or trim also logs a Salon visit.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| GLOW-CheckIn-01 | P1 | unit | Default settings | Slots | 10:00, 13:00, 16:00, 19:00, 22:00 |
+| GLOW-CheckIn-02 | P1 | unit | Blank day | Open questions by hour | Lunch from 15:00, dinner from 21:00 |
+| GLOW-CheckIn-03 | P1 | unit | Drinks and breakfast answered | Plan | Slots with nothing open are dropped, bodies list only what is open |
+| GLOW-CheckIn-04 | P1 | unit | Check-in off | Plan | Nothing |
+| GLOW-CheckIn-05 | P1 | unit | 11 pm | Plan | Tomorrow planned in full |
+| GLOW-CheckIn-06 | P1 | unit | Party logged on a day | Last party | The night before; a hand-typed date counts |
+| GLOW-CheckIn-07 | P1 | unit | Meals over 2 weeks | Week | Counts the last 7 days only |
+| GLOW-CheckIn-10 | P1 | component | Lunch typed, no tag | Save | Refused: "Pick healthy, okay or junk." |
+| GLOW-CheckIn-11 | P1 | component | Lunch + Junk | Save | Saved, moves to Answered with Change |
+| GLOW-CheckIn-12 | P1 | component | Breakfast | Skipped it | Saved as skipped |
+| GLOW-CheckIn-13 | P1 | component | Drinks | Tap Party | Saved on one tap, "Last party last night" |
+| GLOW-CheckIn-14 | P1 | component | Haircut + Beard trim | Save | Check-in and one Salon visit for today |
+| GLOW-CheckIn-15 | P1 | component | Nothing picked | Save, then Neither | Refused, then saved as neither, no Salon visit |
+| GLOW-CheckIn-16 | P1 | component | Yesterday tab | Tap None | Saved on yesterday |
+| GLOW-CheckIn-17 | P1 | component | 4:30 pm | Plan, then answer all | 19:00 and 22:00 pings, then none |
+| GLOW-CheckIn-19 | P1 | component | 4:30 pm | Render, then Yesterday | Haircut and dinner under Later today; Yesterday asks all |
+| GLOW-CheckIn-18 | P1 | component | Today screen | Render | Check-in row with what is open by now |
+| GLOW-Water-60 | P1 | component | Reminders on | Tap 1 hour, 30 min, + | Gap 60, 30, 45; text "Every hour", "Every 45 min" |
+| GLOW-Water-61 | P1 | component | Reminders on | Hear it | Pouring sound plays |
+| FOUND-Notify-43 | P1 | unit | App open, not muted | Water ping | Banner with the pouring sound |
+
+## Daily boost (13 Dec 2026)
+
+Screen `Boost`. Store `boost` (v2). Pings kind `boost`, row "Daily boost", Summaries channel. Random original lines (no quotes from real people), 1 to 4 a day at random times inside a window (9 am to 9 pm, 2 a day by default). Each ping lands in its own slice of the window and the draw is stable per day. Tapping one opens the line.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| GROW-Boost-01 | P1 | unit | 3 a day | Draw | Three slices, three different lines |
+| GROW-Boost-02 | P1 | unit | Same day twice | Draw | Same result; days differ |
+| GROW-Boost-03 | P1 | unit | 8 pm | Plan | Only future, tomorrow in full; off or bad window plans nothing |
+| GROW-Boost-04 | P1 | unit | Line 7 showing | Another one | Never 7; lines fit a lock screen |
+| GROW-Boost-10 | P1 | component | Ping for line 4 | Open, Another one | Line 4 shows, then a different one |
+| GROW-Boost-11 | P1 | component | Defaults | 4 a day, then off | 2, then 4, then 0 pings today |

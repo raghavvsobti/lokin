@@ -7,8 +7,10 @@ import { isKind, type PingKind } from './kinds';
 
 /** Kinds that show a banner with sound while the app is open. */
 const LOUD: ReadonlySet<PingKind> = new Set(['medicine', 'wish', 'alarm', 'task', 'manifest']);
+/** Water pours out loud while the app is open, so you know it is water. Zen still hushes it to the list. */
+const POUR: ReadonlySet<PingKind> = new Set(['water']);
 /** Reminders you set a time for: a banner without sound while the app is open, so they are never missed. */
-const BANNER: ReadonlySet<PingKind> = new Set(['water', 'habit', 'sip', 'gym', 'calendar', 'zen']);
+const BANNER: ReadonlySet<PingKind> = new Set(['habit', 'sip', 'gym', 'calendar', 'zen']);
 /** Kinds that keep their sound while something (Zen) mutes the rest. */
 const ALWAYS: ReadonlySet<PingKind> = new Set(['medicine', 'wish', 'alarm']);
 
@@ -37,8 +39,9 @@ function kindOf(raw: unknown): PingKind | null {
 export function behaviorFor(kind: PingKind | null): NotificationBehavior {
   const mute = muted.size > 0;
   const loud = kind !== null && LOUD.has(kind);
-  const sound = loud && (!mute || ALWAYS.has(kind));
-  const banner = loud || (kind !== null && BANNER.has(kind) && !mute);
+  const pour = kind !== null && POUR.has(kind) && !mute;
+  const sound = pour || (loud && (!mute || ALWAYS.has(kind)));
+  const banner = loud || pour || (kind !== null && BANNER.has(kind) && !mute);
   return { shouldShowBanner: banner, shouldShowList: true, shouldPlaySound: sound, shouldSetBadge: false };
 }
 

@@ -1,4 +1,6 @@
 import '@/features/shell/selectors';
+import { useBoost } from '@/features/boost/store';
+import { useCheckin } from '@/features/checkin/store';
 import '@/features/kids/selectors';
 import '@/features/alarms/selectors';
 import Constants from 'expo-constants';
@@ -49,6 +51,9 @@ export default function Settings() {
   const { c } = useTheme();
   const s = useSettings();
   const alarmsOn = useStat('alarms.onCount');
+  const boostOn = useBoost((b) => b.on);
+  const boostPer = useBoost((b) => b.perDay);
+  const checkOn = useCheckin((c) => c.on);
   const pingsOn = useStat('pings.onCount') ?? 0;
   const kids = useStat('kids.count');
   const [open, setOpen] = useState<Sheets>(null);
@@ -127,6 +132,8 @@ export default function Settings() {
         { lead: ic('bell'), title: 'Pings', sub: 'What notifies you, and when', trail: pingsOn > 0 ? `${pingsOn} on` : 'All off', to: 'Pings' },
         { lead: ic('moon'), title: 'Quiet hours', sub: 'Medicine and wishes still ring', trail: quietLine(s), onPress: () => setOpen('quiet') },
         { lead: ic('bell'), title: 'Wake-up calls', sub: 'Times, sounds, quiet hours', trail: alarmsOn ? `${alarmsOn} on` : 'None', to: 'Alarms' },
+        { lead: ic('grow'), title: 'Daily boost', sub: 'Random lines to keep you going', trail: boostOn ? `${boostPer} a day` : 'Off', to: 'Boost' },
+        { lead: ic('check'), title: 'Check-in', sub: 'Meals, drinks, haircuts', trail: checkOn ? 'On' : 'Off', to: 'CheckIn' },
       ]} />
       <Section title="Make it yours" />
       <Card padH={16} padV={2}>

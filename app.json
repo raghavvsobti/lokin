@@ -68,7 +68,15 @@
           "contactsPermission": "lokin reads the one contact you pick to fill in their name, number and birthday."
         }
       ],
-      "@maplibre/maplibre-react-native"
+      "@maplibre/maplibre-react-native",
+      [
+        "expo-notifications",
+        {
+          "sounds": [
+            "./assets/sounds/pour.wav"
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": false,

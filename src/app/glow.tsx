@@ -24,6 +24,7 @@ import { litres, plural, relDay } from '@/lib/format';
 import { upcomingFasts } from '@/features/calendar/fasts';
 import { useCalendar } from '@/features/calendar/store';
 import { go } from '@/lib/routes';
+import { BOWL, useCheckinNow } from '@/features/checkin/useOpen';
 import { useStat } from '@/lib/stats';
 import { minOf, useDayKey, useNow } from '@/lib/time';
 import { useTheme } from '@/theme';
@@ -147,7 +148,9 @@ export default function Glow() {
   const fastCount = fastList.length;
   const sickSub = sick ? `Day ${sickDays ?? 1}. ${sick.symptom}` : undefined;
 
+  const check = useCheckinNow();
   const rows: RowSpec[] = [
+    { lead: <Icon d={BOWL} size={22} />, title: 'Food and drinks', sub: check.left.length ? check.line : check.junk ? `${check.junk} junk ${check.junk === 1 ? 'meal' : 'meals'} this week` : 'Meals, drinks, haircuts', to: 'CheckIn' },
     { lead: <Icon d={GLOW_ICONS.cup} size={22} />, title: 'Sip check', sub: cups ? `Coffee and tea. ${plural(cups, 'cup')} today` : 'No cups yet today', to: 'Sips' },
     { lead: <Icon d={GLOW_ICONS.scissors} size={22} />, title: 'Fresh cuts', sub: salonSub, to: 'Salon' },
     { lead: <Icon d={GLOW_ICONS.dumbbell} size={22} />, title: 'Gym era', sub: gymSub, to: 'GymPlan' },

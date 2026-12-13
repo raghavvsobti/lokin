@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 import { CountText, Rise, Spring } from '@/features/glow/fx';
 import { Tank } from '@/features/water/Tank';
 import { addWater } from '@/features/water/actions';
+import { playPour } from '@/features/water/pour';
 import { addButtons, fill, goalOr, leftText, reminderLine, stepGoal, validateSize } from '@/features/water/logic';
 import { BOTTLE_SIZES, GLASS_SIZES, litres, sizeOf, useWater, useWaterToday, type WaterMode } from '@/features/water/store';
 import { formatTime } from '@/lib/format';
@@ -16,6 +17,12 @@ import { Btn, Card, Field, Header, Pills, Screen, Seg, Sheet, T, TextBtn, TimeFi
 /** Artboard: design/screens/Water.dc.html */
 
 const MODES: WaterMode[] = ['Bottle', 'Glass'];
+
+/** Quick picks for the reminder gap. The steppers still reach anything from 30 min to 4 hours. */
+const GAP_OF = { '30 min': 30, '1 hour': 60, '90 min': 90, '2 hours': 120 } as const;
+const GAP_NAMES = [...Object.keys(GAP_OF), 'Custom'] as (keyof typeof GAP_OF | 'Custom')[];
+const gapName = (m: number) => (Object.keys(GAP_OF) as (keyof typeof GAP_OF)[]).find((k) => GAP_OF[k] === m) ?? 'Custom';
+const gapText = (m: number) => (m % 60 === 0 ? `Every ${m / 60 === 1 ? 'hour' : `${m / 60} hours`}` : m > 60 ? `Every ${Math.floor(m / 60)} h ${m % 60} min` : `Every ${m} min`);
 const OTHER = 'Other';
 
 /** `2.25 litres` for the screen reader, from the same formatter as the screen. */
@@ -146,10 +153,16 @@ export default function Water() {
         <Card padH={16} padV={12}>
           <TimeField label="From" value={w.remind.start} onChange={(m) => w.setRemind({ start: m })} minuteStep={15} />
           <TimeField label="Until" value={w.remind.end} onChange={(m) => w.setRemind({ end: m })} minuteStep={15} />
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <T style={{ flex: 1 }}>{`Every ${w.remind.gapMin} min`}</T>
+          <T size={15} lh={20} color="sub" style={{ marginTop: 8, marginBottom: 6 }}>How often</T>
+          <Pills options={GAP_NAMES} value={gapName(w.remind.gapMin)} onChange={(v) => { const m = v === 'Custom' ? null : GAP_OF[v]; if (m) w.setRemind({ gapMin: m }); }} wrap />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+            <T style={{ flex: 1 }}>{gapText(w.remind.gapMin)}</T>
             <StepBtn label="−" a11y="Shorter gap" onPress={() => w.setRemind({ gapMin: Math.max(30, w.remind.gapMin - 15) })} />
             <StepBtn label="+" a11y="Longer gap" onPress={() => w.setRemind({ gapMin: Math.min(240, w.remind.gapMin + 15) })} />
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 }}>
+            <T size={15} lh={20} color="sub" style={{ flex: 1 }}>Each ping sounds like water pouring into a glass.</T>
+            <TextBtn label="Hear it" onPress={playPour} />
           </View>
           {w.remind.end <= w.remind.start ? <T size={14} lh={19} color="danger">Until must be later than From, or nothing will ring.</T> : null}
           {!pingOn ? <T size={14} lh={19} color="sub">The water ping is off in Pings.</T> : null}

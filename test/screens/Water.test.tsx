@@ -87,3 +87,28 @@ describe('Water', () => {
     expect(screen.getByText('Until must be later than From, or nothing will ring.')).toBeTruthy();
   });
 });
+
+describe('Water reminder gap and sound', () => {
+  it('GLOW-Water-60 the gap has quick picks: 1 hour and 30 min set it in one tap, and any other gap reads Custom', async () => {
+    useWater.getState().setRemind({ on: true, gapMin: 90 });
+    await renderScreen(<Water />);
+    await fireEvent.press(screen.getByText('1 hour'));
+    expect(useWater.getState().remind.gapMin).toBe(60);
+    expect(screen.getByText('Every hour')).toBeTruthy();
+    await fireEvent.press(screen.getByText('30 min'));
+    expect(useWater.getState().remind.gapMin).toBe(30);
+    await fireEvent.press(screen.getByLabelText('Longer gap'));
+    expect(useWater.getState().remind.gapMin).toBe(45);
+    expect(screen.getByText('Every 45 min')).toBeTruthy();
+  });
+
+  it('GLOW-Water-61 Hear it plays the pouring sound the ping uses', async () => {
+    const play = jest.fn();
+    jest.doMock('expo-audio', () => ({ createAudioPlayer: () => ({ play, seekTo: jest.fn(async () => undefined) }) }));
+    useWater.getState().setRemind({ on: true });
+    await renderScreen(<Water />);
+    await fireEvent.press(screen.getByText('Hear it'));
+    expect(play).toHaveBeenCalledTimes(1);
+    jest.dontMock('expo-audio');
+  });
+});

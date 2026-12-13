@@ -21,6 +21,7 @@ import { useCountUp } from '@/features/today/useCountUp';
 import { nextUp, upNextLine } from '@/features/today/upNext';
 import { dueDate, isDoneNow, useTasks } from '@/features/tasks/store';
 import { useMedicine } from '@/features/medicine/store';
+import { BOWL, useCheckinNow } from '@/features/checkin/useOpen';
 import { live } from '@/lib/record';
 import { dayStory, greet, partOfDay, type Part } from '@/features/today/voice';
 import { haptic } from '@/lib/haptics';
@@ -75,6 +76,8 @@ function HabitRow({ h, on, skipped, days, first, last, next, onPress, onLongPres
 }
 
 export default function Main() {
+  // Above every early return: hooks run in the same order on every render.
+  const checkin = useCheckinNow();
   const { c } = useTheme();
   const { width, fontScale } = useWindowDimensions();
   // The header row holds the streak chip, +, search, bell and avatar. On a narrow or large-font phone the + moves into the list.
@@ -188,6 +191,7 @@ export default function Main() {
     { lead: <Lead name="bell" />, title: 'Reminders', sub: 'Things to remember', trail: `${dueToday} today`, to: 'Tasks' },
   );
   if (waterMl !== null && goalMl) rows.push({ lead: <Lead name="cup" />, title: 'Water', trail: `${litres(waterMl).replace(' L', '')} of ${litres(goalMl)}`, to: 'Water' });
+  rows.push({ lead: <Lead d={BOWL} />, title: 'Check-in', sub: checkin.line, trail: checkin.left.length ? `${checkin.left.length} left` : undefined, to: 'CheckIn' });
   const doOne = (p: OneThing) => {
     setOne({ open: false, n: 0 });
     if (p.kind === 'habit' && p.id) {

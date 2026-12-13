@@ -9,14 +9,14 @@ import { freshNotify } from '../../../lib/__tests__/notify/helpers/setup';
 jest.mock('expo-notifications', () => require('../../../lib/__tests__/notify/helpers/fakeOs').notificationsMock);
 
 describe('alarm channels', () => {
-  it('TODAY-Alarms-35 the six channels exist before the first schedule call', async () => {
+  it('TODAY-Alarms-35 the seven channels (six plus Water) exist before the first schedule call', async () => {
     freshNotify();
     resetPlanners();
     registerPlanner('alarms', ['alarms'], (s, at) => planAlarms(s, at));
     useAlarms.setState({ alarms: [create<Alarm>(newAlarm({ label: 'Wake' }) as never)], legacyWish: null, legacyRecapMin: null });
     const n = jest.requireMock('expo-notifications') as { setNotificationChannelAsync: jest.Mock; scheduleNotificationAsync: jest.Mock };
     await reconcile();
-    expect(n.setNotificationChannelAsync).toHaveBeenCalledTimes(6);
+    expect(n.setNotificationChannelAsync).toHaveBeenCalledTimes(7);
     expect(n.scheduleNotificationAsync).toHaveBeenCalled();
     const lastChannel = Math.max(...n.setNotificationChannelAsync.mock.invocationCallOrder);
     const firstSchedule = Math.min(...n.scheduleNotificationAsync.mock.invocationCallOrder);

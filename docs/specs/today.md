@@ -234,6 +234,7 @@ type StreakPrefs = { target: 1 | 3 | 'all', settledThrough: DayKey }
 | TODAY-Streak-32 | P1 | component | 7 habits | Render | Strip wraps to two rows, every flame at least 44 high |
 | TODAY-Streak-33 | P1 | component | Rest day mode, all paused | Render calendar | Cell label "rest", not "missed" |
 | TODAY-Streak-34 | P1 | e2e (Playwright) | Demo on | Open Streak from Main chip | Streak shows same number as chip |
+| TODAY-Streak-60 | P1 | unit | Sample data | Each weekday | Day streak 24, today lit |
 | TODAY-Skip-01 | P1 | unit | Habit skipped today | `isSkipped` for today and yesterday | True today, false yesterday |
 | TODAY-Skip-02 | P1 | unit | Habit run of 3, skipped today, day closes | `habitRun` before and after closing, then tick tomorrow | Run stays 3, then 4 |
 | TODAY-Skip-03 | P1 | unit | Same gap with no skip | `habitRun` after the day closes | 0 |
@@ -959,7 +960,7 @@ type Alarm = Rec & { label: string, kind: AlarmKind, timeMin: number, endMin: nu
 | TODAY-Alarms-32 | P1 | component | Exact alarms blocked, style Alarm on | Render | "May ring late. Exact alarms are off." |
 | TODAY-Alarms-33 | P1 | component | Web | Render | Banner "Alerts work in the app, not in the browser." |
 | TODAY-Alarms-34 | P1 | unit | Cold start response with `{ to: 'Habit', ownerId }` | Root mounts | Habit opens with the id |
-| TODAY-Alarms-35 | P1 | unit | Engine start | First schedule call | The six D15 channels exist before it |
+| TODAY-Alarms-35 | P1 | unit | Engine start | First schedule call | The seven channels (D15 six plus Water) exist before it |
 | TODAY-Alarms-36 | P1 | unit | Vibrate off, style Alarm | `desired()` | Uses `alarm_novib_v1` |
 | TODAY-Alarms-37 | P1 | e2e (Maestro) | Android emulator, permission granted | Add alarm in 2 minutes, kill app | Notification arrives, tap opens the habit |
 | TODAY-Alarms-38 | P1 | e2e (Maestro) | Alarm on, toggle off | Wait past time | Nothing arrives |

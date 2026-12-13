@@ -19,7 +19,10 @@ const priorityOf = (r: PingRequest): number => r.priority ?? KINDS[r.kind].prior
 /** Expo weekdays run Sunday = 1. Ours run Monday = 0 (D36). */
 export const expoWeekday = (d: number): number => ((d + 1) % 7) + 1;
 
-const PRIORITY: Record<ChannelId, string> = { alarm: 'max', alarm_novib: 'max', medicine: 'max', reminder: 'high', digest: 'default', silent: 'low' };
+const PRIORITY: Record<ChannelId, string> = { alarm: 'max', alarm_novib: 'max', medicine: 'max', reminder: 'high', digest: 'default', silent: 'low', water: 'high' };
+
+/** The pouring sound water pings use. Android plays the channel's sound, iOS reads it off each ping. */
+export const WATER_SOUND = 'pour.wav';
 
 /** Kinds whose text stays off the lock screen unless the user allows it (F6.3 item 11). */
 const PRIVATE_KINDS: ReadonlySet<PingKind> = new Set(['medicine', 'wish']);
@@ -34,7 +37,7 @@ function contentOf(r: PingRequest, fireAt: Ms, ctx: TriggerCtx): Record<string, 
     title: hide ? (r.publicTitle?.trim() || PUBLIC_FALLBACK) : r.title,
     body: hide ? '' : r.body,
     data: { key: r.key, kind: r.kind, to: r.to, params: r.params, fireAt, ...(hide ? { visibility: 'private', title: r.title, body: r.body } : {}) },
-    sound: channel === 'silent' ? false : 'default',
+    sound: channel === 'silent' ? false : channel === 'water' ? WATER_SOUND : 'default',
     priority: PRIORITY[channel],
     ...(r.category ? { categoryIdentifier: r.category } : {}),
   };

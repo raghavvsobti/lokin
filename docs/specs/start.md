@@ -1146,7 +1146,7 @@ Settings, Make it yours, Theme. Five themes: Bodega (default), Matcha, Blueprint
 | START-Pings-32 | P1 | unit | Exact alarms off | Check built | Row says pings can run late, offers the fix |
 | START-Pings-33 | P1 | unit | Nothing planned or sample data | Check built | Row says why |
 | START-Pings-34 | P1 | unit | A test ping result | Line built | Matches the result |
-| FOUND-Notify-40 | P1 | unit | Water kind | Channel read | Reminders |
+| FOUND-Notify-40 | P1 | unit | Water kind | Channel | Own Water channel (water_v1) with pour.wav |
 | FOUND-Notify-41 | P1 | unit | App open | Water or habit ping | Banner, no sound |
 | FOUND-Notify-42 | P1 | unit | Zen mute on | Water ping | No banner, in the list |
 

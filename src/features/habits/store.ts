@@ -57,6 +57,17 @@ function shapeSeedLog(v: ReturnType<typeof v1Seed>, today: Day): Record<string, 
       if (!has(k, h.id) && k < (miss[h.id] ?? '9999')) { (log[k] ??= []).push(h.id); n++; }
     }
   }
+  // Some weekdays plan too few habits to reach 3 without touching a habit's drawn break (on a
+  // Sunday the sample day showed 22 and an unlit today). Those days fill up anyway: the day
+  // streak must read 24 on every weekday, even if one habit's own run comes out longer.
+  for (let o = 0; o <= 23; o++) {
+    const k = addDays(today, -o);
+    let n = planned(k).filter((h) => has(k, h.id)).length;
+    for (const h of planned(k)) {
+      if (n >= 3) break;
+      if (!has(k, h.id)) { (log[k] ??= []).push(h.id); n++; }
+    }
+  }
   for (const k of Object.keys(log)) if (k <= addDays(today, -24)) log[k] = log[k].filter((id) => id === 'wake' || id === 'pooja');
   return log;
 }

@@ -163,7 +163,7 @@ describe('PLATFORM notify reconcile', () => {
     const { ensureChannels } = require('../notify/channels') as typeof import('../notify/channels');
     await ensureChannels();
     await ensureChannels();
-    expect(fake.os.channels.sort()).toEqual(['alarm_novib_v1', 'alarm_v1', 'digest_v1', 'medicine_v1', 'reminder_v1', 'silent_v1']);
+    expect(fake.os.channels.sort()).toEqual(['alarm_novib_v1', 'alarm_v1', 'digest_v1', 'medicine_v1', 'reminder_v1', 'silent_v1', 'water_v1']);
   });
 
   it('PLATFORM-Notify-17 with refill off gadget, car and home pings still schedule', async () => {

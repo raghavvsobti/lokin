@@ -1526,3 +1526,15 @@ Screen `Boost`. Store `boost` (v2). Pings kind `boost`, row "Daily boost", Summa
 | GROW-Boost-04 | P1 | unit | Line 7 showing | Another one | Never 7; lines fit a lock screen |
 | GROW-Boost-10 | P1 | component | Ping for line 4 | Open, Another one | Line 4 shows, then a different one |
 | GROW-Boost-11 | P1 | component | Defaults | 4 a day, then off | 2, then 4, then 0 pings today |
+
+## Health Connect steps and sleep (13 Dec 2026)
+
+Recharge gets a "Steps and sleep, on their own" card. Connect asks Health Connect for read access to Steps and Sleep only. Then the last 7 days sync when Glow or Recharge opens (at most every 15 minutes) or on "Sync now". A night belongs to the morning it ended; overlapping sessions count once. A night logged by hand keeps your number. Nothing is written to Health Connect and nothing leaves the phone.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| GLOW-Health-01 | P1 | unit | Two overlapping copies of a night and a nap | Sleep by day | One morning, overlap counted once, the nap added |
+| GLOW-Health-02 | P1 | unit | Hand-logged night | Sync | Steps fill, your sleep number stays |
+| GLOW-Health-10 | P1 | component | Health Connect present | Connect | Asks read Steps and Sleep, fills today's steps and last night |
+| GLOW-Health-11 | P1 | component | Health Connect missing | Connect | Says get it, opens the Play Store page, stays off |
+| GLOW-Health-12 | P1 | component | Permission refused | Connect | Says what to allow, stays off |

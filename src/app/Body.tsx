@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable } from 'react-native';
 import { View } from 'react-native';
 
+import { HealthCard } from '@/features/glow/HealthCard';
 import { GLOW_ICONS, Stats } from '@/features/glow/parts';
 import { SleepSky } from '@/features/glow/SleepSky';
 import { useGlow, type Illness } from '@/features/glow/store';
@@ -80,6 +81,7 @@ export default function Body() {
           { value: last ? `${minutesOf(last)}m` : '–', label: last ? `gym, ${DAYS[weekday(last.date)]}` : 'gym' },
         ]} />
       </Card>
+      <HealthCard />
       <Card>
         <T w={600}>Sleep, last 7 nights</T>
         <T size={14} lh={19} color="sub">Bigger star, longer sleep. The moon is last night.</T>

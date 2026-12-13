@@ -321,6 +321,18 @@ jest.mock('expo-contacts/legacy', () => ({
   SortTypes: { FirstName: 'firstName' },
 }));
 
+// Health Connect is Android only. Tests drive it through these mocks.
+jest.mock('react-native-health-connect', () => ({
+  SdkAvailabilityStatus: { SDK_UNAVAILABLE: 1, SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED: 2, SDK_AVAILABLE: 3 },
+  getSdkStatus: jest.fn(async () => 3),
+  initialize: jest.fn(async () => true),
+  requestPermission: jest.fn(async () => []),
+  getGrantedPermissions: jest.fn(async () => []),
+  aggregateRecord: jest.fn(async () => ({ COUNT_TOTAL: 0 })),
+  readRecords: jest.fn(async () => ({ records: [] })),
+  openHealthConnectSettings: jest.fn(),
+}));
+
 jest.mock('expo-intent-launcher', () => ({ startActivityAsync: jest.fn(async () => ({ resultCode: -1 })) }));
 
 // The map is native. Tests draw a plain box where it goes.

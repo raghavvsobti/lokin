@@ -24,6 +24,7 @@ import { litres, plural, relDay } from '@/lib/format';
 import { upcomingFasts } from '@/features/calendar/fasts';
 import { useCalendar } from '@/features/calendar/store';
 import { go } from '@/lib/routes';
+import { syncHealthNow } from '@/features/glow/healthSync';
 import { BOWL, useCheckinNow } from '@/features/checkin/useOpen';
 import { useStat } from '@/lib/stats';
 import { minOf, useDayKey, useNow } from '@/lib/time';
@@ -149,6 +150,7 @@ export default function Glow() {
   const sickSub = sick ? `Day ${sickDays ?? 1}. ${sick.symptom}` : undefined;
 
   const check = useCheckinNow();
+  useEffect(() => { void syncHealthNow(); }, []);
   const rows: RowSpec[] = [
     { lead: <Icon d={BOWL} size={22} />, title: 'Food and drinks', sub: check.left.length ? check.line : check.junk ? `${check.junk} junk ${check.junk === 1 ? 'meal' : 'meals'} this week` : 'Meals, drinks, haircuts', to: 'CheckIn' },
     { lead: <Icon d={GLOW_ICONS.cup} size={22} />, title: 'Sip check', sub: cups ? `Coffee and tea. ${plural(cups, 'cup')} today` : 'No cups yet today', to: 'Sips' },

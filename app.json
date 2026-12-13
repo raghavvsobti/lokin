@@ -28,7 +28,9 @@
         "RECORD_AUDIO",
         "SCHEDULE_EXACT_ALARM",
         "USE_BIOMETRIC",
-        "VIBRATE"
+        "VIBRATE",
+        "android.permission.health.READ_STEPS",
+        "android.permission.health.READ_SLEEP"
       ],
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
@@ -75,6 +77,15 @@
           "sounds": [
             "./assets/sounds/pour.wav"
           ]
+        }
+      ],
+      "react-native-health-connect",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26
+          }
         }
       ]
     ],

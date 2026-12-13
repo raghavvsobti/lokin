@@ -38,7 +38,11 @@ export type EmergencyCard = BaseRecord & {
 /** Health Connect nights (P3). Nothing writes this in P1. */
 export type BodyDay = BaseRecord & { day: Day; sleepMin: number | null; steps: number | null; source: 'health-connect' | 'manual'; fetchedAt: Ms };
 
-export type GlowData = { meals: Meal[]; illnesses: Illness[]; card: EmergencyCard; body: BodyDay[] };
+export type GlowData = {
+  meals: Meal[]; illnesses: Illness[]; card: EmergencyCard; body: BodyDay[];
+  /** Steps and sleep from Health Connect. Off until you connect it. `at` is the last sync. */
+  health?: { on: boolean; at: Ms | null };
+};
 
 export type GlowActions = {
   /** `day` defaults to the day the meal card is showing (last night's Dinner before 5 am). */
@@ -51,6 +55,10 @@ export type GlowActions = {
   saveCard: (p: Partial<Omit<EmergencyCard, keyof BaseRecord>>) => void;
   /** Log the sleep that ended on the morning of `day`, by hand. Replaces that night. Null clears it. */
   logSleep: (day: Day, min: number | null) => void;
+  /** Health Connect on or off. */
+  setHealth: (on: boolean) => void;
+  /** Write what Health Connect returned. A night you logged by hand keeps your number. */
+  syncHealth: (days: readonly { day: Day; steps: number | null; sleepMin: number | null }[]) => void;
 };
 
 declare module '@/lib/store' {
@@ -67,7 +75,7 @@ const blankCard = (): EmergencyCard => ({
 });
 
 /** A fresh install: no meals, no illness, an empty card. */
-export const empty = (): GlowData => ({ meals: [], illnesses: [], card: blankCard(), body: [] });
+export const empty = (): GlowData => ({ meals: [], illnesses: [], card: blankCard(), body: [], health: { on: false, at: null } });
 
 /** Artboard sample: a lunch today and two past illnesses. No sleep or steps (D31). */
 export const seed = (at: Ms): GlowData => {
@@ -81,6 +89,7 @@ export const seed = (at: Ms): GlowData => {
     ],
     card: blankCard(),
     body: [],
+    health: { on: false, at: null },
   };
 };
 
@@ -166,6 +175,21 @@ export const useGlow = persisted('glow', {
       if (old) return { body: s.body.map((b) => (b === old ? touch(b, { sleepMin, source: 'manual' as const }) : b)) };
       if (sleepMin === null) return {};
       return { body: [...s.body, create<BodyDay>({ day, sleepMin, steps: null, source: 'manual', fetchedAt: now() })] };
+    }),
+    setHealth: (on) => set((s) => ({ health: { on, at: s.health?.at ?? null } })),
+    syncHealth: (days) => set((s) => {
+      let body = s.body;
+      for (const h of days) {
+        if (h.steps == null && h.sleepMin == null) continue;
+        const old = body.find((b) => b.day === h.day && b.deletedAt === null);
+        if (old) {
+          const mine = old.source === 'manual' && old.sleepMin != null;
+          body = body.map((b) => (b === old ? touch(b, { steps: h.steps ?? b.steps, sleepMin: mine ? b.sleepMin : h.sleepMin ?? b.sleepMin, fetchedAt: now() }) : b));
+        } else {
+          body = [...body, create<BodyDay>({ day: h.day, sleepMin: h.sleepMin, steps: h.steps, source: 'health-connect', fetchedAt: now() })];
+        }
+      }
+      return { body, health: { on: s.health?.on ?? true, at: now() } };
     }),
   }),
 });

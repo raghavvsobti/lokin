@@ -88,6 +88,8 @@ describe('PLATFORM privacy', () => {
     const shipped = new Set([
       'ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'CAMERA', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_MEDIA_PLAYBACK',
       'POST_NOTIFICATIONS', 'RECEIVE_BOOT_COMPLETED', 'RECORD_AUDIO', 'SCHEDULE_EXACT_ALARM', 'USE_BIOMETRIC', 'VIBRATE',
+      // Recharge reads steps and sleep from Health Connect, read only (13 Dec).
+      'android.permission.health.READ_STEPS', 'android.permission.health.READ_SLEEP',
     ]);
     expect(perms.filter((p) => !shipped.has(p))).toEqual([]);
     expect(new Set(perms).size).toBe(perms.length);

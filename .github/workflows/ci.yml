@@ -132,7 +132,8 @@ jobs:
         run: npx expo prebuild --platform ios --no-install
       - name: Install pods
         working-directory: ios
-        run: pod install
+        # The CocoaPods CDN sometimes misses a spec. Refresh it and try again before failing.
+        run: pod install || (sleep 20 && pod repo update && pod install) || (sleep 60 && pod install --repo-update)
       - name: Build for the iPhone simulator (unsigned)
         run: |
           WS=$(ls -d ios/*.xcworkspace | head -1)
@@ -149,7 +150,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           SHORT=$(git rev-parse --short HEAD)
-          APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
+          APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app 2>/dev/null | head -1)
+          [ -n "$APP" ] || { echo "no app was built"; exit 1; }
           (cd "$(dirname "$APP")" && zip -qry "$GITHUB_WORKSPACE/lokin-ios-sim-$SHORT.zip" "$(basename "$APP")")
           FILES="lokin-ios-sim-$SHORT.zip"
           if [ -d shots/ios ]; then (cd shots && zip -qr "../shots-ios-$SHORT.zip" ios); FILES="$FILES shots-ios-$SHORT.zip"; fi

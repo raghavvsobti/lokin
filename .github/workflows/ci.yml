@@ -105,8 +105,8 @@ jobs:
   # simulator .app to a release. A real iPhone build needs an Apple Developer account (docs/IOS.md).
   ios:
     if: github.event_name == 'push' && contains(github.event.head_commit.message, 'ios-sim')
-    runs-on: macos-15
-    timeout-minutes: 75
+    runs-on: macos-latest
+    timeout-minutes: 90
     permissions:
       contents: write
     env:
@@ -121,6 +121,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Use the newest Xcode on the runner
+        run: |
+          XC=$(ls -d /Applications/Xcode*.app | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
       - run: npm ci
       - name: Generate the native iOS project
         run: npx expo prebuild --platform ios --no-install
@@ -132,8 +137,9 @@ jobs:
           WS=$(ls -d ios/*.xcworkspace | head -1)
           SCHEME=$(basename "$WS" .xcworkspace)
           xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO | tail -40
-          test "${PIPESTATUS[0]}" = 0
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO > xcodebuild.log 2>&1 \
+            || { grep -nE "error:|fatal|failed|Error" xcodebuild.log | head -60; grep -n -B2 -A40 "PhaseScriptExecution" xcodebuild.log | grep -vE "^\S*-\s+(cd|export) " | tail -80; exit 1; }
+          tail -5 xcodebuild.log
       - name: Screenshot every screen on the simulator
         run: bash scripts/route-shots-ios.sh "$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)"
       - name: Zip and attach to a release

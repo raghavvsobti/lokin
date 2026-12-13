@@ -73,7 +73,7 @@ const reactHooksStub = stubPlugin('exhaustive-deps', 'rules-of-hooks');
 const typescriptStub = stubPlugin('no-empty-object-type', 'no-require-imports', 'no-explicit-any', 'no-unused-vars');
 
 module.exports = [
-  { ignores: ['dist/**', 'node_modules/**', 'android/**', 'ios/**', '.expo/**', 'coverage/**', 'test-results/**', 'playwright-report/**', 'design/**', 'docs/**'] },
+  { ignores: ['dist/**', 'node_modules/**', 'server/**', 'android/**', 'ios/**', '.expo/**', 'coverage/**', 'test-results/**', 'playwright-report/**', 'design/**', 'docs/**'] },
   {
     files: ['**/*.{ts,tsx}'],
     languageOptions: { parser: tsParser, sourceType: 'module' },

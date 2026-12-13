@@ -1,4 +1,5 @@
 import '@/features/shell/selectors';
+import { cloudConfigured, deleteAccount, signOut as cloudSignOut, syncNow, useCloud } from '@/lib/cloud';
 import { useBoost } from '@/features/boost/store';
 import { useCheckin } from '@/features/checkin/store';
 import '@/features/kids/selectors';
@@ -45,7 +46,7 @@ type Week = (typeof WEEKS)[number];
 const toWeek = { system: 'Match phone', mon: 'Monday', sun: 'Sunday' } as const;
 const fromWeek: Record<Week, 'system' | 'mon' | 'sun'> = { 'Match phone': 'system', Monday: 'mon', Sunday: 'sun' };
 
-type Sheets = null | 'name' | 'quiet' | 'export' | 'signout' | 'delete' | 'sample-off' | 'looks' | 'theme' | 'clock' | 'week' | 'where';
+type Sheets = null | 'name' | 'quiet' | 'export' | 'signout' | 'delete' | 'sample-off' | 'looks' | 'theme' | 'clock' | 'week' | 'where' | 'drop';
 
 export default function Settings() {
   const { c } = useTheme();
@@ -57,6 +58,7 @@ export default function Settings() {
   const pingsOn = useStat('pings.onCount') ?? 0;
   const kids = useStat('kids.count');
   const [open, setOpen] = useState<Sheets>(null);
+  const cloud = useCloud();
   const [draft, setDraft] = useState('');
   const [err, setErr] = useState<string>();
   const [lockMsg, setLockMsg] = useState<string>();
@@ -99,10 +101,24 @@ export default function Settings() {
     } else setOpen('sample-off');
   };
 
-  const signOut = () => {
+  const signOut = async () => {
     close();
+    if (cloud.user) await cloudSignOut().catch(() => undefined);
     setSettings({ mode: 'none' });
     router.replace('/Login');
+  };
+  const dropAccount = async () => {
+    close();
+    try {
+      await deleteAccount();
+      toast('Account deleted. This device keeps its data.');
+    } catch {
+      toast('Could not delete the account. Check your connection and try again.');
+    }
+  };
+  const syncTap = async () => {
+    const ok = await syncNow();
+    toast(ok ? 'Synced.' : useCloud.getState().error ?? 'Could not sync.');
   };
 
   const erase = async () => {
@@ -164,7 +180,12 @@ export default function Settings() {
       )}
       <Section title="Your stuff" />
       <Group rows={[
-        { lead: ic('lock'), title: 'Where your data lives', sub: 'Only on this phone. Not syncing yet.', trail: 'This phone', onPress: () => setOpen('where') },
+        ...(cloud.user ? [
+          { lead: ic('people'), title: cloud.user.email, sub: cloud.status === 'syncing' ? 'Syncing…' : cloud.error ?? (cloud.lastSyncAt ? `Synced ${ago(cloud.lastSyncAt, now())}` : 'Not synced yet'), trail: 'Sync now', onPress: () => { void syncTap(); } },
+        ] : cloudConfigured() ? [
+          { lead: ic('people'), title: 'Sync and web', sub: 'Sign in to back up and use lokin on the web', onPress: () => router.push({ pathname: '/SignIn', params: { from: 'Settings' } }) },
+        ] : []),
+        { lead: ic('lock'), title: 'Where your data lives', sub: cloud.user ? 'On this device and in your lokin account.' : 'Only on this phone. Not syncing yet.', trail: cloud.user ? 'Synced' : 'This phone', onPress: () => setOpen('where') },
         { lead: ic('save'), title: 'Export everything', sub: 'Your backup. Photos and recordings are not in this file yet.', trail: s.lastExportAt ? `Last export ${ago(s.lastExportAt, now())}` : 'Never', onPress: () => setOpen('export') },
         { lead: ic('people'), title: 'Kids', trail: kids == null ? undefined : `${kids} ${kids === 1 ? 'profile' : 'profiles'}`, to: 'Kids' },
       ]} />
@@ -201,7 +222,10 @@ export default function Settings() {
         <Btn label="Close" kind="s" onPress={close} />
       </Sheet>
       <Sheet open={open === 'where'} onClose={close} title="Where your data lives">
-        <T size={15} lh={20} color="sub">Everything is saved on this phone only. Nothing is uploaded and nothing syncs yet. Use Export everything to keep a backup.</T>
+        <T size={15} lh={20} color="sub">{cloud.user
+          ? `Everything is saved on this device and synced to your lokin account (${cloud.user.email}), so it shows up on the web and on any phone you sign in on. Photos, recordings and vault documents stay on this phone for now.`
+          : 'Everything is saved on this phone only. Nothing is uploaded and nothing syncs yet. Use Export everything to keep a backup.'}</T>
+        {cloud.user ? <Btn label="Delete my account" kind="s" onPress={() => setOpen('drop')} /> : null}
         <Btn label="Close" kind="s" onPress={close} />
       </Sheet>
       <Sheet open={open === 'theme'} onClose={close} title="Theme">
@@ -220,7 +244,8 @@ export default function Settings() {
         <Pills options={WEEKS} value={toWeek[s.weekStart]} onChange={(l) => setSettings({ weekStart: fromWeek[l] })} />
         <Btn label="Done" onPress={close} />
       </Sheet>
-      <ConfirmSheet open={open === 'signout'} title="Sign out of lokin?" body="Your data stays on this phone." confirmLabel="Sign out" onConfirm={signOut} onCancel={close} />
+      <ConfirmSheet open={open === 'drop'} title="Delete your lokin account?" body="Everything synced to the account is deleted from the server. This device keeps its own copy." confirmLabel="Delete account" danger onConfirm={() => { void dropAccount(); }} onCancel={close} />
+      <ConfirmSheet open={open === 'signout'} title="Sign out of lokin?" body="Your data stays on this phone." confirmLabel="Sign out" onConfirm={() => { void signOut(); }} onCancel={close} />
       <ConfirmSheet open={open === 'sample-off'} title="Remove sample data?" body="Anything you added while trying it goes too." confirmLabel="Remove sample data" danger
         onConfirm={() => { close(); void applyDemo(false).then(() => router.replace('/')); }} onCancel={close} />
       <ConfirmSheet open={open === 'delete'} title="Delete everything" danger typeToConfirm="delete" confirmLabel="Delete everything"

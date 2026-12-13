@@ -1,0 +1,117 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useRef, useState } from 'react';
+import { View } from 'react-native';
+
+import { ApiError, cloudConfigured, googleReady, signIn, signInWithGoogle, signUp } from '@/lib/cloud';
+import { useSettings } from '@/lib/settings';
+import { useTheme } from '@/theme';
+import { Btn, Card, EmptyState, Field, Header, inputStyle, Nudge, refuse, Screen, Seg, T, type NudgeRef } from '@/ui';
+
+/** Artboard: design/screens/SignIn.dc.html */
+
+const MODES = ['Sign in', 'Create account'] as const;
+type Mode = (typeof MODES)[number];
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Plain words for what the server said. */
+function say(e: unknown): string {
+  if (!(e instanceof ApiError)) return 'Something went wrong. Try again.';
+  switch (e.code) {
+    case 'bad_credentials': return 'That email and password do not match.';
+    case 'email_taken': return 'That email already has an account. Sign in instead.';
+    case 'weak_password': return 'Use at least 8 characters for the password.';
+    case 'invalid_email': return 'That does not look like an email.';
+    case 'too_many_attempts': return 'Too many tries. Wait 15 minutes and try again.';
+    case 'bad_google_token': return 'Google sign-in did not go through. Try again.';
+    default: return e.message;
+  }
+}
+
+export default function SignIn() {
+  const { c } = useTheme();
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const signedIn = useSettings((s) => s.mode !== 'none');
+  const [mode, setMode] = useState<Mode>('Sign in');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const emailBox = useRef<NudgeRef>(null);
+  const passBox = useRef<NudgeRef>(null);
+  const back = from === 'Settings' ? { label: 'Settings', to: 'Settings' } : { label: 'Back', to: 'Login' };
+
+  // After an account opens, Today (or onboarding for a brand new one) takes over.
+  const done = () => router.replace(from === 'Settings' ? '/Settings' : '/');
+
+  const submit = async () => {
+    const e = email.trim().toLowerCase();
+    if (!EMAIL.test(e)) { setMsg('Type your email.'); refuse(emailBox); return; }
+    if (password.length < 8) { setMsg('Use at least 8 characters for the password.'); refuse(passBox); return; }
+    setBusy(true); setMsg(null);
+    try {
+      if (mode === 'Sign in') await signIn(e, password);
+      else await signUp(e, password, name.trim() || useSettings.getState().name);
+      done();
+    } catch (err) {
+      setMsg(say(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const google = async () => {
+    setBusy(true); setMsg(null);
+    try {
+      if (await signInWithGoogle()) done();
+    } catch (err) {
+      setMsg(say(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const field = { ...inputStyle(c.ink, 17, 24, false), borderRadius: 14, backgroundColor: c.fill, paddingHorizontal: 14, minHeight: 50 };
+
+  if (!cloudConfigured()) {
+    return (
+      <Screen header={<Header title="Sign in" back={back} />}>
+        <EmptyState icon="lock" title="Sync is not set up in this build." body="This copy of lokin has no server address. It still works fully on this device." />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen header={<Header title={mode === 'Sign in' ? 'Sign in' : 'Create account'} sub="Use lokin on your phone and the web. Your data syncs to your account." back={back} />} gap={16}>
+      {googleReady() ? (
+        <>
+          <Btn label={busy ? 'One moment…' : 'Continue with Google'} onPress={() => { void google(); }} disabled={busy} />
+          <T size={14} lh={19} color="sub" center>or with email</T>
+        </>
+      ) : null}
+      <Seg options={MODES} value={mode} onChange={(m) => { setMode(m); setMsg(null); }} />
+      <Card padH={16} padV={14} style={{ gap: 10 }}>
+        {mode === 'Create account' ? (
+          <Field value={name} onChangeText={setName} placeholder="Your name" accessibilityLabel="Name" autoComplete="name" textContentType="name" maxLength={40} style={field} />
+        ) : null}
+        <Nudge ref={emailBox}>
+          <Field value={email} onChangeText={(s) => { setEmail(s); setMsg(null); }} placeholder="Email" accessibilityLabel="Email" autoCapitalize="none" autoCorrect={false}
+            keyboardType="email-address" autoComplete="email" textContentType="emailAddress" style={field} />
+        </Nudge>
+        <Nudge ref={passBox}>
+          <Field value={password} onChangeText={(s) => { setPassword(s); setMsg(null); }} placeholder={mode === 'Sign in' ? 'Password' : 'Password, 8 characters or more'} accessibilityLabel="Password"
+            secureTextEntry autoCapitalize="none" autoComplete={mode === 'Sign in' ? 'current-password' : 'new-password'} textContentType={mode === 'Sign in' ? 'password' : 'newPassword'}
+            returnKeyType="go" onSubmitEditing={() => { void submit(); }} style={field} />
+        </Nudge>
+        {msg ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite">{msg}</T> : null}
+      </Card>
+      <Btn label={busy ? 'One moment…' : mode} onPress={() => { void submit(); }} disabled={busy} />
+      <View style={{ gap: 4 }}>
+        <T size={13} lh={18} color="sub" center>
+          {signedIn ? 'What is on this device now merges into your account on the first sync.' : 'Signing in on a new device brings your data down from your account.'}
+        </T>
+      </View>
+    </Screen>
+  );
+}

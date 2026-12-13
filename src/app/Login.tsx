@@ -6,11 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigBtn } from '@/features/auth/parts';
 import { startOnThisPhone, startWithSample } from '@/features/shell/start';
+import { cloudConfigured } from '@/lib/cloud';
 import { decideRoute } from '@/lib/routes';
 import { setSettings, useSettings } from '@/lib/settings';
 import { useTheme } from '@/theme';
 import { Rise } from '@/features/today/Rise';
-import { BrandMark, Card, Field, Icon, T, TextBtn } from '@/ui';
+import { BrandMark, Btn, Card, Field, Icon, T, TextBtn } from '@/ui';
 import { keyboardBehavior } from '@/ui/keyboard';
 import { SandText } from '@/ui/sand-text';
 
@@ -96,11 +97,12 @@ export default function Login() {
           ) : (
             <>
               <BigBtn label="Start on this phone" onPress={() => setStep('name')} />
+              {cloudConfigured() ? <Btn label="Sign in or create an account" kind="s" onPress={() => router.push('/SignIn')} /> : null}
               <TextBtn label="Try with sample data" onPress={sample} />
             </>
           )}
           {msg ? <T size={14} lh={19} color="danger" center accessibilityLiveRegion="polite">{msg}</T> : null}
-          <T size={14} lh={19} color="sub" center style={{ marginTop: 8 }}>Your data stays on this phone.</T>
+          <T size={14} lh={19} color="sub" center style={{ marginTop: 8 }}>{cloudConfigured() ? 'No account needed. Sign in to sync with the web.' : 'Your data stays on this phone.'}</T>
         </Rise>
       </ScrollView>
     </KeyboardAvoidingView>

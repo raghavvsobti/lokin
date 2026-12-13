@@ -15,6 +15,7 @@ import { LockEmergency } from '@/features/shell/LockEmergency';
 import { Gate } from '@/lib/gate';
 import { bootDemo } from '@/lib/demo';
 import { startNotify } from '@/lib/notify';
+import { checkSession, cloudConfigured, loadCloud, startCloudSync } from '@/lib/cloud';
 import { ThemeProvider, useTheme } from '@/theme';
 import { T, ToastHost } from '@/ui';
 
@@ -45,6 +46,8 @@ export default function Root() {
   useEffect(() => {
     void bootDemo();
     const stop = startNotify();
+    // Account sync: load what this device knows, check the session, then keep it in step.
+    if (cloudConfigured()) void loadCloud().then(checkSession).then(startCloudSync).catch(() => undefined);
     // Media sweep and the missed recap, once the stores are loaded.
     void launchOnce().catch(() => undefined);
     return stop;

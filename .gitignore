@@ -44,3 +44,5 @@ example
 coverage/
 test-results/
 playwright-report/
+.env
+server/.env

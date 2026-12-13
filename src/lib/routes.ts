@@ -32,7 +32,7 @@ export const ROUTES: readonly string[] = [
   'Manifest', 'ManifestAdd', 'ManifestPing', 'ManifestSession', 'Map', 'MedAdd', 'Medicine', 'Meditate', 'MeditateAdd',
   'MeditatePlay', 'Midnight', 'Modes', 'Mood', 'NoteDraw', 'NoteEdit', 'NoteList', 'Notes', 'Onboard', 'Outfit', 'Packing',
   'Passphrase', 'Person', 'PersonAdd', 'Pings', 'QuickAdd', 'Reading', 'RecapPing', 'RemindEdit', 'Report', 'Routine',
-  'Salon', 'SalonAdd', 'SalonVisit', 'ScreenTime', 'Settings', 'Setup', 'Sick', 'SipAdd', 'Sips', 'Streak', 'Supplies',
+  'Salon', 'SalonAdd', 'SalonVisit', 'ScreenTime', 'Settings', 'Setup', 'Sick', 'SignIn', 'SipAdd', 'Sips', 'Streak', 'Supplies',
   'Search', 'SupplyAdd', 'SupplyItem', 'Tasks', 'Todo', 'TodoEdit', 'Tour', 'Vault', 'VisionBoard', 'Wardrobe', 'Water', 'Widget',
   'WordCheck', 'Words',
 ];
@@ -49,9 +49,9 @@ export const LIST_OF: Readonly<Record<string, string>> = {
 };
 
 /** Screens a person can reach before they finish signing in. */
-export const OPEN_ROUTES: readonly string[] = ['Login', 'Setup', 'Passphrase'];
+export const OPEN_ROUTES: readonly string[] = ['Login', 'Setup', 'Passphrase', 'SignIn'];
 
-export type SettingsLike = { mode: 'none' | 'local' | 'google'; onboarded: boolean; onboarding: { step: string | null } | null };
+export type SettingsLike = { mode: 'none' | 'local' | 'google' | 'cloud'; onboarded: boolean; onboarding: { step: string | null } | null };
 
 /**
  * Where the Gate must send a person, or null to leave them where they are.

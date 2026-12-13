@@ -25,7 +25,8 @@ export type OnboardingState = {
 export type SettingsData = {
   /** '' by default, 1 to 40 characters when set. */
   name: string;
-  mode: 'none' | 'local' | 'google';
+  /** 'cloud' is signed in to a lokin account (email or Google) and syncing. */
+  mode: 'none' | 'local' | 'google' | 'cloud';
   onboarded: boolean;
   onboarding: OnboardingState | null;
   /** First "Start on this phone". */
@@ -142,7 +143,7 @@ function fromV1(old: Raw, now: Ms): Raw {
 export const useSettings = persisted('settings', {
   version: 2,
   empty,
-  local: ['demo', 'demoLoadedAt', 'appLock', 'lockAfterSec', 'hidePreviews', 'onboarding', 'lastExportAt', 'tourSeen'],
+  local: ['mode', 'demo', 'demoLoadedAt', 'appLock', 'lockAfterSec', 'hidePreviews', 'onboarding', 'lastExportAt', 'tourSeen'],
   sync: 'doc',
   migrations: { 2: (old, ctx) => fromV1(old, ctx.now) },
   actions: (): SettingsActions => ({
@@ -176,7 +177,7 @@ const name: Check<string> = (v) => {
 
 const CHECKS: { [K in keyof SettingsData]: Check<SettingsData[K]> } = {
   name,
-  mode: oneOf('none', 'local', 'google'),
+  mode: oneOf('none', 'local', 'google', 'cloud'),
   onboarded: bool,
   onboarding: orNull(object<OnboardingState>()),
   createdAt: orNull(instant),

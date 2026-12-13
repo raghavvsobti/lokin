@@ -321,6 +321,11 @@ jest.mock('expo-contacts/legacy', () => ({
   SortTypes: { FirstName: 'firstName' },
 }));
 
+jest.mock('@react-native-google-signin/google-signin', () => ({
+  GoogleSignin: { configure: jest.fn(), hasPlayServices: jest.fn(async () => true), signIn: jest.fn(async () => ({ type: 'cancelled', data: null })), signOut: jest.fn(async () => undefined) },
+  isSuccessResponse: (r: { type: string }) => r.type === 'success',
+}));
+
 // Health Connect is Android only. Tests drive it through these mocks.
 jest.mock('react-native-health-connect', () => ({
   SdkAvailabilityStatus: { SDK_UNAVAILABLE: 1, SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED: 2, SDK_AVAILABLE: 3 },

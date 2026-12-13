@@ -83,11 +83,32 @@ jobs:
           name: playwright-report
           path: playwright-report/
 
+  # The API in server/ (Render). Its own tests and build, on every push.
+  server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
   apk:
     if: github.event_name == 'push' && contains(github.event.head_commit.message, 'apk')
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    # Repository variables (Settings, Secrets and variables, Actions, Variables). Both are public values.
+    env:
+      EXPO_PUBLIC_API_URL: ${{ vars.API_URL }}
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
     outputs:
       file: ${{ steps.apk.outputs.file }}
     steps:
@@ -105,6 +126,8 @@ jobs:
       - run: npx tsc --noEmit
       - name: Generate the native Android project
         run: npx expo prebuild --platform android --no-install
+      - name: Signing key fingerprint (for the Google Android client id)
+        run: keytool -list -v -keystore android/app/debug.keystore -storepass android -alias androiddebugkey | grep -E 'SHA1|SHA-1|SHA256' || true
       - name: Build release APK
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon --parallel --build-cache -PreactNativeArchitectures=arm64-v8a

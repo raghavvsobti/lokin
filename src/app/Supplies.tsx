@@ -91,9 +91,10 @@ export default function Supplies() {
       <View style={{ flexDirection: 'row', backgroundColor: c.fill, borderRadius: 26, padding: 4 }} accessibilityRole="tablist">
         {SEGS.map((o) => (
           <Pressable key={o} onPress={() => setSeg(o)} accessibilityRole="tab" accessibilityState={{ selected: o === seg }} accessibilityLabel={badge(o) ? `${o}, ${badge(o)} low` : o}
-            style={{ flex: 1, minHeight: 44, paddingHorizontal: 6, borderRadius: 22, backgroundColor: o === seg ? c.seg : 'transparent', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}>
-            <T size={15} w={600} center>{o}</T>
-            {badge(o) ? <View style={{ minWidth: 20, height: 20, borderRadius: 10, backgroundColor: LOW, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 }}><T size={12} lh={16} w={700} color="#17140f">{String(badge(o))}</T></View> : null}
+            style={{ flex: 1, minWidth: 44, minHeight: 44, paddingHorizontal: 6, paddingVertical: 4, borderRadius: 22, backgroundColor: o === seg ? c.seg : 'transparent', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}>
+            {/* On a narrow phone the name wraps instead of running under the count. */}
+            <T size={15} lh={19} w={600} center style={{ flexShrink: 1 }}>{o}</T>
+            {badge(o) ? <View style={{ flexShrink: 0, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: LOW, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 }}><T size={12} lh={16} w={700} color="#17140f">{String(badge(o))}</T></View> : null}
           </Pressable>
         ))}
       </View>

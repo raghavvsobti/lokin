@@ -3,7 +3,7 @@
  * so screens read like their artboards in design/screens/<Name>.dc.html.
  */
 import { Children, Fragment, useEffect, useState, type ReactNode, createContext, useContext } from 'react';
-import { Pressable, TextInput, View, type LayoutChangeEvent, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { Platform, Pressable, TextInput, View, type LayoutChangeEvent, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
@@ -445,10 +445,14 @@ export function Field({ size = 17, lh = 24, style, ...p }: TextInputProps & { si
  * to them sits. One line: centred in its box, no line height (Android shifts single-line text
  * that has one) and no extra font padding. Many lines: from the top, with the line height.
  */
+// The browser draws a thick black focus box around inputs. The card around a field already shows
+// where you are typing, so the web drops it to look like the phone app.
+const WEB_INPUT = (Platform.OS === 'web' ? { outlineStyle: 'none', outlineWidth: 0 } : {}) as TextStyle;
+
 export function inputStyle(color: string, size: number, lh: number, multiline: boolean): TextStyle {
   return multiline
-    ? { fontFamily: F.regular, fontSize: size, lineHeight: lh, color, padding: 0, textAlignVertical: 'top', includeFontPadding: false }
-    : { fontFamily: F.regular, fontSize: size, color, padding: 0, paddingVertical: 0, textAlignVertical: 'center', includeFontPadding: false };
+    ? { fontFamily: F.regular, fontSize: size, lineHeight: lh, color, padding: 0, textAlignVertical: 'top', includeFontPadding: false, ...WEB_INPUT }
+    : { fontFamily: F.regular, fontSize: size, color, padding: 0, paddingVertical: 0, textAlignVertical: 'center', includeFontPadding: false, ...WEB_INPUT };
 }
 
 /** Card with a small label over a big input. Canvas `namec()`. Pass `bg` for a hero color. */

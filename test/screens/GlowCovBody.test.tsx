@@ -39,7 +39,7 @@ describe('Body', () => {
     expect(screen.getByText('avg, 7 nights')).toBeTruthy();
     expect(screen.queryByText('steps')).toBeNull();
     expect(screen.getByText('gym')).toBeTruthy();
-    expect(screen.getByText('Log sleep by hand for now. Tap a day under the stars to change it. Health Connect sync comes later.')).toBeTruthy();
+    expect(screen.getByText('Tap a day under the stars to change it. A night you log by hand keeps your number.')).toBeTruthy();
   });
 
   it('GLOW-Body-01b on iPhone the note does not promise Health Connect', async () => {

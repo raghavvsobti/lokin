@@ -112,7 +112,7 @@ export default function Body() {
       </Card>
       {rows.length ? <Section title="Sick diary" /> : null}
       {rows.length ? <Group rows={rows} /> : null}
-      <Note>{Platform.OS === 'ios' ? 'Log sleep by hand. Tap a day under the stars to change it.' : 'Log sleep by hand for now. Tap a day under the stars to change it. Health Connect sync comes later.'}</Note>
+      <Note>{Platform.OS === 'android' ? 'Tap a day under the stars to change it. A night you log by hand keeps your number.' : Platform.OS === 'ios' ? 'Log sleep by hand. Tap a day under the stars to change it.' : 'Log sleep by hand here. The Android app can fill it from Health Connect.'}</Note>
 
       <Sheet open={logDay !== null} onClose={() => setLogDay(null)} title={logDay ? `${nightName(logDay)}, how long?` : ''}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16 }}>

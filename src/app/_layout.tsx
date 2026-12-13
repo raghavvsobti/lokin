@@ -1,11 +1,11 @@
 import { Gabarito_600SemiBold, Gabarito_700Bold, Gabarito_800ExtraBold } from '@expo-google-fonts/gabarito';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
 import '@/features';
-import { Stack } from 'expo-router';
+import { router, Stack, useGlobalSearchParams, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -15,6 +15,7 @@ import { LockEmergency } from '@/features/shell/LockEmergency';
 import { Gate } from '@/lib/gate';
 import { bootDemo } from '@/lib/demo';
 import { startNotify } from '@/lib/notify';
+import { listFallback } from '@/lib/routes';
 import { startShotTour } from '@/lib/shotTour';
 import { checkSession, cloudConfigured, loadCloud, startCloudSync } from '@/lib/cloud';
 import { ThemeProvider, useTheme } from '@/theme';
@@ -22,14 +23,35 @@ import { T, ToastHost } from '@/ui';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
+// Web only: text boxes keep the app's look when focused (no thick browser outline). The card
+// around each field shows where you are typing, as on the phone.
+if (Platform.OS === 'web' && typeof document !== 'undefined' && !document.getElementById('lokin-web-css')) {
+  const el = document.createElement('style');
+  el.id = 'lokin-web-css';
+  el.textContent = 'input:focus,textarea:focus{outline:none}';
+  document.head.appendChild(el);
+}
+
 /** Tab roots cross-fade, like a tab bar. Everything else slides in from the right. */
 const ROOTS = ['index', 'squad', 'glow', 'brain', 'stash'];
+
+/** A detail screen opened by a link without an item goes to its list, like `go()` does in the app. */
+function ListFallback() {
+  const pathname = usePathname();
+  const params = useGlobalSearchParams();
+  useEffect(() => {
+    const to = listFallback(pathname, params);
+    if (to) router.replace(to as never);
+  }, [pathname, params]);
+  return null;
+}
 
 function Nav() {
   const { c, dark, theme } = useTheme();
   return (
     <>
       <StatusBar style={dark ? 'light' : 'dark'} />
+      <ListFallback />
       {/* A new theme remounts the screens so each one reads the new colours. */}
       <Stack key={theme} screenOptions={({ route }) => ({ headerShown: false, contentStyle: { backgroundColor: c.paper }, animation: ROOTS.includes(route.name) ? 'fade' : 'slide_from_right', animationDuration: ROOTS.includes(route.name) ? 160 : 260 })} />
     </>

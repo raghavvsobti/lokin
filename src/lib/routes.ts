@@ -48,6 +48,17 @@ export const LIST_OF: Readonly<Record<string, string>> = {
   SalonVisit: 'Salon', NoteEdit: 'Notes', ManifestSession: 'Manifest', MeditatePlay: 'Meditate', Habit: 'Streak',
 };
 
+/**
+ * Where a detail screen opened without an id should go instead (a link, a widget, a notification):
+ * its list. Null when the screen is fine as it is.
+ */
+export function listFallback(pathname: string, params: Record<string, unknown>): string | null {
+  const name = pathname.replace(/^\//, '').split('/')[0] ?? '';
+  const list = LIST_OF[name];
+  const id = params.id;
+  return list && !(typeof id === 'string' && id.length > 0) ? path(list) : null;
+}
+
 /** Screens a person can reach before they finish signing in. */
 export const OPEN_ROUTES: readonly string[] = ['Login', 'Setup', 'Passphrase', 'SignIn'];
 

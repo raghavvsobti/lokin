@@ -79,7 +79,7 @@ describe('Reading', () => {
 describe('ScreenTime', () => {
   it('LEARN-ScreenTime-01 shows no usage numbers and says why', async () => {
     await renderScreen(<ScreenTime />);
-    expect(screen.getByText(/Screen time is Android only|Screen time arrives with Usage Access/)).toBeTruthy();
+    expect(screen.getByText(/Screen time is Android only|Screen time needs Android|Screen time arrives with Usage Access/)).toBeTruthy();
     expect(screen.queryByText(/\d+h|\d+m\b/)).toBeNull();
   });
 });

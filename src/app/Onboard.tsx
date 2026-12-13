@@ -6,6 +6,7 @@ import { BigBtn, Footer } from '@/features/auth/parts';
 import { answersOf, FASTS } from '@/features/shell/onboarding';
 import { ONBOARD_HABITS, STARTER_HABITS } from '@/features/shell/starters';
 import { freshOnboarding } from '@/features/shell/start';
+import { Bio, bio, pin, unlockWays } from '@/lib/bio';
 import { authenticate } from '@/lib/gate';
 import { litres } from '@/lib/format';
 import { go } from '@/lib/routes';
@@ -29,7 +30,7 @@ const TITLE: Record<string, { title: string; sub: string }> = {
   habits: { title: 'Pick a habit to start', sub: 'Pick up to 3. More next week. No burnout era.' },
   water: { title: 'How much water a day?', sub: 'Your daily goal. Change it any time.' },
   birthdays: { title: 'Birthdays', sub: 'Add one now or do it later.' },
-  lock: { title: 'Lock lokin with your fingerprint?', sub: 'You can change this in Settings.' },
+  lock: { get title() { return `Lock lokin with ${bio() === 'Face ID' ? 'Face ID' : 'your fingerprint'}?`; }, sub: 'You can change this in Settings.' },
 };
 
 export default function Onboard() {
@@ -91,7 +92,7 @@ export default function Onboard() {
     if (r === 'ok') {
       setSettings({ appLock: true });
       write({ wantsLock: true });
-    } else if (r === 'none') setLockMsg('Set up a fingerprint or PIN in your phone settings first. You can turn this on later.');
+    } else if (r === 'none') setLockMsg(`Set up ${unlockWays()} in your phone settings first. You can turn this on later.`);
   };
 
   const chip = (label: string, on: boolean, disabled: boolean, onPress: () => void) => (
@@ -158,7 +159,7 @@ export default function Onboard() {
       ) : null}
       {step === 'lock' ? (
         <>
-          <Toggles rows={[{ title: 'App lock', sub: 'Fingerprint or phone PIN', on: a.wantsLock === true, onChange: (v) => void toggleLock(v) }]} />
+          <Toggles rows={[{ title: 'App lock', sub: `${Bio()} or phone ${pin()}`, on: a.wantsLock === true, onChange: (v) => void toggleLock(v) }]} />
           {lockMsg ? <T size={14} lh={19} color="sub" accessibilityLiveRegion="polite">{lockMsg}</T> : null}
         </>
       ) : null}

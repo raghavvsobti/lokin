@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 import Setup from '@/app/Setup';
 import { readPerms } from '@/features/auth/perms';
@@ -91,5 +91,22 @@ describe('Setup', () => {
   it('START-Setup-10 rows are switches with their state in the label', async () => {
     await renderScreen(<Setup />);
     expect(await screen.findByRole('switch', { name: 'Notifications, on' })).toBeTruthy();
+  });
+
+  it('PLATFORM-Setup-01 on iPhone the list has no exact alarms, battery saver or app usage rows', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    await renderScreen(<Setup />);
+    expect(await screen.findByRole('switch', { name: 'Notifications, on' })).toBeTruthy();
+    expect(screen.getByRole('switch', { name: /^Location/ })).toBeTruthy();
+    for (const name of [/^Exact alarms/, /^Ignore battery saver/, /^App usage/]) expect(screen.queryByRole('switch', { name })).toBeNull();
+    jest.restoreAllMocks();
+  });
+
+  it('PLATFORM-Setup-02 on Android all five rows show', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    await renderScreen(<Setup />);
+    expect(await screen.findByRole('switch', { name: 'Notifications, on' })).toBeTruthy();
+    for (const name of [/^Exact alarms/, /^Ignore battery saver/, /^App usage/, /^Location/]) expect(screen.getByRole('switch', { name })).toBeTruthy();
+    jest.restoreAllMocks();
   });
 });

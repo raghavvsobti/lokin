@@ -90,6 +90,8 @@ describe('notify engine', () => {
   });
 
   it('FOUND-Notify-18 800 occurrences keep 450 and every medicine and wish', async () => {
+    const os0 = Platform.OS; (Platform as { OS: string }).OS = 'android';
+    try {
     const mk = (kind: PingRequest['kind'], n: number): PingRequest[] =>
       Array.from({ length: n }, (_, i) => req({ key: `${kind}:${i}`, kind, when: { type: 'once', at: NOW + (i + 1) * MIN * 10 }, title: `${kind}${i}`, publicTitle: 'Reminder' }));
     plan(...mk('medicine', 100), ...mk('wish', 100), ...mk('water', 600));
@@ -100,6 +102,7 @@ describe('notify engine', () => {
     const kept = [...os.scheduled.keys()];
     expect(kept.filter((k) => k.startsWith('lokin:medicine:'))).toHaveLength(100);
     expect(kept.filter((k) => k.startsWith('lokin:wish:'))).toHaveLength(100);
+    } finally { (Platform as { OS: string }).OS = os0; }
   });
 
   it('FOUND-Notify-19 without permission nothing is scheduled and status reads denied', async () => {
@@ -187,11 +190,29 @@ describe('notify engine', () => {
   });
 
   it('FOUND-Notify-18 notifications scheduled outside the engine count against the budget', async () => {
+    const os0 = Platform.OS; (Platform as { OS: string }).OS = 'android';
+    try {
     for (let i = 0; i < 100; i += 1) os.scheduled.set(`legacy-${i}`, { identifier: `legacy-${i}`, content: {}, trigger: {} });
     plan(...Array.from({ length: 500 }, (_, i) => req({ key: `water:${i}`, when: { type: 'once', at: NOW + (i + 1) * MIN } })));
     const res = await reconcile();
     expect(os.scheduled.size).toBe(450);
     expect(res.dropped).toHaveLength(150);
+    } finally { (Platform as { OS: string }).OS = os0; }
+  });
+
+  it('FOUND-Notify-18 on iPhone only 60 fit, because iOS keeps 64 pending, and medicine and wishes stay', async () => {
+    const os0 = Platform.OS; (Platform as { OS: string }).OS = 'ios';
+    try {
+      const mk = (kind: PingRequest['kind'], n: number): PingRequest[] =>
+        Array.from({ length: n }, (_, i) => req({ key: `${kind}:${i}`, kind, when: { type: 'once', at: NOW + (i + 1) * MIN * 10 }, title: `${kind}${i}`, publicTitle: 'Reminder' }));
+      plan(...mk('medicine', 20), ...mk('wish', 10), ...mk('water', 100));
+      const res = await reconcile();
+      expect(os.scheduled.size).toBe(60);
+      expect(res.problems).toContain('budget');
+      const kept = [...os.scheduled.keys()];
+      expect(kept.filter((k) => k.startsWith('lokin:medicine:'))).toHaveLength(20);
+      expect(kept.filter((k) => k.startsWith('lokin:wish:'))).toHaveLength(10);
+    } finally { (Platform as { OS: string }).OS = os0; }
   });
 
   it('FOUND-Notify-40 a request with an impossible time is dropped as invalid and never hangs', async () => {

@@ -1,4 +1,6 @@
 /** Typed access to the `__` helpers on the module mocks in test/setup.ts. */
+import { Platform } from 'react-native';
+
 import type { Min } from '../src/lib/time';
 
 type Mod<T> = T & { __reset(): void };
@@ -14,7 +16,14 @@ export const setLocale = (patch: Partial<LocaleState>) => mod<{ __set(p: Partial
  * Queue what the Android date or time dialog returns. Each call to `DateTimePickerAndroid.open`
  * takes one entry. `null`, or an empty queue, is a dismissed dialog.
  */
-export const queuePicked = (...answers: (Date | null)[]) => mod<{ __queue(...a: (Date | null)[]): void }>('@react-native-community/datetimepicker').__queue(...answers);
+let realOS: string | null = null;
+/** Jest runs as iOS, where the pickers open a sheet. The dialog mock is the Android path, so using it means Android until the next reset. */
+export const asAndroid = () => { if (realOS === null) { realOS = Platform.OS; (Platform as { OS: string }).OS = 'android'; } };
+
+export const queuePicked = (...answers: (Date | null)[]) => { asAndroid(); mod<{ __queue(...a: (Date | null)[]): void }>('@react-native-community/datetimepicker').__queue(...answers); };
+
+/** The props of the iPhone wheel while its sheet is open. */
+export const pickerWheel = () => mod<{ __wheel(): Record<string, any> | null }>('@react-native-community/datetimepicker').__wheel();
 
 /** The props of every `DateTimePickerAndroid.open` call since the last reset. */
 export const pickerCalls = () => mod<{ __calls(): Record<string, unknown>[] }>('@react-native-community/datetimepicker').__calls();
@@ -57,6 +66,7 @@ const RESETTABLE = ['expo-secure-store', 'expo-localization', 'expo-file-system'
  * A test that replaces a mock with its own `jest.mock` factory has no `__reset`, and is skipped.
  */
 export function resetMocks(): void {
+  if (realOS !== null) { (Platform as { OS: string }).OS = realOS; realOS = null; }
   for (const name of RESETTABLE) {
     const m = jest.requireMock(name) as { __reset?: () => void };
     m.__reset?.();

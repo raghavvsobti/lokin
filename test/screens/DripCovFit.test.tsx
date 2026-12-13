@@ -10,7 +10,10 @@ import { registry } from '@/lib/registry';
 import { ToastHost } from '@/ui';
 import { act, fireEvent, renderScreen, screen } from '../render';
 import { advance, useTestClock } from '../clock';
-import { pickerCalls } from '../mocks';
+import { pickerCalls, asAndroid } from '../mocks';
+
+// The date dialogs here are the Android ones. Jest runs as iOS.
+beforeEach(asAndroid);
 
 const piece = (over: Partial<ClothInput> = {}): ClothInput => ({ name: 'Tee', cat: 'Shirt', color: '#17140f', size: 'M', count: 1, season: 'All year', brand: '', photos: [], ...over });
 const params = (p: Record<string, string>) => (useLocalSearchParams as jest.Mock).mockReturnValue(p);

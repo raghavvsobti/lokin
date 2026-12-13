@@ -17,6 +17,10 @@ import { ToastHost } from '@/ui';
 import { useTestClock } from '../clock';
 import { act, fireEvent, renderScreen, screen } from '../render';
 import { within } from '@testing-library/react-native';
+import { asAndroid } from '../mocks';
+
+// The date dialogs here are the Android ones. Jest runs as iOS.
+beforeEach(asAndroid);
 
 const picker = jest.requireMock('@react-native-community/datetimepicker') as { __queue: (...d: (Date | null)[]) => void; __reset: () => void };
 const params = (p: Record<string, string>) => (router.useLocalSearchParams as jest.Mock).mockReturnValue(p);

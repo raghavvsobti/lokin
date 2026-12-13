@@ -39,6 +39,8 @@ function raiseLimitNotices(sum: Summary, today: string) {
 
 export default function ScreenTime() {
   const { c } = useTheme();
+  // iPhone has no usage API for apps like this one, so it never reads or asks.
+  const ios = Platform.OS === 'ios';
   const limits = live(useScreenTime((s) => s.limits));
   const [state, setState] = useState<'web' | 'needsAccess' | 'loading' | 'ready'>(() => (Platform.OS !== 'android' || !canRead() ? 'web' : hasAccess() ? 'loading' : 'needsAccess'));
   const [today, setToday] = useState<Summary>(() => summarize([]));
@@ -73,16 +75,25 @@ export default function ScreenTime() {
     return (
       <Screen tab="learn" gap={14} header={<Header title="Screen time" back={{ label: 'Brain', to: 'Cards' }} />}>
         <Card>
-          <T size={17} lh={24} w={600} accessibilityRole="header">Screen time is Android only.</T>
-          <T size={15} lh={20} color="sub" style={{ marginTop: 6 }}>Open lokin on an Android phone to see it.</T>
+          {ios ? (
+            <>
+              <T size={17} lh={24} w={600} accessibilityRole="header">Screen time needs Android.</T>
+              <T size={15} lh={20} color="sub" style={{ marginTop: 6 }}>iPhone keeps this to itself.</T>
+            </>
+          ) : (
+            <>
+              <T size={17} lh={24} w={600} accessibilityRole="header">Screen time is Android only.</T>
+              <T size={15} lh={20} color="sub" style={{ marginTop: 6 }}>Open lokin on an Android phone to see it.</T>
+            </>
+          )}
         </Card>
-        <Section title="On your phone" />
-        <Group rows={[
+        {ios ? null : <Section title="On your phone" />}
+        {ios ? null : <Group rows={[
           { key: 'a', lead: 'clock', title: 'Today so far', sub: 'Total time on your phone, and how it compares with yesterday.' },
           { key: 'b', lead: 'chart', title: 'Where it went', sub: 'Apps and kinds, biggest first. Video, Social, Games and the rest.' },
           { key: 'c', lead: 'bell', title: 'Limits', sub: 'Pick an app and a number of minutes. lokin tells you when you pass it. It never blocks anything.' },
           { key: 'd', lead: 'lock', title: 'Stays on the phone', sub: 'Needs Usage access, which you turn on once. Nothing is uploaded.' },
-        ]} />
+        ]} />}
       </Screen>
     );
   }

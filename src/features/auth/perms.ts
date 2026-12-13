@@ -18,6 +18,12 @@ export const PERMS: readonly PermRow[] = [
   { key: 'usage', title: 'App usage', sub: 'Opens phone settings', os: false },
 ];
 
+/** Android only: exact alarms, battery saver and usage access have no iPhone twin. */
+const ANDROID_ONLY: readonly Perm[] = ['exactAlarms', 'battery', 'usage'];
+
+/** The rows this phone can act on. iPhone keeps its own rules for power and alarms, so those rows stay off it. */
+export const permsFor = (os: string = Platform.OS): readonly PermRow[] => (os === 'android' ? PERMS : PERMS.filter((p) => !ANDROID_ONLY.includes(p.key)));
+
 export type PermStatus = 'granted' | 'denied' | 'blocked' | 'unknown';
 export type PermState = { key: Perm; status: PermStatus; checkedAt: number };
 

@@ -214,6 +214,7 @@ jest.mock('@react-native-community/datetimepicker', () => {
   // `open` answers from a queue of Dates. null (or an empty queue) means the user dismissed the dialog.
   let queue: (Date | null)[] = [];
   const calls: Record<string, unknown>[] = [];
+  let wheel: Record<string, unknown> | null = null;
   const open = jest.fn((props: { onValueChange?: (e: { nativeEvent: { timestamp: number; utcOffset: number } }, d: Date) => void; onDismiss?: () => void }) => {
     calls.push(props as Record<string, unknown>);
     const answer = queue.length ? queue.shift() : null;
@@ -222,11 +223,13 @@ jest.mock('@react-native-community/datetimepicker', () => {
   });
   return {
     __esModule: true,
-    default: () => null,
+    // The iOS wheel. It keeps its latest props so a test can spin it.
+    default: (props: Record<string, unknown>) => { wheel = props; return null; },
+    __wheel: () => wheel,
     DateTimePickerAndroid: { open, dismiss: jest.fn(async () => true) },
     __queue: (...answers: (Date | null)[]) => { queue = [...queue, ...answers]; },
     __calls: () => calls,
-    __reset: () => { queue = []; calls.length = 0; open.mockClear(); },
+    __reset: () => { queue = []; wheel = null; calls.length = 0; open.mockClear(); },
   };
 });
 

@@ -1,5 +1,7 @@
 import '@/features';
 jest.mock('react-native-reanimated', () => ({ ...require('../reanimated-stub'), __esModule: true, useReducedMotion: () => true, default: require('../reanimated-stub').default }));
+// Jest resolves as iOS, which has health.ios.ts. These tests drive the Android file.
+jest.mock('@/features/glow/health', () => jest.requireActual('@/features/glow/health.native'));
 import * as HC from 'react-native-health-connect';
 
 import Body from '@/app/Body';

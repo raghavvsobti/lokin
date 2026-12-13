@@ -67,7 +67,7 @@
       [
         "expo-contacts",
         {
-          "contactsPermission": "lokin reads the one contact you pick to fill in their name, number and birthday."
+          "contactsPermission": "lokin reads your contacts on this phone so you can add people to your squad. Only people you add are saved."
         }
       ],
       "@maplibre/maplibre-react-native",
@@ -87,11 +87,39 @@
             "minSdkVersion": 26
           }
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "lokin uses your location only when you tap Find me on the map.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "motionUsagePermission": false,
+          "locationFullAccuracyPermission": false
+        }
       ]
     ],
     "experiments": {
       "typedRoutes": false,
       "reactCompiler": true
+    },
+    "ios": {
+      "bundleIdentifier": "app.lokin",
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSCameraUsageDescription": "lokin uses the camera when you take a photo of a document, an outfit or a receipt.",
+        "NSPhotoLibraryUsageDescription": "lokin opens your photos when you pick one for a person, an outfit or a document.",
+        "NSPhotoLibraryAddUsageDescription": "lokin saves a photo to your library only when you ask it to.",
+        "NSMicrophoneUsageDescription": "lokin records audio only when you record a voice note or a manifest.",
+        "NSFaceIDUsageDescription": "lokin uses Face ID to unlock the app and the vault.",
+        "ITSAppUsesNonExemptEncryption": false,
+        "LSApplicationQueriesSchemes": [
+          "whatsapp",
+          "botim",
+          "instagram"
+        ]
+      }
     }
   }
 }

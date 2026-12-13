@@ -285,6 +285,16 @@ describe('ScreenTime screen', () => {
     expect(screen.queryByText(/\d+h\b|\d+m\b|Big W/)).toBeNull();
     restore();
   });
+  it('LEARN-ScreenTime-05 on iPhone it says iPhone keeps this to itself, with no Android steps and no numbers', async () => {
+    const restore = asOs('ios');
+    await renderScreen(<ScreenTime />);
+    expect(screen.getByText('Screen time needs Android.')).toBeTruthy();
+    expect(screen.getByText('iPhone keeps this to itself.')).toBeTruthy();
+    expect(screen.queryByText(/Usage access/i)).toBeNull();
+    expect(screen.queryByText('Turn on Usage access')).toBeNull();
+    expect(screen.queryByText(/\d+h\b|\d+m\b|Big W/)).toBeNull();
+    restore();
+  });
   it('LEARN-ScreenTime-04 the Screen time row on Brain reads "Set up" until a day is read', async () => {
     await renderScreen(<Brain />);
     const row = rowOf('Screen time');

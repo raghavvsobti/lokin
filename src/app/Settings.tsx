@@ -1,4 +1,5 @@
 import '@/features/shell/selectors';
+import { Bio, bio, pin, unlockWays } from '@/lib/bio';
 import { cloudConfigured, deleteAccount, signOut as cloudSignOut, syncNow, useCloud } from '@/lib/cloud';
 import { useBoost } from '@/features/boost/store';
 import { useCheckin } from '@/features/checkin/store';
@@ -71,7 +72,7 @@ export default function Settings() {
   const toggleLock = async () => {
     setLockMsg(undefined);
     const r = await authenticate(s.appLock ? 'Turn off app lock' : 'Turn on app lock');
-    if (r === 'none') return setLockMsg('Set up a fingerprint or PIN in your phone settings first.');
+    if (r === 'none') return setLockMsg(`Set up ${unlockWays()} in your phone settings first.`);
     if (r === 'ok') setSettings({ appLock: !s.appLock });
   };
 
@@ -160,7 +161,7 @@ export default function Settings() {
       </Card>
       <Section title="Locked down" />
       <Group rows={[
-        ...(web ? [] : [{ lead: ic('finger'), title: 'App lock', sub: 'Fingerprint or phone PIN when you open lokin', trail: s.appLock ? 'On' : 'Off', onPress: () => void toggleLock() }]),
+        ...(web ? [] : [{ lead: ic('finger'), title: 'App lock', sub: `${Bio()} or phone ${pin()} when you open lokin`, trail: s.appLock ? 'On' : 'Off', onPress: () => void toggleLock() }]),
         { lead: ic('clock'), title: 'Travel time', sub: 'Reminders follow the phone clock', trail: s.travelTime ? 'On' : 'Off', onPress: () => setSettings({ travelTime: !s.travelTime }) },
         { lead: <Icon name="save" size={22} />, title: 'Permissions', onPress: () => go('Setup', { from: 'Settings' }) },
       ]} />

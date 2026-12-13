@@ -115,7 +115,7 @@ export default function ContactSwipe() {
   const header = <Header title="From your contacts" sub={Array.isArray(cards) && deck.length ? `${plural(deck.length, 'person', 'people')} to go` : undefined} back={{ label: 'Squad', to: 'People' }} />;
 
   if (!canListContacts) {
-    return <Screen header={header}><EmptyState icon="people" title="Your contacts open on the phone." body="On the Android app, swipe right on people to add them to your squad and left to skip." /></Screen>;
+    return <Screen header={header}><EmptyState icon="people" title="Your contacts open on the phone." body="In the phone app, swipe right on people to add them to your squad and left to skip." /></Screen>;
   }
   if (cards === 'denied') {
     return (

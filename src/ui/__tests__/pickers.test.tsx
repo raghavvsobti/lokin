@@ -1,6 +1,6 @@
-import { StyleSheet } from 'react-native';
-import { fireEvent, renderScreen, screen } from '../../../test/render';
-import { pickerCalls, queuePicked, setLocale, wallDate } from '../../../test/mocks';
+import { Platform, StyleSheet } from 'react-native';
+import { act, fireEvent, renderScreen, screen } from '../../../test/render';
+import { pickerCalls, pickerWheel, queuePicked, setLocale, wallDate } from '../../../test/mocks';
 import { atMin } from '../../lib/time';
 import { DateField, DateTimeField, MonthField, TimeField } from '../pickers';
 
@@ -149,5 +149,48 @@ describe('pickers', () => {
     const value = screen.getByText(/Dec/);
     expect(screen.getByText('When should this reminder stop repeating every week').props.numberOfLines).toBeUndefined();
     expect(StyleSheet.flatten(value.parent?.props.style).maxWidth).toBe('55%');
+  });
+
+  describe('on iPhone', () => {
+    beforeEach(() => { jest.replaceProperty(Platform, 'OS', 'ios'); });
+    afterEach(() => jest.restoreAllMocks());
+
+    it('FOUND-Picker-09 a TimeField opens a wheel sheet, never the Android dialog, and Done returns the minute', async () => {
+      const onChange = jest.fn();
+      await renderScreen(<TimeField label="Wake" value={390} onChange={onChange} />);
+      await fireEvent.press(screen.getByRole('button', { name: 'Wake, 6:30 am' }));
+      expect(pickerCalls()).toHaveLength(0);
+      const wheel = { props: pickerWheel()! };
+      expect(wheel.props.mode).toBe('time');
+      await act(async () => { wheel.props.onValueChange({}, wallDate(2026, 12, 10, 435)); });
+      expect(onChange).not.toHaveBeenCalled();
+      await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+      expect(onChange).toHaveBeenCalledWith(435);
+      expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
+    });
+
+    it('FOUND-Picker-10 a DateField passes its bounds and Done without a spin keeps the shown day', async () => {
+      const onChange = jest.fn();
+      await renderScreen(<DateField label="Due" value="2026-12-12" min="2026-12-10" max="2027-01-31" onChange={onChange} />);
+      await fireEvent.press(screen.getByRole('button', { name: /^Due, / }));
+      const wheel = { props: pickerWheel()! };
+      expect(wheel.props.mode).toBe('date');
+      expect((wheel.props.minimumDate as Date).getTime()).toBe(new Date(2026, 11, 10).getTime());
+      expect((wheel.props.maximumDate as Date).getTime()).toBe(new Date(2027, 0, 31).getTime());
+      await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+      expect(onChange).toHaveBeenCalledWith('2026-12-12');
+    });
+
+    it('FOUND-Picker-11 a DateTimeField is one wheel, and an instant before min becomes min', async () => {
+      const onChange = jest.fn();
+      const min = new Date(2026, 11, 20, 9, 0).getTime();
+      await renderScreen(<DateTimeField label="When" value={null} min={min} onChange={onChange} />);
+      await fireEvent.press(screen.getByRole('button', { name: /^When, / }));
+      const wheel = { props: pickerWheel()! };
+      expect(wheel.props.mode).toBe('datetime');
+      await act(async () => { wheel.props.onValueChange({}, new Date(2026, 11, 19, 8, 0)); });
+      await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+      expect(onChange).toHaveBeenCalledWith(min);
+    });
   });
 });

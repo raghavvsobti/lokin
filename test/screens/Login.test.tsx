@@ -5,6 +5,10 @@ import { registry } from '@/lib/registry';
 import { empty, setSettings, useSettings } from '@/lib/settings';
 import { setAuth } from '../mocks';
 import { fireEvent, renderScreen, screen, waitFor } from '../render';
+import { asAndroid } from '../mocks';
+
+// These flows are the Android wording (fingerprint, PIN). Jest itself runs as iOS.
+beforeEach(asAndroid);
 
 beforeEach(async () => {
   await registry.whenHydrated();

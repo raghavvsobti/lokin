@@ -11,6 +11,8 @@ jobs:
   crashlog:
     if: contains(github.event.head_commit.message, 'crashlog')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,6 +43,16 @@ jobs:
           script: |
             adb install -r android/app/build/outputs/apk/release/app-release.apk
             bash scripts/launch-check.sh lokin
+            bash scripts/route-shots-android.sh
+      - name: Attach every screen's screenshot to a release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -d shots/android ] || exit 0
+          SHORT=$(git rev-parse --short HEAD)
+          (cd shots && zip -qr "../shots-android-$SHORT.zip" android)
+          gh release create "shots-android-$SHORT" "shots-android-$SHORT.zip" --title "Android screens $SHORT" --notes "Every screen on the emulator, sample data." --prerelease
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -15,8 +15,8 @@ import { usePings } from './pings';
 import { fingerprint, toTriggers } from './triggers';
 import type { OsTrigger, Planner, PingRequest, Problem, ReconcileResult, Snap } from './types';
 
-/** At most this many OS notifications are scheduled (D16). */
-const BUDGET = 450;
+/** At most this many OS notifications are scheduled (D16). iPhone keeps only 64 pending, so it gets a little less. */
+const budgetFor = (): number => (Platform.OS === 'ios' ? 60 : 450);
 /** Store changes within this window cause one reconcile. */
 const DEBOUNCE_MS = 500;
 /** Missed fires added to the Inbox per launch. */
@@ -142,7 +142,7 @@ async function run(reason: string): Promise<ReconcileResult> {
   const triggers = toTriggers(requests, { at, tz: env.tz(), deviceTz: env.deviceTz(), quiet: env.quiet(), briefOn: pings.briefOn, exact: exact === 'granted', showOnLock: pings.showOnLock });
   const os = await scheduledIds();
   // Android refuses an app's 501st alarm, so notifications scheduled outside the engine use up room too.
-  const { kept: wanted, dropped } = budget(triggers, Math.max(0, BUDGET - os.foreign));
+  const { kept: wanted, dropped } = budget(triggers, Math.max(0, budgetFor() - os.foreign));
 
   const problems = new Set<Problem>();
   if (invalid) problems.add('invalid-request');

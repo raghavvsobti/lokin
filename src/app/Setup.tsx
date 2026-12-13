@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppState, Platform, Pressable, View } from 'react-native';
 
 import { BigBtn, Footer } from '@/features/auth/parts';
-import { openPhoneSettings, PERMS, readPerms, request, type PermStatus } from '@/features/auth/perms';
+import { openPhoneSettings, permsFor, readPerms, request, type PermStatus } from '@/features/auth/perms';
 import type { Perm } from '@/features/auth/store';
 import { finishOnboarding } from '@/features/shell/onboarding';
 import { back } from '@/lib/routes';
@@ -85,7 +85,7 @@ export default function Setup() {
         <Card padH={16} padV={16}><T color="sub">Permissions are for the phone app.</T></Card>
       ) : (
         <Card padH={16} padV={2}>
-          {PERMS.filter((p) => !(p.key === 'exactAlarms' && Platform.OS !== 'android')).map((p, i) => {
+          {permsFor().map((p, i) => {
             const on = status[p.key] === 'granted';
             const note = msg[p.key];
             return (

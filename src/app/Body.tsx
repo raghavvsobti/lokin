@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable } from 'react-native';
+import { Platform, Pressable } from 'react-native';
 import { View } from 'react-native';
 
 import { HealthCard } from '@/features/glow/HealthCard';
@@ -112,7 +112,7 @@ export default function Body() {
       </Card>
       {rows.length ? <Section title="Sick diary" /> : null}
       {rows.length ? <Group rows={rows} /> : null}
-      <Note>Log sleep by hand for now. Tap a day under the stars to change it. Health Connect sync comes later.</Note>
+      <Note>{Platform.OS === 'ios' ? 'Log sleep by hand. Tap a day under the stars to change it.' : 'Log sleep by hand for now. Tap a day under the stars to change it. Health Connect sync comes later.'}</Note>
 
       <Sheet open={logDay !== null} onClose={() => setLogDay(null)} title={logDay ? `${nightName(logDay)}, how long?` : ''}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16 }}>

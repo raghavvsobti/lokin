@@ -3,6 +3,8 @@ import '@/features/pending-stats';
 import '@/features/water/store';
 import '@/features/water/selectors';
 
+import { Platform } from 'react-native';
+
 import Pings from '@/app/Pings';
 import { reconcile, usePings } from '@/lib/notify';
 import { setStatus } from '@/lib/notify/permissions';
@@ -80,5 +82,17 @@ describe('Pings', () => {
     for (const t of ['Manifest sessions', 'Midnight wishes', 'Medicine', 'Water', 'Habits and streak at risk', 'Refill radar', 'Sip check', 'The recap', 'Squad check-ins', 'Flash cards', 'Heads-ups']) {
       expect(screen.getByText(t)).toBeTruthy();
     }
+  });
+
+  it('PLATFORM-Pings-01 the test ping note talks about battery on Android and about Focus on iPhone', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    const view = await renderScreen(<Pings />);
+    expect(screen.getByText(/set Battery to No restrictions/)).toBeTruthy();
+    view.unmount();
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    await renderScreen(<Pings />);
+    expect(screen.queryByText(/Battery/)).toBeNull();
+    expect(screen.getByText(/Focus is not hiding it/)).toBeTruthy();
+    jest.restoreAllMocks();
   });
 });

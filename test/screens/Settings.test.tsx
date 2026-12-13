@@ -18,6 +18,10 @@ import { storage } from '@/lib/storage';
 import { eraseThisPhone } from '@/lib/erase';
 import { queuePicked, setAuth, wallDate } from '../mocks';
 import { fireEvent, renderScreen, screen, waitFor } from '../render';
+import { asAndroid } from '../mocks';
+
+// These flows are the Android wording (fingerprint, PIN). Jest itself runs as iOS.
+beforeEach(asAndroid);
 
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn(async () => undefined), isAvailableAsync: async () => true }));
 const share = (jest.requireMock('expo-sharing') as { shareAsync: jest.Mock }).shareAsync;

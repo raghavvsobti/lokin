@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { PixelRatio } from 'react-native';
+import { PixelRatio, Platform } from 'react-native';
 
 import Body from '@/app/Body';
 import Emergency from '@/app/Emergency';
@@ -32,6 +32,7 @@ const at = (y: number, m: number, d: number, h: number) => Date.UTC(y, m - 1, d,
 
 describe('Body', () => {
   it('GLOW-Body-01 with no body data the stats read "–", there is no steps column and the note says sleep is logged by hand', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
     await renderScreen(<Body />);
     expect(screen.getAllByText('–')).toHaveLength(3);
     expect(screen.getByText('last night')).toBeTruthy();
@@ -39,6 +40,14 @@ describe('Body', () => {
     expect(screen.queryByText('steps')).toBeNull();
     expect(screen.getByText('gym')).toBeTruthy();
     expect(screen.getByText('Log sleep by hand for now. Tap a day under the stars to change it. Health Connect sync comes later.')).toBeTruthy();
+  });
+
+  it('GLOW-Body-01b on iPhone the note does not promise Health Connect', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    await renderScreen(<Body />);
+    expect(screen.getByText('Log sleep by hand. Tap a day under the stars to change it.')).toBeTruthy();
+    expect(screen.queryByText(/Health Connect/)).toBeNull();
+    expect(screen.queryByText('Connect Health Connect')).toBeNull();
   });
 
   it('GLOW-Body-02 with no nights the card shows an empty state, no fake chart, and never "0h 00m"', async () => {

@@ -12,6 +12,10 @@ import { empty, setSettings, useSettings } from '@/lib/settings';
 import { setAuth } from '../mocks';
 import { renderScreen, screen, waitFor } from '../render';
 import { useTestClock } from '../clock';
+import { asAndroid } from '../mocks';
+
+// These flows are the Android wording (fingerprint, PIN). Jest itself runs as iOS.
+beforeEach(asAndroid);
 
 const mockSeg: { current: string[] } = { current: ['index'] };
 jest.mock('expo-router', () => {

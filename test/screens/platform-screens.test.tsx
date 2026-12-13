@@ -28,6 +28,10 @@ import { dayKey } from '@/lib/time';
 import { setAuth } from '../mocks';
 import { fireEvent, renderScreen, screen, waitFor } from '../render';
 import { useTestClock } from '../clock';
+import { asAndroid } from '../mocks';
+
+// These flows are the Android wording (fingerprint, PIN). Jest itself runs as iOS.
+beforeEach(asAndroid);
 
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn(async () => undefined), isAvailableAsync: async () => true }));
 jest.mock('@expo-google-fonts/inter', () => ({ useFonts: () => [true], Inter_400Regular: 1, Inter_500Medium: 1, Inter_600SemiBold: 1, Inter_700Bold: 1 }));

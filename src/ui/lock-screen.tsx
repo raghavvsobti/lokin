@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -7,6 +7,7 @@ import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-nat
 import { BrandMark } from './brand';
 import { Icon } from './icon';
 import { T } from './text';
+import { bio as bioName } from '@/lib/bio';
 
 const INK = '#17140f';
 const CREAM = '#fbf8f1';
@@ -69,12 +70,12 @@ export function LockScreen({ name, bio, asking, onBio, onPin, extra }: LockScree
             <>
               <View style={{ width: 96, height: 96, alignItems: 'center', justifyContent: 'center' }}>
                 <Animated.View pointerEvents="none" style={[{ position: 'absolute', width: 96, height: 96, borderRadius: 48, borderWidth: 3, borderColor: CREAM }, ringA]} />
-                <Pressable onPress={onBio} disabled={asking} accessibilityRole="button" accessibilityLabel="Unlock with fingerprint"
+                <Pressable onPress={onBio} disabled={asking} accessibilityRole="button" accessibilityLabel={`Unlock with ${bioName()}`}
                   style={({ pressed }) => ({ width: 84, height: 84, borderRadius: 42, backgroundColor: INK, borderWidth: 3, borderColor: CREAM, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.94 : 1 }] })}>
                   <Icon name="finger" size={40} color={CREAM} />
                 </Pressable>
               </View>
-              <T size={15} lh={20} w={600} color={INK} accessibilityLiveRegion="polite">{asking ? 'Touch the sensor' : 'Tap to use your fingerprint'}</T>
+              <T size={15} lh={20} w={600} color={INK} accessibilityLiveRegion="polite">{asking ? (Platform.OS === 'ios' ? 'Look at your iPhone' : 'Touch the sensor') : `Tap to use ${Platform.OS === 'ios' ? 'Face ID' : 'your fingerprint'}`}</T>
               <Pressable onPress={onPin} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' }}>
                 <T size={15} lh={20} w={600} color={INK} style={{ textDecorationLine: 'underline' }}>Use phone PIN instead</T>
               </Pressable>

@@ -20,7 +20,10 @@ import { registry } from '@/lib/registry';
 import { storage } from '@/lib/storage';
 import { act, fireEvent, renderScreen, screen } from '../render';
 import { useTestClock } from '../clock';
-import { files, queueDocuments, queueImages, queuePicked, pickerCalls, setAuth, wallDate } from '../mocks';
+import { files, queueDocuments, queueImages, queuePicked, pickerCalls, setAuth, wallDate, asAndroid } from '../mocks';
+
+// The date dialogs here are the Android ones. Jest runs as iOS.
+beforeEach(asAndroid);
 
 jest.mock('expo-screen-capture', () => ({
   preventScreenCaptureAsync: jest.fn(async () => undefined),

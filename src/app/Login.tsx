@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigBtn } from '@/features/auth/parts';
 import { startOnThisPhone, startWithSample } from '@/features/shell/start';
+import { bio, pin, unlockWays } from '@/lib/bio';
 import { cloudConfigured } from '@/lib/cloud';
 import { decideRoute } from '@/lib/routes';
 import { setSettings, useSettings } from '@/lib/settings';
@@ -53,7 +54,7 @@ export default function Login() {
     busy.current = true;
     try {
       const level = await LocalAuthentication.getEnrolledLevelAsync();
-      if (level === LocalAuthentication.SecurityLevel.NONE) return setMsg('Set up a fingerprint or PIN in your phone settings first.');
+      if (level === LocalAuthentication.SecurityLevel.NONE) return setMsg(`Set up ${unlockWays()} in your phone settings first.`);
       const r = await LocalAuthentication.authenticateAsync({ promptMessage: 'Unlock lokin', cancelLabel: 'Cancel', disableDeviceFallback: false });
       if (r.success) return enter();
       if (r.error === 'lockout') setMsg('Too many tries. Try again in 30 seconds.');
@@ -84,7 +85,7 @@ export default function Login() {
         <View style={{ flex: 1, minHeight: 32 }} />
         <Rise i={2} style={{ gap: 12 }}>
           {hasAccount ? (
-            <BigBtn label={Platform.OS === 'web' ? 'Open lokin' : 'Unlock with fingerprint'} onPress={unlock} icon={<Icon name="finger" size={22} color={c.onink} />} />
+            <BigBtn label={Platform.OS === 'web' ? 'Open lokin' : `Unlock with ${bio()}`} onPress={unlock} icon={<Icon name="finger" size={22} color={c.onink} />} />
           ) : step === 'name' ? (
             <>
               <Card padH={20} padV={16} style={{ gap: 6 }}>

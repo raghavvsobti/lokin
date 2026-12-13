@@ -251,6 +251,8 @@ describe('PLATFORM notify reconcile', () => {
   });
 
   it('PLATFORM-Notify-28 800 planned requests keep 450 with every medicine and wish and name the dropped keys', async () => {
+    const os0 = Platform.OS; (Platform as { OS: string }).OS = 'android';
+    try {
     const mk = (kind: PingRequest['kind'], n: number) => Array.from({ length: n }, (_, i) => req({ key: `${kind}:${i}`, kind, when: { type: 'once', at: NOW + (i + 1) * 10 * MIN }, title: `${kind}${i}`, publicTitle: 'Reminder' }));
     plan(...mk('medicine', 100), ...mk('wish', 100), ...mk('water', 600));
     const res = await reconcile();
@@ -261,6 +263,7 @@ describe('PLATFORM notify reconcile', () => {
     expect(res.problems).toContain('budget');
     expect(res.dropped).toHaveLength(350);
     expect(res.dropped.every((k) => k.startsWith('water:'))).toBe(true);
+    } finally { (Platform as { OS: string }).OS = os0; }
   });
 
   it('PLATFORM-Notify-30 a cards notification in the foreground shows no banner and lands in the Inbox', async () => {

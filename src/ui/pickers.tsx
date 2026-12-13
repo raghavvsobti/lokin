@@ -1,6 +1,6 @@
-import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import { useState, type ReactNode } from 'react';
+import { Platform, Pressable, View } from 'react-native';
 
 import { formatDay, formatTime } from '@/lib/format';
 import { useLocalePrefs } from '@/lib/settings';
@@ -23,11 +23,36 @@ function localDate(d: Day, min: Min = 0): Date {
 const dayOf = (at: Date): Day => `${String(at.getFullYear()).padStart(4, '0')}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
 const minuteOf = (at: Date): Min => at.getHours() * 60 + at.getMinutes();
 
-type Open = { mode: 'date' | 'time'; value: Date; is24Hour?: boolean; minimumDate?: Date; maximumDate?: Date; minuteInterval?: 1 | 5 | 15; onPick: (at: Date) => void };
+type Open = { mode: 'date' | 'time' | 'datetime'; value: Date; is24Hour?: boolean; minimumDate?: Date; maximumDate?: Date; minuteInterval?: 1 | 5 | 15; onPick: (at: Date) => void };
 
 /** Open the Android date or time dialog. A dismissed dialog does nothing. */
-function openDialog({ onPick, ...props }: Open): void {
-  DateTimePickerAndroid.open({ ...props, onValueChange: (_event, at) => onPick(at), onDismiss: () => undefined });
+function openDialog({ onPick, mode, ...props }: Open): void {
+  DateTimePickerAndroid.open({ ...props, mode: mode === 'time' ? 'time' : 'date', onValueChange: (_event, at) => onPick(at), onDismiss: () => undefined });
+}
+
+/** iPhone has no dialog. The wheel sits in a sheet and Done hands the answer back. */
+function IosWheel({ req, title, onClose }: { req: Open; title: string; onClose: () => void }) {
+  const { c, dark } = useTheme();
+  const [at, setAt] = useState<Date | null>(null);
+  return (
+    <Sheet open onClose={onClose} title={title}>
+      <View style={{ gap: 12 }}>
+        <DateTimePicker value={at ?? req.value} mode={req.mode} display="spinner" is24Hour={req.is24Hour} minimumDate={req.minimumDate} maximumDate={req.maximumDate}
+          minuteInterval={req.minuteInterval} themeVariant={dark ? 'dark' : 'light'} onValueChange={(_event, picked) => setAt(picked)} />
+        <Pressable onPress={() => { req.onPick(at ?? req.value); onClose(); }} accessibilityRole="button" accessibilityLabel="Done"
+          style={{ minHeight: 48, borderRadius: 24, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}>
+          <T w={600} color={c.onink}>Done</T>
+        </Pressable>
+      </View>
+    </Sheet>
+  );
+}
+
+/** One way to ask for a date or time on every phone: a dialog on Android, a sheet with a wheel on iPhone. */
+function usePicker(title: string): { open: (o: Open) => void; node: ReactNode } {
+  const [req, setReq] = useState<Open | null>(null);
+  const open = (o: Open) => (Platform.OS === 'ios' ? setReq(o) : openDialog(o));
+  return { open, node: req ? <IosWheel req={req} title={title} onClose={() => setReq(null)} /> : null };
 }
 
 /** A day picker row. Opens the system date dialog. `min` and `max` bound the choice. */
@@ -42,14 +67,15 @@ export function DateField({ label, value, onChange, min, max, placeholder = 'Pic
   onClear?: () => void;
 }) {
   useLocalePrefs();
-  const open = () => openDialog({
+  const { open: show, node } = usePicker(label);
+  const open = () => show({
     mode: 'date',
     value: localDate(value ?? dayKey()),
     minimumDate: min ? localDate(min) : undefined,
     maximumDate: max ? localDate(max) : undefined,
     onPick: (at) => onChange(dayOf(at)),
   });
-  return <PickerRow label={label} shown={value ? formatDay(value, format) : null} placeholder={placeholder} hint="Opens a date picker" onPress={open} onClear={onClear} disabled={disabled} testID={testID} />;
+  return <><PickerRow label={label} shown={value ? formatDay(value, format) : null} placeholder={placeholder} hint="Opens a date picker" onPress={open} onClear={onClear} disabled={disabled} testID={testID} />{node}</>;
 }
 
 /** A time of day picker row. `minuteStep` rounds the picked minute and sets the dialog's minute interval. */
@@ -60,14 +86,15 @@ export function TimeField({ label, value, onChange, minuteStep = 1, placeholder 
   placeholder?: string;
 }) {
   const { hour12 } = useLocalePrefs();
-  const open = () => openDialog({
+  const { open: show, node } = usePicker(label);
+  const open = () => show({
     mode: 'time',
     value: localDate(dayKey(), value ?? roundMin(minOf(now()), minuteStep)),
     is24Hour: !hour12,
     minuteInterval: minuteStep,
     onPick: (at) => onChange(roundMin(minuteOf(at), minuteStep)),
   });
-  return <PickerRow label={label} shown={value === null ? null : formatTime(value)} placeholder={placeholder} hint="Opens a time picker" onPress={open} disabled={disabled} testID={testID} />;
+  return <><PickerRow label={label} shown={value === null ? null : formatTime(value)} placeholder={placeholder} hint="Opens a time picker" onPress={open} disabled={disabled} testID={testID} />{node}</>;
 }
 
 /** A date and time row. Opens the date dialog, then the time dialog. An instant before `min` becomes `min`. */
@@ -78,8 +105,13 @@ export function DateTimeField({ label, value, onChange, min, placeholder = 'Pick
   placeholder?: string;
 }) {
   const { hour12 } = useLocalePrefs();
+  const { open: show, node } = usePicker(label);
   const open = () => {
     const start = value ?? now();
+    if (Platform.OS === 'ios') {
+      show({ mode: 'datetime', value: new Date(start), is24Hour: !hour12, minimumDate: min === undefined ? undefined : new Date(min), onPick: (picked) => onChange(min === undefined ? picked.getTime() : Math.max(picked.getTime(), min)) });
+      return;
+    }
     openDialog({
       mode: 'date',
       value: localDate(dayKey(start)),
@@ -99,7 +131,7 @@ export function DateTimeField({ label, value, onChange, min, placeholder = 'Pick
     });
   };
   const shown = value === null ? null : `${formatDay(dayKey(value), 'short')}, ${formatTime(minOf(value))}`;
-  return <PickerRow label={label} shown={shown} placeholder={placeholder} hint="Opens a date and time picker" onPress={open} disabled={disabled} testID={testID} />;
+  return <><PickerRow label={label} shown={shown} placeholder={placeholder} hint="Opens a date and time picker" onPress={open} disabled={disabled} testID={testID} />{node}</>;
 }
 
 type YearMonth = { y: number; m: number };

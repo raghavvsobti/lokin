@@ -1,7 +1,7 @@
 import '@/features/shell/selectors';
 import '@/features/water/selectors';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 
 import { pingCheck, testPingLine } from '@/features/shell/pingcheck';
 import { QuietHoursSheet, quietLine } from '@/features/shell/QuietHours';
@@ -150,7 +150,9 @@ export default function Pings() {
       <Note>Missed one? Everything lands in Notifications too.</Note>
       {fix ? null : checkBlock}
       <Btn label="Send a test ping" onPress={() => void testPing()} />
-      <Note>Lock the phone after you tap, then wait 5 seconds. If the test never shows, open the phone settings for lokin and set Battery to No restrictions. Some phones stop pings to save power.</Note>
+      <Note>{Platform.OS === 'ios'
+        ? 'Lock the phone after you tap, then wait 5 seconds. If the test never shows, open Settings, then Notifications, then lokin, and check that Focus is not hiding it.'
+        : 'Lock the phone after you tap, then wait 5 seconds. If the test never shows, open the phone settings for lokin and set Battery to No restrictions. Some phones stop pings to save power.'}</Note>
       <QuietHoursSheet open={sheet} onClose={() => setSheet(false)} />
     </Screen>
   );

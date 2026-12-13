@@ -100,6 +100,55 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # iOS: a commit message with "ios-sim" builds the app for the iPhone simulator on a Mac runner,
+  # unsigned (no Apple account needed). It proves the iOS build compiles and attaches a
+  # simulator .app to a release. A real iPhone build needs an Apple Developer account (docs/IOS.md).
+  ios:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, 'ios-sim')
+    runs-on: macos-15
+    timeout-minutes: 75
+    permissions:
+      contents: write
+    env:
+      EXPO_PUBLIC_API_URL: ${{ vars.API_URL }}
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+      EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
+      # Starts on sample data so the screenshot run shows every screen filled in.
+      EXPO_PUBLIC_DEMO: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Generate the native iOS project
+        run: npx expo prebuild --platform ios --no-install
+      - name: Install pods
+        working-directory: ios
+        run: pod install
+      - name: Build for the iPhone simulator (unsigned)
+        run: |
+          WS=$(ls -d ios/*.xcworkspace | head -1)
+          SCHEME=$(basename "$WS" .xcworkspace)
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO | tail -40
+          test "${PIPESTATUS[0]}" = 0
+      - name: Screenshot every screen on the simulator
+        run: bash scripts/route-shots-ios.sh "$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)"
+      - name: Zip and attach to a release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHORT=$(git rev-parse --short HEAD)
+          APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
+          (cd "$(dirname "$APP")" && zip -qry "$GITHUB_WORKSPACE/lokin-ios-sim-$SHORT.zip" "$(basename "$APP")")
+          FILES="lokin-ios-sim-$SHORT.zip"
+          if [ -d shots/ios ]; then (cd shots && zip -qr "../shots-ios-$SHORT.zip" ios); FILES="$FILES shots-ios-$SHORT.zip"; fi
+          gh release create "ios-$SHORT" $FILES --title "lokin iOS simulator ios-$SHORT" \
+            --notes "Unsigned iPhone simulator build of ${{ github.sha }}. Runs in Xcode's simulator on a Mac. A real iPhone needs a signed build (docs/IOS.md)." --prerelease
+
   apk:
     if: github.event_name == 'push' && contains(github.event.head_commit.message, 'apk')
     runs-on: ubuntu-latest

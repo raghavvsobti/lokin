@@ -10,7 +10,10 @@ import { atMin } from '@/lib/time';
 import { ToastHost } from '@/ui';
 import { act, fireEvent, renderScreen, screen } from '../render';
 import { useTestClock } from '../clock';
-import { pickerCalls, queuePicked, setLocale, wallDate } from '../mocks';
+import { pickerCalls, queuePicked, setLocale, wallDate, asAndroid } from '../mocks';
+
+// The date dialogs here are the Android ones. Jest runs as iOS.
+beforeEach(asAndroid);
 
 const params = useLocalSearchParams as jest.Mock;
 const T = '2026-12-10';

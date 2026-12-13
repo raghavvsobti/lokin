@@ -61,6 +61,7 @@
     "eslint": "^10.16.0",
     "fast-check": "^4.11.0",
     "jest": "^30.5.2",
+    "patch-package": "^8.0.1",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -75,7 +76,8 @@
     "build:web": "expo export -p web --output-dir dist",
     "e2e": "playwright test",
     "e2e:android": "maestro test e2e/maestro",
-    "verify": "tsc --noEmit && jest && npm run build:web && playwright test"
+    "verify": "tsc --noEmit && jest && npm run build:web && playwright test",
+    "postinstall": "patch-package"
   },
   "private": true
 }

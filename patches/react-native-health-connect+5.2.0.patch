@@ -1,0 +1,25 @@
+diff --git a/node_modules/react-native-health-connect/android/build.gradle b/node_modules/react-native-health-connect/android/build.gradle
+index ace5966..d7ebb30 100644
+--- a/node_modules/react-native-health-connect/android/build.gradle
++++ b/node_modules/react-native-health-connect/android/build.gradle
+@@ -1,18 +1,5 @@
+-buildscript {
+-  // Buildscript is evaluated before everything else so we can't use getExtOrDefault
+-  def kotlin_version = rootProject.ext.has("kotlinVersion") ? rootProject.ext.get("kotlinVersion") : project.properties["HealthConnect_kotlinVersion"]
+-
+-  repositories {
+-    google()
+-    mavenCentral()
+-  }
+-
+-  dependencies {
+-    classpath "com.android.tools.build:gradle:8.1.2"
+-    // noinspection DifferentKotlinGradleVersion
+-    classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
+-  }
+-}
++// lokin patch: the app's root build already supplies the Android and Kotlin Gradle plugins.
++// This block pinned AGP 8.1.2, which cannot resolve under Gradle 9.
+ 
+ apply plugin: "com.android.library"
+ // AGP 9 ships built-in Kotlin support and registers the `kotlin` extension

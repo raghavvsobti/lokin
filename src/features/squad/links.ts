@@ -17,6 +17,8 @@ export type PhoneContact = {
 };
 
 export type Picked = { name: string; phone?: string; birthday?: { d: number; m: number; y?: number }; insta?: string };
+/** One phone book entry in the swipe deck. `id` is the phone's own contact id. */
+export type ContactCard = Picked & { id: string };
 
 const RESERVED = new Set(['p', 'reel', 'reels', 'explore', 'stories', 'tv', 'accounts', 'direct']);
 
@@ -73,4 +75,27 @@ export function callWays(phone: string | undefined): CallWay[] {
     { key: 'whatsapp', label: 'WhatsApp', hint: 'Opens your chat. Tap call there.', url: wa },
     { key: 'botim', label: 'Botim', hint: 'Opens Botim. Their number is copied.', url: null },
   ];
+}
+
+/** The last 9 digits, enough to match +91 98xxxx and 098xxxx as one number. */
+const tail = (phone?: string) => (phone ?? '').replace(/\D/g, '').slice(-9);
+
+/**
+ * Who the swipe deck still offers: named contacts not swiped left and not already in the squad
+ * (same contact, same number, or the same name).
+ */
+export function deckOf(cards: readonly ContactCard[], people: readonly { name: string; phone?: string; contactId?: string; deletedAt: number | null }[], skips: readonly string[]): ContactCard[] {
+  const live = people.filter((p) => p.deletedAt === null);
+  const ids = new Set(live.map((p) => p.contactId).filter(Boolean));
+  const nums = new Set(live.map((p) => tail(p.phone)).filter((t) => t.length >= 7));
+  const names = new Set(live.map((p) => p.name.trim().toLowerCase()));
+  const skip = new Set(skips);
+  const seen = new Set<string>();
+  return cards.filter((c) => {
+    const t = tail(c.phone);
+    const key = t.length >= 7 ? `n:${t}` : `x:${c.name.trim().toLowerCase()}`;
+    if (seen.has(key)) return false; // the same person saved twice in the phone book
+    seen.add(key);
+    return !skip.has(c.id) && !ids.has(c.id) && !(t.length >= 7 && nums.has(t)) && !names.has(c.name.trim().toLowerCase());
+  });
 }

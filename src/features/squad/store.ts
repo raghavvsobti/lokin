@@ -40,6 +40,10 @@ export type Person = BaseRecord & {
   sizes?: string;
   /** How Today's Brief refers to them ("thinks you ghosted her"). Unset reads "them". */
   pronoun?: Pronoun;
+  /** The phone contact they came from (swipe deck), so the deck never offers them again. */
+  contactId?: string;
+  /** What you call them in a wish: "Kuber bhaiya", "Mumma". Unset uses the first name. */
+  callAs?: string;
   /** The user's own wish text. Else a template for the relationship. */
   wish?: string;
   /** The year the user last opened WhatsApp for this birthday. */
@@ -65,6 +69,8 @@ export type SquadData = {
   span: ShareSpan;
   /** The one time "Exact alarms are off" note on Squad was dismissed. */
   exactNoteSeen?: boolean;
+  /** Phone contact ids swiped left in the deck. They do not come back. */
+  contactSkips?: string[];
 };
 
 /** What a screen supplies to add a person. */
@@ -85,6 +91,9 @@ type SquadActions = {
   setSpan: (span: ShareSpan) => void;
   /** The user saw the exact alarm note: it does not return. */
   seeExactNote: () => void;
+  /** Swipe left: this contact is not offered again. */
+  skipContact: (contactId: string) => void;
+  unskipContact: (contactId: string) => void;
   /** @deprecated Use `logCall`. Kept for Quick add until it moves to `squad/actions.ts`. */
   spoke: (id: Id) => void;
 };
@@ -197,6 +206,8 @@ export const useSquad = persisted('squad', {
       }));
       return person.id;
     },
+    skipContact: (cid) => set((s) => ({ contactSkips: [...new Set([...(s.contactSkips ?? []), cid])] })),
+    unskipContact: (cid) => set((s) => ({ contactSkips: (s.contactSkips ?? []).filter((x) => x !== cid) })),
     updatePerson: (id, patch) => set((s) => ({ people: patchOne(s.people, id, (p) => touch(p, patch)) })),
     deletePerson: (id) =>
       set((s) => ({

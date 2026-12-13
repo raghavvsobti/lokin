@@ -25,7 +25,7 @@ export const TABS: { key: TabKey; label: string; icon: 'today' | 'people' | 'hea
 /** Every screen a notification, deep link or `go()` may open, by artboard name. */
 export const ROUTES: readonly string[] = [
   'Main', 'People', 'Health', 'Cards', 'Things',
-  'AlarmEdit', 'Alarms', 'Body', 'Boost', 'Brief', 'Calendar', 'CarCheck', 'CheckIn', 'CarLogAdd', 'CarPart', 'CardAdd', 'Celebrate',
+  'AlarmEdit', 'Alarms', 'Body', 'Boost', 'Brief', 'Calendar', 'CarCheck', 'CheckIn', 'ContactSwipe', 'CarLogAdd', 'CarPart', 'CardAdd', 'Celebrate',
   'ClothAdd', 'ClothItem', 'ClothPhotos', 'Dictionary', 'DocAdd', 'Emergency', 'EventAdd', 'Exercise', 'ExercisePick',
   'Fast', 'First', 'FitAdd', 'GadgetAdd', 'GadgetItem', 'Gadgets', 'GoalAdd', 'Goals', 'Grow', 'GymDay', 'GymPlan',
   'GymPlanEdit', 'Habit', 'HabitAdd', 'Home', 'HomeAdd', 'Inbox', 'Journal', 'Kids', 'ListAdd', 'Lists', 'Login',

@@ -212,6 +212,7 @@ export default function People() {
     })} />
   ) : null;
   const [held, setHeld] = useState<Person | null>(null);
+  const fromContactsRow = { lead: <Icon name="people" size={22} />, title: 'Add from contacts', sub: 'Swipe right to add, left to skip', to: 'ContactSwipe' };
   const header = <TabHeader title="Squad" sub={squadLine(all, store.calls, today) || undefined} right={<IconBtn icon="plus" label="Add person" to="PersonAdd" />} />;
   const quick = <QuickSheet p={held} since={held ? daysSinceCall(store.calls, held.id, today) : null} onClose={() => setHeld(null)} />;
 
@@ -220,6 +221,7 @@ export default function People() {
       <Screen tab="people" header={header}>
         {kidRows}
         <EmptyState icon="heart" title="Your squad is empty." body="Add the people you would actually text back." action={{ label: 'Add someone', to: 'PersonAdd' }} />
+        <Group rows={[fromContactsRow]} />
       </Screen>
     );
   }
@@ -250,6 +252,7 @@ export default function People() {
       {ping ? <WhoToPing pick={ping} /> : null}
       {mapRow}
       {kidRows}
+      <Group rows={[fromContactsRow]} />
       {next ? (
         <Group rows={[{ lead: <Icon name="gift" size={22} />, title: 'Next birthday', sub: `${next.p.name}, ${fmtDM(next.p.birthday)}`, trail: `in ${plural(next.n, 'day')}`, onPress: () => go('Person', { id: next.p.id }) }]} />
       ) : null}

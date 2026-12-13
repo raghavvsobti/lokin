@@ -1458,3 +1458,28 @@ A row of faces sits at the top, like stories: people you owe a call first, then 
 | SQUAD-People-52 | P1 | component | A person with no number | Hold their face | "Add their number", no dead buttons |
 | SQUAD-People-53 | P1 | component | A row under Don’t ghost them | Tap its tick | Call logged, no navigation |
 | SQUAD-People-54 | P1 | component | One person with a city | Render | "1 friend on the map" |
+
+## Birthday wishes with emoji (13 Dec 2026)
+
+Person gets `callAs` ("What you call them", e.g. "Kuber bhaiya"). Default wishes are warm, carry emoji and differ by relationship, with "Another wish" cycling through the set.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| SQUAD-Wish-60 | P1 | unit | Family, call name "Kuber bhaiya" | Default wish | "Wish you a very happy birthday Kuber bhaiya. May God bless you always ❤️🥳" |
+| SQUAD-Wish-61 | P1 | unit | No call name | Default wish | Uses the first name |
+| SQUAD-Wish-62 | P1 | unit | Relative | Another wish x3 | Three different wishes with the name and emoji, then back to the first |
+| SQUAD-Wish-63 | P1 | unit | Own wish typed | Wish | The typed text |
+
+## Add from contacts, swipe deck (13 Dec 2026)
+
+Screen `ContactSwipe`, from a row on Squad. Reads the phone book on the phone only (asks for Contacts), never saves it. One card at a time: swipe right or "Add to squad" adds them with the picked tab (Friend, Family, Relative, Work), number, birthday and Instagram; swipe left or "Skip" stores the contact id in `contactSkips` so it never comes back. Undo on both. People already in the squad (same contact, number or name) are not offered.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| SQUAD-Swipe-01 | P1 | unit | Squad and skips | Deck | Hides same contact, same number (any prefix), same name, skipped |
+| SQUAD-Swipe-02 | P1 | unit | Deleted person, contact saved twice | Deck | Deleted comes back; duplicate shows once |
+| SQUAD-Swipe-10 | P1 | component | 3 contacts | Family, Add to squad | Saved with tab, number, birthday, contact id; toast; 2 to go |
+| SQUAD-Swipe-11 | P1 | component | Deck | Skip, then Undo | Skip stored, then removed |
+| SQUAD-Swipe-12 | P1 | component | Screen reader | Increment action | Adds the top card |
+| SQUAD-Swipe-13 | P1 | component | Permission denied | Open | Says why, offers settings, reads nothing |
+| SQUAD-Swipe-14 | P1 | component | Everyone skipped | Open | "That's everyone." |

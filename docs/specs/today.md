@@ -491,7 +491,7 @@ type ModeSpan = Rec & { mode: Mode, from: DayKey, to: DayKey, reason: 'user' | '
   3. Calendar: tapping a past day within the fix window (yesterday before noon) ticks it. Other past days are read-only and show a tip: "Fix yesterday until noon today." (existing row copy).
   4. Fix yesterday: ticks with `source: 'backfill'`, shows snackbar "Yesterday ticked. Undo". If yesterday was frozen, the freeze is refunded and the snackbar reads "Yesterday ticked. Freeze back". Not offered when the habit was not scheduled yesterday, is paused, or after 12:00 local.
   5. Remove "See day {next}" (replace with a non-tappable line "Day {next} is {k} days away"). Open question 5 if the owner wants the preview animation kept.
-  6. Alarm row: trail "At start", "10 min before", "Off", "Add". Add opens AlarmEdit with the habit's time minus 10 minutes. No habit alarm exists by default.
+  6. Alarm row: trail "At start", "10 min before", "Off", "Add". Add opens AlarmEdit at the habit's own time (owner, 13 Dec: same time as the habit). No habit alarm exists by default.
   7. Header: name wraps, sub "{days}, {time}".
   8. `short` is user-editable in HabitAdd ("Short name", max 8 characters, default the first word).
   9. Edge: habit created today shows best 0 or 1, month "No data" until a planned day closes.
@@ -974,7 +974,7 @@ type Alarm = Rec & { label: string, kind: AlarmKind, timeMin: number, endMin: nu
 ### AlarmEdit (`src/app/AlarmEdit.tsx`)
 - Purpose: Create or edit one alarm: label, time, days, style, vibrate, ring options, sound, snooze.
 - Works today:
-  - Habit-prefilled new alarm (10 min before) (`AlarmEdit.tsx:24`).
+  - Habit-prefilled new alarm (at the habit's time) (`AlarmEdit.tsx:24`).
   - Big time card and day pills, interval mode edits the gap (`:41-45`).
   - Style seg and toggles (`:46-52`).
   - Save schedules through `saveAlarm` (`:32-36`, `alarms/actions.ts:20-28`).
@@ -1033,6 +1033,7 @@ type Alarm = Rec & { label: string, kind: AlarmKind, timeMin: number, endMin: nu
 | TODAY-AlarmEdit-19 | P3 | e2e (Maestro) | Ring until ticked, full screen | Wait | Keeps ringing until tick |
 | TODAY-AlarmEdit-20 | P4 | component | Screen reader | Focus toggles | Each reads label and state |
 | TODAY-AlarmEdit-40 | P1 | component | Every day pill off | Press Save | Buzzes once, nothing saved, red "Pick at least one day", gone once a day is on |
+| TODAY-AlarmEdit-40 | P1 | component | Habit at 7:00 am | Add alarm from it | Time starts at 7:00 am and saves 420 |
 
 ## Cross-feature contracts
 

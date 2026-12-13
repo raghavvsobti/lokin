@@ -18,7 +18,7 @@ import { Btn, Card, ConfirmSheet, DateField, Field, Header, Icon, Labeled, NameC
 
 /** Artboard: design/screens/PersonAdd.dc.html. Doubles as the edit screen with `?id=`. */
 
-type Open = 'birthday' | 'city' | 'anniversary' | 'every' | 'gifts' | 'phone' | 'insta' | 'about' | null;
+type Open = 'birthday' | 'city' | 'anniversary' | 'every' | 'gifts' | 'phone' | 'insta' | 'about' | 'callAs' | null;
 const EVERY = ['Never', '3 days', '7 days', '14 days', '30 days', '90 days', 'Custom'] as const;
 type Every = (typeof EVERY)[number];
 const FEB29 = ['28 February', '1 March'] as const;
@@ -60,6 +60,7 @@ export default function PersonAdd() {
     phone: existing?.phone ?? '',
     insta: existing?.insta ?? '',
     note: existing?.note ?? '',
+    callAs: existing?.callAs ?? '',
     ideas: existing?.ideas ?? '',
     lastGift: existing?.lastGift ?? '',
     sizes: existing?.sizes ?? '',
@@ -134,7 +135,7 @@ export default function PersonAdd() {
       city: f.city.trim() || undefined, tz: f.city.trim() ? f.tz : undefined,
       phone: f.phone.trim() ? normalizePhone(f.phone, code) : undefined,
       insta: instaHandle(f.insta) ?? undefined,
-      note: f.note.trim() || undefined, ideas: f.ideas.trim() || undefined, lastGift: f.lastGift.trim() || undefined, sizes: f.sizes.trim() || undefined,
+      note: f.note.trim() || undefined, callAs: f.callAs.trim().slice(0, 40) || undefined, ideas: f.ideas.trim() || undefined, lastGift: f.lastGift.trim() || undefined, sizes: f.sizes.trim() || undefined,
     };
     if (existing) {
       updatePerson(existing.id, data);
@@ -259,6 +260,9 @@ export default function PersonAdd() {
         <EditRow title="Instagram" sub="Opens their profile" trail={instaHandle(f.insta) ? `@${instaHandle(f.insta)}` : 'Add'} open={open === 'insta'} onToggle={() => toggle('insta')}>
           <Sub label="Handle or profile link" value={f.insta} onChange={(v) => set('insta', v)} placeholder="@handle" />
           {f.insta.trim() && !instaHandle(f.insta) ? <T size={14} lh={19} color="sub" style={{ paddingBottom: 12 }}>That doesn’t look like a handle.</T> : null}
+        </EditRow>
+        <EditRow title="What you call them" sub="Used in birthday wishes" trail={f.callAs || 'Add'} open={open === 'callAs'} onToggle={() => toggle('callAs')}>
+          <Sub label="What you call them" value={f.callAs} onChange={(v) => set('callAs', v)} placeholder="Kuber bhaiya, Mumma, Chachu" />
         </EditRow>
         <EditRow title="About" sub="One line under their name" trail={f.note || 'Add'} open={open === 'about'} onToggle={() => toggle('about')}>
           <Sub label="About" value={f.note} onChange={(v) => set('note', v)} placeholder="How you know them" />

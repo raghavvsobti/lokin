@@ -293,8 +293,16 @@ describe('Alarms', () => {
     await renderScreen(<AlarmEdit />);
     await fireEvent.changeText(screen.getByLabelText('Alarm'), 'Gym bag');
     await fireEvent.press(screen.getByText('Save'));
-    expect(useAlarms.getState().alarms[0]).toMatchObject({ label: 'Gym bag', habitId: hid, timeMin: 410 });
+    expect(useAlarms.getState().alarms[0]).toMatchObject({ label: 'Gym bag', habitId: hid, timeMin: 420 });
     expect(useHabits.getState().habits[0].name).toBe('Gym');
+  });
+  it('TODAY-AlarmEdit-40 an alarm added from a 7:00 am habit starts at 7:00 am, the habit\'s own time', async () => {
+    const hid = addHabit('Gym', 420);
+    params({ habit: hid });
+    await renderScreen(<AlarmEdit />);
+    expect(screen.getByLabelText(/^Time, 7:00/)).toBeTruthy();
+    await fireEvent.press(screen.getByText('Save'));
+    expect(useAlarms.getState().alarms[0]!.timeMin).toBe(420);
   });
   it('TODAY-AlarmEdit-05 an interval ending before it starts cannot save, TODAY-AlarmEdit-06 the gap stays at 30', async () => {
     const a = create({ ...newAlarm({ label: 'Water', kind: 'interval', timeMin: 600, endMin: 540, gapMin: 30, ping: 'water' }) } as never) as never as { id: string };

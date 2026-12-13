@@ -27,7 +27,7 @@ export default function AlarmEdit() {
   const notify = useNotifyStatus();
   const [a, setA] = useState<NewAlarm>(() => {
     if (stored) { const { id: _i, createdAt: _c, updatedAt: _u, deletedAt: _d, ...rest } = stored; return rest; }
-    if (habit) return newAlarm({ label: habit.name, timeMin: (habit.time - 10 + 1440) % 1440, days: [...habit.days], habitId: habit.id, ping: 'habit', to: 'Main' });
+    if (habit) return newAlarm({ label: habit.name, timeMin: habit.time, days: [...habit.days], habitId: habit.id, ping: 'habit', to: 'Main' });
     return newAlarm(preLabel ? { label: preLabel.slice(0, 40) } : {});
   });
   const [error, setError] = useState<string | null>(null);

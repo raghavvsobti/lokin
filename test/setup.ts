@@ -316,6 +316,9 @@ jest.mock('@shopify/react-native-skia', () => {
 jest.mock('expo-contacts/legacy', () => ({
   requestPermissionsAsync: jest.fn(async () => ({ granted: false, status: 'denied' })),
   presentContactPickerAsync: jest.fn(async () => null),
+  getContactsAsync: jest.fn(async () => ({ data: [], hasNextPage: false, hasPreviousPage: false })),
+  Fields: { Name: 'name', FirstName: 'firstName', LastName: 'lastName', PhoneNumbers: 'phoneNumbers', Birthday: 'birthday', SocialProfiles: 'socialProfiles', UrlAddresses: 'urlAddresses' },
+  SortTypes: { FirstName: 'firstName' },
 }));
 
 jest.mock('expo-intent-launcher', () => ({ startActivityAsync: jest.fn(async () => ({ resultCode: -1 })) }));

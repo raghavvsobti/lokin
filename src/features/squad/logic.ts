@@ -129,25 +129,41 @@ export function wishInstant(p: Pick<Person, 'birthday' | 'tz'>, year: number): M
   return atMin(dayIn(p.birthday, year), 0, p.tz);
 }
 
-// The default wish makes no promise for the user (absurd item 5). Templates differ by relationship.
-const TEMPLATES: Record<string, (n: string) => string> = {
-  Friend: (n) => `Happy birthday, ${n}. Have a great year.`,
-  Family: (n) => `Happy birthday, ${n}. Grateful for you every single day. Big hug from me.`,
-  Relative: (n) => `Happy birthday, ${n}. Wishing you a lovely year. Thinking of you today.`,
-  Work: (n) => `Happy birthday, ${n}. Hope you have a great day.`,
+// Warm, emoji wishes, the way people send them on WhatsApp. No promises made for the user.
+// `n` is what you call them ("Kuber bhaiya", "Mumma"), else the first name.
+const TEMPLATES: Record<string, ((n: string) => string)[]> = {
+  Family: [
+    (n) => `Wish you a very happy birthday ${n}. May God bless you always ❤️🥳`,
+    (n) => `Happy birthday ${n} 🎂 May you always stay healthy and happy. Love you lots ❤️`,
+    (n) => `Many many happy returns of the day ${n} 🎉 May all your wishes come true 🙏❤️`,
+  ],
+  Relative: [
+    (n) => `Wish you a very happy birthday ${n}. May God bless you with good health and happiness always 🙏🎂`,
+    (n) => `Many many happy returns of the day ${n} 🎉 Have a wonderful year ahead ❤️`,
+    (n) => `Happy birthday ${n} 🥳 Sending you lots of love and blessings today 🙏✨`,
+  ],
+  Friend: [
+    (n) => `Happy birthday ${n} 🥳 Have the best year yet. Party soon 🎉`,
+    (n) => `Wish you a very happy birthday ${n} ❤️ May all your dreams come true 🎂✨`,
+    (n) => `Happy birthday ${n}! Another year of being iconic 😎🎉`,
+  ],
+  Work: [
+    (n) => `Wish you a very happy birthday ${n} 🎂 Have a wonderful year ahead 🎉`,
+    (n) => `Happy birthday ${n} 🥳 Wishing you a great year, at work and beyond ✨`,
+  ],
 };
-const ALT = [
-  (n: string) => `Happy birthday, ${n}! Another year of you being iconic. Cake soon.`,
-  (n: string) => `${n}, happy birthday. Hope today is a good one.`,
-];
 
-export const defaultWish = (p: Pick<Person, 'name' | 'rel'>) => (TEMPLATES[p.rel] ?? TEMPLATES.Friend)(firstName(p.name));
-export const wishOf = (p: Pick<Person, 'name' | 'rel' | 'wish'>) => p.wish?.trim() || defaultWish(p);
+/** The name a wish uses: what you call them, else their first name. */
+export const wishName = (p: Pick<Person, 'name' | 'callAs'>) => p.callAs?.trim() || firstName(p.name);
+const setOf = (rel: string) => TEMPLATES[rel] ?? TEMPLATES.Friend;
 
-/** The next template after the current text. */
-export function rewrite(p: Pick<Person, 'name' | 'rel' | 'wish'>): string {
-  const n = firstName(p.name);
-  const all = [defaultWish(p), ...ALT.map((t) => t(n))];
+export const defaultWish = (p: Pick<Person, 'name' | 'rel' | 'callAs'>) => setOf(p.rel)[0](wishName(p));
+export const wishOf = (p: Pick<Person, 'name' | 'rel' | 'wish' | 'callAs'>) => p.wish?.trim() || defaultWish(p);
+
+/** The next template for their relationship after the current text. */
+export function rewrite(p: Pick<Person, 'name' | 'rel' | 'wish' | 'callAs'>): string {
+  const n = wishName(p);
+  const all = setOf(p.rel).map((t) => t(n));
   const cur = all.indexOf(wishOf(p));
   return all[(cur + 1) % all.length];
 }

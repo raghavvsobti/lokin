@@ -115,6 +115,7 @@ jobs:
       EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
       # Starts on sample data so the screenshot run shows every screen filled in.
       EXPO_PUBLIC_DEMO: '1'
+      EXPO_PUBLIC_SHOT_TOUR: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -5,7 +5,7 @@ import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { back as goBack, go, TABS, type TabKey } from '@/lib/routes';
+import { back as goBack, go, goTabRoot, TABS, type TabKey } from '@/lib/routes';
 import { initialOf } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { selectUnread, useInbox } from '@/lib/inbox';
@@ -256,9 +256,10 @@ export function TabBar({ active }: { active: TabKey }) {
           return (
             <DockTab key={t.key} t={t} i={i} on={i === index} dot={Boolean(dotKey && dots?.[dotKey])}
               onPress={() => {
-                if (i === index) return;
                 haptic.tap();
-                go(t.root);
+                // The tab you are in takes you back to its root page; another tab opens its root.
+                if (i === index) goTabRoot(t.root);
+                else go(t.root);
               }} />
           );
         })}

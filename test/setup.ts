@@ -21,7 +21,7 @@ jest.mock('expo-haptics', () => ({
 }));
 
 jest.mock('expo-router', () => {
-  const router = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), navigate: jest.fn(), canGoBack: jest.fn(() => true) };
+  const router = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn(), canGoBack: jest.fn(() => true) };
   return { router, useRouter: () => router, useLocalSearchParams: jest.fn(() => ({})), Link: ({ children }: { children: unknown }) => children, Redirect: () => null, Stack: { Screen: () => null } };
 });
 

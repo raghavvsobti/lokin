@@ -95,6 +95,17 @@ export function go(name: string, params?: Record<string, string>) {
   else router.push({ pathname: p, params } as never);
 }
 
+/**
+ * Back to a tab's root page, from anywhere in that section (a person, a habit, a gadget): the
+ * screens above the root close. With no root in the history, the root replaces the current screen.
+ */
+export function goTabRoot(name: string) {
+  const p = path(name);
+  const r = router as typeof router & { dismissTo?: (href: never) => void };
+  if (r.dismissTo) r.dismissTo(p as never);
+  else router.navigate(p as never);
+}
+
 const reverseRoots = Object.fromEntries(Object.values(TAB_ROOTS).map((v) => [v, true]));
 
 /** Go back, or to a fallback screen when there is no history (deep link, cold start). */

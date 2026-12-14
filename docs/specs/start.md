@@ -1208,3 +1208,11 @@ Three screens that use data the app already has. `Pixels` (Year in pixels): a 12
 | SPECIAL-Roulette-03 | P1 | unit | Days | Lines | Silence line and opener |
 | SPECIAL-Roulette-10 | P1 | component | Squad of 3 | Spin | Lands, opener, open and spin again |
 | SPECIAL-Roulette-11 | P1 | component | Empty squad | Open | Says so |
+
+## Tab bar goes to the section root (14 Dec 2026)
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| NAV-Tab-01 | P1 | component | On a page inside Squad (Person) | Tap Squad | Back to the Squad root; pages above it close |
+| NAV-Tab-02 | P1 | component | Inside Squad | Tap Glow | Glow root opens |
+| NAV-Tab-03 | P1 | e2e | Person page (web) | Tap Squad tab | URL is /squad, person page closed |

@@ -142,7 +142,10 @@ jobs:
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO > xcodebuild.log 2>&1 \
             || { grep -nE "error:|fatal|failed|Error" xcodebuild.log | head -60; grep -n -B2 -A40 "PhaseScriptExecution" xcodebuild.log | grep -vE "^\S*-\s+(cd|export) " | tail -80; exit 1; }
           tail -5 xcodebuild.log
+      # Best effort: the simulator's screenshot command can stall on CI runners. It never blocks the build.
       - name: Screenshot every screen on the simulator
+        timeout-minutes: 15
+        continue-on-error: true
         run: bash scripts/route-shots-ios.sh "$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)"
       - name: Zip and attach to a release
         if: always()

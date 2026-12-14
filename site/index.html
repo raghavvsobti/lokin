@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>lokin, the life app for habits, people and stuff</title>
-<meta name="claude:search" content="A one-page website for lokin, a personal life app with five tabs: Today, Squad, Glow, Brain and Stash. Bone paper, tomato and ink, with sticker cards, real app screens in phone frames, a pinned sideways tour of the tabs, a hover list of special features and a live theme switcher. Landing page, product site, app marketing page.">
-<meta name="description" content="lokin keeps your habits, birthdays, water, meds, notes and stuff in five tabs. Works offline, no account needed, your data stays on your phone.">
+<meta name="claude:search" content="A one-page website for lokin, a personal life app with six tabs: Today, Squad, Glow, Brain, Stash and More. Bone paper, tomato and ink, with sticker cards, real app screens in phone frames, a pinned sideways tour of the tabs, a hover list of special features and a live theme switcher. Landing page, product site, app marketing page.">
+<meta name="description" content="lokin keeps your habits, birthdays, water, meds, notes and stuff in six tabs. Works offline, no account needed, your data stays on your phone.">
 <meta property="og:title" content="lokin, the life app for habits, people and stuff">
-<meta property="og:description" content="Five tabs for your day, your people, your body, your brain and your drawers. Works offline. No account needed.">
+<meta property="og:description" content="Your day, your people, your body, your brain and your drawers, with every screen one tap away. Works offline. No account needed.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#efe8da">
 <link rel="icon" href="img/favicon.png">
@@ -82,7 +82,7 @@ body.has-cursor,body.has-cursor a,body.has-cursor button{cursor:none}
     <div class="nav__in">
       <a class="logo" href="#top" aria-label="lokin, back to the top"><img src="img/icon-192.png" alt="" width="34" height="34">lokin</a>
       <ul>
-        <li><a href="#tabs" data-scramble>The five tabs</a></li>
+        <li><a href="#tabs" data-scramble>The six tabs</a></li>
         <li><a href="#only" data-scramble>Only in lokin</a></li>
         <li><a href="#privacy" data-scramble>Privacy</a></li>
         <li><a href="#themes" data-scramble>Themes</a></li>
@@ -143,13 +143,13 @@ body.has-cursor,body.has-cursor a,body.has-cursor button{cursor:none}
     <div>
       <p class="hero__note"><i aria-hidden="true"></i>Android app out now. iPhone build in testing.</p>
       <h1 id="hero-h" data-split>One app for your habits, <em>people</em>, health and stuff.</h1>
-      <p class="hero__lead">lokin keeps your day, your squad, your body, your brain and your drawers in five tabs. It works offline and needs no account.</p>
+      <p class="hero__lead">lokin keeps your day, your squad, your body, your brain and your drawers in one place. Every screen is one tap from the More tab. It works offline and needs no account.</p>
       <div class="hero__cta">
         <a class="btn mag" href="https://github.com/raghavvsobti/lokin/releases" data-cursor="Get it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg>Download for Android</a>
-        <a class="btn btn--ghost mag" href="#tabs">See the five tabs</a>
+        <a class="btn btn--ghost mag" href="#tabs">See the six tabs</a>
       </div>
       <ul class="hero__facts">
-        <li><b><span data-count="5">5</span></b> tabs</li>
+        <li><b><span data-count="6">6</span></b> tabs</li>
         <li><b><span data-count="100">100</span>+</b> screens</li>
         <li><b>0</b> ads, 0 trackers</li>
       </ul>
@@ -216,8 +216,8 @@ body.has-cursor,body.has-cursor a,body.has-cursor button{cursor:none}
 </style>
 <section class="tabs" id="tabs" aria-labelledby="tabs-h">
   <div class="wrap tabs__head">
-    <h2 id="tabs-h">Five tabs, one whole life.</h2>
-    <p>Each tab owns one part of your week. Nothing hides in a menu three taps deep.</p>
+    <h2 id="tabs-h">Six tabs, one whole life.</h2>
+    <p>Five tabs own one part of your week each. The sixth is a map of everything, so nothing hides three taps deep.</p>
   </div>
   <div class="pin" id="pin">
     <div class="pin__sticky">
@@ -258,7 +258,7 @@ body.has-cursor,body.has-cursor a,body.has-cursor button{cursor:none}
 <section class="only" id="only" aria-labelledby="only-h">
   <div class="wrap">
     <h2 id="only-h">Only in lokin.</h2>
-    <p class="only__lead">The odd little features nobody else bothered to build. Hover a row to see it on the phone.</p>
+    <p class="only__lead">The features nobody else bothered to build. Hover a row to see it on the phone.</p>
     <div class="rows" id="rows"></div>
   </div>
   <div class="peek" id="peek" aria-hidden="true"><img alt="" width="390" height="844"></div>
@@ -379,6 +379,7 @@ const ic = {
   brain: '<path d="M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5zM4 20.5A2.5 2.5 0 016.5 18H20v3H6.5A2.5 2.5 0 014 20.5z"/>',
   stash: '<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
   star: '<path d="M12 2l2.6 6.9 7.4.4-5.8 4.6 2 7.1L12 17l-6.2 4 2-7.1L2 9.3l7.4-.4z"/>',
+  more: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>'
 };
 const svg = (k, fill) => `<svg viewBox="0 0 24 24" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic[k]}</svg>`;
@@ -403,31 +404,34 @@ if (!reduce) { h1.setAttribute('aria-label', h1.textContent); [...h1.childNodes]
 
 /* tabs data */
 const TABS = [
-  { k: 'today', name: 'Today', bg: 'var(--butter)', img: 'Main', line: 'Habits, streaks and what is due right now.', pts: ['A streak with freezes, so one sick day does not end it', 'A daily check-in: meals, drinks and haircuts in five taps', 'Tasks, reminders, alarms, a calendar and fasts'] },
+  { k: 'today', name: 'Today', bg: 'var(--butter)', img: 'Main', line: 'Habits, streaks and what is due right now.', pts: ['The grind: your routine as a timeline, with a start and an end for every habit', 'A heads-up 10 minutes before each habit starts', 'Tasks, reminders, alarms, a calendar and a daily check-in'] },
   { k: 'squad', name: 'Squad', bg: 'var(--rose)', img: 'People', line: 'The people you would actually text back.', pts: ['Birthdays with a warm wish ready, emoji and all', 'Who to call, and how long it has been', 'Add from contacts: swipe right to add, left to skip'] },
-  { k: 'glow', name: 'Glow', bg: 'var(--mint)', img: 'Health', line: 'Water, meds, sleep and the gym.', pts: ['Water reminders that sound like a pour', 'Tap a pill when you take it, and it is logged', 'Steps and sleep pulled from Health Connect'] },
-  { k: 'brain', name: 'Brain', bg: 'var(--sky)', img: 'Cards', line: 'Flash cards, a journal, goals and the weekly recap.', pts: ['Cards come back right when you are about to forget', 'A journal page a day and a mood month', 'A recap every Sunday with one thing to fix first'] },
-  { k: 'stash', name: 'Stash', bg: 'var(--sand)', img: 'Things', line: 'Your stuff, sorted, from rice to passports.', pts: ['A refill radar that knows the dal runs out Thursday', 'Your wardrobe, the wash and what to pack', 'Gadget warranties and an encrypted document vault'] }
+  { k: 'glow', name: 'Glow', bg: 'var(--mint)', img: 'Health', line: 'Water, meds, sleep and the gym.', pts: ['Water reminders that sound like a pour', 'Tap a pill when you take it, and it is logged', 'Finish a gym day and lokin asks to tick your Gym habit'] },
+  { k: 'brain', name: 'Brain', bg: 'var(--sky)', img: 'Cards', line: 'Flash cards, a journal, goals and the weekly recap.', pts: ['Zen mode turns on Do Not Disturb for the session, then turns it off', 'A journal page a day, with a 9 pm nudge if you forget', 'A recap every Sunday with one thing to fix first'] },
+  { k: 'stash', name: 'Stash', bg: 'var(--sand)', img: 'Things', line: 'Your stuff, sorted, from rice to passports.', pts: ['A refill radar that knows the dal runs out Thursday', 'Your wardrobe, the wash and what to pack', 'Gadget warranties and an encrypted document vault'] },
+  { k: 'more', name: 'More', bg: 'var(--cream)', img: 'More', line: 'Every screen in one grid.', pts: ['Quick actions: log water, a coffee or a haircut in one tap', 'Hold a tile to pin it. Pins show on Today', 'Switch off what you never use and it hides everywhere'] }
 ];
 $('#track').innerHTML = TABS.map((t) => `<article class="panel" style="--bg:${t.bg}" aria-label="${t.name} tab">
-  <div><span class="panel__tag"><i>${svg(t.k)}</i>Tab ${TABS.indexOf(t) + 1} of 5</span><h3>${t.name}</h3><p>${t.line}</p><ul>${t.pts.map((p) => `<li>${p}</li>`).join('')}</ul></div>
+  <div><span class="panel__tag"><i>${svg(t.k)}</i>Tab ${TABS.indexOf(t) + 1} of 6</span><h3>${t.name}</h3><p>${t.line}</p><ul>${t.pts.map((p) => `<li>${p}</li>`).join('')}</ul></div>
   <div class="panel__shot"><img src="img/${t.img}.webp" alt="The ${t.name} tab" width="390" height="844" loading="lazy"></div>
   <span class="panel__big" aria-hidden="true">${t.name}</span></article>`).join('');
 $('#prog').innerHTML = TABS.map(() => '<span><b></b></span>').join('');
 
 /* only-in-lokin rows */
 const ONLY = [
+  ['The grind', 'Your routine as a day line. See what is done, what you missed, what is on now and what is next.', 'Routine'],
+  ['Home screen widgets', 'Log water, a coffee or a mood from your home screen. Start Zen or a note in one tap.', 'Widget'],
+  ['Quiet Zen', 'Zen mode asks to silence your phone before a session and to wake it after.', 'Meditate'],
   ['Year in pixels', 'Your year as a grid, one square a day, coloured by mood, food, sleep or water.', 'Pixels'],
   ['Time capsule', 'Write to future you. It stays sealed until the day you picked.', 'Capsule'],
   ['Squad roulette', 'Cannot decide who to call? Spin. Quiet friends get more tickets.', 'Roulette'],
   ['Daily check-in', 'Breakfast, lunch, dinner, drinks and haircuts. Pings every 3 hours till done.', 'CheckIn'],
-  ['The weekly recap', 'What went well, what slipped and one thing to do first.', 'Report'],
   ['Water that pours', 'The reminder sounds like water into a glass, so you know without looking.', 'Water']
 ];
 $('#rows').innerHTML = ONLY.map(([t, p, img]) => `<a class="row" href="#only" data-peek="${img}" data-cursor="Look"><span class="row__thumb"><img src="img/${img}.webp" alt="" loading="lazy" width="390" height="844"></span><h3>${t}</h3><p>${p}</p>${svg('arrow')}</a>`).join('');
 
 /* marquee words */
-const WORDS = ['Habits', 'Birthdays', 'Water', 'Meds', 'Gym', 'Journal', 'Flash cards', 'Wardrobe', 'Vault', 'Check-in', 'Streaks', 'Recap'];
+const WORDS = ['Habits', 'Birthdays', 'Water', 'Meds', 'Gym', 'Zen', 'Journal', 'Widgets', 'Flash cards', 'Wardrobe', 'Vault', 'Check-in', 'Streaks', 'Recap'];
 const chunk = WORDS.map((w) => `<span>${w}${svg('star', true)}</span>`).join('');
 $('#mq').innerHTML = chunk + chunk;
 

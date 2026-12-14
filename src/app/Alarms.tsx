@@ -8,7 +8,8 @@ import { RecapTimes } from '@/features/recap/RecapTimes';
 import { Lead } from '@/features/today/parts';
 import { formatTime, formatTimeRange } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
-import { openExactAlarmSettings, openNotifySettings, useNotifyStatus } from '@/lib/notify';
+import { PingHealth } from '@/features/shell/PingHealth';
+import { useNotifyStatus } from '@/lib/notify';
 import { live } from '@/lib/record';
 import { go } from '@/lib/routes';
 import { useSettings } from '@/lib/settings';
@@ -47,25 +48,11 @@ export default function Alarms() {
   const to = useSettings((s) => s.quietToMin);
   const n = useNotifyStatus();
   const denied = n.permission === 'denied' || n.permission === 'blocked';
-  const noExact = n.exact === 'denied' && alarms.some((a) => a.on && a.style === 'Alarm');
   const web = n.problems.includes('web');
   return (
     <Screen tab="today" gap={12} header={<Header title="Wake-up calls" sub="Your alarms, your rules." back={backTo} right={<IconBtn icon="plus" label="Add alarm" to="AlarmEdit" />} />}>
       {web ? <Card><T size={14} lh={19} color="sub">Alerts work in the app, not in the browser.</T></Card> : null}
-      {denied ? (
-        <Card style={{ gap: 8 }}>
-          <T w={600}>Alerts are off.</T>
-          <T size={14} lh={19} color="sub">Alarms are saved but will not ring.</T>
-          <Btn kind="s" label="Open settings" onPress={() => { void openNotifySettings(); }} />
-        </Card>
-      ) : null}
-      {noExact ? (
-        <Card style={{ gap: 8 }}>
-          <T w={600}>May ring late. Exact alarms are off.</T>
-          <T size={14} lh={19} color="sub">Allow exact alarms so they ring on the minute.</T>
-          <Btn kind="s" label="Allow exact alarms" onPress={() => { void openExactAlarmSettings(); }} />
-        </Card>
-      ) : null}
+      <PingHealth />
       {alarms.length ? (
         <Card padH={16} padV={2}>{alarms.map((a, i) => <AlarmRow key={a.id} a={a} first={i === 0} denied={denied} />)}</Card>
       ) : (

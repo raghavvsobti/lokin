@@ -7,6 +7,10 @@ type Native = {
   getDnd(): number;
   setDnd(on: boolean): void;
   isAirplaneOn(): boolean;
+  /** True when battery saver leaves lokin alone. */
+  isIgnoringBattery(): boolean;
+  /** Shows the system dialog that lets lokin run in the background. */
+  requestIgnoreBattery(): void;
   openAirplaneSettings(): void;
   /** Asks the launcher to place a widget. False when the launcher cannot. */
   pinWidget(name: string): boolean;

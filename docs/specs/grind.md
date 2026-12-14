@@ -165,3 +165,14 @@ The Widgets screen asks the launcher to place a widget (`requestPinAppWidget`), 
 | WIDGET-21 | P1 | component | A launcher that cannot pin | Tap Add to home screen | A line points to the manual steps |
 | WIDGET-22 | P2 | component | One widget already placed | Open Widgets | It says so and the button reads Add another |
 | WIDGET-23 | P2 | component | No pin support | Open Widgets | No button |
+
+## Pings and alarms that arrive (15 Dec 2026)
+
+Android 14 and later switch exact alarms off for new installs, so pings fell back to "roughly then" and battery saver held them for hours. lokin now declares `USE_EXACT_ALARM` (granted with the install), asks the phone to leave it out of battery saver, and shows every cause with its fix on Today, Alarms and Pings. Sample data pauses all pings, and now says so.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| PING-Health-01 | P1 | component | Everything allowed | Open | Nothing shows |
+| PING-Health-02 | P1 | component | Sample data on | Open | Says alarms and pings are paused |
+| PING-Health-03 | P1 | component | Battery saver on | Tap Allow it | The phone asks to let lokin run in the background |
+| PING-Health-04 | P2 | component | Several problems | Today | Only the worst one shows |

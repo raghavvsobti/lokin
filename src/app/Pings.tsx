@@ -3,6 +3,7 @@ import '@/features/water/selectors';
 import { useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
+import { readBattery, request } from '@/features/auth/perms';
 import { useNudges, type HabitLead } from '@/features/nudges/store';
 import { pingCheck, testPingLine } from '@/features/shell/pingcheck';
 import { QuietHoursSheet, quietLine } from '@/features/shell/QuietHours';
@@ -60,6 +61,7 @@ export default function Pings() {
   const journalAt = useNudges((s) => s.journalAt);
   const { setHabitLead, setJournalAt } = useNudges.getState();
   const status = useNotifyStatus();
+  const [battery, setBattery] = useState(() => { const b = readBattery(); return b === 'blocked' ? 'denied' as const : b; });
   const waterLine = useStat('water.reminderLine');
   const [sheet, setSheet] = useState(false);
   const blocked = status.permission === 'denied' || status.permission === 'blocked';
@@ -92,7 +94,7 @@ export default function Pings() {
   };
 
   const whenText = (at: number) => `${dayKey(at) === dayKey() ? 'Today' : formatDay(dayKey(at), 'short')}, ${formatTime(minOf(at))}`;
-  const checks = pingCheck(status, whenText);
+  const checks = pingCheck(status, whenText, battery);
   const testPing = async () => toast(testPingLine(await sendTestPing()));
 
   const rowOn = (id: PingRowId) => PING_ROWS.find((r) => r.id === id)!.kinds.some((k) => on[k]);
@@ -108,7 +110,7 @@ export default function Pings() {
       <Section title="Not getting pings?" />
         <Card padH={16} padV={2}>
           {checks.map((r, i) => (
-            <Pressable key={r.id} disabled={!r.fix} onPress={() => void (r.fix === 'exact' ? openExactAlarmSettings() : openNotifySettings())} accessibilityRole={r.fix ? 'button' : 'text'}
+            <Pressable key={r.id} disabled={!r.fix} onPress={() => void (r.fix === 'exact' ? openExactAlarmSettings() : r.fix === 'battery' ? request('battery').then((b) => setBattery(b === 'blocked' ? 'denied' : b)) : openNotifySettings())} accessibilityRole={r.fix ? 'button' : 'text'}
               accessibilityLabel={`${r.title}. ${r.sub}${r.fix ? ' Fix it.' : ''}`}
               style={{ minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
               <View testID={`check-${r.id}-${r.ok ? 'ok' : 'bad'}`} style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: r.ok ? '#2e9e5b' : c.danger }} />

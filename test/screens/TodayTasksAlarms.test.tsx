@@ -70,11 +70,11 @@ describe('Alarms banners', () => {
     expect(screen.getByRole('button', { name: 'Allow exact alarms' })).toBeTruthy();
   });
 
-  it('TODAY-Alarms-32 with no Alarm style alarm on, blocked exact alarms say nothing', async () => {
+  it('TODAY-Alarms-32 blocked exact alarms show the banner for any alarm, since every ping runs late without them', async () => {
     put(mk({ style: 'Notification' }), mk({ style: 'Alarm', on: false }));
     setStatus({ exact: 'denied' });
     await renderScreen(<Alarms />);
-    expect(screen.queryByText('May ring late. Exact alarms are off.')).toBeNull();
+    expect(screen.getByText('May ring late. Exact alarms are off.')).toBeTruthy();
   });
 
   it('TODAY-Alarms-33 on the web a banner says alerts work in the app, not in the browser', async () => {

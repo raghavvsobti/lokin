@@ -90,6 +90,10 @@ describe('PLATFORM privacy', () => {
       'POST_NOTIFICATIONS', 'RECEIVE_BOOT_COMPLETED', 'RECORD_AUDIO', 'SCHEDULE_EXACT_ALARM', 'USE_BIOMETRIC', 'VIBRATE',
       // Recharge reads steps and sleep from Health Connect, read only (13 Dec).
       'android.permission.health.READ_STEPS', 'android.permission.health.READ_SLEEP',
+      // Alarms ring on the minute on Android 14+, where SCHEDULE_EXACT_ALARM is off by default (15 Dec).
+      'USE_EXACT_ALARM',
+      // The system "run in the background" dialog, so battery saver does not hold pings back (15 Dec).
+      'REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
     ]);
     expect(perms.filter((p) => !shipped.has(p))).toEqual([]);
     expect(new Set(perms).size).toBe(perms.length);

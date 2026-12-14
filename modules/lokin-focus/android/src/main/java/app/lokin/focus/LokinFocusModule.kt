@@ -5,6 +5,8 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.PowerManager
 import android.provider.Settings
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -55,6 +57,21 @@ class LokinFocusModule : Module() {
     // How many of this widget sit on the home screens right now.
     Function("widgetCount") { name: String ->
       AppWidgetManager.getInstance(ctx).getAppWidgetIds(ComponentName(ctx.packageName, "${ctx.packageName}.widget.$name")).size
+    }
+
+    // True when battery saver leaves lokin alone, so pings and alarms are not held back.
+    Function("isIgnoringBattery") {
+      (ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(ctx.packageName)
+    }
+
+    // The system "Let lokin run in the background?" dialog. Falls back to the full list.
+    Function("requestIgnoreBattery") {
+      try {
+        val i = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}"))
+        ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+      } catch (e: Exception) {
+        ctx.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+      }
     }
 
     Function("isAirplaneOn") {

@@ -25,6 +25,7 @@ import { isOn } from '@/features/discover/catalog';
 import { Shortcuts } from '@/features/discover/Shortcuts';
 import { TipCard } from '@/features/discover/TipCard';
 import { PendingCard } from '@/features/links/PendingCard';
+import { PingHealth } from '@/features/shell/PingHealth';
 import { useDiscover } from '@/features/discover/store';
 import { AftercareCard } from '@/features/aftercare/Card';
 import { BOWL, useCheckinNow } from '@/features/checkin/useOpen';
@@ -269,6 +270,7 @@ export default function Main() {
               </Hero>
             </Rise>
             <Shortcuts />
+            <PingHealth only />
             <PendingCard />
             <Rise i={1} style={{ gap: 12 }}>
               <Section title={nextId ? 'Next up' : active.length ? 'All ticked' : list.length ? 'All skipped' : 'Today'} />

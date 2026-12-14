@@ -8,6 +8,10 @@ type Native = {
   setDnd(on: boolean): void;
   isAirplaneOn(): boolean;
   openAirplaneSettings(): void;
+  /** Asks the launcher to place a widget. False when the launcher cannot. */
+  pinWidget(name: string): boolean;
+  /** How many of this widget are on the home screens. */
+  widgetCount(name: string): number;
 };
 
 /** Null on web, on iPhone, in tests and in any build without the module. */

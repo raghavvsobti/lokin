@@ -154,3 +154,14 @@ One list of quick actions (`src/features/quick/catalog.ts` and `actions.ts`) fee
 | WIDGET-12 | P2 | component | Widgets screen on web | Render | Says widgets are Android only for now |
 | WIDGET-13 | P1 | component | Widgets screen | Render | Every cell is a button at least 44 high |
 | WIDGET-14 | P3 | device | A build with both widgets | Add one, tap Water | The app opens, one glass is logged and Water shows |
+
+## Add a widget from the app (15 Dec 2026)
+
+The Widgets screen asks the launcher to place a widget (`requestPinAppWidget`), so nobody has to hunt for lokin in the widget list.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| WIDGET-20 | P1 | component | Android with pin support | Tap Add to home screen | The launcher is asked for that widget |
+| WIDGET-21 | P1 | component | A launcher that cannot pin | Tap Add to home screen | A line points to the manual steps |
+| WIDGET-22 | P2 | component | One widget already placed | Open Widgets | It says so and the button reads Add another |
+| WIDGET-23 | P2 | component | No pin support | Open Widgets | No button |

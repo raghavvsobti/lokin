@@ -1,10 +1,12 @@
-import { Platform, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AppState, Platform, View } from 'react-native';
 
 import { findAction } from '@/features/quick/actions';
+import { canPin, pinWidget, widgetCount } from '@/features/quick/pin';
 import { perform } from '@/features/quick/useQuick';
 import { WIDGET_COLORS, WIDGETS, cellsOf, rowsOf, type WidgetDef } from '@/features/quick/widgets';
 import { useTheme } from '@/theme';
-import { Card, Header, Icon, Note, Press, Screen, Section, T } from '@/ui';
+import { Btn, Card, Header, Icon, Note, Press, Screen, Section, T, toast } from '@/ui';
 
 /** Artboard: design/screens/Widget.dc.html ("Home screen widgets") */
 
@@ -41,9 +43,29 @@ function Preview({ def }: { def: WidgetDef }) {
   );
 }
 
+/** "Add to home screen": asks the launcher to place it. Shows how many are already out. */
+function AddButton({ def }: { def: WidgetDef }) {
+  const [count, setCount] = useState(() => widgetCount(def.name));
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') setCount(widgetCount(def.name)); });
+    return () => sub.remove();
+  }, [def.name]);
+  const add = () => {
+    if (pinWidget(def.name)) toast('Confirm on the card to place it.');
+    else toast('Your launcher cannot add it from here. Use the steps below.');
+  };
+  return (
+    <View style={{ gap: 8 }}>
+      <Btn label={count > 0 ? 'Add another' : 'Add to home screen'} onPress={add} />
+      {count > 0 ? <Note>{count === 1 ? 'One is on your home screen.' : `${count} are on your home screen.`}</Note> : null}
+    </View>
+  );
+}
+
 export default function Widget() {
   const { c } = useTheme();
   const android = Platform.OS === 'android';
+  const pin = canPin();
   return (
     <Screen header={<Header title="Home screen widgets" sub="One tap from your home screen." back={{ label: 'Settings', to: 'Settings' }} />} gap={16}>
       {android ? null : (
@@ -56,11 +78,12 @@ export default function Widget() {
           <Section title={def.label} />
           <Note>{WORDS[def.name] ?? def.description}</Note>
           <Preview def={def} />
+          {pin ? <AddButton def={def} /> : null}
         </View>
       ))}
       {android ? (
         <>
-          <Section title="Add one" />
+          <Section title={pin ? 'Or add one by hand' : 'Add one'} />
           <Card>
             {STEPS.map((s, i) => (
               <View key={s} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingVertical: 4 }}>

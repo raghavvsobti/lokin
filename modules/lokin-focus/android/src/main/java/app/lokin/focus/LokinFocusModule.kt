@@ -1,6 +1,8 @@
 package app.lokin.focus
 
 import android.app.NotificationManager
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -37,6 +39,22 @@ class LokinFocusModule : Module() {
       if (nm.isNotificationPolicyAccessGranted) {
         nm.setInterruptionFilter(if (on) NotificationManager.INTERRUPTION_FILTER_PRIORITY else NotificationManager.INTERRUPTION_FILTER_ALL)
       }
+    }
+
+    // Asks the launcher to place one of lokin's home screen widgets. The person confirms on a system
+    // card. False when the launcher cannot do it, so the app shows the manual steps instead.
+    Function("pinWidget") { name: String ->
+      val mgr = AppWidgetManager.getInstance(ctx)
+      if (mgr.isRequestPinAppWidgetSupported) {
+        mgr.requestPinAppWidget(ComponentName(ctx.packageName, "${ctx.packageName}.widget.$name"), null, null)
+      } else {
+        false
+      }
+    }
+
+    // How many of this widget sit on the home screens right now.
+    Function("widgetCount") { name: String ->
+      AppWidgetManager.getInstance(ctx).getAppWidgetIds(ComponentName(ctx.packageName, "${ctx.packageName}.widget.$name")).size
     }
 
     Function("isAirplaneOn") {

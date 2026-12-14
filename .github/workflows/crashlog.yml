@@ -43,6 +43,9 @@ jobs:
           script: |
             adb install -r android/app/build/outputs/apk/release/app-release.apk
             bash scripts/launch-check.sh lokin
+            echo "== Home screen widgets the system knows about =="
+            adb shell dumpsys appwidget | grep -i -A2 'app.lokin' | tee widgets.txt || true
+            grep -q 'LokinShortcuts' widgets.txt && echo "WIDGETS REGISTERED" || echo "WIDGETS MISSING"
             bash scripts/route-shots-android.sh
       - name: Attach every screen's screenshot to a release
         if: always()
@@ -59,4 +62,5 @@ jobs:
           name: logcat
           path: |
             logcat.txt
+            widgets.txt
             shot-*.png

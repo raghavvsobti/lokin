@@ -81,9 +81,9 @@ describe('TabHeader', () => {
 describe('TabBar', () => {
   it('START-TabHeader-06 labels are 12 or larger and say their place', async () => {
     await renderScreen(<TabBar active="today" />);
-    const tab = screen.getByRole('tab', { name: 'Today, tab 1 of 5' });
+    const tab = screen.getByRole('tab', { name: 'Today, tab 1 of 6' });
     expect(tab.props.accessibilityState).toMatchObject({ selected: true });
-    expect(screen.getByRole('tab', { name: 'Stash, tab 5 of 5' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Stash, tab 5 of 6' })).toBeTruthy();
     const size = (StyleSheet.flatten(screen.getByText('Squad').props.style) as { fontSize: number }).fontSize;
     expect(size).toBeGreaterThanOrEqual(12);
   });
@@ -114,8 +114,8 @@ describe('TabBar', () => {
     const stats = require('@/lib/stats') as typeof import('@/lib/stats');
     const spy = jest.spyOn(stats, 'useStat').mockImplementation(((id: string) => (id === 'shell.tabDots' ? { squad: true, glow: false, brain: false, stash: false } : null)) as never);
     await renderScreen(<TabBar active="today" />);
-    expect(screen.getByRole('tab', { name: 'Squad, tab 2 of 5, has updates' })).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'Glow, tab 3 of 5' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Squad, tab 2 of 6, has updates' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Glow, tab 3 of 6' })).toBeTruthy();
     spy.mockRestore();
   });
 

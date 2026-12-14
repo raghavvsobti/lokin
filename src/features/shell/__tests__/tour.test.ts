@@ -4,7 +4,7 @@ import { THEMES } from '@/theme';
 import { TOUR } from '../tour';
 
 describe('tour content', () => {
-  it('START-Tour-01 seven pages: welcome, the five tabs in dock order, settings', () => {
+  it('START-Tour-01 seven pages: welcome, the tabs in dock order, settings', () => {
     expect(TOUR.map((s) => s.id)).toEqual(['hello', 'today', 'squad', 'glow', 'brain', 'stash', 'yours']);
   });
 

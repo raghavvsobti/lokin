@@ -38,13 +38,13 @@ describe('Login', () => {
     expect(useSettings.getState().mode).toBe('none');
   });
 
-  it('START-Login-04 saves the trimmed name and opens onboarding at wake', async () => {
+  it('START-Login-04 saves the trimmed name and opens onboarding at the first step', async () => {
     await renderScreen(<Login />);
     await fireEvent.press(screen.getByText('Start on this phone'));
     await fireEvent.changeText(screen.getByLabelText('Name'), '  Sam  ');
     await fireEvent.press(screen.getByText('Continue'));
     expect(useSettings.getState()).toMatchObject({ name: 'Sam', mode: 'local' });
-    expect(useSettings.getState().onboarding?.step).toBe('wake');
+    expect(useSettings.getState().onboarding?.step).toBe('use');
     expect(router.replace).toHaveBeenCalledWith('/Onboard');
   });
 

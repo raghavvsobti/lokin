@@ -2,6 +2,8 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, findNodeHandle, Platform, Pressable, View } from 'react-native';
 
+import { BUNDLES, offFor } from '@/features/discover/bundles';
+import { useDiscover } from '@/features/discover/store';
 import { BigBtn, Footer } from '@/features/auth/parts';
 import { answersOf, FASTS } from '@/features/shell/onboarding';
 import { ONBOARD_HABITS, STARTER_HABITS } from '@/features/shell/starters';
@@ -13,12 +15,14 @@ import { go } from '@/lib/routes';
 import { setSettings, useSettings, type OnboardingState, type OnboardingStep } from '@/lib/settings';
 import { Rise } from '@/features/today/Rise';
 import { HERO, useTheme } from '@/theme';
-import { Card, Field, Header, Icon, Screen, T, TextBtn, TimeField, Toggles } from '@/ui';
+import { Card, Chips, Field, Header, Icon, Screen, T, TextBtn, TimeField, Toggles } from '@/ui';
 
 /** Artboard: design/screens/Onboard.dc.html. Steps before the permissions screen (Setup). */
 
+// The first step comes right after the name: what do you want lokin for.
 // Wake time and the water goal share one screen: two numbers with good defaults need one tap, not two.
-const STEPS: readonly OnboardingStep[] = ['wake', 'habits', 'birthdays', 'lock'];
+const USE: OnboardingStep = 'use';
+const STEPS: readonly OnboardingStep[] = [USE, 'wake', 'habits', 'birthdays', 'lock'];
 const MAX_HABITS = 3;
 const WATER_MIN = 1500;
 const WATER_MAX = 4000;
@@ -27,6 +31,7 @@ const DEFAULT_WAKE = 390;
 const DEFAULT_WATER = 2500;
 
 const TITLE: Record<string, { title: string; sub: string }> = {
+  use: { title: 'What do you want lokin for?', sub: 'Pick what you will use. Change it any time in Settings.' },
   wake: { title: 'Set your day', sub: 'Wake time and a water goal. Change both any time.' },
   habits: { title: 'Pick a habit to start', sub: 'Pick up to 3. More next week. No burnout era.' },
   birthdays: { title: 'Birthdays', sub: 'Add one now or do it later.' },
@@ -36,12 +41,17 @@ const TITLE: Record<string, { title: string; sub: string }> = {
 export default function Onboard() {
   const { c } = useTheme();
   const saved = useSettings((s) => s.onboarding);
-  const step: OnboardingStep = saved?.step && STEPS.includes(saved.step) ? saved.step : 'wake';
+  const step: OnboardingStep = saved?.step && STEPS.includes(saved.step) ? saved.step : USE;
   const idx = STEPS.indexOf(step);
   const a = answersOf(saved);
   const [custom, setCustom] = useState('');
   const [lockMsg, setLockMsg] = useState<string>();
   const title = useRef<View>(null);
+  // Everything starts picked. The places left unpicked are switched off when the step is left.
+  const [uses, setUses] = useState<string[]>(() => {
+    const off = useDiscover.getState().off;
+    return BUNDLES.filter((b) => !b.ids.some((id) => off.includes(id))).map((b) => b.key);
+  });
 
   useEffect(() => {
     // findNodeHandle throws on web, and the web export has no screen reader focus API to call.
@@ -64,7 +74,10 @@ export default function Onboard() {
       router.replace('/Setup');
     } else write(answers, STEPS[idx + 1]);
   };
-  const next = () => move(accepted());
+  const next = () => {
+    if (step === USE) useDiscover.getState().setOff(offFor(uses));
+    move(accepted());
+  };
   const skip = () => move({});
   const back = () => {
     if (idx > 0) write({}, STEPS[idx - 1]);
@@ -116,6 +129,15 @@ export default function Onboard() {
       footer={<Footer><BigBtn label="Next" onPress={next} /><View style={{ alignItems: 'center' }}><TextBtn label="Skip" onPress={skip} /></View></Footer>}>
       <Rise key={step} i={0} style={{ gap: 14 }}>
       <View ref={title as never} accessible accessibilityRole="header" accessibilityLabel={step1.title} style={{ height: 1 }} />
+      {step === USE ? (
+        <Chips
+          options={BUNDLES.map((b) => b.label)}
+          values={BUNDLES.filter((b) => uses.includes(b.key)).map((b) => b.label)}
+          onToggle={(label) => {
+            const key = BUNDLES.find((b) => b.label === label)!.key;
+            setUses((u) => (u.includes(key) ? u.filter((k) => k !== key) : [...u, key]));
+          }} />
+      ) : null}
       {step === 'wake' ? (
         <>
           <Card padH={16} padV={4}><TimeField label="Wake up" value={a.wakeMin ?? DEFAULT_WAKE} onChange={(m) => write({ wakeMin: m })} minuteStep={5} /></Card>

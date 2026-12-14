@@ -1,4 +1,5 @@
 /** The index of screens: every tour feature that opens a real screen, plus the five tab roots and a few more. */
+import { FEATURES, visible } from '@/features/discover/catalog';
 import { TOUR } from '@/features/shell/tour';
 import { TABS, TAB_ROOTS } from '@/lib/routes';
 import type { Item } from './logic';
@@ -31,32 +32,36 @@ const TAB_LINES: Record<string, string> = {
   Health: 'Water, medicine, gym and sleep.',
   Cards: 'Journal, words, flash cards and goals.',
   Things: 'Gadgets, supplies, wardrobe and lists.',
+  More: 'Every screen in one grid.',
 };
 
-let cache: Item[] | null = null;
+const cache = new Map<string, Item[]>();
 
-/** Screens to find by name. Built once: the tour content does not change while the app runs. */
-export function screenItems(): Item[] {
-  if (cache) return cache;
-  const seen = new Set<string>();
+/** Screens to find by name: every switched-on catalog place and the tab roots. Cached per switched-off list. */
+export function screenItems(off: readonly string[] = []): Item[] {
+  const id = [...off].sort().join(',');
+  const hit = cache.get(id);
+  if (hit) return hit;
+  // The tour line for a place, so words from the old tour copy still find it.
+  const tour = new Map<string, string>();
+  for (const step of TOUR) for (const f of step.features) tour.set(f.to, `${tour.get(f.to) ?? ''} ${f.name} ${f.line}`.trim());
   const out: Item[] = [];
   const add = (title: string, sub: string, icon: IconName, to: string, extra = '') => {
-    const key = `screen:${title.toLowerCase()}|${to}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    out.push({ key: `screen:${to}:${title}`, kind: 'screen', title, body: `${sub} ${ALIASES[to] ?? ''} ${extra}`.trim(), sub, icon, to, at: 0 });
+    out.push({ key: `screen:${to}:${title}`, kind: 'screen', title, body: `${sub} ${ALIASES[to] ?? ''} ${tour.get(to) ?? ''} ${extra}`.trim(), sub, icon, to, at: 0 });
   };
   for (const t of TABS) add(t.label, TAB_LINES[t.root] ?? '', t.icon, t.root);
+  for (const f of visible(off)) add(f.name, f.line, f.icon, f.id, f.words);
+  // Tour rows that open a screen the catalog does not list (New habit, Brief) stay findable.
+  const listed = new Set<string>([...FEATURES.map((f) => f.id), ...TAB_TARGETS]);
+  const seen = new Set<string>();
   for (const step of TOUR) {
     for (const f of step.features) {
-      // A feature that only points at a tab root ("Five tabs at the bottom") is no screen of its own.
-      if (TAB_TARGETS.includes(f.to)) continue;
+      if (listed.has(f.to) || seen.has(f.to)) continue;
+      seen.add(f.to);
       add(f.name, f.line, f.icon, f.to);
     }
   }
-  add('Settings', 'Pings, app lock, themes, backup.', 'gear', 'Settings');
-  add('Notifications', 'Every ping lands here too.', 'bell', 'Inbox');
-  cache = out;
+  cache.set(id, out);
   return out;
 }
 

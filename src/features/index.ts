@@ -9,6 +9,7 @@ import './auth/store';
 import './calendar/store';
 import './boost/store';
 import './capsule/store';
+import './discover/store';
 import './car/store';
 import './checkin/store';
 import './cards/store';
@@ -43,6 +44,7 @@ import './words/store';
 import './zen/store';
 
 import './shell/selectors';
+import './discover/selectors';
 import './pixels/selectors';
 import './roulette/selectors';
 import './aftercare/selectors';

@@ -7,7 +7,7 @@ let starting = false;
 
 /** What a person has said so far, before they say anything. */
 export const freshOnboarding = (at = now()): OnboardingState => ({
-  step: 'wake',
+  step: 'use',
   answers: { wakeMin: null, habitKeys: [], customHabits: [], waterGoalMl: null, wantsLock: null },
   startedAt: at,
   finishedAt: null,

@@ -9,7 +9,7 @@ import '@/features/manifest/selectors';
 import '@/features/grow/selectors';
 import '@/features/screentime/selectors';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Image, View } from 'react-native';
 
 import { haptic } from '@/lib/haptics';
@@ -26,6 +26,8 @@ import { GradeBtn, Strong } from '@/features/cards/parts';
 import { useCardSession } from '@/features/cards/session';
 import { dueText, GRADE_LABEL, GRADES, inLabel, nextInterval, type Grade } from '@/features/cards/srs';
 import { dueCards, useCards, type FlashCard } from '@/features/cards/store';
+import { isOn } from '@/features/discover/catalog';
+import { useDiscover } from '@/features/discover/store';
 import { hm } from '@/features/screentime/store';
 import { HERO } from '@/theme';
 import { Btn, Group, Hero, Icon, IconBtn, Pills, Screen, Section, Sheet, T, TabHeader, toast, type IconName } from '@/ui';
@@ -157,6 +159,26 @@ export default function Brain() {
   const range = useStat('recap.latestRange');
   const screen = useStat('screentime.today');
 
+  const off = useDiscover((s) => s.off);
+  // A place that is switched off leaves its row out. A section with no rows left leaves out too.
+  const blocks = [
+    { title: 'Daily pages', rows: [
+      { lead: lead('learn'), title: 'Word drop', trail: first ? <Strong color="ink">{first}</Strong> : 'Set up', to: 'Words' },
+      { lead: lead('pen'), title: 'Journal', trail: streak == null ? 'Start' : plural(streak, 'day'), to: 'Journal' },
+      { lead: lead('moon'), title: 'Zen mode', trail: zen == null ? 'Start' : plural(zen, 'day'), to: 'Meditate' },
+      { lead: lead('flag'), title: 'Manifest it', trail: said == null ? 'Start' : `Said ${plural(said, 'day')}`, to: 'Manifest' },
+    ] },
+    { title: 'The long game', rows: [
+      { lead: lead('flag'), title: 'Big W’s', trail: goals == null ? 'Add one' : `${goals} active`, to: 'Goals' },
+      { lead: lead('learn'), title: 'Reading era', trail: page ? `Page ${page.page}` : 'Pick a book', to: 'Reading' },
+      { lead: lead('grow'), title: 'Level up', trail: skillsLine(skills ?? 0), to: 'Grow' },
+    ] },
+    { title: 'Receipts', rows: [
+      { lead: lead('clock'), title: 'Screen time', trail: screen == null ? 'Set up' : hm(screen), to: 'ScreenTime' },
+      { lead: lead('chart'), title: 'The recap', trail: isNew ? 'New' : range ?? 'Soon', to: 'Report' },
+    ] },
+  ].map((b) => ({ ...b, rows: b.rows.filter((r) => isOn(off, r.to)) })).filter((b) => b.rows.length > 0);
+
   const picked = decks.find((d) => d.id === filterId)?.name ?? ALL;
 
   return (
@@ -165,30 +187,12 @@ export default function Brain() {
         <Pills wrap options={[ALL, ...decks.map((d) => d.name)]} value={picked} onChange={(v) => setFilter(decks.find((d) => d.name === v)?.id ?? null)} />
       ) : null}
       <Rise index={0} style={{ gap: 12 }}><FlashHero today={today} hidden={hidden} /></Rise>
-      <Rise index={1}><Section title="Daily pages" /></Rise>
-      <Rise index={2}>
-        <Group rows={[
-          { lead: lead('learn'), title: 'Word drop', trail: first ? <Strong color="ink">{first}</Strong> : 'Set up', to: 'Words' },
-          { lead: lead('pen'), title: 'Journal', trail: streak == null ? 'Start' : plural(streak, 'day'), to: 'Journal' },
-          { lead: lead('moon'), title: 'Zen mode', trail: zen == null ? 'Start' : plural(zen, 'day'), to: 'Meditate' },
-          { lead: lead('flag'), title: 'Manifest it', trail: said == null ? 'Start' : `Said ${plural(said, 'day')}`, to: 'Manifest' },
-        ]} />
-      </Rise>
-      <Rise index={3}><Section title="The long game" /></Rise>
-      <Rise index={4}>
-        <Group rows={[
-          { lead: lead('flag'), title: 'Big W’s', trail: goals == null ? 'Add one' : `${goals} active`, to: 'Goals' },
-          { lead: lead('learn'), title: 'Reading era', trail: page ? `Page ${page.page}` : 'Pick a book', to: 'Reading' },
-          { lead: lead('grow'), title: 'Level up', trail: skillsLine(skills ?? 0), to: 'Grow' },
-        ]} />
-      </Rise>
-      <Rise index={5}><Section title="Receipts" /></Rise>
-      <Rise index={6}>
-        <Group rows={[
-          { lead: lead('clock'), title: 'Screen time', trail: screen == null ? 'Set up' : hm(screen), to: 'ScreenTime' },
-          { lead: lead('chart'), title: 'The recap', trail: isNew ? 'New' : range ?? 'Soon', to: 'Report' },
-        ]} />
-      </Rise>
+      {blocks.map((b, i) => (
+        <Fragment key={b.title}>
+          <Rise index={1 + i * 2}><Section title={b.title} /></Rise>
+          <Rise index={2 + i * 2}><Group rows={b.rows} /></Rise>
+        </Fragment>
+      ))}
     </Screen>
   );
 }

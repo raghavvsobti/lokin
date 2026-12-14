@@ -9,6 +9,8 @@ appId: app.lokin
 - tapOn: "Name"
 - inputText: "Test"
 - tapOn: "Continue"
+- assertVisible: "What do you want lokin for?"
+- tapOn: "Next"
 - assertVisible: "Set your day"
 # The shown default is 6:30 am, and Next keeps it.
 - assertVisible: ".*6:30 am.*"

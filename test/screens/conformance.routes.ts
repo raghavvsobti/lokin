@@ -5,7 +5,7 @@ const APP = path.resolve(__dirname, '../../src/app');
 const DESIGN = path.resolve(__dirname, '../../design/screens');
 
 /** Tab roots are named after their artboard but live in short files (CLAUDE.md, Routes). */
-export const ROOT_FILES: Record<string, string> = { Main: 'index', People: 'squad', Health: 'glow', Cards: 'brain', Things: 'stash' };
+export const ROOT_FILES: Record<string, string> = { Main: 'index', People: 'squad', Health: 'glow', Cards: 'brain', Things: 'stash', More: 'more' };
 
 /** One screen: the artboard name, the file name under src/app, and whether it reads an `id` param. */
 export type Route = { name: string; file: string; takesId: boolean };

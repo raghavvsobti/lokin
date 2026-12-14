@@ -7,6 +7,8 @@ import { MoreRow, Pad, QuickChip, ResultRow } from '@/features/search/parts';
 import { QUICK } from '@/features/search/screens';
 import { useSearch, type Recent } from '@/features/search/store';
 import { useDebounced } from '@/features/search/useDebounced';
+import { useDiscover } from '@/features/discover/store';
+import { isOn } from '@/features/discover/catalog';
 import { useLists } from '@/features/lists/store';
 import { go } from '@/lib/routes';
 import { now } from '@/lib/time';
@@ -27,11 +29,13 @@ export default function Search() {
   const term = useDebounced(q, 120);
   const recent = useSearch((s) => s.recent);
   // Read once when the screen opens: the stores do not change while you type.
-  const items = useMemo(() => collect(), []);
+  const off = useDiscover((s) => s.off);
+  const items = useMemo(() => collect(off), [off]);
   const typed = tokens(term).length > 0;
   const groups = useMemo(() => (typed ? rank(items, term, now()) : []), [items, term, typed]);
   const blank = tokens(q).length === 0;
   const waiting = !blank && !typed;
+  const browse = { lead: 'list' as const, title: 'Browse everything', sub: 'Every screen in one grid.', onPress: () => go('More') };
 
   return (
     <Screen header={<Header title="Search" back={{ label: 'Back', to: 'Main' }} />} gap={16}>
@@ -67,8 +71,9 @@ export default function Search() {
             <Pad>
               <Section title="Jump to" />
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {QUICK.map((k) => <QuickChip key={k.label} label={k.label} onPress={() => go(k.to)} />)}
+                {QUICK.filter((k) => isOn(off, k.to)).map((k) => <QuickChip key={k.label} label={k.label} onPress={() => go(k.to)} />)}
               </View>
+              <Group rows={[browse]} />
             </Pad>
           </Enter>
         </>
@@ -76,6 +81,7 @@ export default function Search() {
         <Enter index={0}>
           <Pad>
             <Card><T color="sub">{`Nothing for “${term.trim()}”. Not even close.`}</T></Card>
+            <Group rows={[{ ...browse, sub: 'Nothing found. Browse everything instead.' }]} />
             <Group rows={[{ lead: 'plus', title: 'Add it instead', sub: 'Opens Quick add with what you typed', onPress: () => go('QuickAdd', { text: term.trim() }) }]} />
           </Pad>
         </Enter>

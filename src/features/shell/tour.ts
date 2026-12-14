@@ -24,10 +24,11 @@ export const TOUR: readonly TourStep[] = [
     id: 'hello', hero: 'pop', icon: 'lock', kicker: 'Welcome',
     title: 'Your whole life, one app.', body: 'A quick map of where everything lives. Tap any row to jump there, or Skip. Come back any time from Settings.',
     features: [
-      { icon: 'today', name: 'Five tabs at the bottom', line: 'Today, Squad, Glow, Brain and Stash. Each one is a corner of your life.', to: 'Main' },
+      { icon: 'today', name: 'Six tabs at the bottom', line: 'Today, Squad, Glow, Brain, Stash and More. Each one is a corner of your life.', to: 'Main' },
       { icon: 'plus', name: 'The + on Today', line: 'Add anything fast: a task, a reminder, a habit, water. Type it like you would say it.', to: 'QuickAdd' },
       { icon: 'bell', name: 'The bell', line: 'Every ping lands here too, so a missed one is never gone.', to: 'Inbox' },
       { icon: 'face', name: 'Your initial, top right', line: 'Settings: pings, app lock, themes, backup.', to: 'Settings' },
+      { icon: 'list', name: 'More', line: 'Every screen in one grid. Hold a tile to pin it.', to: 'More' },
       { icon: 'lock', name: 'Stays on your phone', line: 'No account needed. Sign in later in Settings if you want sync.', to: 'Settings' },
     ],
   },

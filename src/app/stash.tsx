@@ -12,6 +12,8 @@ import { Pressable, View } from 'react-native';
 
 import { go } from '@/lib/routes';
 import { plural } from '@/lib/format';
+import { isOn } from '@/features/discover/catalog';
+import { useDiscover } from '@/features/discover/store';
 import { useStat } from '@/lib/stats';
 import { useDayKey } from '@/lib/time';
 import { live } from '@/lib/record';
@@ -67,6 +69,7 @@ export default function Things() {
   const showNames = useVault((s) => s.settings.showNamesInAlerts);
   const unlocked = useVaultDocs((s) => s.docs);
   const dismiss = useVault((s) => s.dismiss);
+  const off = useDiscover((s) => s.off);
 
   const gadgets = useStat('gadgets.count');
   const low = useStat('supplies.low');
@@ -87,7 +90,7 @@ export default function Things() {
     key: d.id, icon: lead(d.car ? 'car' : 'doc'), title: nameOf(d.id, d.type, showNames ? d.name : undefined), trail: expiryText(d, today),
     to: d.car ? 'Home' : 'Vault', ...(d.car ? {} : { params: { doc: d.id } }), onDismiss: isExpired(d, today) ? () => dismiss(d.id) : undefined,
   });
-  const handle: Line[] = [
+  const handleAll: Line[] = [
     ...watched.filter((d) => isExpired(d, today)).map(docLine),
     ...watched.filter((d) => isSoon(d, today)).map(docLine),
     ...(warranties ?? [])
@@ -97,11 +100,13 @@ export default function Things() {
       .filter((t) => t.inDays <= TRIP_SOON && t.unpacked > 0)
       .map((t) => ({ key: t.id, icon: lead('case'), title: `Pack for ${t.place}`, trail: dayText(t.inDays), to: 'Packing' })),
   ];
+  // An alert for a place that is switched off stays quiet. A warranty opens its gadget, so it follows Gadgets.
+  const handle = handleAll.filter((l) => isOn(off, l.to === 'GadgetItem' ? 'Gadgets' : l.to));
 
   const tripN = trips?.length ?? 0;
   const lowN = low?.length ?? 0;
   const dripTrail = q(pieces, String);
-  const all: Sticker[] = [
+  const every: Sticker[] = [
     { key: 'tech', icon: 'laptop', title: 'Tech flex', trail: q(gadgets, String), to: 'Gadgets', bg: HERO.sky },
     { key: 'refill', icon: <Icon d='<path d="M9 3h6v3H9zM7 9a2 2 0 012-2h6a2 2 0 012 2v10a2 2 0 01-2 2H9a2 2 0 01-2-2z"/>' size={24} color="#17140f" />, title: 'Refill radar', sub: 'Groceries, perfume, pooja kit', trail: low ? (lowN ? `${lowN} low` : 'All stocked') : '--', to: 'Supplies', bg: HERO.mint },
     { key: 'drip', icon: 'shirt', title: 'The drip', sub: inWash ? `${inWash} in the wash` : undefined, trail: dripTrail, spoken: pieces === null ? '--' : plural(pieces, 'piece'), to: 'Wardrobe', bg: HERO.rose },
@@ -110,22 +115,23 @@ export default function Things() {
     { key: 'home', icon: 'house', title: 'Adulting', trail: chores ? (chores.length ? `${chores.length} due` : 'All clear') : '--', to: 'Home', bg: HERO.pop },
     { key: 'vault', icon: 'lock', title: 'The vault', sub: 'Your boring but important stuff', trail: q(docs, (n) => plural(n, 'doc')), to: 'Vault', bg: 'ink' },
   ];
+  const all = every.filter((t) => isOn(off, t.to));
 
   const nothing = !(pieces ?? 0) && !(toBuy ?? 0) && !(docs ?? 0) && !tripN;
   return (
     <Screen tab="stuff" header={<TabHeader title="Stash" />}>
       {handle.length ? <Section title="Handle this" /> : null}
       {handle.length ? <Rise index={0}><Lines lines={handle} /></Rise> : null}
-      <Section title="The drawer" />
-      <StickerGrid items={all} />
+      {all.length ? <Section title="The drawer" /> : null}
+      {all.length ? <StickerGrid items={all} /> : null}
       {bad.length ? <Note>{`Could not read your ${bad[0]}. Pull down to retry.`}</Note> : null}
-      {nothing && !bad.length ? (
+      {nothing && !bad.length && (isOn(off, 'Wardrobe') || isOn(off, 'Vault')) ? (
         <Card>
           <T w={600} lh={22}>Empty drawer.</T>
           <T size={14} lh={19} color="sub" style={{ marginTop: 2, marginBottom: 12 }}>Start with one thing you own or one paper you would hate to lose.</T>
           <View style={{ gap: 8 }}>
-            <Btn label="Add a piece to the drip" to="ClothAdd" />
-            <Btn label="Add a document" kind="s" to="DocAdd" />
+            {isOn(off, 'Wardrobe') ? <Btn label="Add a piece to the drip" to="ClothAdd" /> : null}
+            {isOn(off, 'Vault') ? <Btn label="Add a document" kind="s" to="DocAdd" /> : null}
           </View>
         </Card>
       ) : null}

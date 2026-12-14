@@ -141,8 +141,9 @@ const places: Make = () => usePlaces.getState().saved.map((p) => ({
 const MAKERS: readonly Make[] = [people, habits, tasks, notes, events, medicines, gadgets, supplies, wardrobe, lists, goals, cards, words, journal, vault, places];
 
 /** Everything findable right now. */
-export function collect(): Item[] {
-  const out: Item[] = [...screenItems()];
+/** `off` is the list of switched-off places; their screens are left out. */
+export function collect(off: readonly string[] = []): Item[] {
+  const out: Item[] = [...screenItems(off)];
   for (const make of MAKERS) {
     try {
       out.push(...make());

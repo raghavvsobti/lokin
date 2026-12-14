@@ -85,7 +85,7 @@ describe('Search screen', () => {
     await type('water');
     expect(screen.getByText('Screens')).toBeTruthy();
     await type('theme');
-    expect(screen.getAllByLabelText(/^Theme\./).length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText(/^Settings\./).length).toBeGreaterThan(0);
     await type('pings');
     expect(screen.getAllByLabelText(/^Pings\./).length).toBeGreaterThan(0);
   });

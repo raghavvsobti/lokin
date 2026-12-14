@@ -7,7 +7,9 @@ async function startOnThisPhone(page: import('@playwright/test').Page, name = 'T
   await page.getByText('Start on this phone').click();
   await page.getByLabel('Name').fill(name);
   await page.getByText('Continue', { exact: true }).click();
-  await expect(page.getByText('Set your day').first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('What do you want lokin for?').first()).toBeVisible({ timeout: 15_000 });
+  await page.getByText('Next', { exact: true }).click();
+  await expect(page.getByText('Set your day').first()).toBeVisible();
 }
 
 const STEP_TITLES = ['Pick a habit to start', 'Birthdays', 'Lock lokin with your fingerprint?'];

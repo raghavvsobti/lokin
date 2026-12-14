@@ -17,6 +17,8 @@ import { live } from '@/lib/record';
 import { go } from '@/lib/routes';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { addDays, diffDays, now, useDayKey } from '@/lib/time';
+import { isOn } from '@/features/discover/catalog';
+import { useDiscover } from '@/features/discover/store';
 import { useStat } from '@/lib/stats';
 import { HERO, useTheme } from '@/theme';
 import { Btn, Card, EmptyState, Field, Group, Hero, Icon, IconBtn, Screen, Section, Sheet, T, TabHeader, toast } from '@/ui';
@@ -201,18 +203,21 @@ export default function People() {
   const sharing = useStat('squad.sharingWithMe') ?? 0;
   const exact = useNotifyStatus().exact;
   const onMap = all.filter((p) => p.city?.trim()).length;
-  const mapRow = <Group rows={[{ lead: <Icon name="pin" size={22} />, title: 'Where y’all at', sub: onMap ? `${plural(onMap, 'friend')} on the map` : 'Save a city for someone to pin them', trail: sharing ? `${sharing} sharing` : undefined, to: 'Map' }]} />;
+  const off = useDiscover((s) => s.off);
+  const mapRow = !isOn(off, 'Map') ? null : <Group rows={[{ lead: <Icon name="pin" size={22} />, title: 'Where y’all at', sub: onMap ? `${plural(onMap, 'friend')} on the map` : 'Save a city for someone to pin them', trail: sharing ? `${sharing} sharing` : undefined, to: 'Map' }]} />;
   // Kid birthdays this week (Q-D20). Kids get no wish: the row opens their profile.
   const week = useMemo(() => ({ from: today, to: addDays(today, 7) }), [today]);
   const kidDays = useStat('kids.birthdaysIn', week) ?? [];
-  const kidRows = kidDays.length ? (
+  const kidRows = kidDays.length && isOn(off, 'Kids') ? (
     <Group rows={kidDays.map((k) => {
       const n = diffDays(today, k.day);
       return { key: `${k.kidId}:${k.day}`, lead: <Icon name="gift" size={22} />, title: `${firstName(k.name)}’s birthday`, sub: n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`, trail: k.turns ? `turns ${k.turns}` : undefined, to: 'Kids' };
     })} />
   ) : null;
   const [held, setHeld] = useState<Person | null>(null);
-  const fromContactsRow = { lead: <Icon name="people" size={22} />, title: 'Add from contacts', sub: 'Swipe right to add, left to skip', to: 'ContactSwipe' };
+  const fromContactsRow = isOn(off, 'ContactSwipe') ? { lead: <Icon name="people" size={22} />, title: 'Add from contacts', sub: 'Swipe right to add, left to skip', to: 'ContactSwipe' } : null;
+  const rouletteRow = isOn(off, 'Roulette') ? { lead: <Icon name="call" size={22} />, title: 'Squad roulette', sub: 'Let fate pick who to call', to: 'Roulette' } : null;
+  const toolRows = [fromContactsRow, rouletteRow].filter((r): r is NonNullable<typeof r> => r !== null);
   const header = <TabHeader title="Squad" sub={squadLine(all, store.calls, today) || undefined} right={<IconBtn icon="plus" label="Add person" to="PersonAdd" />} />;
   const quick = <QuickSheet p={held} since={held ? daysSinceCall(store.calls, held.id, today) : null} onClose={() => setHeld(null)} />;
 
@@ -221,7 +226,7 @@ export default function People() {
       <Screen tab="people" header={header}>
         {kidRows}
         <EmptyState icon="heart" title="Your squad is empty." body="Add the people you would actually text back." action={{ label: 'Add someone', to: 'PersonAdd' }} />
-        <Group rows={[fromContactsRow]} />
+        {fromContactsRow ? <Group rows={[fromContactsRow]} /> : null}
       </Screen>
     );
   }
@@ -252,7 +257,7 @@ export default function People() {
       {ping ? <WhoToPing pick={ping} /> : null}
       {mapRow}
       {kidRows}
-      <Group rows={[fromContactsRow, { lead: <Icon name="call" size={22} />, title: 'Squad roulette', sub: 'Let fate pick who to call', to: 'Roulette' }]} />
+      {toolRows.length ? <Group rows={toolRows} /> : null}
       {next ? (
         <Group rows={[{ lead: <Icon name="gift" size={22} />, title: 'Next birthday', sub: `${next.p.name}, ${fmtDM(next.p.birthday)}`, trail: `in ${plural(next.n, 'day')}`, onPress: () => go('Person', { id: next.p.id }) }]} />
       ) : null}

@@ -26,6 +26,8 @@ import { useCalendar } from '@/features/calendar/store';
 import { go } from '@/lib/routes';
 import { syncHealthNow } from '@/features/glow/healthSync';
 import { BOWL, useCheckinNow } from '@/features/checkin/useOpen';
+import { isOn } from '@/features/discover/catalog';
+import { useDiscover } from '@/features/discover/store';
 import { useStat } from '@/lib/stats';
 import { minOf, useDayKey, useNow } from '@/lib/time';
 import { useTheme } from '@/theme';
@@ -151,7 +153,8 @@ export default function Glow() {
 
   const check = useCheckinNow();
   useEffect(() => { void syncHealthNow(); }, []);
-  const rows: RowSpec[] = [
+  const off = useDiscover((s) => s.off);
+  const all: RowSpec[] = [
     { lead: <Icon d={BOWL} size={22} />, title: 'Food and drinks', sub: check.left.length ? check.line : check.junk ? `${check.junk} junk ${check.junk === 1 ? 'meal' : 'meals'} this week` : 'Meals, drinks, haircuts', to: 'CheckIn' },
     { lead: <Icon d={GLOW_ICONS.cup} size={22} />, title: 'Sip check', sub: cups ? `Coffee and tea. ${plural(cups, 'cup')} today` : 'No cups yet today', to: 'Sips' },
     { lead: <Icon d={GLOW_ICONS.scissors} size={22} />, title: 'Fresh cuts', sub: salonSub, to: 'Salon' },
@@ -161,17 +164,21 @@ export default function Glow() {
     { lead: <Icon d={GLOW_ICONS.thermo} size={22} />, title: 'I feel sick', sub: sickSub, to: 'Sick' },
     { lead: <Icon d={GLOW_ICONS.cross} size={22} />, title: 'Emergency card', to: 'Emergency' },
   ];
+  // A place that is switched off leaves its row, card or section out.
+  const rows = all.filter((r) => isOn(off, r.to ?? ''));
 
   return (
     <Screen tab="health" gap={16} header={<TabHeader title="Glow" />}>
       <WeekSection />
-      <Rise i={0}><WaterCard /></Rise>
+      {isOn(off, 'Water') ? <Rise i={0}><WaterCard /></Rise> : null}
       <Rise i={1}><MealCard /></Rise>
-      <Rise i={2}><Section title="Medicine" right="See all" onRight={() => go('Medicine')} /></Rise>
-      <Rise i={3}>
-        <MedList taking={taking} expiring={expiring} empty={cabinet.length === 0} day={day} pill={pill} />
-      </Rise>
-      <Rise i={4}><Group rows={rows} /></Rise>
+      {isOn(off, 'Medicine') ? <Rise i={2}><Section title="Medicine" right="See all" onRight={() => go('Medicine')} /></Rise> : null}
+      {isOn(off, 'Medicine') ? (
+        <Rise i={3}>
+          <MedList taking={taking} expiring={expiring} empty={cabinet.length === 0} day={day} pill={pill} />
+        </Rise>
+      ) : null}
+      {rows.length ? <Rise i={4}><Group rows={rows} /></Rise> : null}
     </Screen>
   );
 }

@@ -11,7 +11,7 @@ export type Appearance = 'system' | 'light' | 'dark';
 /** The colour themes. The palettes live in `@/theme/themes`, in the same order. */
 export const THEME_IDS = ['bodega', 'matcha', 'blueprint', 'bubblegum', 'newsprint'] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
-export type OnboardingStep = 'name' | 'wake' | 'habits' | 'water' | 'birthdays' | 'lock' | 'perms';
+export type OnboardingStep = 'name' | 'use' | 'wake' | 'habits' | 'water' | 'birthdays' | 'lock' | 'perms';
 
 /** Where first-run onboarding stands and what it has collected so far. */
 export type OnboardingState = {

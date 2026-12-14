@@ -29,7 +29,7 @@ if (mode === 'empty') {
 await page.goto(`${base}/`);
 if (mode === 'sample') await page.getByText('Try with sample data').click();
 await page.waitForTimeout(2500);
-const TAB = { Main: '', People: 'squad', Health: 'glow', Cards: 'brain', Things: 'stash' };
+const TAB = { Main: '', People: 'squad', Health: 'glow', Cards: 'brain', Things: 'stash', More: 'more' };
 for (const r of routes) {
   const [target, ...taps] = r.split('@');
   const [name, q] = target.split('?');

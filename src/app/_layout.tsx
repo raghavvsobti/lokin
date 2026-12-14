@@ -10,6 +10,7 @@ import * as Clipboard from 'expo-clipboard';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { useDiscover } from '@/features/discover/store';
 import { launchOnce } from '@/features/shell/launch';
 import { LockEmergency } from '@/features/shell/LockEmergency';
 import { Gate } from '@/lib/gate';
@@ -33,7 +34,7 @@ if (Platform.OS === 'web' && typeof document !== 'undefined' && !document.getEle
 }
 
 /** Tab roots cross-fade, like a tab bar. Everything else slides in from the right. */
-const ROOTS = ['index', 'squad', 'glow', 'brain', 'stash'];
+const ROOTS = ['index', 'squad', 'glow', 'brain', 'stash', 'more'];
 
 /** A detail screen opened by a link without an item goes to its list, like `go()` does in the app. */
 function ListFallback() {
@@ -46,12 +47,23 @@ function ListFallback() {
   return null;
 }
 
+/** Remembers which places a person has opened, for the shortcuts row and the daily tip. */
+function Opened() {
+  const pathname = usePathname();
+  useEffect(() => {
+    const name = pathname.replace(/^\//, '').split('/')[0] ?? '';
+    if (name) useDiscover.getState().markOpened(name);
+  }, [pathname]);
+  return null;
+}
+
 function Nav() {
   const { c, dark, theme } = useTheme();
   return (
     <>
       <StatusBar style={dark ? 'light' : 'dark'} />
       <ListFallback />
+      <Opened />
       {/* A new theme remounts the screens so each one reads the new colours. */}
       <Stack key={theme} screenOptions={({ route }) => ({ headerShown: false, contentStyle: { backgroundColor: c.paper }, animation: ROOTS.includes(route.name) ? 'fade' : 'slide_from_right', animationDuration: ROOTS.includes(route.name) ? 160 : 260 })} />
     </>

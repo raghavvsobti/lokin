@@ -10,21 +10,23 @@ export const TAB_ROOTS = {
   Health: '/glow',
   Cards: '/brain',
   Things: '/stash',
+  More: '/more',
 } as const;
 
-export type TabKey = 'today' | 'people' | 'health' | 'learn' | 'stuff';
+export type TabKey = 'today' | 'people' | 'health' | 'learn' | 'stuff' | 'more';
 
-export const TABS: { key: TabKey; label: string; icon: 'today' | 'people' | 'health' | 'learn' | 'stuff'; root: keyof typeof TAB_ROOTS }[] = [
+export const TABS: { key: TabKey; label: string; icon: 'today' | 'people' | 'health' | 'learn' | 'stuff' | 'list'; root: keyof typeof TAB_ROOTS }[] = [
   { key: 'today', label: 'Today', icon: 'today', root: 'Main' },
   { key: 'people', label: 'Squad', icon: 'people', root: 'People' },
   { key: 'health', label: 'Glow', icon: 'health', root: 'Health' },
   { key: 'learn', label: 'Brain', icon: 'learn', root: 'Cards' },
   { key: 'stuff', label: 'Stash', icon: 'stuff', root: 'Things' },
+  { key: 'more', label: 'More', icon: 'list', root: 'More' },
 ];
 
 /** Every screen a notification, deep link or `go()` may open, by artboard name. */
 export const ROUTES: readonly string[] = [
-  'Main', 'People', 'Health', 'Cards', 'Things',
+  'Main', 'People', 'Health', 'Cards', 'Things', 'More', 'Yours',
   'AlarmEdit', 'Alarms', 'Body', 'Boost', 'Brief', 'Calendar', 'CarCheck', 'Capsule', 'CheckIn', 'ContactSwipe', 'Pixels', 'Roulette', 'CarLogAdd', 'CarPart', 'CardAdd', 'Celebrate',
   'ClothAdd', 'ClothItem', 'ClothPhotos', 'Dictionary', 'DocAdd', 'Emergency', 'EventAdd', 'Exercise', 'ExercisePick',
   'Fast', 'First', 'FitAdd', 'GadgetAdd', 'GadgetItem', 'Gadgets', 'GoalAdd', 'Goals', 'Grow', 'GymDay', 'GymPlan',

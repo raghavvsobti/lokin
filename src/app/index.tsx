@@ -21,6 +21,10 @@ import { useCountUp } from '@/features/today/useCountUp';
 import { nextUp, upNextLine } from '@/features/today/upNext';
 import { dueDate, isDoneNow, useTasks } from '@/features/tasks/store';
 import { useMedicine } from '@/features/medicine/store';
+import { isOn } from '@/features/discover/catalog';
+import { Shortcuts } from '@/features/discover/Shortcuts';
+import { TipCard } from '@/features/discover/TipCard';
+import { useDiscover } from '@/features/discover/store';
 import { AftercareCard } from '@/features/aftercare/Card';
 import { BOWL, useCheckinNow } from '@/features/checkin/useOpen';
 import { live } from '@/lib/record';
@@ -113,6 +117,8 @@ export default function Main() {
   const doseLog = useMedicine((st) => st.doses);
   const todayEvents = useStat('calendar.eventsOn', now);
   const [menu, setMenu] = useState<Habit | null>(null);
+  const off = useDiscover((st) => st.off);
+  const on = (id: string) => isOn(off, id);
 
   const list = data.habits.filter((h) => scheduledOn(h, now, modeDays)).sort((a, b) => a.time - b.time || a.order - b.order);
   // A skipped habit stays in the list, greyed, but leaves the count, the next up and the picks.
@@ -183,19 +189,17 @@ export default function Main() {
   const rows: RowSpec[] = [];
   if (narrow) rows.push({ lead: <Lead name="plus" />, title: 'Quick add', sub: 'Type it. We file it.', to: 'QuickAdd' });
   // Next event today or tomorrow only (spec 9).
-  if (event && event.day <= addDays(now, 1)) {
+  if (event && event.day <= addDays(now, 1) && on('Calendar')) {
     const when = event.time === null ? (event.day === now ? 'All day' : `${relDay(event.day, now)}, all day`) : event.day === now ? formatTime(event.time) : `${relDay(event.day, now)}, ${formatTime(event.time)}`;
     rows.push({ lead: <Lead name="cal" />, title: event.title, sub: when, to: 'Calendar' });
-  } else {
+  } else if (on('Calendar')) {
     // Always a way in, even with nothing coming up.
     rows.push({ lead: <Lead name="cal" />, title: 'Calendar', sub: 'Events, flights and fasts', to: 'Calendar' });
   }
-  rows.push(
-    { lead: <Lead name="tick" />, title: 'Tasks', sub: 'Things to finish', trail: open > 0 ? `${open} open` : undefined, to: 'Todo' },
-    { lead: <Lead name="bell" />, title: 'Reminders', sub: 'Things to remember', trail: dueToday > 0 ? `${dueToday} today` : undefined, to: 'Tasks' },
-  );
-  if (waterMl !== null && goalMl) rows.push({ lead: <Lead name="cup" />, title: 'Water', trail: `${litres(waterMl).replace(' L', '')} of ${litres(goalMl)}`, to: 'Water' });
-  rows.push({ lead: <Lead d={BOWL} />, title: 'Check-in', sub: checkin.line, trail: checkin.left.length ? `${checkin.left.length} left` : undefined, to: 'CheckIn' });
+  if (on('Todo')) rows.push({ lead: <Lead name="tick" />, title: 'Tasks', sub: 'Things to finish', trail: open > 0 ? `${open} open` : undefined, to: 'Todo' });
+  if (on('Tasks')) rows.push({ lead: <Lead name="bell" />, title: 'Reminders', sub: 'Things to remember', trail: dueToday > 0 ? `${dueToday} today` : undefined, to: 'Tasks' });
+  if (on('Water') && waterMl !== null && goalMl) rows.push({ lead: <Lead name="cup" />, title: 'Water', trail: `${litres(waterMl).replace(' L', '')} of ${litres(goalMl)}`, to: 'Water' });
+  if (on('CheckIn')) rows.push({ lead: <Lead d={BOWL} />, title: 'Check-in', sub: checkin.line, trail: checkin.left.length ? `${checkin.left.length} left` : undefined, to: 'CheckIn' });
   const doOne = (p: OneThing) => {
     setOne({ open: false, n: 0 });
     if (p.kind === 'habit' && p.id) {
@@ -204,11 +208,17 @@ export default function Main() {
     } else if (p.to) go(p.to);
   };
   const dosesLeft = doses ? doses.reduce((k, d) => k + Math.max(0, d.planned - d.taken), 0) : 0;
-  if (dosesLeft > 0) rows.push({ lead: <Lead name="pill" />, title: 'Medicine', sub: `${plural(dosesLeft, 'dose')} left today`, to: 'Medicine' });
+  if (dosesLeft > 0 && on('Medicine')) rows.push({ lead: <Lead name="pill" />, title: 'Medicine', sub: `${plural(dosesLeft, 'dose')} left today`, to: 'Medicine' });
   if (overdue && overdue.length > 0) rows.push({ lead: <Lead name="call" />, title: 'Calls', sub: `${overdue.length} overdue`, to: 'Squad' });
-  rows.push({ lead: <Lead name="pen" />, title: 'Journal', sub: pages && pages.length ? 'Written today' : 'Write today’s page', to: 'Journal' });
+  if (on('Journal')) rows.push({ lead: <Lead name="pen" />, title: 'Journal', sub: pages && pages.length ? 'Written today' : 'Write today’s page', to: 'Journal' });
   // A total note count says nothing about today (absurd item 21): the row has no trail.
-  rows.push({ lead: <Lead name="doc" />, title: 'Notes', sub: 'Lists, sketches, loose thoughts', to: 'Notes' });
+  if (on('Notes')) rows.push({ lead: <Lead name="doc" />, title: 'Notes', sub: 'Lists, sketches, loose thoughts', to: 'Notes' });
+
+  const only: RowSpec[] = [
+    { lead: <Lead name="stuff" />, title: 'Year in pixels', sub: 'Your year, one square a day', to: 'Pixels' },
+    { lead: <Lead name="lock" />, title: 'Time capsule', sub: 'Write to future you', to: 'Capsule' },
+    { lead: <Lead name="people" />, title: 'Squad roulette', sub: 'Let fate pick who to call', to: 'Roulette' },
+  ].filter((r) => on(r.to));
 
   const heroBg = HERO_BG[part];
   const empty = data.habits.length === 0;
@@ -247,14 +257,17 @@ export default function Main() {
                     {up ? <T size={15} lh={20} w={600} accessibilityLabel={upNextLine(up)}>{upNextLine(up)}</T> : null}
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 }}>
                       <T size={15} lh={20} color="sub">{`${formatDay(now, 'long')}.`}</T>
+                      {on('Modes') ? (
                       <Pressable onPress={() => go('Modes')} accessibilityRole="link" accessibilityLabel={`Day mode, ${MODE_CHIP[mode]}`} hitSlop={8} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center' }}>
                         <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14, backgroundColor: ON_HERO }}><T size={14} lh={18} w={600} color="#fbf8f1">{MODE_CHIP[mode]}</T></View>
                       </Pressable>
+                      ) : null}
                     </View>
                   </View>
                 </View>
               </Hero>
             </Rise>
+            <Shortcuts />
             <Rise i={1} style={{ gap: 12 }}>
               <Section title={nextId ? 'Next up' : active.length ? 'All ticked' : list.length ? 'All skipped' : 'Today'} />
               <Card padH={0} padV={8} style={{ paddingLeft: 8, paddingRight: 16 }}>
@@ -269,18 +282,19 @@ export default function Main() {
           </>
         )}
         <AftercareCard />
-        <Rise i={3} style={{ gap: 12 }}>
-          <Section title="The rest" />
-          <Group rows={rows} />
-        </Rise>
-        <Rise i={4} style={{ gap: 12 }}>
-          <Section title="Only in lokin" />
-          <Group rows={[
-            { lead: <Lead name="stuff" />, title: 'Year in pixels', sub: 'Your year, one square a day', to: 'Pixels' },
-            { lead: <Lead name="lock" />, title: 'Time capsule', sub: 'Write to future you', to: 'Capsule' },
-            { lead: <Lead name="people" />, title: 'Squad roulette', sub: 'Let fate pick who to call', to: 'Roulette' },
-          ]} />
-        </Rise>
+        {empty ? null : <TipCard />}
+        {rows.length ? (
+          <Rise i={3} style={{ gap: 12 }}>
+            <Section title="The rest" />
+            <Group rows={rows} />
+          </Rise>
+        ) : null}
+        {only.length ? (
+          <Rise i={4} style={{ gap: 12 }}>
+            <Section title="Only in lokin" />
+            <Group rows={only} />
+          </Rise>
+        ) : null}
         <HabitSheet name={menu?.name ?? ''} open={!!menu} onClose={() => setMenu(null)}
           skip={menu ? (isSkipped(data, menu.id, now) ? 'undo' : isDone(data, menu.id, now) ? null : 'skip') : null}
           onSkip={() => {

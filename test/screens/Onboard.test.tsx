@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 
 import Onboard from '@/app/Onboard';
+import { useDiscover } from '@/features/discover/store';
 import { registry } from '@/lib/registry';
 import { empty, setSettings, useSettings, type OnboardingStep } from '@/lib/settings';
 import { freshOnboarding } from '@/features/shell/start';
@@ -25,10 +26,32 @@ beforeEach(async () => {
 });
 
 describe('Onboard', () => {
+  it('FIND-Onboard-10 the what-for step starts with everything picked, and leaving it with Fasting off switches Fast off', async () => {
+    at('use');
+    await renderScreen(<Onboard />);
+    expect(screen.getByText('What do you want lokin for?')).toBeTruthy();
+    expect(screen.getByText(/1 of 5/)).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'Fasting', checked: true })).toBeTruthy();
+    await fireEvent.press(screen.getByText('Fasting'));
+    expect(screen.getByRole('checkbox', { name: 'Fasting', checked: false })).toBeTruthy();
+    await fireEvent.press(screen.getByText('Next'));
+    expect(useDiscover.getState().off).toEqual(['Fast']);
+    expect(useSettings.getState().onboarding?.step).toBe('wake');
+  });
+
+  it('FIND-Onboard-11 Skip on the what-for step leaves everything on', async () => {
+    at('use');
+    await renderScreen(<Onboard />);
+    await fireEvent.press(screen.getByText('Fasting'));
+    await fireEvent.press(screen.getByText('Skip'));
+    expect(useDiscover.getState().off).toEqual([]);
+    expect(useSettings.getState().onboarding?.step).toBe('wake');
+  });
+
   it('START-Onb-01 starts at wake with progress', async () => {
     at('wake');
     await renderScreen(<Onboard />);
-    expect(screen.getByText(/1 of 4/)).toBeTruthy();
+    expect(screen.getByText(/2 of 5/)).toBeTruthy();
     expect(screen.getByText('Set your day')).toBeTruthy();
     expect(screen.getByLabelText('More water')).toBeTruthy();
   });

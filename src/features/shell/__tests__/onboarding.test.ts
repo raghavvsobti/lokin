@@ -30,11 +30,11 @@ describe('login', () => {
     expect(useSettings.getState().name).toBe('');
   });
 
-  it('START-Login-04 trims the name and begins onboarding at wake', () => {
+  it('START-Login-04 trims the name and begins onboarding at the what-for step', () => {
     expect(startOnThisPhone('  Sam  ')).toBeNull();
     const s = useSettings.getState();
     expect(s).toMatchObject({ name: 'Sam', mode: 'local' });
-    expect(s.onboarding?.step).toBe('wake');
+    expect(s.onboarding?.step).toBe('use');
     expect(s.createdAt).not.toBeNull();
   });
 

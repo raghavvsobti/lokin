@@ -3,6 +3,7 @@ import { Bio, bio, pin, unlockWays } from '@/lib/bio';
 import { cloudConfigured, deleteAccount, signOut as cloudSignOut, syncNow, useCloud } from '@/lib/cloud';
 import { useBoost } from '@/features/boost/store';
 import { useCheckin } from '@/features/checkin/store';
+import { useDiscover } from '@/features/discover/store';
 import '@/features/kids/selectors';
 import '@/features/alarms/selectors';
 import Constants from 'expo-constants';
@@ -53,6 +54,7 @@ export default function Settings() {
   const { c } = useTheme();
   const s = useSettings();
   const alarmsOn = useStat('alarms.onCount');
+  const switchedOff = useDiscover((d) => d.off.length);
   const boostOn = useBoost((b) => b.on);
   const boostPer = useBoost((b) => b.perDay);
   const checkOn = useCheckin((c) => c.on);
@@ -153,6 +155,7 @@ export default function Settings() {
         { lead: ic('check'), title: 'Check-in', sub: 'Meals, drinks, haircuts', trail: checkOn ? 'On' : 'Off', to: 'CheckIn' },
       ]} />
       <Section title="Make it yours" />
+      <Group rows={[{ lead: ic('check'), title: 'Your lokin', sub: switchedOff > 0 ? `${switchedOff} switched off` : 'Everything is on', to: 'Yours' }]} />
       <Card padH={16} padV={2}>
         <Row first title="Theme" trail={themeOf(s.theme).label} onPress={() => setOpen('theme')} />
         <Row title="Appearance" trail={toLook[s.appearance]} onPress={() => setOpen('looks')} />

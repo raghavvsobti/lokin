@@ -12,8 +12,8 @@ import { HAVES, useCalendar, type Have } from '@/features/calendar/store';
 import { reconcile } from '@/lib/notify';
 import { back, go } from '@/lib/routes';
 import { useStat } from '@/lib/stats';
-import { relDay } from '@/lib/format';
-import { addDays, isDay, useDayKey, type Day } from '@/lib/time';
+import { plural } from '@/lib/format';
+import { addDays, diffDays, isDay, useDayKey, type Day } from '@/lib/time';
 import { Btn, Card, ConfirmSheet, EmptyState, Field, Group, H2, Header, Labeled, Note, Screen, Section, Seg, Sheet, T, Toggles, toast } from '@/ui';
 
 /** Artboard: design/screens/Fast.dc.html */
@@ -35,6 +35,9 @@ function RenameSheet({ name, onSave, onClose }: { name: string; onSave: (n: stri
   );
 }
 
+/** How far off a fast day is. Always a count, so the row never repeats the date it already spells out. */
+const away = (d: Day, today: Day): string => { const n = diffDays(today, d); return n <= 0 ? 'Today' : n === 1 ? 'Tomorrow' : `in ${plural(n, 'day')}`; };
+
 export default function Fast() {
   const { id, raw: rawParam } = useLocalSearchParams<{ id?: string; raw?: string }>();
   const today = useDayKey();
@@ -55,7 +58,7 @@ export default function Fast() {
         {list.length ? (
           <Group rows={list.map(({ rule: r, next }) => ({
             key: r.id, lead: 'moon' as const, title: r.name,
-            sub: next ? `${relDay(next.date, today)}, ${longDay(next.date)}` : 'No day coming up',
+            sub: next ? `${away(next.date, today)}, ${longDay(next.date)}` : 'No day coming up',
             onPress: () => go('Fast', next ? { id: r.id, raw: next.raw } : { id: r.id }),
           }))} />
         ) : (

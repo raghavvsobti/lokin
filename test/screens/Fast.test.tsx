@@ -208,4 +208,13 @@ describe('Fasting, a way in', () => {
     await renderScreen(<Main />);
     expect(screen.getByText('Events, flights and fasts')).toBeTruthy();
   });
+
+  it('GLOW-Fast-43 the list says how far each fast is once, never the same date twice', async () => {
+    useCalendar.setState(seed(Date.now()));
+    params({});
+    await renderScreen(<Fast />);
+    const subs = screen.getAllByText(/^(Today|Tomorrow|in \d+ days), /);
+    expect(subs.length).toBe(2);
+    for (const n of subs) expect(String(n.props.children)).toMatch(/^[^,]+, [A-Za-z]+,? /);
+  });
 });

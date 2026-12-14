@@ -132,4 +132,16 @@ describe('Habit', () => {
     expect(within(screen.getByText('days now').parent!).getByText('4')).toBeTruthy();
     expect(screen.getByText('Day 7 is 3 days away.')).toBeTruthy();
   });
+
+  it('TODAY-Habit-30 skipping is explained before you do it, and the alarm row shows the time it rings', async () => {
+    const { h } = setup('2026-12-10T09:00');
+    const a = create({ ...newAlarm({ label: 'Gym', timeMin: h.time - 10, habitId: 'h1', ping: 'habit' }) } as never) as never as { id: string };
+    useAlarms.setState({ alarms: [a] as never });
+    await renderScreen(<Habit />);
+    expect(screen.getByText('Sick or away? Skip today. It will not count as missed.')).toBeTruthy();
+    expect(screen.getByText('6:50 am')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Skip today'));
+    expect(screen.queryByText('Sick or away? Skip today. It will not count as missed.')).toBeNull();
+    expect(screen.getByText('Skipped days do not count as missed. Your streak holds.')).toBeTruthy();
+  });
 });

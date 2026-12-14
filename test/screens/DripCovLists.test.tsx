@@ -8,6 +8,7 @@ import Packing from '@/app/Packing';
 import { addToList } from '@/features/supplies/actions';
 import { useSupplies } from '@/features/supplies/store';
 import { useLists } from '@/features/lists/store';
+import { useWardrobe } from '@/features/wardrobe/store';
 import { registry } from '@/lib/registry';
 import { ToastHost } from '@/ui';
 import { act, fireEvent, renderScreen, screen } from '../render';
@@ -272,6 +273,25 @@ describe('Packing', () => {
     await unmount();
     await renderScreen(<Packing />);
     expect(screen.getByLabelText('Hat, packed').props.accessibilityState.checked).toBe(true);
+  });
+
+  it('DRIP-Packing-30 From your drip adds the picked pieces by name, marks the wash and leaves out what is already listed', async () => {
+    useWardrobe.setState({ items: [], fits: [], wears: [], draft: [] } as never);
+    const tee = useWardrobe.getState().add({ name: 'White tee', cat: 'Shirt', color: '#ffffff', size: 'M', count: 1, season: 'All year', brand: '', photos: [] });
+    useWardrobe.getState().add({ name: 'Blue jeans', cat: 'Jeans', color: '#51688a', size: '32', count: 1, season: 'All year', brand: '', photos: [] });
+    useWardrobe.getState().setWash(tee, '2026-12-14');
+    trip('Goa', '2026-12-20', '2026-12-22', [{ name: 'Hat' }]);
+    await renderScreen(<Packing />);
+    await fireEvent.press(screen.getByText('From your drip'));
+    expect(screen.getByText('Pick what you are taking')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'White tee, in the wash' }));
+    await fireEvent.press(screen.getByText('Add 1'));
+    const items = useLists.getState().trips[0].items;
+    expect(items.map((i) => i.name)).toEqual(['Hat', 'White tee']);
+    expect(items[1]).toMatchObject({ source: 'wardrobe', sub: 'In the wash', refIds: [tee] });
+    await fireEvent.press(screen.getByText('From your drip'));
+    expect(screen.queryByRole('checkbox', { name: 'White tee, in the wash' })).toBeNull();
+    expect(screen.getByRole('checkbox', { name: 'Blue jeans' })).toBeTruthy();
   });
 
   it('DRIP-Packing-12 with templates saved, New trip offers Start from a template', async () => {

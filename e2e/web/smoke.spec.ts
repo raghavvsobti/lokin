@@ -7,7 +7,7 @@ test('first run: Login leads with one path, Start on this phone, into onboarding
   await page.getByText('Start on this phone').click();
   await page.getByLabel('Name').fill('Test');
   await page.getByText('Continue', { exact: true }).click();
-  await expect(page.getByText('When do you wake up?')).toBeVisible();
+  await expect(page.getByText('Set your day')).toBeVisible();
 });
 
 test('signed-in user sees Today and every tab opens', async ({ app }) => {

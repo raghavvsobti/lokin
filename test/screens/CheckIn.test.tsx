@@ -19,24 +19,55 @@ beforeEach(() => {
 });
 
 describe('Check-in', () => {
-  it('GLOW-CheckIn-10 a meal needs healthy, okay or junk: Save without it is refused with a reason', async () => {
+  it('GLOW-CheckIn-10 typing what it was saves nothing until a tag is tapped, and the card says one tap saves', async () => {
     await renderScreen(<CheckIn />);
     await fireEvent.changeText(screen.getByLabelText('What you had for lunch'), 'Biryani');
-    const saves = screen.getAllByText('Save');
-    await fireEvent.press(saves[0]!);
-    expect(screen.getByText('Pick healthy, okay or junk.')).toBeTruthy();
     expect(useCheckin.getState().days).toEqual([]);
+    expect(screen.getAllByText('One tap saves. Say what it was if you like.').length).toBeGreaterThan(0);
+    expect(screen.queryAllByText('Save')).toHaveLength(0);
   });
 
-  it('GLOW-CheckIn-11 lunch saved with what and Junk moves to Answered with a Change link', async () => {
+  it('GLOW-CheckIn-11 one tap on Junk saves lunch with what was typed and moves it to Answered with a Change link', async () => {
     await renderScreen(<CheckIn />);
     await fireEvent.changeText(screen.getByLabelText('What you had for lunch'), 'Biryani');
     await fireEvent.press(screen.getAllByText('Junk')[1]!);
-    await fireEvent.press(screen.getAllByText('Save')[1]!);
     const lunch = useCheckin.getState().days.find((d) => d.day === today)!.meals.lunch!;
     expect(lunch).toMatchObject({ what: 'Biryani', food: 'Junk', skipped: false });
     expect(screen.getByText('Biryani. Junk')).toBeTruthy();
     expect(screen.queryByLabelText('What you had for lunch')).toBeNull();
+  });
+
+  it('GLOW-CheckIn-22 a skipped meal opened with Change needs a tag again: Save is refused with a reason', async () => {
+    await renderScreen(<CheckIn />);
+    await fireEvent.press(screen.getAllByText('Skipped it')[0]!);
+    await fireEvent.press(screen.getAllByText('Change')[0]!);
+    await fireEvent.press(screen.getByText('Save'));
+    expect(screen.getByText('Pick healthy, okay or junk.')).toBeTruthy();
+    expect(useCheckin.getState().days[0]!.meals.breakfast).toMatchObject({ skipped: true });
+    await fireEvent.press(screen.getAllByText('Okay')[0]!);
+    expect(useCheckin.getState().days[0]!.meals.breakfast).toMatchObject({ skipped: false, food: 'Okay' });
+  });
+
+  it('GLOW-CheckIn-23 a whole day is five taps: drinks, three meals and Neither', async () => {
+    useTestClock(`${today}T22:00:00`, 'Asia/Dubai');
+    await renderScreen(<CheckIn />);
+    await fireEvent.press(screen.getByText('None'));
+    await fireEvent.press(screen.getAllByText('Healthy')[0]!);
+    await fireEvent.press(screen.getAllByText('Okay')[0]!);
+    await fireEvent.press(screen.getByText('Neither'));
+    await fireEvent.press(screen.getAllByText('Junk')[0]!);
+    const d = useCheckin.getState().days.find((x) => x.day === today)!;
+    expect(d.drinks).toBe('None');
+    expect(Object.keys(d.meals).sort()).toEqual(['breakfast', 'dinner', 'lunch']);
+    expect(d.groom).toEqual([]);
+    expect(screen.getByText('All answered. See you tomorrow.')).toBeTruthy();
+  });
+
+  it('GLOW-CheckIn-24 This week shows a seven day strip of meals with a spoken label per day', async () => {
+    useCheckin.getState().answerMeal(today, 'breakfast', { what: '', food: 'Junk', skipped: false });
+    await renderScreen(<CheckIn />);
+    expect(screen.getByLabelText('Sun: breakfast junk, lunch not logged, dinner not logged')).toBeTruthy();
+    expect(screen.getAllByLabelText(/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun): breakfast/)).toHaveLength(7);
   });
 
   it('GLOW-CheckIn-12 Skipped it needs no pick', async () => {
@@ -58,8 +89,8 @@ describe('Check-in', () => {
     await fireEvent.press(screen.getAllByText('Answer now')[0]!);
     await fireEvent.press(screen.getByText('Haircut'));
     await fireEvent.press(screen.getByText('Beard trim'));
-    // Cards run breakfast, lunch, haircut, dinner, so the haircut Save is the third.
-    await fireEvent.press(screen.getAllByText('Save')[2]!);
+    // Only the haircut card has a Save button: meals save on one tap.
+    await fireEvent.press(screen.getByText('Save'));
     expect(useCheckin.getState().days[0]!.groom).toEqual(['Haircut', 'Beard trim']);
     const visits = live(useSalon.getState().visits).filter((v) => v.date === today);
     expect(visits).toHaveLength(1);
@@ -70,7 +101,7 @@ describe('Check-in', () => {
   it('GLOW-CheckIn-15 grooming Save with nothing picked is refused, Neither is an answer', async () => {
     await renderScreen(<CheckIn />);
     await fireEvent.press(screen.getAllByText('Answer now')[0]!);
-    await fireEvent.press(screen.getAllByText('Save')[2]!);
+    await fireEvent.press(screen.getByText('Save'));
     expect(screen.getByText('Pick one, or tap Neither.')).toBeTruthy();
     await fireEvent.press(screen.getByText('Neither'));
     expect(useCheckin.getState().days[0]!.groom).toEqual([]);

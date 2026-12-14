@@ -36,6 +36,8 @@ export default function GadgetItem() {
   const [when, setWhen] = useState<string | null>(null);
   const [problem, setProblem] = useState('');
 
+  // No id: the layout is already sending us to the list, so show nothing instead of flashing an error.
+  if (!g && !id) return <Screen tab="stuff">{null}</Screen>;
   if (!g) return <Gone title="Gadget" line="This gadget is gone." back={{ label: 'Tech flex', to: 'Gadgets' }} />;
   const title = gadgetTitle(g);
   const edit = () => go('GadgetAdd', { id: g.id });

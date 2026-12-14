@@ -124,6 +124,7 @@ type Account = {
 | --- | --- | --- | --- | --- | --- |
 | START-Login-01 | P1 | unit | Fresh `useSettings` | Read `name` | It is the empty string |
 | START-Login-02 | P1 | component | No account on device | Render Login | "Unlock with fingerprint" is not rendered, "Start on this phone" is |
+| START-Login-20 | P1 | component | First launch | Render Login | One line lists what the app holds (habits, birthdays, water, meds, notes, reminders) |
 | START-Login-03 | P1 | component | Name field empty | Tap Start | "Add a name to start." shows, no state change |
 | START-Login-04 | P1 | component | Name is "  Sam  " | Submit | `settings.name` is "Sam", `onboarding.step` is `wake` |
 | START-Login-05 | P1 | unit | Name of 41 characters | Validate | Result is invalid |
@@ -396,7 +397,8 @@ type SettingsRecord = {
 | START-Settings-05 | P1 | component | Name empty | Render avatar | A person glyph shows, not an empty circle |
 | START-Settings-06 | P1 | component | Enrolled biometrics | Toggle App lock ON | Prompt called once and `appLock` true, and Gate does not prompt again |
 | START-Settings-07 | P1 | component | Not enrolled | Toggle App lock ON | Message shows and `appLock` stays false |
-| START-Settings-08 | P1 | component | Sign out | Tap | Confirm sheet shows. Cancel changes nothing |
+| START-Settings-30 | P1 | component | No account on this phone | Render | No Sign out row; Erase this phone stays |
+| START-Settings-08 | P1 | component | Sign out (signed in) | Tap | Confirm sheet shows. Cancel changes nothing |
 | START-Settings-09 | P1 | component | Sign out confirmed | Done | `signedIn` false, stores unchanged, route is Login |
 | START-Settings-10 | P1 | unit | Stores with data and scheduled pings | `eraseThisPhone()` | Every registered store equals `empty()`, cancel-all called, AsyncStorage has no `lokin.` key |
 | START-Settings-11 | P1 | component | Delete sheet | Type "delet", then " Delete " | Button disabled for "delet", enabled for " Delete " (trimmed, case-insensitive) |
@@ -625,6 +627,8 @@ type QuickUndo = { intent: QuickIntent, undo: () => void, expiresAt: number }
 | START-QuickAdd-21 | P1 | e2e (Playwright) | Empty app | Type "drank 500 ml", Save | Water shows 0.5 L and toast shows Undo |
 | START-QuickAdd-22 | P1 | e2e (Maestro) | Android | Type "remind me to stretch in 2 minutes" and wait | Notification arrives and lands in Inbox |
 | START-QuickAdd-40 | P1 | component | Field empty | Press Save | Buzzes once, nothing filed, red "Type something first.", gone once typed |
+| START-QuickAdd-41 | P1 | component | "call the plumber" | Save as a task | One task, no note, toast "Added to Tasks." |
+| START-QuickAdd-42 | P1 | component | "drank 500 ml" | Render | No Save as a task |
 
 ### Widget (`src/app/Widget.tsx`)
 - Purpose: preview of the home screen widgets (Next habit with Done, Water step, Tonight's birthday).
@@ -905,11 +909,11 @@ Stored inside `SettingsRecord` so it syncs with the account. Created habits use 
 
 | ID | Phase | Level | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
-| START-Onb-01 | P1 | component | Login name saved | Land | Step `wake` shows with "1 of 5" style progress |
+| START-Onb-01 | P1 | component | Login name saved | Land | Step `wake` shows with "1 of 4" style progress; the step also holds the water goal |
 | START-Onb-02 | P1 | component | Wake step | Pick 7:15 and Next | `wakeMinutes` 435 and step `habits` |
 | START-Onb-03 | P1 | component | Habits step | Pick 4 chips | The fourth is disabled with "Three is plenty for now." |
 | START-Onb-04 | P1 | component | Habits step | Add custom "Stretch" | Habit key saved and chip shows selected |
-| START-Onb-05 | P1 | component | Step `water` | Raise past 4 L | Stepper stops at 4 L |
+| START-Onb-05 | P1 | component | Step `wake` (water stepper) | Raise past 4 L | Stepper stops at 4 L |
 | START-Onb-06 | P1 | component | Any step | Back then Next | Earlier answers are kept |
 | START-Onb-07 | P1 | unit | Answers: wake 435, habits Wake and Gym, goal 3000 | `finishOnboarding()` | 2 habits exist, wake habit time 435, `water.goal` 3000, `onboarded` true |
 | START-Onb-08 | P1 | unit | Same answers | `finishOnboarding()` twice | Still 2 habits |
@@ -922,6 +926,7 @@ Stored inside `SettingsRecord` so it syncs with the account. Created habits use 
 | START-Onb-15 | P1 | component | Wake 2:00 am | Next | Warning "That is very early" shows, can continue |
 | START-Onb-16 | P1 | e2e (Playwright) | Fresh storage | Walk all steps with 2 habits | Today shows 2 habits with 0 streak and no Rohan, Asha, Kabir |
 | START-Onb-17 | P1 | e2e (Maestro) | Fresh install, Android | Walk all steps and grant notifications | Wake alarm appears in Alarms with the chosen time |
+| START-Onb-21 | P1 | component | Wake step | Next with nothing touched | Keeps 6:30 and the 2.5 L goal in one tap |
 | START-Onb-18 | P1 | component | Screen reader | Change step | Focus lands on the step title |
 | START-Onb-19 | P3 | e2e (Maestro) | Contacts granted with 3 birthdays | Import | 3 people saved with birthdays |
 | START-Onb-20 | P3 | component | Contacts denied | Tap Import | "No problem. Add them by hand later." shows |
@@ -1110,10 +1115,11 @@ Settings, Make it yours, Theme. Five themes: Bodega (default), Matcha, Blueprint
 
 | ID | Phase | Kind | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
-| START-Tour-01 | P1 | unit | Tour content | Read | Eight pages: welcome, five tabs, settings, send-off |
+| START-Tour-01 | P1 | unit | Tour content | Read | Seven pages: welcome, five tabs, settings |
+| START-Tour-04 | P1 | unit | Tour content | Read | No page says there is no cloud (sign-in exists) |
 | START-Tour-02 | P1 | unit | Each page | Checked | Short title, body, feature rows that each open a real screen |
 | START-Tour-03 | P1 | unit | All pages | Read | Every tab root and the main tools are covered |
-| START-Tour-10 | P1 | component | Tour | Opened | Step 1 of 8, Next and Skip, no Back |
+| START-Tour-10 | P1 | component | Tour | Opened | Step 1 of 7, Next and Skip, no Back |
 | START-Tour-11 | P1 | component | Tour | Next to the end | Last button leaves |
 | START-Tour-12 | P1 | component | Tour | Skip | Leaves |
 | START-Tour-13 | P1 | component | Tour | Swipe lands on page 3 | Progress shows step 3 |
@@ -1180,3 +1186,25 @@ Pings groups its switches under Your day, People and Housekeeping; Settings puts
 | SHELL-Pings-20 | P1 | component | Pings opens | Render | Headings Your day, People and Housekeeping, every switch under one of them |
 | SHELL-Settings-20 | P1 | component | Settings opens | Render | Sections run Nudges, Make it yours, Your stuff, About lokin, Exit doors |
 | SHELL-NameBox-01 | P1 | component | A long title | Render the name card | The input is multiline with no line cap and no fixed height |
+
+## Special features (14 Dec 2026)
+
+Three screens that use data the app already has. `Pixels` (Year in pixels): a 12 by 31 grid of the year, one square a day, coloured by a lens (Mood, Habits, Food, Sleep, Water, Drinks) through the stat `pixels.year`. `Capsule` (Time capsule): letters to future you, store `capsule` v2, sealed until their day (words hidden), a ping at 9 am when one opens. `Roulette` (Squad roulette): picks who to call, weighted to people you have not spoken to, with an opener line.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| SPECIAL-Pixels-01 | P1 | unit | Mood pages | Year | Each written day coloured; other years and future days left out |
+| SPECIAL-Pixels-02 | P1 | unit | Habit ticks | Year | 3+ green, 1 to 2 yellow, none red from the first tick on |
+| SPECIAL-Pixels-03 | P1 | unit | Check-in, sleep, water | Year | Food averaged, drinks on the night before, sleep and water by goal |
+| SPECIAL-Pixels-04 | P1 | unit | Pixels | Tally | Counts per level and the best green run |
+| SPECIAL-Pixels-10 | P1 | component | Screen | Switch lens | Legend follows the lens |
+| SPECIAL-Capsule-01 | P1 | unit | Dates | State | Sealed, ready, opened; wait line |
+| SPECIAL-Capsule-02 | P1 | unit | Sealed letter | Open early | Stays sealed until its day |
+| SPECIAL-Capsule-03 | P1 | unit | Sealed letter | Plan | Ping at 9 am on its day |
+| SPECIAL-Capsule-10 | P1 | component | Empty letter, then text | Seal it | Refused, then sealed for 6 months, words hidden |
+| SPECIAL-Capsule-11 | P1 | component | Day has come | Open it | Words show |
+| SPECIAL-Roulette-01 | P1 | unit | Fresh and stale friend | 400 spins | Stale wins most |
+| SPECIAL-Roulette-02 | P1 | unit | Respin | Pick | Never the same person; empty gives nobody |
+| SPECIAL-Roulette-03 | P1 | unit | Days | Lines | Silence line and opener |
+| SPECIAL-Roulette-10 | P1 | component | Squad of 3 | Spin | Lands, opener, open and spin again |
+| SPECIAL-Roulette-11 | P1 | component | Empty squad | Open | Says so |

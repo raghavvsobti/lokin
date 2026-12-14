@@ -16,6 +16,7 @@ import { useLists } from '@/features/lists/store';
 import { useWardrobe, type ClothInput } from '@/features/wardrobe/store';
 import { useVault } from '@/features/vault/store';
 import { registry } from '@/lib/registry';
+import { ToastHost } from '@/ui';
 import { act, fireEvent, renderScreen, screen } from '../render';
 import { useTestClock } from '../clock';
 import { queueImages } from '../mocks';
@@ -70,10 +71,12 @@ describe('Things', () => {
   it('DRIP-Things-06 DRIP-Things-08 a document is generic until names are on, and expired shows Expired', async () => {
     useVault.setState({ docs: [
       { id: 'a', createdAt: 0, updatedAt: 0, deletedAt: null, type: 'ID', expires: '2026-12-28', remind: '1m', car: false, dismissedAt: null, blob: null },
-      { id: 'b', createdAt: 0, updatedAt: 0, deletedAt: null, type: 'ID', expires: '2026-12-09', remind: '1m', car: false, dismissedAt: null, blob: null },
+      { id: 'b', createdAt: 0, updatedAt: 0, deletedAt: null, type: 'Insurance', expires: '2026-12-09', remind: '1m', car: false, dismissedAt: null, blob: null },
     ] } as never);
     await renderScreen(<Things />);
-    expect(screen.getAllByText('Document')).toHaveLength(2);
+    // Locked and names off: the type (already in the plain index) names the row, never the document.
+    expect(screen.getByText('ID document')).toBeTruthy();
+    expect(screen.getByText('Insurance')).toBeTruthy();
     expect(screen.getByText('18 days left')).toBeTruthy();
     expect(screen.getByText('Expired')).toBeTruthy();
   });
@@ -81,7 +84,7 @@ describe('Things', () => {
   it('DRIP-Things-09 dismissing an expired document removes the row', async () => {
     useVault.setState({ docs: [{ id: 'b', createdAt: 0, updatedAt: 0, deletedAt: null, type: 'ID', expires: '2026-12-09', remind: '1m', car: false, dismissedAt: null, blob: null }] } as never);
     await renderScreen(<Things />);
-    await fireEvent.press(screen.getByLabelText('Dismiss Document'));
+    await fireEvent.press(screen.getByLabelText('Dismiss ID document'));
     expect(screen.queryByText('Expired')).toBeNull();
     expect(useVault.getState().docs).toHaveLength(1);
   });
@@ -212,10 +215,10 @@ describe('ClothAdd', () => {
 });
 
 describe('ClothItem', () => {
-  it('DRIP-ClothItem-01 DRIP-ClothItem-02 no id and an unknown id say it is gone', async () => {
+  it('DRIP-ClothItem-01 DRIP-ClothItem-02 no id shows nothing (the layout redirects) and an unknown id says it is gone', async () => {
     useWardrobe.getState().add(piece());
     const { unmount } = await renderScreen(<ClothItem />);
-    expect(screen.getByText("This isn't here anymore.")).toBeTruthy();
+    expect(screen.queryByText("This isn't here anymore.")).toBeNull();
     await unmount();
     params({ id: 'nope' });
     await renderScreen(<ClothItem />);
@@ -232,6 +235,27 @@ describe('ClothItem', () => {
     expect(screen.getByText('1 wear')).toBeTruthy();
     await fireEvent.press(screen.getByText('Wore it today'));
     expect(screen.getByText('1 wear')).toBeTruthy();
+  });
+
+  it('DRIP-ClothItem-30 Wore it today toasts and offers To the wash, which puts the piece in the laundry', async () => {
+    const id = useWardrobe.getState().add(piece({ name: 'Tee' }));
+    params({ id });
+    await renderScreen(<><ClothItem /><ToastHost /></>);
+    expect(useWardrobe.getState().items[0].washUntil).toBeNull();
+    await fireEvent.press(screen.getByText('Wore it today'));
+    expect(screen.getByText('Tee: worn today.')).toBeTruthy();
+    await fireEvent.press(screen.getByText('To the wash'));
+    expect(useWardrobe.getState().items[0].washUntil).not.toBeNull();
+  });
+
+  it('DRIP-ClothItem-31 wearing a piece that is in the wash offers Mark clean', async () => {
+    const id = useWardrobe.getState().add(piece({ name: 'Tee' }));
+    useWardrobe.getState().setWash(id, '2026-12-14');
+    params({ id });
+    await renderScreen(<><ClothItem /><ToastHost /></>);
+    await fireEvent.press(screen.getByText('Wore it today'));
+    await fireEvent.press(screen.getByText('Mark clean'));
+    expect(useWardrobe.getState().items[0].washUntil).toBeNull();
   });
 
   it('DRIP-ClothItem-11 a piece in no fits says Nothing yet', async () => {

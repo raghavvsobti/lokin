@@ -324,6 +324,15 @@ describe('EventAdd', () => {
     expect(screen.getByLabelText('Remind me, At the time')).toBeTruthy();
   });
 
+  it('SQUAD-EventAdd-32 after 11 pm a fresh plan opens on tomorrow at 9 am with no warning', async () => {
+    useTestClock('2026-12-10T23:30:00', 'Asia/Kolkata');
+    await open();
+    expect(screen.queryByText('That reminder time has passed.')).toBeNull();
+    expect(screen.queryByText('This date has passed. No reminder will ring.')).toBeNull();
+    expect(screen.getByLabelText(/^Date, /).props.accessibilityLabel).toMatch(/Dec 11|11 Dec/);
+    expect(screen.getByLabelText(/^Time, /).props.accessibilityLabel).toMatch(/9:00/);
+  });
+
   it('SQUAD-EventAdd-30 a 200 character title wraps and Save stays reachable', async () => {
     await open();
     await type('x'.repeat(200));

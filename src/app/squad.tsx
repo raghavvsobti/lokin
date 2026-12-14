@@ -252,7 +252,7 @@ export default function People() {
       {ping ? <WhoToPing pick={ping} /> : null}
       {mapRow}
       {kidRows}
-      <Group rows={[fromContactsRow]} />
+      <Group rows={[fromContactsRow, { lead: <Icon name="call" size={22} />, title: 'Squad roulette', sub: 'Let fate pick who to call', to: 'Roulette' }]} />
       {next ? (
         <Group rows={[{ lead: <Icon name="gift" size={22} />, title: 'Next birthday', sub: `${next.p.name}, ${fmtDM(next.p.birthday)}`, trail: `in ${plural(next.n, 'day')}`, onPress: () => go('Person', { id: next.p.id }) }]} />
       ) : null}

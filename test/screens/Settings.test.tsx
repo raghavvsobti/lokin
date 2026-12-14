@@ -14,6 +14,7 @@ import { useNotes } from '@/features/notes/store';
 import { registry } from '@/lib/registry';
 import { empty, setSettings, useSettings } from '@/lib/settings';
 import { useInbox } from '@/lib/inbox';
+import { useCloud } from '@/lib/cloud';
 import { storage } from '@/lib/storage';
 import { eraseThisPhone } from '@/lib/erase';
 import { queuePicked, setAuth, wallDate } from '../mocks';
@@ -31,6 +32,7 @@ const auth = jest.requireMock('expo-local-authentication') as { authenticateAsyn
 beforeEach(async () => {
   await registry.whenHydrated();
   registry.resetAll();
+  useCloud.setState({ user: null });
   useSettings.setState({ ...empty(), mode: 'local', onboarded: true, name: 'Sam' });
   jest.clearAllMocks();
 });
@@ -73,7 +75,14 @@ describe('Settings', () => {
     expect(useSettings.getState().appLock).toBe(false);
   });
 
+  it('START-Settings-30 a phone with no account has no Sign out row to dead-end on', async () => {
+    await renderScreen(<Settings />);
+    expect(screen.queryByText('Sign out')).toBeNull();
+    expect(screen.getByText('Erase this phone')).toBeTruthy();
+  });
+
   it('START-Settings-08 asks before signing out, and cancel changes nothing', async () => {
+    useCloud.setState({ user: { id: 'u1', email: 'a@b.co', name: 'A' } as never });
     await renderScreen(<Settings />);
     await fireEvent.press(screen.getByText('Sign out'));
     expect(screen.getByText('Sign out of lokin?')).toBeTruthy();
@@ -82,6 +91,7 @@ describe('Settings', () => {
   });
 
   it('START-Settings-09 signing out keeps the data and opens Login', async () => {
+    useCloud.setState({ user: { id: 'u1', email: 'a@b.co', name: 'A' } as never });
     useHabits.getState().add({ name: 'Read', short: 'Read', time: 480, days: Array(7).fill(true), pauseIn: [], counts: true, icon: 'Book' });
     await renderScreen(<Settings />);
     await fireEvent.press(screen.getByText('Sign out'));

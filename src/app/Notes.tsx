@@ -2,10 +2,11 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useStat } from '@/lib/stats';
-import { plural } from '@/lib/format';
+import { ago, plural } from '@/lib/format';
+import { now } from '@/lib/time';
 import { go } from '@/lib/routes';
 import { HERO, useTheme } from '@/theme';
-import { EmptyState, Grid, Group, Header, IconBtn, Note as Hint, Screen, T } from '@/ui';
+import { EmptyState, Grid, Group, Header, IconBtn, Note as Hint, Screen, Section, T } from '@/ui';
 import { searchNotes, tagCounts } from '@/features/notes/format';
 import { FOLDER_BG, FolderSheet, FolderTile, NameSheet, NewFolderTile, newNote, SearchBar, Snippet, useDebounced } from '@/features/notes/parts';
 import '@/features/notes/selectors';
@@ -36,6 +37,7 @@ export default function Notes() {
     for (const n of live) if (n.folderId) m.set(n.folderId, (m.get(n.folderId) ?? 0) + 1);
     return m;
   }, [live]);
+  const recent = useMemo(() => [...live].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3), [live]);
   const searching = term.trim().length > 0 || q.trim().length > 0;
 
   return (
@@ -59,6 +61,15 @@ export default function Notes() {
             ))}
             <NewFolderTile onPress={() => setAdding(true)} />
           </Grid>
+          {recent.length ? (
+            <>
+              <Section title="Recent" />
+              <Group rows={recent.map((n) => ({
+                key: n.id, lead: n.locked ? 'lock' as const : undefined, title: n.title.trim() || 'New note',
+                sub: n.locked ? 'Opens with your phone lock' : ago(n.updatedAt, now()), chevron: true, onPress: () => go('NoteEdit', { id: n.id }),
+              }))} />
+            </>
+          ) : null}
           <Group rows={[
             { lead: 'tick', title: 'Open checklists', sub: 'Smart folder', trail: String(open), chevron: true, onPress: () => go('NoteList', { f: 'checklists' }) },
             { lead: 'bin', title: 'Recently deleted', sub: 'Gone after 30 days', trail: String(binned), chevron: true, onPress: () => go('NoteList', { f: 'deleted' }) },

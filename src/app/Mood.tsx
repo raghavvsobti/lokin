@@ -80,13 +80,22 @@ export default function MoodScreen() {
     }>
       <Rise index={0}>
         <Card>
-          <View style={{ alignItems: 'center', gap: 10, paddingVertical: 6 }}>
-            <MoodBlob mood={blobMood} />
-            <T title size={20} lh={26} w={700} center>{moodLook(blobMood).word}</T>
-            <T size={14} lh={19} color="sub" center>{isCurrent && todayMood ? 'Today' : isCurrent ? 'This month so far' : 'That month, mostly'}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <MoodBlob mood={blobMood} size={96} />
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <T title size={20} lh={26} w={700}>{moodLook(blobMood).word}</T>
+              <T size={14} lh={19} color="sub">{isCurrent && todayMood ? 'Today' : isCurrent ? 'This month so far' : 'That month, mostly'}</T>
+            </View>
           </View>
         </Card>
       </Rise>
+      {isCurrent && !todayMood ? (
+        <Card>
+          <T w={600} style={{ marginBottom: 10 }}>How is today?</T>
+          <MoodSeg value={null} onChange={(mo) => { saveDay(today, { mood: mo }); haptic.select(); }} />
+        </Card>
+      ) : null}
+      <Stats items={[{ n: counts.Good, t: 'good days' }, { n: counts.Okay, t: 'okay' }, { n: counts.Low, t: 'low' }]} />
       <Rise index={1}>
       <Card>
         <View style={{ gap: 6 }} accessibilityRole="grid" accessibilityLabel={`${monthName} moods`}>
@@ -125,13 +134,6 @@ export default function MoodScreen() {
         </View>
       </Card>
       </Rise>
-      {isCurrent && !todayMood ? (
-        <Card>
-          <T w={600} style={{ marginBottom: 10 }}>How is today?</T>
-          <MoodSeg value={null} onChange={(mo) => { saveDay(today, { mood: mo }); haptic.select(); }} />
-        </Card>
-      ) : null}
-      <Stats items={[{ n: counts.Good, t: 'good days' }, { n: counts.Okay, t: 'okay' }, { n: counts.Low, t: 'low' }]} />
       <Group rows={[{ title: 'Days with a page', trail: `${counts.pages} of ${days}` }, { title: 'On good days', sub: pattern(habits, entries) }]} />
       {counts.pages === 0 ? <Note>Empty month. Pick a mood or write a page.</Note> : null}
       {lows >= 8 ? <Note>Low for two weeks? Talk to someone you trust or a doctor.</Note> : null}

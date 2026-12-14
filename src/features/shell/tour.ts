@@ -22,13 +22,13 @@ export type TourStep = {
 export const TOUR: readonly TourStep[] = [
   {
     id: 'hello', hero: 'pop', icon: 'lock', kicker: 'Welcome',
-    title: 'Your whole life, one app.', body: 'Two minutes and you know where everything lives. Tap any row to jump there. Come back here any time from Settings.',
+    title: 'Your whole life, one app.', body: 'A quick map of where everything lives. Tap any row to jump there, or Skip. Come back any time from Settings.',
     features: [
       { icon: 'today', name: 'Five tabs at the bottom', line: 'Today, Squad, Glow, Brain and Stash. Each one is a corner of your life.', to: 'Main' },
       { icon: 'plus', name: 'The + on Today', line: 'Add anything fast: a task, a reminder, a habit, water. Type it like you would say it.', to: 'QuickAdd' },
       { icon: 'bell', name: 'The bell', line: 'Every ping lands here too, so a missed one is never gone.', to: 'Inbox' },
       { icon: 'face', name: 'Your initial, top right', line: 'Settings: pings, app lock, themes, backup.', to: 'Settings' },
-      { icon: 'lock', name: 'Stays on your phone', line: 'No account, no cloud. Your data lives here and only here.', to: 'Settings' },
+      { icon: 'lock', name: 'Stays on your phone', line: 'No account needed. Sign in later in Settings if you want sync.', to: 'Settings' },
     ],
   },
   {
@@ -106,14 +106,6 @@ export const TOUR: readonly TourStep[] = [
       { icon: 'finger', name: 'App lock', line: 'Fingerprint every time you open lokin.', to: 'Settings' },
       { icon: 'draw', name: 'Theme', line: 'Bodega, Matcha, Blueprint, Bubblegum, Newsprint. Light or dark.', to: 'Settings' },
       { icon: 'save', name: 'Export everything', line: 'One file with all your data. Keep a backup.', to: 'Settings' },
-    ],
-  },
-  {
-    id: 'go', hero: 'mint', icon: 'check', kicker: 'You are set',
-    title: 'Start small. Tick one thing.', body: 'Add one habit and one person today. The rest fills in as you go. This tour lives in Settings, "Take the tour".',
-    features: [
-      { icon: 'plus', name: 'Add your first habit', line: 'Water, a walk, ten pages. One is enough.', to: 'HabitAdd' },
-      { icon: 'people', name: 'Add your first person', line: 'The one you keep meaning to call.', to: 'PersonAdd' },
     ],
   },
 ];

@@ -16,6 +16,7 @@ beforeEach(() => {
 
 describe('Modes', () => {
   it('TODAY-Modes-06 Ends opens the list of end choices and a way to pick a date', async () => {
+    useToday.getState().setMode('Travel');
     await renderScreen(<Modes />);
     expect(screen.queryByText('In 3 days')).toBeNull();
     await fireEvent.press(screen.getByText('Ends'));
@@ -37,5 +38,13 @@ describe('Modes', () => {
     expect(others.every((n) => n.props.accessibilityState.checked === false)).toBe(true);
     // Every row is a full width tap target of 44 or more.
     for (const n of screen.getAllByRole('checkbox')) expect(n.props.style.minHeight).toBeGreaterThanOrEqual(44);
+  });
+
+  it('TODAY-Modes-10 in Normal there is nothing to end, so no Ends row; picking a mode brings it', async () => {
+    await renderScreen(<Modes />);
+    expect(screen.queryByText('Ends')).toBeNull();
+    await fireEvent.press(screen.getByText('Sick'));
+    // No habit pauses in Sick here, so it switches at once.
+    expect(screen.getByText('Ends')).toBeTruthy();
   });
 });

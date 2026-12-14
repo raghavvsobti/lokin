@@ -3,7 +3,7 @@ export type PingKind =
   | 'habit' | 'alarm' | 'task' | 'brief' | 'water' | 'medicine' | 'sip' | 'gym' | 'salon'
   | 'wish' | 'squad' | 'calendar' | 'manifest' | 'zen' | 'learn' | 'cards' | 'words'
   | 'reading' | 'goal' | 'screentime' | 'refill' | 'gadget' | 'car' | 'home' | 'vault'
-  | 'wardrobe' | 'packing' | 'recap' | 'checkin' | 'boost';
+  | 'wardrobe' | 'packing' | 'recap' | 'checkin' | 'boost' | 'capsule';
 
 /** Android channel families. The OS id is `<id>_v1` (D15). */
 export type ChannelId = 'alarm' | 'alarm_novib' | 'reminder' | 'silent' | 'medicine' | 'digest' | 'water';
@@ -62,6 +62,7 @@ export const KINDS: Record<PingKind, KindInfo> = {
   salon: k('GLOW', 'silent', 'headsUp', 10, { digest: true }),
   checkin: k('GLOW', 'reminder', 'checkin', 9),
   boost: k('GROW', 'digest', 'boost', 10),
+  capsule: k('GROW', 'reminder', 'headsUp', 6),
 };
 
 /** All kinds, in table order. */

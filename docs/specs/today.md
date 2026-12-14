@@ -233,6 +233,8 @@ type StreakPrefs = { target: 1 | 3 | 'all', settledThrough: DayKey }
 | TODAY-Streak-31 | P1 | component | 24 day streak | Render | Hero label "24 day streak, since 15 November" |
 | TODAY-Streak-32 | P1 | component | 7 habits | Render | Strip wraps to two rows, every flame at least 44 high |
 | TODAY-Streak-33 | P1 | component | Rest day mode, all paused | Render calendar | Cell label "rest", not "missed" |
+| TODAY-Streak-40 | P1 | unit | 3 habits, 1 or 2 or 3 ticked, none planned | Today line | "2 more habits light today." / "1 more habit lights today." / "Lit today. Come back tomorrow." / "Rest day. Your streak holds." |
+| TODAY-Streak-41 | P1 | component | 1 of 1 habit open today | Render | Hero line and freeze row "You earn one every 7 lit days" |
 | TODAY-Streak-34 | P1 | e2e (Playwright) | Demo on | Open Streak from Main chip | Streak shows same number as chip |
 | TODAY-Streak-60 | P1 | unit | Sample data | Each weekday | Day streak 24, today lit |
 | TODAY-Skip-01 | P1 | unit | Habit skipped today | `isSkipped` for today and yesterday | True today, false yesterday |
@@ -425,6 +427,7 @@ type ModeSpan = Rec & { mode: Mode, from: DayKey, to: DayKey, reason: 'user' | '
 | TODAY-Modes-07 | P1 | unit | Habit alarm, mode pauses habit | Reconcile | No notification scheduled for that day |
 | TODAY-Modes-08 | P1 | unit | Medicine alarm in Sick mode | Reconcile | Still scheduled |
 | TODAY-Modes-09 | P1 | component | Screen reader | Focus a row | Reads "Sick, Only medicine, water and rest, selected" |
+| TODAY-Modes-10 | P1 | component | Normal mode | Render, pick Sick | No Ends row in Normal; Ends appears once a mode is on |
 | TODAY-Modes-10 | P1 | e2e (Playwright) | Demo on | Pick Sick, return to Main | Main shows "Sick day" and paused habits message |
 | TODAY-Modes-11 | P1 | unit | Sick span from 2026-12-31 to 2027-01-01, and a second span ending 2026-12-31 | `modeFor('2027-01-01')` | Sick for the first span. Normal when only the second span exists |
 
@@ -516,6 +519,7 @@ type ModeSpan = Rec & { mode: Mode, from: DayKey, to: DayKey, reason: 'user' | '
 | TODAY-Habit-09 | P1 | component | Habit archived | Open by id | "Habit not found" and "Back to Today" button |
 | TODAY-Habit-10 | P1 | component | Name "Paath pooja", short "Pooja" | Render calendar sub | "Pooja: 4 of 5 so far." |
 | TODAY-Habit-11 | P1 | component | Tap the today tick button | Press | Today ticked, flame lit, streak +1 |
+| TODAY-Habit-30 | P1 | component | Open habit with an alarm | Render, Skip today | Skip explained before; alarm row shows its time; after skip the streak-holds note |
 | TODAY-Habit-12 | P1 | e2e (Playwright) | Demo on | Open Habit from Streak strip | Streak number equals strip number |
 | TODAY-Habit-13 | P4 | component | Screen reader | Focus stats | "24 days now" etc |
 
@@ -630,6 +634,8 @@ type Step = { id: string, title: string, doneAt: string | null }
 | TODAY-Todo-02 | P1 | component | A task | Tap the row | TodoEdit opens, task not ticked |
 | TODAY-Todo-03 | P1 | component | A task | Tap the circle | Ticked and snackbar with Undo |
 | TODAY-Todo-04 | P1 | component | Snackbar | Press Undo | Task open again |
+| TODAY-Todo-30 | P1 | component | Box at top | Type, Enter | Task added, toast with Undo, box clears |
+| TODAY-Todo-31 | P1 | component | Box at top | Add button, empty then typed | Empty files nothing; typed files one |
 | TODAY-Todo-05 | P1 | unit | Tasks: due tomorrow Low, due today High, no due, overdue | Sort | Overdue, today, tomorrow, no due |
 | TODAY-Todo-06 | P1 | component | Task due 3 days ago | Render | Sub shows "Late, 3d" |
 | TODAY-Todo-07 | P1 | unit | Task with 3 steps, 1 done | Complete task | All 3 steps done |
@@ -688,6 +694,9 @@ type Step = { id: string, title: string, doneAt: string | null }
 |---|---|---|---|---|---|
 | TODAY-TodoEdit-01 | P1 | component | New task, empty title | Render | Save looks enabled, pressing it is refused (see -40) |
 | TODAY-TodoEdit-02 | P1 | component | Add step "Pack bag" then Enter | Type | Step added, input stays focused |
+| TODAY-TodoEdit-30 | P1 | component | Saved task | Mark done | Done, toast with Undo, back to list |
+| TODAY-TodoEdit-31 | P1 | component | Done task / new task | Render | Reopen task; no Mark done on a new task |
+| TODAY-TodoEdit-32 | P1 | component | Task | Tap Tomorrow, Today, Today | Due set, switched, cleared |
 | TODAY-TodoEdit-03 | P1 | component | Step row | Accessibility action Delete step | Step removed |
 | TODAY-TodoEdit-04 | P1 | component | 3 steps | Drag step 3 to 1 | Order saved |
 | TODAY-TodoEdit-05 | P1 | component | Tap Due | Pick 2026-12-20 (mock picker) | Trail shows "Sunday, 20 December" |

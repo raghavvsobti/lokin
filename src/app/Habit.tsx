@@ -27,7 +27,7 @@ function Stat({ value, label }: { value: React.ReactNode; label: string }) {
 
 function alarmTrail(habitTime: number, alarmTime: number) {
   const d = habitTime - alarmTime;
-  if (d === 0) return 'At start';
+  if (d === 0) return 'Rings at start time';
   return d > 0 ? `${d} min before` : `${-d} min after`;
 }
 
@@ -84,13 +84,6 @@ export default function Habit() {
         </View>
       </Card>
 
-      <MonthCalendar sub={monthSub} cell={(k) => habitCell(data, h, k, modeDays, now)} />
-
-      <Group rows={[
-        { lead: <Lead name="bell" />, title: 'Alarm', trail: alarm ? (alarm.on ? alarmTrail(h.time, alarm.timeMin) : 'Off') : 'Add', onPress: () => go('AlarmEdit', alarm ? { id: alarm.id } : { habit: h.id }), chevron: true },
-        { lead: <Lead name="clock" />, title: 'Missed a tap?', sub: 'Fix yesterday until noon', trail: canFix ? (fixed ? 'Ticked' : 'Tick yesterday') : undefined, onPress: canFix ? fixYesterday : undefined },
-      ]} />
-
       {todayPlanned ? <Btn label={todayDone ? 'Ticked today. Tap to undo' : 'Tick today'} kind={todayDone ? 's' : undefined} onPress={() => { tickHabit(h.id, now); }} /> : null}
       {todayPlanned && !todayDone ? (
         <Btn label={skipped ? 'Skipped today. Undo skip' : 'Skip today'} kind="s" onPress={() => {
@@ -100,6 +93,15 @@ export default function Habit() {
         }} />
       ) : null}
       {skipped ? <T size={14} lh={19} color="sub" center>Skipped days do not count as missed. Your streak holds.</T> : null}
+      {todayPlanned && !todayDone && !skipped ? <T size={14} lh={19} color="sub" center>Sick or away? Skip today. It will not count as missed.</T> : null}
+
+      <MonthCalendar sub={monthSub} cell={(k) => habitCell(data, h, k, modeDays, now)} />
+
+      <Group rows={[
+        { lead: <Lead name="bell" />, title: 'Alarm', sub: alarm && alarm.on ? alarmTrail(h.time, alarm.timeMin) : undefined, trail: alarm ? (alarm.on ? formatTime(alarm.timeMin) : 'Off') : 'Add', onPress: () => go('AlarmEdit', alarm ? { id: alarm.id } : { habit: h.id }), chevron: true },
+        { lead: <Lead name="clock" />, title: 'Missed a tap?', sub: 'Fix yesterday until noon', trail: canFix ? (fixed ? 'Ticked' : 'Tick yesterday') : undefined, onPress: canFix ? fixYesterday : undefined },
+      ]} />
+
       <T size={14} lh={19} color="sub" center>{`Day ${nextMilestone(n)} is ${plural(Math.max(0, nextMilestone(n) - n), 'day')} away.`}</T>
     </Screen>
   );

@@ -16,6 +16,12 @@ export const REMIND_LABEL: Record<RemindKey, string> = {
   '6m': '6 months before',
 };
 
+/**
+ * What Stash may call a document while the vault is locked and names are off. The type already sits in the
+ * plain index (never the name, number or file), so this says no more than the index does.
+ */
+export const DOC_KIND: Record<DocType, string> = { ID: 'ID document', Ticket: 'Ticket', Insurance: 'Insurance', Bill: 'Bill' };
+
 /** The choices a type offers. Tickets also get the short ones. */
 export const remindChoices = (type: DocType): RemindKey[] => (type === 'Ticket' ? ['1d', '1w', '1m', '3m', '6m'] : ['1m', '3m', '6m']);
 

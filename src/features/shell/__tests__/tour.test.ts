@@ -4,8 +4,8 @@ import { THEMES } from '@/theme';
 import { TOUR } from '../tour';
 
 describe('tour content', () => {
-  it('START-Tour-01 eight pages: welcome, the five tabs in dock order, settings, send-off', () => {
-    expect(TOUR.map((s) => s.id)).toEqual(['hello', 'today', 'squad', 'glow', 'brain', 'stash', 'yours', 'go']);
+  it('START-Tour-01 seven pages: welcome, the five tabs in dock order, settings', () => {
+    expect(TOUR.map((s) => s.id)).toEqual(['hello', 'today', 'squad', 'glow', 'brain', 'stash', 'yours']);
   });
 
   it('START-Tour-02 every page has a short title, a body, features that each open a real screen, and no em dashes', () => {
@@ -20,6 +20,10 @@ describe('tour content', () => {
       }
       expect(`${s.title}${s.body}`).not.toMatch(/—/);
     }
+  });
+
+  it('START-Tour-04 no page claims there is no cloud, since sign-in exists', () => {
+    expect(JSON.stringify(TOUR)).not.toMatch(/no cloud/i);
   });
 
   it('START-Tour-03 the tour covers every tab root and the main tools', () => {

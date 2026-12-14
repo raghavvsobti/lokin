@@ -10,7 +10,7 @@ import { live } from '@/lib/record';
 import { go } from '@/lib/routes';
 import { diffDays, useDayKey, type Day } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
-import { Check, Card, ConfirmSheet, EmptyState, Header, Hero, IconBtn, Note, Screen, Seg, T, toast, Track } from '@/ui';
+import { Check, Card, ConfirmSheet, EmptyState, Field, Header, Hero, IconBtn, Note, Screen, Seg, T, toast, Track } from '@/ui';
 
 /** Artboard: design/screens/Todo.dc.html. Tasks: work to finish, with steps. */
 
@@ -50,6 +50,9 @@ function TaskRow({ t, first, today }: { t: TodoT; first: boolean; today: Day }) 
 export default function Todo() {
   const [seg, setSeg] = useState<(typeof SEGS)[number]>('To do');
   const [clearing, setClearing] = useState(false);
+  const [draft, setDraft] = useState('');
+  const addTodo = useTasks((s) => s.addTodo);
+  const removeTodo = useTasks((s) => s.removeTodo);
   const today = useDayKey();
   const all = useTasks((s) => s.todos);
   const clearDone = useTasks((s) => s.clearDone);
@@ -59,6 +62,16 @@ export default function Todo() {
   const open = side.filter((t) => t.doneAt === null);
   const done = side.filter((t) => t.doneAt !== null).sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0));
   const rows = seg === 'Done' ? done : sortOpen(open, today);
+  // One line at the top: type, Enter, done. The full form is one tap away on the row.
+  const quickAdd = () => {
+    const title = draft.trim();
+    if (!title) return;
+    const id = addTodo({ title: title.slice(0, 120) });
+    setDraft('');
+    setSeg('To do');
+    haptic.tap();
+    toast('Added. Tap it to set a date.', { action: { label: 'Undo', onPress: () => removeTodo(id) } });
+  };
   const stepsDone = main ? main.steps.filter((s) => s.doneAt !== null).length : 0;
 
   return (
@@ -76,6 +89,12 @@ export default function Todo() {
           </Hero>
         </Pressable>
       ) : null}
+      <Card padH={16} padV={4}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Field value={draft} onChangeText={(t) => setDraft(t.replace(/[\r\n]+/g, ' '))} placeholder="Add a task" accessibilityLabel="Task title" returnKeyType="done" blurOnSubmit onSubmitEditing={quickAdd} maxLength={120} style={{ flex: 1, minHeight: 44 }} />
+          <IconBtn icon="plus" label="Add task" onPress={quickAdd} />
+        </View>
+      </Card>
       <Seg options={SEGS} value={seg} onChange={setSeg} />
       {rows.length ? (
         <Card padH={16} padV={2}>{rows.map((t, i) => <TaskRow key={t.id} t={t} first={i === 0} today={today} />)}</Card>

@@ -132,6 +132,7 @@ export default function GymDay() {
               <Pressable onPress={() => go('Exercise', { id, day: String(day) })} accessibilityRole="link" style={{ flex: 1, minWidth: 44, minHeight: 44, justifyContent: 'center' }}>
                 <T lh={22} w={600}>{nameOf(id)}</T>
                 <T size={14} lh={19} color="sub">{setsText(cfg, g.units)}</T>
+                {(() => { const n = mine?.sets.filter((x) => x.exerciseId === id).length ?? 0; return n ? <T size={14} lh={19} w={700} color={n >= cfg.sets ? 'tint' : undefined}>{`${n} of ${cfg.sets} done`}</T> : null; })()}
               </Pressable>
               <Pressable onPress={() => openEdit(id, 0)} accessibilityRole="button" accessibilityLabel={`Edit sets, ${nameOf(id)}`} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="pen" size={18} color="sub" />

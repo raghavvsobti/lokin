@@ -108,7 +108,7 @@ export default function Water() {
       <Rise i={1}>
       <Card padH={16} padV={14}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <Tank pct={p} w={124} h={250} marks={marks} label={`Water bottle, ${Math.round(p * 100)}% full`} />
+          <Tank pct={p} w={104} h={196} marks={marks} label={`Water bottle, ${Math.round(p * 100)}% full`} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Pressable onPress={() => setList(true)} accessibilityRole="button" accessibilityLabel={`${litres(ml)} today. Open today's drinks`} style={{ minHeight: 48, justifyContent: 'center' }}>
               <CountText size={44} lh={48} w={700} title em={-0.03} value={ml} format={(n) => litres(Math.round(n))} />

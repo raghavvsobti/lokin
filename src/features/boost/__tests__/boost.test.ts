@@ -36,4 +36,16 @@ describe('daily boost', () => {
     for (let i = 0; i < 50; i++) expect(another(7, i)).not.toBe(7);
     expect(LINES.every((l) => l.length <= 70)).toBe(true);
   });
+
+  it('GROW-Boost-05 sixty original lines: all different, 70 characters or fewer, no dashes, no emoji, no attributions', () => {
+    expect(LINES).toHaveLength(60);
+    expect(new Set(LINES).size).toBe(60);
+    for (const l of LINES) {
+      expect(l.length).toBeLessThanOrEqual(70);
+      expect(l).not.toMatch(/[\u2013\u2014]|--| - /);
+      expect(l).not.toMatch(/\p{Extended_Pictographic}/u);
+      expect(l).not.toMatch(/^["\u201c]|\u2014/);
+      expect(l.trim()).toBe(l);
+    }
+  });
 });

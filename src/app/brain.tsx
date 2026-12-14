@@ -63,6 +63,7 @@ function FlashHero({ today, hidden }: { today: string; hidden: readonly string[]
   const total = doneCount + due;
   const n = Math.min(doneCount + 1, Math.max(total, 1));
   const next = all.map((c) => c.dueDay).sort()[0];
+  const tomorrow = all.filter((c) => c.dueDay === next && diffDays(today, next!) <= 1).length;
 
   const onGrade = (g: Grade) => {
     if (!card) return;
@@ -94,9 +95,10 @@ function FlashHero({ today, hidden }: { today: string; hidden: readonly string[]
         </Hero>
       ) : !card ? (
         <Hero bg={HERO.pop} pad={0} style={{ borderRadius: 28, paddingVertical: 20, paddingHorizontal: 24, gap: 6 }}>
-          <T size={15} lh={20} color="sub">{deckId ? deckName : 'Cards'}</T>
+          <T size={15} lh={20} color="sub">{doneCount > 0 ? `${doneCount} reviewed today` : deckId ? deckName : 'Cards'}</T>
           <T size={26} lh={32} w={700} title em={-0.02}>Nothing due. Nice.</T>
-          <T size={15} lh={20} color="sub">{next ? `Next one is due ${dueText(Math.max(1, diffDays(today, next)))}` : 'Cards come back when they are due'}</T>
+          <T size={15} lh={20} color="sub">{next ? `Next one is due ${dueText(Math.max(1, diffDays(today, next)))}${tomorrow > 1 ? `. ${tomorrow} are due tomorrow` : ''}` : 'Cards come back when they are due'}</T>
+          <View style={{ marginTop: 8 }}><Btn label="Add another card" kind="s" onPress={() => go('CardAdd')} /></View>
         </Hero>
       ) : (
         <Springy onPress={() => setBack((b) => !b)} onLongPress={() => setMenu(card)} accessibilityRole="button" to={0.97}

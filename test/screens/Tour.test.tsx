@@ -18,9 +18,9 @@ beforeEach(async () => {
 const left = () => (router.back as jest.Mock).mock.calls.length + (router.replace as jest.Mock).mock.calls.length;
 
 describe('Tour', () => {
-  it('START-Tour-10 opens on step 1 of 8 with Next and Skip, and no Back', async () => {
+  it('START-Tour-10 opens on step 1 of 7 with Next and Skip, and no Back', async () => {
     await renderScreen(<Tour />);
-    expect(screen.getByLabelText('Step 1 of 8')).toBeTruthy();
+    expect(screen.getByLabelText(`Step 1 of ${TOUR.length}`)).toBeTruthy();
     expect(screen.getByRole('header', { name: TOUR[0].title })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Next' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
@@ -29,7 +29,7 @@ describe('Tour', () => {
   it('START-Tour-11 Next walks to the last step, where the button says Let’s go and leaves', async () => {
     await renderScreen(<Tour />);
     for (let n = 1; n < TOUR.length; n++) await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Next' })); });
-    expect(screen.getByLabelText('Step 8 of 8')).toBeTruthy();
+    expect(screen.getByLabelText(`Step ${TOUR.length} of ${TOUR.length}`)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
     expect(left()).toBe(0);
     await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Let’s go' })); });
@@ -46,7 +46,7 @@ describe('Tour', () => {
     await renderScreen(<Tour />);
     const { width } = Dimensions.get('window');
     await act(async () => { fireEvent(screen.getByTestId('tour-pager'), 'momentumScrollEnd', { nativeEvent: { contentOffset: { x: width * 2, y: 0 } } }); });
-    expect(screen.getByLabelText('Step 3 of 8')).toBeTruthy();
+    expect(screen.getByLabelText(`Step 3 of ${TOUR.length}`)).toBeTruthy();
   });
 });
 

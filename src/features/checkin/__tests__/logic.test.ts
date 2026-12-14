@@ -1,7 +1,7 @@
 import { useTestClock } from '../../../../test/clock';
 import { atMin, dayKey } from '@/lib/time';
 
-import { blankDay, lastNight, open, openLine, planCheckin, sinceLine, slots, week, type DayLog } from '../logic';
+import { blankDay, lastNight, open, openLine, planCheckin, sinceLine, slots, stripLabel, week, weekStrip, type DayLog } from '../logic';
 
 const CFG = { on: true, start: 600, end: 1320, gapMin: 180 };
 
@@ -60,5 +60,17 @@ describe('check-in logic', () => {
     ];
     expect(week(days, '2026-12-13')).toEqual({ healthy: 1, okay: 0, junk: 1, skipped: 1, drinkNights: 1 });
     expect(openLine([])).toBe('All answered');
+  });
+
+  it('GLOW-CheckIn-20 the week strip has seven days ending today, three meals each, with skipped and unanswered told apart', () => {
+    const days: DayLog[] = [
+      { ...blankDay('2026-12-13'), meals: { breakfast: { what: '', food: null, skipped: true, at: 1 }, lunch: { what: 'Dal', food: 'Healthy', skipped: false, at: 1 } } },
+      { ...blankDay('2026-12-06'), meals: { dinner: { what: '', food: 'Junk', skipped: false, at: 1 } } },
+    ];
+    const strip = weekStrip(days, '2026-12-13');
+    expect(strip.map((x) => x.day)).toEqual(['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13']);
+    expect(strip[6]!.meals).toEqual(['Skipped', 'Healthy', null]);
+    expect(strip.every((x) => x.meals.every((m) => m === null || m === 'Skipped' || m === 'Healthy'))).toBe(true);
+    expect(stripLabel(strip[6]!, 'Sun')).toBe('Sun: breakfast skipped, lunch healthy, dinner not logged');
   });
 });

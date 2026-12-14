@@ -132,6 +132,24 @@ export function week(days: readonly DayLog[], today: Day): Week {
   return w;
 }
 
+/** One day of the strip: breakfast, lunch and dinner, each a food tag, 'Skipped' or null (not answered). */
+export type StripDay = { day: Day; meals: (Food | 'Skipped' | null)[] };
+
+/** The seven days ending today, oldest first, for the "This week" strip. */
+export function weekStrip(days: readonly DayLog[], today: Day): StripDay[] {
+  return Array.from({ length: 7 }, (_, i) => {
+    const day = addDays(today, i - 6);
+    const d = dayOf(days, day);
+    return { day, meals: MEALS.map((m) => { const l = d.meals[m]; return !l ? null : l.skipped ? 'Skipped' : l.food; }) };
+  });
+}
+
+/** Spoken form of a strip day, for screen readers. */
+export function stripLabel(s: StripDay, name: string): string {
+  const parts = s.meals.map((m, i) => `${MEALS[i]} ${m ? m.toLowerCase() : 'not logged'}`);
+  return `${name}: ${parts.join(', ')}`;
+}
+
 export function weekLine(w: Week): string {
   const eaten = w.healthy + w.okay + w.junk;
   if (!eaten && !w.skipped) return 'Nothing logged this week yet.';

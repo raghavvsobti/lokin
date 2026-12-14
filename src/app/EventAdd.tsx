@@ -13,7 +13,7 @@ import { AMAVASYA, EKADASHI, PURNIMA, REMINDS, REPEATS, liveEvents, useCalendar,
 import { findZones, zoneOf, cityOfZone } from '@/features/squad/zones';
 import { reconcile, openNotifySettings, requestNotifyPermission } from '@/lib/notify';
 import { back, go } from '@/lib/routes';
-import { activeTz, dayKey, isDay, minOf, now, parseDay, weekday, type Day, type Min } from '@/lib/time';
+import { activeTz, addDays, dayKey, isDay, minOf, now, parseDay, weekday, type Day, type Min } from '@/lib/time';
 import { useTheme } from '@/theme';
 import { SaveBar } from '@/features/today/SaveBar';
 import { Card, ConfirmSheet, DateField, EmptyState, Field, Header, Icon, Labeled, Note, Pills, Screen, Sheet, T, TimeField, Toggles, toast, Nudge, refuse, type NudgeRef } from '@/ui';
@@ -38,8 +38,10 @@ const FAST_REPEATS = ['Never', 'Every Ekadashi', 'Every Purnima', 'Every Amavasy
 const FAST_REMINDS = ['None', 'Evening before'] as const;
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-/** The next full hour, or 11 pm at the latest. */
-const nextHour = (): Min => Math.min(23 * 60, (Math.floor(minOf(now()) / 60) + 1) * 60);
+/** From 11 pm a plan for "today" has nowhere to go, so a fresh plan opens on tomorrow morning. */
+const lateNight = (): boolean => minOf(now()) >= 23 * 60;
+/** The next full hour, or 11 pm at the latest. After 11 pm it is 9 am (on tomorrow, see `lateNight`). */
+const nextHour = (): Min => (lateNight() ? 9 * 60 : Math.min(23 * 60, (Math.floor(minOf(now()) / 60) + 1) * 60));
 
 function defaults(k: Kind): { time: Min | null; allDay: boolean; rep: string; rem: string } {
   switch (k) {
@@ -125,7 +127,7 @@ export default function EventAdd() {
     : defaults(startKind);
   const [kind, setKind] = useState<Kind>(existing?.kind ?? startKind);
   const [title, setTitle] = useState(existing?.title ?? '');
-  const [date, setDate] = useState<Day>(existing?.date ?? (isDay(dateParam) ? dateParam : today));
+  const [date, setDate] = useState<Day>(existing?.date ?? (isDay(dateParam) ? dateParam : lateNight() ? addDays(today, 1) : today));
   const [allDay, setAllDay] = useState(base.allDay);
   const [time, setTime] = useState<Min | null>(base.time);
   const [tz, setTz] = useState<string>(existing?.tz ?? activeTz());

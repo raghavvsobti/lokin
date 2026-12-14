@@ -134,6 +134,15 @@ export function doneCount(d: Hist, k: Day, modes: Modes): number {
   return i.counting.filter((id) => done.has(id)).length;
 }
 
+/** One line on what today still needs, for the streak page. */
+export function todayLine(d: Hist, modes: Modes, today: Day): string {
+  const i = dayInfo(d, today, modes);
+  if (i.needed === 0) return 'Rest day. Your streak holds.';
+  const left = i.needed - doneCount(d, today, modes);
+  if (left <= 0) return 'Lit today. Come back tomorrow.';
+  return left === 1 ? '1 more habit lights today.' : `${left} more habits light today.`;
+}
+
 /** Day state for the main flame. */
 export const dayState = (d: Hist, k: Day, modes: Modes): DayState => dayInfo(d, k, modes).state;
 

@@ -199,7 +199,9 @@ export default function Calendar() {
       ? <EmptyState icon="cal" title="Nothing planned this month." action={{ label: 'Add event', onPress: add }} />
       : null;
 
-  const foot: ReactNode = !selected && past.length ? (
+  const foot: ReactNode = selected && inDay.length ? (
+    <View style={{ marginTop: 12, alignItems: 'flex-start' }}><Chip label="Add to this day" onPress={add} /></View>
+  ) : !selected && past.length ? (
     <View style={{ marginTop: 12, gap: 0 }}>
       <Chip label={`Earlier this month (${past.length})`} onPress={() => setEarlier((v) => !v)} />
       {earlier ? <View style={{ marginTop: 12 }}>{past.map((it, i) => <ListRow key={it.key} item={it} index={i} count={past.length} withDay />)}</View> : null}

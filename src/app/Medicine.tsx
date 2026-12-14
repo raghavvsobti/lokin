@@ -3,6 +3,7 @@ import { FlatList, Pressable, View } from 'react-native';
 import { GLOW_ICONS } from '@/features/glow/parts';
 import { PillTray } from '@/features/glow/PillTray';
 import { Rise } from '@/features/glow/fx';
+import { logDose } from '@/features/medicine/actions';
 import { dosesOn, live, purposeAfterFor, sectionOf, takenText, trailOf } from '@/features/medicine/logic';
 import { useMedicine, type Med } from '@/features/medicine/store';
 import { formatDay } from '@/lib/format';
@@ -77,7 +78,7 @@ export default function Medicine() {
         data={items}
         keyExtractor={(it) => (it.k === 'head' ? `h:${it.title}` : it.med.id)}
         renderItem={({ item }) => (item.k === 'head' ? <View style={{ paddingTop: 16, paddingBottom: 8 }}><Section title={item.title} /></View> : <MedRow item={item} />)}
-        ListHeaderComponent={tray.length ? <Rise><View style={{ paddingTop: 4, paddingBottom: 8 }}><View style={{ paddingBottom: 8 }}><Section title="Today" /></View><PillTray pills={tray} /></View></Rise> : undefined}
+        ListHeaderComponent={tray.length ? <Rise><View style={{ paddingTop: 4, paddingBottom: 8 }}><View style={{ paddingBottom: 8 }}><Section title="Today" /></View>{tray.some((p) => !p.taken) ? <T size={14} lh={19} color="sub" style={{ paddingBottom: 8 }}>Tap a pill when you take it.</T> : null}<PillTray pills={tray} onTake={(id) => { logDose(id); }} /></View></Rise> : undefined}
         ListEmptyComponent={<EmptyState icon="health" title="Cabinet is bare." body="Add what you keep at home. Copy the dose off the label." action={{ label: 'Add medicine', to: 'MedAdd' }} />}
         ListFooterComponent={(
           <View style={{ paddingTop: 16, gap: 16 }}>

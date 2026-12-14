@@ -35,4 +35,11 @@ describe('Daily boost', () => {
     await fireEvent.press(screen.getByText('Send me a boost'));
     expect(today()).toHaveLength(0);
   });
+
+  it('GROW-Boost-12 the settings say when the next boost lands, and nothing when it is off', async () => {
+    await renderScreen(<Boost />);
+    expect(screen.getByText(/^Next boost: today around \d{1,2}:\d{2} [ap]m\.$/)).toBeTruthy();
+    await fireEvent.press(screen.getByText('Send me a boost'));
+    expect(screen.queryByText(/^Next boost:/)).toBeNull();
+  });
 });

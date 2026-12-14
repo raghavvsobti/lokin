@@ -3,14 +3,14 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Share, View } from 'react-native';
 
-import { another, boostsOn, LINES, PER_DAY } from '@/features/boost/logic';
+import { another, boostsOn, LINES, PER_DAY, planBoosts } from '@/features/boost/logic';
 import { useBoost } from '@/features/boost/store';
 import { formatTime } from '@/lib/format';
 import { usePings } from '@/lib/notify';
 import { requestNotifyPermission, useNotifyStatus } from '@/lib/notify/permissions';
-import { useDayKey } from '@/lib/time';
+import { dayKey, minOf, useDayKey, useNow } from '@/lib/time';
 import { HERO } from '@/theme';
-import { Btn, Card, Header, Hero, Pills, Screen, Section, T, TimeField, Toggles } from '@/ui';
+import { Btn, Card, Header, Hero, Note, Pills, Screen, Section, T, TimeField, Toggles } from '@/ui';
 
 /** Artboard: design/screens/Boost.dc.html */
 
@@ -19,6 +19,7 @@ const COUNT = PER_DAY.map((n) => `${n} a day`);
 export default function Boost() {
   const p = useLocalSearchParams<{ line?: string }>();
   const day = useDayKey();
+  const nowMs = useNow();
   const s = useBoost();
   const fromPing = Number(p.line);
   const first = Number.isInteger(fromPing) && fromPing >= 0 && fromPing < LINES.length ? fromPing : (boostsOn({ ...s, on: true }, day)[0]?.line ?? 0);
@@ -26,6 +27,8 @@ export default function Boost() {
   const pingOn = usePings((x) => x.on.boost !== false);
   const perm = useNotifyStatus().permission;
   const [denied, setDenied] = useState(false);
+
+  const nextBoost = planBoosts(s, nowMs)[0];
 
   const toggle = async (on: boolean) => {
     s.setCfg({ on });
@@ -56,6 +59,7 @@ export default function Boost() {
           {denied || perm === 'denied' || perm === 'blocked' ? <T size={14} lh={19} color="sub" style={{ marginTop: 8 }}>Notifications are off, so boosts will not arrive.</T> : null}
         </Card>
       ) : null}
+      {s.on && nextBoost ? <Note>{`Next boost: ${nextBoost.day === dayKey(nowMs) ? 'today' : 'tomorrow'} around ${formatTime(minOf(nextBoost.at))}.`}</Note> : null}
     </Screen>
   );
 }

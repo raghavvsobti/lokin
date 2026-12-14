@@ -44,6 +44,8 @@ export const seed = (at: Ms = 0): RecapData => ({
     kind: 'full', title: 'The recap', range: '30 Nov to 6 Dec', big: 'Best week this month. You ate.', sub: '24 day streak. Gym 5 times.',
     tiles: [{ n: '91%', t: 'habits' }, { n: '7h 5m', t: 'sleep' }, { n: '2.1 L', t: 'water' }],
     wins: [{ key: 'win:habits', t: '91% of habits done', s: '32 of 35 ticks this week' }, { key: 'win:gym', t: 'Gym 5 times', s: 'Showing up counts' }, { key: 'win:sleep', t: 'Slept well', s: 'Average 7h 5m a night' }],
+    moves: [{ key: 'habits', t: 'Habits', n: '91%', s: 'Up 6 points on last week', tone: 'good' }, { key: 'sleep', t: 'Sleep', n: '7h 5m', s: 'Up 25m on last week', tone: 'good' }, { key: 'water', t: 'Water', n: '2.1 L a day', s: 'Down 0.2 L on last week', tone: 'bad' }, { key: 'gym', t: 'Gym', n: '5 days', s: 'Up 2 days on last week', tone: 'good' }],
+    action: { label: 'Log tonight\'s sleep', to: 'Body' },
     care: [{ key: 'sleep', t: 'Sleep dipped Friday', s: '5h 40m. Screens after 11 pm' }, { key: 'food', t: 'Ate out 4 times', s: 'Up from 2 last week' }, { key: 'call', t: 'Asha is waiting', s: 'No call in 21 days' }],
     focus: [{ key: 'lights', t: 'Lights out by 11 pm', s: 'Phone charges outside the room' }, { key: 'call', t: 'Call Asha by Wednesday', s: 'Takes 10 minutes' }, { key: 'cook', t: 'Cook 2 dinners at home', s: 'Plan them tonight' }],
     ping: { title: 'Your week just dropped', body: 'Best week this month. 24 day streak. See what to fix and what to focus on.' },

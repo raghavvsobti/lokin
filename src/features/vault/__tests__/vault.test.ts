@@ -10,7 +10,7 @@ import { decryptFile, newKey, VaultCryptoError } from '../crypto';
 import { useVaultDocs } from '../docs';
 import { readBytes, tmpList, tmpWrite, vaultPath } from '../fsio';
 import { enterVaultScreen, lockVault, onAppState, resetVaultLock, touchVault, unlockVault, useVaultLock, vaultKey } from '../lock';
-import { backupText, defaultRemind, expiryText, isExpired, nextTicket, parseRoute, reminderDate, vaultText } from '../logic';
+import { DOC_KIND, backupText, defaultRemind, expiryText, isExpired, nextTicket, parseRoute, reminderDate, vaultText } from '../logic';
 import { docAlert, planVault } from '../planners';
 import { BLOB_KEY, loadDocs, loadKey, saveDocs } from '../secure';
 import { empty, migrateV3, migrateV4, seed, useVault } from '../store';
@@ -109,6 +109,11 @@ describe('vault rules', () => {
 });
 
 describe('vault alerts', () => {
+  it('DRIP-Vault-78 Stash names a locked document by its type, never by a name', () => {
+    expect(DOC_KIND).toEqual({ ID: 'ID document', Ticket: 'Ticket', Insurance: 'Insurance', Bill: 'Bill' });
+    expect(JSON.stringify(DOC_KIND)).not.toContain('Passport');
+  });
+
   it('DRIP-Vault-41 the alert names no document', () => {
     const a = docAlert({ type: 'ID', name: 'Passport' }, false);
     expect(a.title).toBe('A document needs you');

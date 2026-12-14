@@ -202,4 +202,40 @@ describe('TodoEdit blocked Save', () => {
     await fireEvent.changeText(screen.getByLabelText('Task'), 'Pay rent');
     expect(screen.queryByText('Name it first.')).toBeNull();
   });
+
+  it('TODAY-TodoEdit-30 Mark done finishes the task from its own page, offers Undo and goes back to the list', async () => {
+    const id = A().addTodo({ title: 'Pay rent' });
+    params({ id });
+    await renderScreen(<><TodoEdit /><ToastHost /></>);
+    await fireEvent.press(screen.getByText('Mark done'));
+    expect(find(id).doneAt).not.toBeNull();
+    expect(screen.getByText('Pay rent done.')).toBeTruthy();
+    expect(router.router.back).toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+    expect(find(id).doneAt).toBeNull();
+  });
+
+  it('TODAY-TodoEdit-31 a finished task offers Reopen and a new task has no Mark done', async () => {
+    const id = A().addTodo({ title: 'Pay rent' });
+    A().toggleTodo(id);
+    params({ id });
+    await renderScreen(<TodoEdit />);
+    await fireEvent.press(screen.getByText('Reopen task'));
+    expect(find(id).doneAt).toBeNull();
+    params({});
+    await renderScreen(<TodoEdit />);
+    expect(screen.queryByText('Mark done')).toBeNull();
+  });
+
+  it('TODAY-TodoEdit-32 Today and Tomorrow set the due date in one tap, and tapping the same one again clears it', async () => {
+    const id = A().addTodo({ title: 'Pay rent' });
+    params({ id });
+    await renderScreen(<TodoEdit />);
+    await fireEvent.press(screen.getByText('Tomorrow'));
+    expect(find(id).due).toBe('2026-12-11');
+    await fireEvent.press(screen.getAllByText('Today')[0]!);
+    expect(find(id).due).toBe('2026-12-10');
+    await fireEvent.press(screen.getAllByText('Today')[0]!);
+    expect(find(id).due).toBeNull();
+  });
 });

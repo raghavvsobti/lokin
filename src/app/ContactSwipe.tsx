@@ -3,14 +3,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Linking, PanResponder, useWindowDimensions, View } from 'react-native';
 
 import { canListContacts, listContacts } from '@/features/squad/contacts';
-import { deckOf, type ContactCard } from '@/features/squad/links';
+import { deckOf, searchDeck, type ContactCard } from '@/features/squad/links';
 import { CALLING_CODES, firstName, fmtDM, normalizePhone } from '@/features/squad/logic';
 import { RELS, useSquad, type Rel } from '@/features/squad/store';
 import { plural } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { useLocalePrefs } from '@/lib/settings';
 import { HERO, ON_HERO, useTheme } from '@/theme';
-import { Btn, Card, Chips, EmptyState, Header, Icon, Screen, T, toast } from '@/ui';
+import { go } from '@/lib/routes';
+import { Btn, Card, Chips, EmptyState, Field, Header, Icon, NavBtn, Screen, T, TextBtn, toast } from '@/ui';
 
 /** Artboard: design/screens/ContactSwipe.dc.html */
 
@@ -54,13 +55,16 @@ export default function ContactSwipe() {
   const [cards, setCards] = useState<ContactCard[] | 'denied' | null>(null);
   const [rel, setRel] = useState<Rel>('Friend');
   const [added, setAdded] = useState(0);
+  const [q, setQ] = useState('');
+  const [last, setLast] = useState<{ id: string; name: string } | null>(null);
   const pos = useRef(new Animated.ValueXY()).current;
 
   const load = () => { setCards(null); listContacts().then(setCards, () => setCards([])); };
   useEffect(load, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const deck = useMemo(() => (Array.isArray(cards) ? deckOf(cards, people, skips ?? []) : []), [cards, people, skips]);
-  const top = deck[0];
+  const shown = useMemo(() => searchDeck(deck, q), [deck, q]);
+  const top = shown[0];
 
   const act = (card: ContactCard, dir: 1 | -1) => {
     const s = useSquad.getState();
@@ -72,7 +76,8 @@ export default function ContactSwipe() {
       });
       haptic.success();
       setAdded((n) => n + 1);
-      toast(`${firstName(card.name)} joined your squad.`, { action: { label: 'Undo', onPress: () => { useSquad.getState().deletePerson(id); setAdded((n) => Math.max(0, n - 1)); } } });
+      setLast({ id, name: firstName(card.name) });
+      toast(`${firstName(card.name)} joined your squad.`, { action: { label: 'Undo', onPress: () => { useSquad.getState().deletePerson(id); setAdded((n) => Math.max(0, n - 1)); setLast((l) => (l?.id === id ? null : l)); } } });
     } else {
       s.skipContact(card.id);
       haptic.tap();
@@ -112,7 +117,13 @@ export default function ContactSwipe() {
   const yes = pos.x.interpolate({ inputRange: [0, THROW], outputRange: [0, 1], extrapolate: 'clamp' });
   const no = pos.x.interpolate({ inputRange: [-THROW, 0], outputRange: [1, 0], extrapolate: 'clamp' });
 
-  const header = <Header title="From your contacts" sub={Array.isArray(cards) && deck.length ? `${plural(deck.length, 'person', 'people')} to go` : undefined} back={{ label: 'Squad', to: 'People' }} />;
+  const count = q.trim() ? plural(shown.length, 'match', 'matches') : `${plural(deck.length, 'person', 'people')} to go`;
+  const header = <Header title="From your contacts" sub={Array.isArray(cards) && deck.length ? count : undefined} back={{ label: 'Squad', to: 'People' }} right={added ? <NavBtn label="Done" to="People" /> : undefined} />;
+  const search = deck.length > 8 || q ? (
+    <Card padH={16} padV={4}>
+      <Field value={q} onChangeText={setQ} placeholder="Find someone" accessibilityLabel="Find someone" autoCorrect={false} returnKeyType="search" />
+    </Card>
+  ) : null;
 
   if (!canListContacts) {
     return <Screen header={header}><EmptyState icon="people" title="Your contacts open on the phone." body="In the phone app, swipe right on people to add them to your squad and left to skip." /></Screen>;
@@ -128,6 +139,15 @@ export default function ContactSwipe() {
   if (cards === null) {
     return <Screen header={header}><T color="sub" center style={{ marginTop: 40 }}>Opening your contacts…</T></Screen>;
   }
+  if (!top && q.trim() && deck.length) {
+    return (
+      <Screen header={header} gap={16}>
+        {search}
+        <EmptyState icon="people" title={`No one called "${q.trim()}" in your contacts.`} body="Check the spelling, or clear the search to keep swiping." />
+        <Btn label="Clear search" kind="s" onPress={() => setQ('')} />
+      </Screen>
+    );
+  }
   if (!top) {
     return (
       <Screen header={header}>
@@ -136,9 +156,10 @@ export default function ContactSwipe() {
     );
   }
 
-  const next = deck[1];
+  const next = shown[1];
   return (
     <Screen header={header} gap={16}>
+      {search}
       <T size={15} lh={20} color="sub">Swipe right to add, left to skip. Your contacts stay on this phone.</T>
       <View style={{ minHeight: 340 }}>
         {next ? (
@@ -163,6 +184,7 @@ export default function ContactSwipe() {
         <Btn label="Skip" kind="s" onPress={() => decide(-1)} style={{ flex: 1 }} />
         <Btn label="Add to squad" onPress={() => decide(1)} style={{ flex: 1 }} />
       </View>
+      {last ? <TextBtn label={`Open ${last.name}`} onPress={() => go('Person', { id: last.id })} /> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
         <Icon name="lock" size={16} color={c.sub} />
         <T size={13} lh={18} color="sub">Only people you add are saved. Nothing leaves your phone.</T>

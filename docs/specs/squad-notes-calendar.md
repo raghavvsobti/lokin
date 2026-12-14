@@ -605,6 +605,7 @@ type Sketch = Meta & { noteId: string, strokes: { d: string, color: string, widt
 | SQUAD-Notes-01 | P1 | component | Empty store | Render | "Nothing here yet." and "New note" show, Ideas tile shows 0 |
 | SQUAD-Notes-02 | P1 | unit | Demo off, fresh install | Read the store | Zero notes, one folder (Ideas) |
 | SQUAD-Notes-03 | P1 | component | 3 live notes, 2 binned | Render | Header "3 notes", bin trail "2" |
+| SQUAD-Notes-40 | P1 | component | 4 notes | Render landing | Recent lists the 3 newest; tap opens one |
 | SQUAD-Notes-04 | P1 | unit | Note "Dal makhani" | `matches(n, 'makh')` | True |
 | SQUAD-Notes-05 | P1 | unit | Locked note body contains "locker" | `matches(n, 'locker')` | False, title match only |
 | SQUAD-Notes-06 | P1 | component | Typing 6 characters in 200 ms | Observe | Search runs once, 150 ms after the last key |
@@ -933,6 +934,7 @@ type FastDate = Meta & { ruleId: string, computed: string, date: string, confirm
 | SQUAD-Calendar-03 | P1 | component | Viewing December | Tap Next month | January shows with the year in the header |
 | SQUAD-Calendar-04 | P1 | component | Away from this month | Render | "Today" button shows and returns to this month |
 | SQUAD-Calendar-05 | P1 | component | Two events on 14 Dec | Tap day 14 | List shows only those two, heading "Mon, 14 December" |
+| SQUAD-Calendar-30 | P1 | component | Day with an event | Select day, Add to this day | EventAdd opens on that date |
 | SQUAD-Calendar-06 | P1 | component | Day selected | Tap Add event | EventAdd opens with `date` set to that day |
 | SQUAD-Calendar-07 | P1 | component | Event on 3 Dec, today is 10 Dec | Render | List starts at today, "Earlier this month (1)" collapsed, dot on the 3rd |
 | SQUAD-Calendar-08 | P1 | component | Person with birthday 12 Dec | Render December | Row "Asha's birthday" and a dot on the 12th |
@@ -1038,6 +1040,7 @@ type FastDate = Meta & { ruleId: string, computed: string, date: string, confirm
 | SQUAD-EventAdd-32 | P1 | e2e (Maestro) | Android emulator | Add an event 2 minutes ahead with "At the time" | A notification arrives and tapping opens Calendar |
 | SQUAD-EventAdd-40 | P1 | component | Title empty | Press Save | Buzzes once, nothing saved, red "Add a title first." under the title, gone once typed |
 | SQUAD-EventAdd-31 | P1 | component | Remind row | Open a new plan | No "has passed" warning. Reminder reads "At the time" while an hour before is already behind |
+| SQUAD-EventAdd-32 | P1 | component | 11:30 pm | Open a new plan | Opens tomorrow 9 am, no warning |
 
 ### Fast (`src/app/Fast.tsx`)
 
@@ -1469,6 +1472,8 @@ Person gets `callAs` ("What you call them", e.g. "Kuber bhaiya"). Default wishes
 | SQUAD-Wish-61 | P1 | unit | No call name | Default wish | Uses the first name |
 | SQUAD-Wish-62 | P1 | unit | Relative | Another wish x3 | Three different wishes with the name and emoji, then back to the first |
 | SQUAD-Wish-63 | P1 | unit | Own wish typed | Wish | The typed text |
+| SQUAD-Wish-64 | P1 | component | Person with a birthday and a number | Tap Send a birthday wish on their page | Opens WhatsApp with the wish text; marked wished for the year |
+| SQUAD-Wish-65 | P1 | component | Person without a birthday | Render | No wish row |
 
 ## Add from contacts, swipe deck (13 Dec 2026)
 
@@ -1483,3 +1488,6 @@ Screen `ContactSwipe`, from a row on Squad. Reads the phone book on the phone on
 | SQUAD-Swipe-12 | P1 | component | Screen reader | Increment action | Adds the top card |
 | SQUAD-Swipe-13 | P1 | component | Permission denied | Open | Says why, offers settings, reads nothing |
 | SQUAD-Swipe-14 | P1 | component | Everyone skipped | Open | "That's everyone." |
+
+| SQUAD-Swipe-15 | P1 | component | 40 contacts | Type a name in Find someone | Deck narrows to matches with a match count; no match says so and offers Clear search |
+| SQUAD-Swipe-16 | P1 | component | One person just added | Look at screen | Open <name> link opens their page; Done in the header leaves the deck |

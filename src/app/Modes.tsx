@@ -39,7 +39,7 @@ export default function Modes() {
     <Screen tab="today" header={<Header title="Pick your mode" sub="Streaks pause. They never die." back={{ label: 'Today', to: 'Main' }} />}>
       <Checks rows={MODES.map((m) => ({ title: m, sub: MODE_SUB[m], on: m === mode, onChange: () => choose(m) }))} />
       <Group rows={[
-        { title: 'Ends', trail: endText(end, until), onPress: () => setPicking(true) },
+        ...(mode === 'Normal' ? [] : [{ title: 'Ends', trail: endText(end, until), onPress: () => setPicking(true) }]),
         { title: 'Morning and night review', to: 'Brief' },
       ]} />
       <Note>Medicine alarms stay on unless you turn them off.</Note>

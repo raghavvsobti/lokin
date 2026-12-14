@@ -2,6 +2,8 @@ import '@/features';
 jest.mock('react-native-reanimated', () => ({ ...require('../reanimated-stub'), __esModule: true, useReducedMotion: () => true, default: require('../reanimated-stub').default }));
 import * as Contacts from 'expo-contacts/legacy';
 
+import { router } from 'expo-router';
+
 import ContactSwipe from '@/app/ContactSwipe';
 import { useSquad } from '@/features/squad/store';
 import { live } from '@/lib/record';
@@ -74,5 +76,28 @@ describe('Add from contacts', () => {
     useSquad.getState().skipContact('c9');
     await renderScreen(<ContactSwipe />);
     expect(await screen.findByText("That's everyone.")).toBeTruthy();
+  });
+
+  it('SQUAD-Swipe-15 a long phone book has a search that jumps to the person and a running count', async () => {
+    C.getContactsAsync.mockResolvedValue({ data: Array.from({ length: 40 }, (_, i) => ({ id: `p${i}`, name: i === 31 ? 'Yusuf Khan' : `Person ${String(i).padStart(2, '0')}` })) });
+    await renderScreen(<ContactSwipe />);
+    expect(await screen.findByText('40 people to go')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Find someone'), 'yusuf');
+    expect(await screen.findByText('1 match')).toBeTruthy();
+    expect(screen.getByLabelText('Yusuf Khan. Swipe right to add, left to skip')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Find someone'), 'nobody');
+    expect(await screen.findByText('No one called "nobody" in your contacts.')).toBeTruthy();
+  });
+
+  it('SQUAD-Swipe-16 a person just added can be opened from the screen, and the deck has a way out', async () => {
+    await renderScreen(<><ContactSwipe /><ToastHost /></>);
+    await waitFor(() => expect(screen.getByText('Kuber Sharma')).toBeTruthy());
+    expect(screen.queryByText('Open Kuber')).toBeNull();
+    await fireEvent.press(screen.getByText('Add to squad'));
+    await flush();
+    await fireEvent.press(await screen.findByText('Open Kuber'));
+    const id = live(useSquad.getState().people).find((x) => x.name === 'Kuber Sharma')!.id;
+    expect(router.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/Person', params: { id } }));
+    expect(screen.getByText('Done')).toBeTruthy();
   });
 });

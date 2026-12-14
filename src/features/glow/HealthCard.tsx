@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
 
 import { ago } from '@/lib/format';
-import { useNow } from '@/lib/time';
+import { dayKey, useNow } from '@/lib/time';
 import { Btn, Card, T, TextBtn, toast } from '@/ui';
 
 import { canHealth, connectHealth, openHealthApp } from './health';
+import { pulledLine } from './healthMath';
 import { syncHealthNow } from './healthSync';
 import { useGlow } from './store';
 
@@ -14,6 +15,7 @@ const PLAY = 'market://details?id=com.google.android.apps.healthdata';
 /** Steps and sleep from Health Connect: connect once, then it syncs when Glow or Recharge opens. */
 export function HealthCard() {
   const health = useGlow((s) => s.health);
+  const body = useGlow((s) => s.body);
   const at = useNow();
   const [busy, setBusy] = useState(false);
   useEffect(() => { void syncHealthNow(); }, []);
@@ -58,7 +60,8 @@ export function HealthCard() {
   return (
     <Card>
       <T w={600}>Health Connect</T>
-      <T size={14} lh={19} color="sub" style={{ marginTop: 2 }}>{health.at ? `Synced ${ago(health.at, at)}. A night you log by hand keeps your number.` : 'Not synced yet.'}</T>
+      {pulledLine(body, dayKey(at)) ? <T size={17} lh={23} w={600} style={{ marginTop: 4 }}>{pulledLine(body, dayKey(at))}</T> : null}
+      <T size={14} lh={19} color="sub" style={{ marginTop: 2 }}>{health.at ? `Synced ${ago(health.at, at)}. A night you log by hand keeps your number.` : 'Not synced yet. Tap Sync now.'}</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
         <TextBtn label={busy ? 'Syncing…' : 'Sync now'} onPress={() => { void sync(); }} />
         <TextBtn label="Manage" onPress={openHealthApp} />

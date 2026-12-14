@@ -2,8 +2,9 @@ import '@/features';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import { answered, dayOf, DRINKS, FOODS, GAPS, GROOMS, lastNight, MEAL_TITLE, mealLine, mealProblem, open, QUESTIONS, sinceLine, week, weekLine, type Food, type Groom, type Meal, type Question } from '@/features/checkin/logic';
+import { answered, dayOf, DRINKS, FOODS, GAPS, GROOMS, lastNight, MEAL_TITLE, mealLine, mealProblem, open, QUESTIONS, sinceLine, week, weekLine, weekStrip, type Food, type Groom, type Meal, type Question } from '@/features/checkin/logic';
 import { useCheckin } from '@/features/checkin/store';
+import { WeekStrip } from '@/features/checkin/WeekStrip';
 import { blankVisit, CUT_SERVICES, useSalon } from '@/features/salon/store';
 import { formatTime, plural } from '@/lib/format';
 import { usePings } from '@/lib/notify';
@@ -27,10 +28,11 @@ function MealCard({ meal, day, onDone }: { meal: Meal; day: Day; onDone: () => v
   const [food, setFood] = useState<Food | null>(cur?.food ?? null);
   const [fault, setFault] = useState('');
   const box = useRef<NudgeRef>(null);
-  const save = (skipped: boolean) => {
-    const bad = mealProblem(food, skipped);
+  // A tag saves on one tap, like drinks. Save only shows when you are changing an answer, for a text-only edit.
+  const save = (skipped: boolean, pick: Food | null = food) => {
+    const bad = mealProblem(pick, skipped);
     if (bad) { setFault(bad); refuse(box); return; }
-    useCheckin.getState().answerMeal(day, meal, { what, food, skipped });
+    useCheckin.getState().answerMeal(day, meal, { what, food: pick, skipped });
     setFault('');
     onDone();
   };
@@ -38,12 +40,13 @@ function MealCard({ meal, day, onDone }: { meal: Meal; day: Day; onDone: () => v
     <Nudge ref={box}>
       <Card padH={16} padV={14}>
         <T w={600} lh={22}>{QUESTIONS.find((q) => q.id === meal)!.ask}</T>
+        {cur ? null : <T size={14} lh={19} color="sub" style={{ marginTop: 2 }}>One tap saves. Say what it was if you like.</T>}
         <Field value={what} onChangeText={setWhat} placeholder={HINT[meal]} accessibilityLabel={`What you had for ${meal}`} maxLength={120}
           style={[inputStyle(c.ink, 17, 24, false), { marginTop: 8, marginBottom: 10, borderRadius: 14, backgroundColor: c.fill, paddingHorizontal: 14, minHeight: 48 }]} />
-        <Chips single options={FOODS} values={food ? [food] : []} onToggle={(v) => { setFood((f) => (f === v ? null : v)); setFault(''); }} />
+        <Chips single options={FOODS} values={food ? [food] : []} onToggle={(v) => { setFood(v); save(false, v); }} />
         {fault ? <T size={14} lh={19} color="danger" style={{ marginTop: 8 }}>{fault}</T> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 }}>
-          <Btn label="Save" onPress={() => save(false)} style={{ flexGrow: 1, minWidth: 120 }} />
+          {cur ? <Btn label="Save" onPress={() => save(false)} style={{ flexGrow: 1, minWidth: 120 }} /> : null}
           <Btn label="Skipped it" kind="s" onPress={() => save(true)} style={{ flexGrow: 1, minWidth: 120 }} />
         </View>
       </Card>
@@ -128,6 +131,7 @@ export default function CheckIn() {
 
   const lastOf = (names: readonly string[]): Day | null => live(salon).filter((v) => v.services.some((x) => names.includes(x))).reduce<Day | null>((b, v) => (!b || v.date > b ? v.date : b), null);
   const w = week(s.days, today);
+  const strip = weekStrip(s.days, today);
   const close = (q: Question) => { if (editing === q) setEditing(null); };
 
   const doneRows = QUESTIONS.filter((q) => answered(d, q.id) && editing !== q.id).map((q) => ({
@@ -160,8 +164,11 @@ export default function CheckIn() {
       {doneRows.length ? (<><Section title="Answered" /><Group rows={doneRows} /></>) : null}
 
       <Section title="This week" />
+      <Card padH={16} padV={14}>
+        <WeekStrip days={strip} today={today} />
+        <T size={14} lh={19} color="sub" style={{ marginTop: 12 }}>{weekLine(w)}</T>
+      </Card>
       <Group rows={[
-        { title: 'Meals', sub: weekLine(w) },
         { title: sinceLine(lastNight(s.days, ['Party'], s.partyBefore), today, 'party'), sub: w.drinkNights ? `${plural(w.drinkNights, 'night')} with drinks this week` : 'No drinks this week' },
         { title: sinceLine(lastOf(CUT_SERVICES), today, 'haircut'), sub: sinceLine(lastOf(BEARD), today, 'beard trim'), to: 'Salon' },
       ]} />

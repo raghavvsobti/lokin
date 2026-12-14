@@ -28,8 +28,9 @@ describe('Onboard', () => {
   it('START-Onb-01 starts at wake with progress', async () => {
     at('wake');
     await renderScreen(<Onboard />);
-    expect(screen.getByText(/1 of 5/)).toBeTruthy();
-    expect(screen.getByText('When do you wake up?')).toBeTruthy();
+    expect(screen.getByText(/1 of 4/)).toBeTruthy();
+    expect(screen.getByText('Set your day')).toBeTruthy();
+    expect(screen.getByLabelText('More water')).toBeTruthy();
   });
 
   it('START-Onb-02 saves 7:15 and moves to habits', async () => {
@@ -49,8 +50,8 @@ describe('Onboard', () => {
     expect(answers().wakeMin).toBe(390);
   });
 
-  it('START-Onb-02 Next keeps the shown 2.5 L goal', async () => {
-    at('water');
+  it('START-Onb-21 wake time and water goal share one step: Next keeps the shown 2.5 L goal', async () => {
+    at('wake');
     await renderScreen(<Onboard />);
     await fireEvent.press(screen.getByText('Next'));
     expect(answers().waterGoalMl).toBe(2500);
@@ -90,7 +91,7 @@ describe('Onboard', () => {
   });
 
   it('START-Onb-05 stops the water goal at 4 L', async () => {
-    at('water', { waterGoalMl: 3750 });
+    at('wake', { waterGoalMl: 3750 });
     await renderScreen(<Onboard />);
     await fireEvent.press(screen.getByLabelText('More water'));
     await fireEvent.press(screen.getByLabelText('More water'));
@@ -108,9 +109,9 @@ describe('Onboard', () => {
   });
 
   it('START-Onb-12 reopens at the saved step with its answers', async () => {
-    at('water', { waterGoalMl: 3000 });
+    at('wake', { waterGoalMl: 3000 });
     await renderScreen(<Onboard />);
-    expect(screen.getByText('How much water a day?')).toBeTruthy();
+    expect(screen.getByText('Set your day')).toBeTruthy();
     expect(screen.getByText('3 L')).toBeTruthy();
   });
 

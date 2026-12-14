@@ -69,6 +69,15 @@ describe('Calendar', () => {
     expect(screen.getByText('Other')).toBeTruthy();
   });
 
+  it('SQUAD-Calendar-30 a day that already has events still offers Add to this day, on that date', async () => {
+    add({ title: 'Dentist' });
+    await renderScreen(<Calendar />);
+    await fireEvent.press(screen.getByLabelText('Monday 14 December, 1 item'));
+    push.mockClear();
+    await fireEvent.press(screen.getByText('Add to this day'));
+    expect(push).toHaveBeenCalledWith({ pathname: '/EventAdd', params: { date: '2026-12-14' } });
+  });
+
   it('SQUAD-Calendar-06 Add event with a day selected opens EventAdd on that day', async () => {
     await renderScreen(<Calendar />);
     await fireEvent.press(screen.getByLabelText('Wednesday 16 December'));

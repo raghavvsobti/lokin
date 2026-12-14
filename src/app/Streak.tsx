@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { TARGET_LABEL, useHabits } from '@/features/habits/store';
-import { dayState, habitStreak, isDone, mainBest, mainCell, mainStreak, MAX_FREEZES, nextMilestone, replay } from '@/features/habits/streak';
+import { dayState, habitStreak, isDone, mainBest, mainCell, mainStreak, FREEZE_EVERY, MAX_FREEZES, nextMilestone, replay, todayLine } from '@/features/habits/streak';
 import type { Target } from '@/features/habits/types';
 import { ChunkyArc } from '@/features/glow/ChunkyArc';
 import { FlameGlow } from '@/features/glow/FlameGlow';
@@ -48,7 +48,7 @@ export default function Streak() {
   return (
     <Screen tab="today" gap={12} header={<Header title="On fire" back={{ label: 'Today', to: 'Main' }} />}>
       <Hero bg="#fff0a8" style={{ paddingVertical: 18, paddingHorizontal: 14 }}>
-        <View accessible accessibilityLabel={n ? `${n} day streak, since ${formatDay(since, 'short')}` : 'No streak yet'} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 18, marginBottom: 16 }}>
+        <View accessible accessibilityLabel={n ? `${n} day streak, since ${formatDay(since, 'short')}` : 'No streak yet'} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 18, marginBottom: 10 }}>
           <FlameGlow size={104} lit={n > 0} />
           <View style={{ flexShrink: 1 }}>
             <T size={72} lh={72} w={700} title em={-0.04}>{String(n)}</T>
@@ -57,6 +57,7 @@ export default function Streak() {
             {best > n ? <T size={14} lh={19} color="#5f596e">{`Best ${best}`}</T> : null}
           </View>
         </View>
+        <T size={15} lh={20} w={600} center style={{ marginBottom: 14 }}>{todayLine(data, modeDays, now)}</T>
         <WeekFlames lit={lit} />
       </Hero>
 
@@ -92,7 +93,7 @@ export default function Streak() {
       </Card>
 
       <Group rows={[
-        { lead: <Icon d={FREEZE} size={24} color="water" sw={2} />, title: 'Streak freezes', sub: 'Saves one missed day', trail: `${freezes} of ${MAX_FREEZES}` },
+        { lead: <Icon d={FREEZE} size={24} color="water" sw={2} />, title: 'Streak freezes', sub: `Saves one missed day. You earn one every ${FREEZE_EVERY} lit days.`, trail: `${freezes} of ${MAX_FREEZES}` },
         { lead: <Lead name="flag" />, title: 'Keep it lit with', sub: TARGET_LABEL[String(data.target)], onPress: () => setPicking(true) },
       ]} />
 

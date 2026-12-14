@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { useHabits } from '@/features/habits/store';
 import { useSquad } from '@/features/squad/store';
+import { useTasks } from '@/features/tasks/store';
 import '@/features/habits/selectors';
 import { applyIntent, mealReplaced, QuickError } from '@/features/shell/quickActions';
 import { destination, parse, validate, type QuickCtx, type QuickIntent } from '@/features/shell/quickParse';
@@ -73,6 +74,18 @@ export default function QuickAdd() {
     void file(fresh.intent);
   };
 
+  // Plain text lands in notes. A thing to do should not need a trip to Tasks first.
+  const asTask = () => {
+    const title = text.trim().slice(0, 120);
+    if (!title) return;
+    const id = useTasks.getState().addTodo({ title });
+    toast('Added to Tasks.', { action: { label: 'Undo', onPress: () => useTasks.getState().removeTodo(id) } });
+    setText('');
+    setError(undefined);
+    clearTimeout(leave.current);
+    leave.current = setTimeout(() => go('Main'), 1000);
+  };
+
   const first = people.find((p) => (p as { deletedAt?: number | null }).deletedAt == null);
   const habit = habits.find((h) => (h as { deletedAt?: number | null }).deletedAt == null);
   const phrases: [string, string][] = [
@@ -99,6 +112,7 @@ export default function QuickAdd() {
         {intent?.kind === 'note' && intent.reason === 'no-habit' ? <Btn kind="s" label="Add habit" onPress={() => go('HabitAdd', { name: intent.missing ?? '' })} style={{ marginBottom: 10 }} /> : null}
         {problem || error || (tried && !text.trim()) ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" style={{ marginBottom: 10 }}>{error ?? problem ?? 'Type something first.'}</T> : null}
         <Btn label="Save" onPress={save} />
+        {intent?.kind === 'note' && intent.reason === 'plain' && text.trim() ? <Btn kind="s" label="Save as a task" onPress={asTask} style={{ marginTop: 10 }} /> : null}
       </Card>
       <Section title="Phrases it knows" />
       <Group rows={phrases.map(([p, d]) => ({ title: p, trail: d, onPress: () => setText(p) }))} />

@@ -143,6 +143,13 @@ describe('CarCheck', () => {
 });
 
 describe('CarPart', () => {
+  it('STASH-CarPart-30 no id shows no error while the layout sends you to the list', async () => {
+    car();
+    params({});
+    await renderScreen(<CarPart />);
+    expect(screen.queryByText('This part is gone.')).toBeNull();
+  });
+
   it('STASH-CarPart-01 an unknown part says it is gone', async () => {
     car();
     params({ id: 'Foo' });

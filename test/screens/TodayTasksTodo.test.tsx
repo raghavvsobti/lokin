@@ -112,4 +112,24 @@ describe('Todo screen', () => {
     expect(circle.height).toBe(44);
     spy.mockRestore();
   });
+
+  it('TODAY-Todo-30 a task typed into the box at the top is added on Enter, with an Undo, and the box clears', async () => {
+    await renderScreen(screenWithToast());
+    await fireEvent.changeText(screen.getByLabelText('Task title'), '  Call the plumber ');
+    await fireEvent(screen.getByLabelText('Task title'), 'submitEditing');
+    expect(A().todos.map((t) => t.title)).toEqual(['Call the plumber']);
+    expect(screen.getByText('Added. Tap it to set a date.')).toBeTruthy();
+    expect(screen.getByLabelText('Task title').props.value).toBe('');
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+    expect(A().todos.filter((t) => t.deletedAt === null)).toHaveLength(0);
+  });
+
+  it('TODAY-Todo-31 the Add button files it too, and an empty box files nothing', async () => {
+    await renderScreen(screenWithToast());
+    await fireEvent.press(screen.getByLabelText('Add task'));
+    expect(A().todos).toHaveLength(0);
+    await fireEvent.changeText(screen.getByLabelText('Task title'), 'Water the plants');
+    await fireEvent.press(screen.getByLabelText('Add task'));
+    expect(A().todos).toHaveLength(1);
+  });
 });

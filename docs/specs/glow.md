@@ -172,6 +172,8 @@ New files, all inside the group's features: `src/features/glow/format.ts` (money
 | GLOW-Health-10 | P1 | component | Med expiring in 12 days | Render | Row shows "Expires in 12 days" and opens MedAdd [R4] |
 | GLOW-Health-11 | P1 | component | Cabinet empty | Render | "No medicine added yet." [R5] |
 | GLOW-Health-12 | P1 | component | Meds exist, none due | Render | "Nothing due today" [R5] |
+| GLOW-Pull-01 | P1 | unit | Health Connect gave 6,420 steps and 7h 10m sleep today | `pulledLine` | "6,420 steps today, 7h 10m of sleep last night"; the Health Connect card shows it |
+| GLOW-Pull-02 | P1 | unit | Older day only, hand-logged night, nothing | `pulledLine` | Names the day, ignores manual nights, empty text |
 | GLOW-Health-13 | P1 | component | Active sickness day 2, Sick mode on | Render | Sick row "Day 2. Fever", gym row "Rest while sick" [R6] |
 | GLOW-Health-14 | P1 | unit | Fake clock 23:59:50 then 00:00:10 | `useToday` ticks | Day key changes and water today is 0 [R8] |
 | GLOW-Health-15 | P1 | unit | Locale de-DE | Format 1.25 L | "1,25 L" [R8] |
@@ -410,6 +412,7 @@ type GymSession = Rec & {
 | GLOW-GymDay-04 | P1 | component | Plan 12 reps 45 kg | Tick set 1 | Set stores reps 12 and 45 kg [R2] |
 | GLOW-GymDay-05 | P1 | component | Last session 42.5 kg | Tick set 1 | Set stores 42.5 kg [R2] |
 | GLOW-GymDay-06 | P1 | component | Set sheet open | Change to 10 reps 47.5 kg and save | Set stores 10 and 47.5 [R2] |
+| GLOW-GymDay-30 | P1 | component | 2 of 3 bench sets ticked | Render GymDay | Bench card says "2 of 3 done"; untouched exercises say nothing |
 | GLOW-GymDay-07 | P1 | unit | Tick with rest 90 s | `startRest` | Notification scheduled for now plus 90 s, previous id cancelled [R3] |
 | GLOW-GymDay-08 | P1 | unit | Timer running | Skip | Notification cancelled, `restEndsAt` null [R3] |
 | GLOW-GymDay-09 | P1 | component | Timer running, user leaves and returns | Render | Remaining time continues from `restEndsAt` [R3] |
@@ -958,6 +961,7 @@ type DoseLog = Rec & { medId: string, medName: string, at: number, undoneAt: num
 | GLOW-Medicine-11 | P1 | component | Render | Search all strings for banned words | None of HS-8 found [R6] |
 | GLOW-Medicine-12 | P1 | component | Screen reader | Focus a row | "Antacid. For acidity. 4 left. Expires in 12 days" [R8] |
 | GLOW-Medicine-13 | P1 | component | 200 medicines | Render | Windowed list, first paint under 200 ms [R9] |
+| GLOW-Medicine-30 | P1 | component | A medicine due today in the Med kit tray | Tap its pill | One dose logged, "Logged <name>" toast with Undo, the pill shows taken and is no longer a button |
 
 ### MedAdd (`src/app/MedAdd.tsx`)
 
@@ -1486,6 +1490,7 @@ The fast screens were only reachable from a fast row on the Calendar, and the Ca
 | GLOW-Fast-40 | P1 | component | No fasts | Open Fasting, tap Add a fast | Empty state explains; a new event opens with kind Fast |
 | GLOW-Fast-41 | P1 | component | Fasts saved | Open Fasting, tap one | Each listed with its next day; the fast opens |
 | GLOW-Fast-42 | P1 | component | Any | Glow and Today render | Fasting row on Glow; Calendar row always on Today |
+| GLOW-Fast-43 | P1 | component | Two fasts | List | "in N days, Weekday, Month D", date never twice |
 
 ## Daily check-in (13 Dec 2026)
 
@@ -1500,8 +1505,8 @@ Screen `CheckIn`. Store `checkin` (v2). Pings kind `checkin`, row "Daily check-i
 | GLOW-CheckIn-05 | P1 | unit | 11 pm | Plan | Tomorrow planned in full |
 | GLOW-CheckIn-06 | P1 | unit | Party logged on a day | Last party | The night before; a hand-typed date counts |
 | GLOW-CheckIn-07 | P1 | unit | Meals over 2 weeks | Week | Counts the last 7 days only |
-| GLOW-CheckIn-10 | P1 | component | Lunch typed, no tag | Save | Refused: "Pick healthy, okay or junk." |
-| GLOW-CheckIn-11 | P1 | component | Lunch + Junk | Save | Saved, moves to Answered with Change |
+| GLOW-CheckIn-10 | P1 | component | Lunch typed, no tag | Look | Nothing saved, "One tap saves. Say what it was if you like.", no Save button |
+| GLOW-CheckIn-11 | P1 | component | Lunch typed + tap Junk | Tap | Saved on that tap with the text, moves to Answered with Change |
 | GLOW-CheckIn-12 | P1 | component | Breakfast | Skipped it | Saved as skipped |
 | GLOW-CheckIn-13 | P1 | component | Drinks | Tap Party | Saved on one tap, "Last party last night" |
 | GLOW-CheckIn-14 | P1 | component | Haircut + Beard trim | Save | Check-in and one Salon visit for today |
@@ -1509,6 +1514,10 @@ Screen `CheckIn`. Store `checkin` (v2). Pings kind `checkin`, row "Daily check-i
 | GLOW-CheckIn-16 | P1 | component | Yesterday tab | Tap None | Saved on yesterday |
 | GLOW-CheckIn-17 | P1 | component | 4:30 pm | Plan, then answer all | 19:00 and 22:00 pings, then none |
 | GLOW-CheckIn-19 | P1 | component | 4:30 pm | Render, then Yesterday | Haircut and dinner under Later today; Yesterday asks all |
+| GLOW-CheckIn-20 | P1 | unit | Skipped, healthy, junk on different days | Week strip | Seven days ending today, three meals each, skipped told from unanswered, spoken label per day |
+| GLOW-CheckIn-22 | P1 | component | Skipped breakfast, Change | Save with no tag | Refused "Pick healthy, okay or junk."; tapping Okay saves |
+| GLOW-CheckIn-23 | P1 | component | 10 pm, blank day | Five taps (drinks, 3 meals, Neither) | All answered, "All answered. See you tomorrow." |
+| GLOW-CheckIn-24 | P1 | component | Breakfast junk today | Render | This week strip with a label per day |
 | GLOW-CheckIn-18 | P1 | component | Today screen | Render | Check-in row with what is open by now |
 | GLOW-Water-60 | P1 | component | Reminders on | Tap 1 hour, 30 min, + | Gap 60, 30, 45; text "Every hour", "Every 45 min" |
 | GLOW-Water-61 | P1 | component | Reminders on | Hear it | Pouring sound plays |
@@ -1524,8 +1533,10 @@ Screen `Boost`. Store `boost` (v2). Pings kind `boost`, row "Daily boost", Summa
 | GROW-Boost-02 | P1 | unit | Same day twice | Draw | Same result; days differ |
 | GROW-Boost-03 | P1 | unit | 8 pm | Plan | Only future, tomorrow in full; off or bad window plans nothing |
 | GROW-Boost-04 | P1 | unit | Line 7 showing | Another one | Never 7; lines fit a lock screen |
+| GROW-Boost-05 | P1 | unit | The 60 lines | Check | Unique, 70 characters or fewer, no dashes, no emoji |
 | GROW-Boost-10 | P1 | component | Ping for line 4 | Open, Another one | Line 4 shows, then a different one |
 | GROW-Boost-11 | P1 | component | Defaults | 4 a day, then off | 2, then 4, then 0 pings today |
+| GROW-Boost-12 | P1 | component | Boost on | Settings | "Next boost: today around h:mm"; gone when off |
 
 ## Health Connect steps and sleep (13 Dec 2026)
 

@@ -36,6 +36,7 @@ export const nextSunday = (day: Day): Day => addDays(day, 6 - weekday(day) || 7)
 export function rangeText(w: Window): string {
   const a = parseDay(w.startDay);
   const b = parseDay(w.endDay);
+  if (w.startDay === w.endDay) return w.period === 'Month' ? `${a.d} ${monthName(a.m)}` : `${a.d} ${MON[a.m - 1]}`;
   if (w.period === 'Month') return `${a.d} to ${b.d} ${monthName(b.m)}`;
   if (a.y !== b.y) return `${a.d} ${MON[a.m - 1]} ${a.y} to ${b.d} ${MON[b.m - 1]} ${b.y}`;
   return `${a.d} ${MON[a.m - 1]} to ${b.d} ${MON[b.m - 1]}`;

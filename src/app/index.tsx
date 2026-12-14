@@ -21,6 +21,7 @@ import { useCountUp } from '@/features/today/useCountUp';
 import { nextUp, upNextLine } from '@/features/today/upNext';
 import { dueDate, isDoneNow, useTasks } from '@/features/tasks/store';
 import { useMedicine } from '@/features/medicine/store';
+import { AftercareCard } from '@/features/aftercare/Card';
 import { BOWL, useCheckinNow } from '@/features/checkin/useOpen';
 import { live } from '@/lib/record';
 import { dayStory, greet, partOfDay, type Part } from '@/features/today/voice';
@@ -35,6 +36,9 @@ import { HERO, ON_HERO, useTheme } from '@/theme';
 import { Card, DayRing, EmptyState, Flame, Group, Hero, Icon, IconBtn, Screen, Section, T, TabHeader, toast, useShake, type RowSpec } from '@/ui';
 
 /** Artboard: design/screens/Main.dc.html */
+
+/** The day ring. Smaller than it was, so the habit list starts higher and the story beside it has room for a long word. */
+const RING = 96;
 
 const HERO_BG: Record<Part, string> = { morning: HERO.butter, afternoon: HERO.sky, evening: HERO.rose, night: HERO.sand };
 
@@ -187,8 +191,8 @@ export default function Main() {
     rows.push({ lead: <Lead name="cal" />, title: 'Calendar', sub: 'Events, flights and fasts', to: 'Calendar' });
   }
   rows.push(
-    { lead: <Lead name="tick" />, title: 'Tasks', sub: 'Things to finish', trail: `${open} open`, to: 'Todo' },
-    { lead: <Lead name="bell" />, title: 'Reminders', sub: 'Things to remember', trail: `${dueToday} today`, to: 'Tasks' },
+    { lead: <Lead name="tick" />, title: 'Tasks', sub: 'Things to finish', trail: open > 0 ? `${open} open` : undefined, to: 'Todo' },
+    { lead: <Lead name="bell" />, title: 'Reminders', sub: 'Things to remember', trail: dueToday > 0 ? `${dueToday} today` : undefined, to: 'Tasks' },
   );
   if (waterMl !== null && goalMl) rows.push({ lead: <Lead name="cup" />, title: 'Water', trail: `${litres(waterMl).replace(' L', '')} of ${litres(goalMl)}`, to: 'Water' });
   rows.push({ lead: <Lead d={BOWL} />, title: 'Check-in', sub: checkin.line, trail: checkin.left.length ? `${checkin.left.length} left` : undefined, to: 'CheckIn' });
@@ -231,15 +235,15 @@ export default function Main() {
                   <Pressable ref={ringRef} onPress={() => go('Routine')} accessibilityRole="link" accessibilityLabel={`${done} of ${active.length} done, open routine`} style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}>
                     <View>
                       {/* The ring's own track is the theme fill, which vanishes on a hero colour. This one is always readable. */}
-                      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: 112, height: 112, borderRadius: 56, borderWidth: 10, borderColor: 'rgba(23,20,15,0.16)' }} />
-                      <DayRing size={112} stroke={10} done={done} total={active.length}>
-                        <T size={42} lh={46} w={800} title em={-0.03}>{String(shownDone)}</T>
+                      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: RING, height: RING, borderRadius: RING / 2, borderWidth: 9, borderColor: 'rgba(23,20,15,0.16)' }} />
+                      <DayRing size={RING} stroke={9} done={done} total={active.length}>
+                        <T size={38} lh={42} w={800} title em={-0.03}>{String(shownDone)}</T>
                         <T size={14} lh={16} color="sub">{`of ${active.length}`}</T>
                       </DayRing>
                     </View>
                   </Pressable>
-                  <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 170, minWidth: 0, gap: 8 }}>
-                    <T size={22} lh={27} w={700} title em={-0.01}>{story.line}</T>
+                  <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 0, gap: 8 }}>
+                    <T size={20} lh={25} w={700} title em={-0.01}>{story.line}</T>
                     {up ? <T size={15} lh={20} w={600} accessibilityLabel={upNextLine(up)}>{upNextLine(up)}</T> : null}
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 }}>
                       <T size={15} lh={20} color="sub">{`${formatDay(now, 'long')}.`}</T>
@@ -264,9 +268,18 @@ export default function Main() {
             </Rise>
           </>
         )}
+        <AftercareCard />
         <Rise i={3} style={{ gap: 12 }}>
           <Section title="The rest" />
           <Group rows={rows} />
+        </Rise>
+        <Rise i={4} style={{ gap: 12 }}>
+          <Section title="Only in lokin" />
+          <Group rows={[
+            { lead: <Lead name="stuff" />, title: 'Year in pixels', sub: 'Your year, one square a day', to: 'Pixels' },
+            { lead: <Lead name="lock" />, title: 'Time capsule', sub: 'Write to future you', to: 'Capsule' },
+            { lead: <Lead name="people" />, title: 'Squad roulette', sub: 'Let fate pick who to call', to: 'Roulette' },
+          ]} />
         </Rise>
         <HabitSheet name={menu?.name ?? ''} open={!!menu} onClose={() => setMenu(null)}
           skip={menu ? (isSkipped(data, menu.id, now) ? 'undo' : isDone(data, menu.id, now) ? null : 'skip') : null}

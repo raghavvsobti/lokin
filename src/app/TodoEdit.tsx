@@ -138,6 +138,15 @@ export default function TodoEdit() {
     toast('Task deleted.', { action: { label: 'Undo', onPress: () => A.restoreTodo(stored.id) } });
     back('Todo');
   };
+  // Finish from here without going back to the list to tick it.
+  const finish = () => {
+    if (!stored) return;
+    haptic.tap();
+    const finishing = A.toggleTodo(stored.id);
+    if (!finishing) return;
+    toast(stored.main ? 'Main quest done. You ate.' : `${stored.title} done.`, { action: { label: 'Undo', onPress: () => { A.toggleTodo(stored.id); } } });
+    back('Todo');
+  };
   const cancel = () => (dirty ? setAsking('discard') : back('Todo'));
   const title = isNew ? 'New task' : t.title;
 
@@ -175,13 +184,16 @@ export default function TodoEdit() {
         </Card>
       ) : null}
       <Btn kind="s" label="Add a step" onPress={() => (adding ? commitStep() : setAdding(true))} />
+      {stored ? <Btn label={stored.doneAt === null ? 'Mark done' : 'Reopen task'} onPress={finish} /> : null}
       <DateField label="Due" format="long" value={t.due} min={undefined} onChange={(d) => patch({ due: d })} onClear={t.due ? () => patch({ due: null }) : undefined} />
+      <Chips single options={['Today', 'Tomorrow']} values={t.due === dayKey() ? ['Today'] : t.due === addDays(dayKey(), 1) ? ['Tomorrow'] : []}
+        onToggle={(o) => { const d = o === 'Today' ? dayKey() : addDays(dayKey(), 1); patch({ due: t.due === d ? null : d }); }} />
       <Group rows={([
         { title: 'Priority', trail: t.priority, onPress: () => setSheet('priority') },
         { title: 'Project', trail: t.project || 'Add', onPress: () => setSheet('project') },
         { title: 'Estimate', trail: t.estimateMin ? `${t.estimateMin} min` : 'None' },
       ] as RowSpec[])} />
-      <T size={14} lh={19} color="sub" style={{ marginHorizontal: 4, marginBottom: -6 }}>{t.estimateMin ? `Estimate: ${t.estimateMin} min` : 'Estimate. Tap one, tap again to clear.'}</T>
+      <T size={14} lh={19} color="sub" style={{ marginHorizontal: 4, marginBottom: -6 }}>Estimate. Tap one, tap again to clear.</T>
       <Chips single options={ESTIMATES.map((m) => `${m} min`)} values={t.estimateMin ? [`${t.estimateMin} min`] : []} onToggle={(o) => { const m = Number(o.split(' ')[0]); patch({ estimateMin: t.estimateMin === m ? null : m }); }} />
       <Group rows={([
         { lead: <Lead name="bell" />, title: 'Remind me', trail: reminder ? formatDay(reminder.date, 'short') : 'Add', to: 'RemindEdit', onPress: remind },

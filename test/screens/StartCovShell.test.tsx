@@ -37,7 +37,7 @@ describe('Shell coverage', () => {
     const focus = jest.spyOn(AccessibilityInfo, 'setAccessibilityFocus').mockImplementation(() => undefined);
     jest.spyOn(require('react-native') as { findNodeHandle: unknown }, 'findNodeHandle', 'get').mockReturnValue(() => 42);
     await renderScreen(<Onboard />);
-    expect(screen.getByRole('header', { name: 'When do you wake up?' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Set your day' })).toBeTruthy();
     await waitFor(() => expect(focus).toHaveBeenCalledTimes(1));
     await fireEvent.press(screen.getByText('Next'));
     expect(screen.getByRole('header', { name: 'Pick a habit to start' })).toBeTruthy();

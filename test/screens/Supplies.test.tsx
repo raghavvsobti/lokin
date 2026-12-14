@@ -156,6 +156,30 @@ describe('SupplyItem', () => {
     expect(screen.getAllByText('Back')).toHaveLength(1);
   });
 
+  it('STASH-SupplyItem-30 no id shows no error while the layout sends you to the list', async () => {
+    put([item({ name: 'Honey' })]);
+    params({});
+    await renderScreen(<SupplyItem />);
+    expect(screen.queryByText("This isn't here anymore.")).toBeNull();
+    expect(screen.queryByText('Honey')).toBeNull();
+  });
+
+  it('STASH-SupplyItem-31 a low item leads with Add to list beside Bought it, a fresh one leads with Remind me', async () => {
+    const low = item({ name: 'Atta' });
+    const fresh = item({ name: 'Oud', lastsDays: 200 });
+    put([low, fresh], [buy(low.id, day(-19)), buy(fresh.id, day(-1))]);
+    params({ id: low.id });
+    const first = await renderScreen(<SupplyItem />);
+    expect(screen.getByRole('button', { name: 'Add to list' })).toBeTruthy();
+    expect(screen.getByText('Bought it')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Remind me' })).toBeNull();
+    expect(screen.getByText('A ping at 9 am')).toBeTruthy();
+    await first.unmount();
+    params({ id: fresh.id });
+    await renderScreen(<SupplyItem />);
+    expect(screen.getByText('Remind me')).toBeTruthy();
+  });
+
   it('STASH-SupplyItem-02 one buy shows the guess line, not at your pace', async () => {
     const s = item();
     put([s], [buy(s.id, day(-5))]);

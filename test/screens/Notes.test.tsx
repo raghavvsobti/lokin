@@ -41,6 +41,22 @@ describe('Notes', () => {
     expect(screen.getByLabelText('Ideas, 0 notes')).toBeTruthy();
   });
 
+  it('SQUAD-Notes-40 the landing page lists the three latest notes so you can pick one up without opening a folder', async () => {
+    useNotes.setState({ notes: [
+      makeNote({ title: 'Old one', updatedAt: T0 - 5 * 86_400_000 }),
+      makeNote({ title: 'Newest', updatedAt: T0 - 60_000 }),
+      makeNote({ title: 'Middle', updatedAt: T0 - 3_600_000 }),
+      makeNote({ title: 'Third', updatedAt: T0 - 86_400_000 }),
+    ] });
+    await renderScreen(<Notes />);
+    expect(screen.getByText('Recent')).toBeTruthy();
+    expect(screen.getByText('Newest')).toBeTruthy();
+    expect(screen.getByText('Third')).toBeTruthy();
+    expect(screen.queryByText('Old one')).toBeNull();
+    await fireEvent.press(screen.getByText('Middle'));
+    expect(push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/NoteEdit' }));
+  });
+
   it('SQUAD-Notes-03 the header and the bin row count live notes and binned notes', async () => {
     useNotes.setState({ notes: [makeNote(), makeNote(), makeNote(), makeNote({ binnedAt: T0 }), makeNote({ binnedAt: T0 })] });
     await renderScreen(<Notes />);

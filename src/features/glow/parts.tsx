@@ -79,9 +79,9 @@ export function SoftBtn({ label, onPress, a11y }: { label: string; onPress: () =
 /** Three big numbers with a label under each. Canvas stat card. */
 export function Stats({ items }: { items: { value: string; label: string }[] }) {
   return (
-    <View style={{ flexDirection: 'row', gap: 16 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 10 }}>
       {items.map((s) => (
-        <View key={s.label} style={{ flex: 1, minWidth: 0 }}>
+        <View key={s.label} style={{ flexGrow: 1, flexShrink: 1, flexBasis: 88 }}>
           <T size={26} lh={32} w={700} title em={-0.02}>{s.value}</T>
           <T size={14} lh={19} color="sub">{s.label}</T>
         </View>

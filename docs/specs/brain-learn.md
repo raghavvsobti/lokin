@@ -174,6 +174,8 @@ type CardReview = Base & {
 | LEARN-Cards-19 | P1 | component | Hero focused by screen reader | Read label | "Card, front: ..." and after flip "Back: ..." |
 | LEARN-Cards-20 | P1 | unit | 5,000 cards | Select due cards | Completes under 200 ms |
 | LEARN-Cards-21 | P3 | e2e (Maestro) | Card with readAloud | Tap Hear it | Speech starts, no crash if no voice installed |
+| LEARN-Cards-30 | P1 | component | Last due card graded | Render | Hero says "1 reviewed today", "Nothing due. Nice." and when the next one is due |
+| LEARN-Cards-31 | P1 | component | Review finished | Tap "Add another card" | Opens CardAdd |
 | LEARN-Cards-22 | P1 | component | Plural | Skill count 1 | Reads "1 skill" |
 
 ### CardAdd (`src/app/CardAdd.tsx`)
@@ -1279,6 +1281,20 @@ type RecapPrefs = Base & {              // one row
 | LEARN-Report-67 | P1 | component | 3 weekly snapshots | Render | Earlier group lists the 2 older ones |
 | LEARN-Report-68 | P1 | component | Opened | Render | `seenAt` set, Brain "New" hides |
 | LEARN-Report-69 | P1 | component | Compute throws | Render | "Could not build your recap." and Try again |
+| LEARN-Report-90 | P1 | unit | Steps, sleep in glow, water, check-in meals and drinks in their stores | gather | Reads them through stats (no store import): steps avg, sleep, meals healthy/okay/junk/skipped, drink nights, last party; check-in days count as active |
+| LEARN-Report-91 | P1 | unit | No check-in answers, no steps | gather | `meals` and `steps` are null, never zeros |
+| LEARN-Report-92 | P1 | unit | Habits 90% vs 78%, sleep 7h vs 6h 20m, water 2 L vs 2.4 L | compute | `moves` rows say "Up 12 points on last week", "Up 40m on last week", "Down 0.4 L on last week" with good/bad tone |
+| LEARN-Report-93 | P1 | unit | Week still running (preview) | compute | Rates and averages are compared, gym counts are not |
+| LEARN-Report-94 | P1 | unit | Nothing from last week | compute | Row says "Nothing from last week to compare", flat tone |
+| LEARN-Report-95 | P1 | unit | 7 junk meals of 15 | compute | Care "Junk 7 of 15 meals", "Up from 4 last week", action opens CheckIn |
+| LEARN-Report-96 | P1 | unit | 11 healthy of 14 | compute | Win "11 healthy meals", "Out of the 14 you logged" |
+| LEARN-Report-97 | P1 | unit | Drinks on 3 nights, last party Saturday | compute | Care "Drinks on 3 nights", "Last party Saturday" |
+| LEARN-Report-98 | P1 | unit | Steps 8,400 / 3,000 a day, 2 days of data | compute | Win at 7,000, care under 4,000, nothing under 3 days |
+| LEARN-Report-99 | P1 | unit | Slipped habit, late call, low water, lows, sleep dip | compute | Action opens Streak, People, Water, Journal, Body |
+| LEARN-Report-100 | P1 | unit | Nothing wrong, or a quiet week | compute | "Tick today's habits" or "Tick a habit", both open Streak |
+| LEARN-Report-101 | P1 | component | Recap with moves and an action | Render, tap the action | "Versus last week", "Do this first", opens Streak |
+| LEARN-Report-102 | P1 | component | Old stored recap with no moves or action | Render | Opens, no new sections |
+| LEARN-Report-103 | P1 | unit | One day preview | rangeText | "14 Dec", never "14 Dec to 14 Dec" |
 | LEARN-Report-70 | P1 | component | Inbox | Snapshot created | One Inbox recap item with matching text, seed item gone |
 | LEARN-Report-71 | P1 | component | Plan it button | Measure | Height 44 or more |
 | LEARN-Report-72 | P1 | component | Screen reader | Focus tile | "91 percent, habits" |

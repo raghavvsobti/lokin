@@ -14,6 +14,7 @@ export const KIND_LOOK: Record<PingKind, { bg: string; icon: IconName }> = {
   salon: { bg: '#d93a1b', icon: 'face' },
   checkin: { bg: '#2fbf71', icon: 'check' },
   boost: { bg: '#ff6a13', icon: 'grow' },
+  capsule: { bg: '#7a5cff', icon: 'lock' },
   wish: { bg: '#d93a1b', icon: 'gift' },
   squad: { bg: '#cf3a1c', icon: 'call' },
   calendar: { bg: '#cf3a1c', icon: 'cal' },

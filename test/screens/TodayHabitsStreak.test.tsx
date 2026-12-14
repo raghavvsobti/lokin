@@ -88,4 +88,12 @@ describe('Streak', () => {
     expect(screen.getByLabelText('5, missed')).toBeTruthy();
     expect(screen.queryByLabelText('7, missed')).toBeNull();
   });
+
+  it('TODAY-Streak-41 the hero says what today still needs and the freeze row says how to earn one', async () => {
+    runOf(5);
+    useHabits.setState({ ticks: useHabits.getState().ticks.filter((t) => t.day !== TODAY) });
+    await renderScreen(<Streak />);
+    expect(screen.getByText('1 more habit lights today.')).toBeTruthy();
+    expect(screen.getByText('Saves one missed day. You earn one every 7 lit days.')).toBeTruthy();
+  });
 });

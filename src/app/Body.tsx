@@ -74,10 +74,10 @@ export default function Body() {
     <Screen tab="health" gap={16} header={<Header title="Recharge" back={{ label: 'Glow', to: 'Health' }} />}>
       <Card>
         <Stats items={[
-          { value: sleepToday?.sleepMin ? hm(sleepToday.sleepMin) : '–', label: 'last night' },
+          { value: sleepToday?.sleepMin ? hm(sleepToday.sleepMin).replace(' ', '\u00A0') : '–', label: 'last night' },
           anySteps
             ? { value: sleepToday?.steps != null ? new Intl.NumberFormat().format(sleepToday.steps) : '–', label: 'steps' }
-            : { value: avg ? hm(avg) : '–', label: 'avg, 7 nights' },
+            : { value: avg ? hm(avg).replace(' ', '\u00A0') : '–', label: 'avg, 7 nights' },
           { value: last ? `${minutesOf(last)}m` : '–', label: last ? `gym, ${DAYS[weekday(last.date)]}` : 'gym' },
         ]} />
       </Card>

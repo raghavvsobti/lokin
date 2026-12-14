@@ -1,6 +1,6 @@
 import { addDays, dayKey } from '@/lib/time';
 import { useTestClock } from '../../../../test/clock';
-import { closeDays, dayState, habitBest, habitStreak, mainBest, mainStreak, monthScore, nextMilestone, replay, shouldCelebrate } from '../streak';
+import { closeDays, dayState, habitBest, habitStreak, mainBest, mainStreak, monthScore, nextMilestone, replay, shouldCelebrate, todayLine } from '../streak';
 import type { Modes } from '../types';
 import { makeData, makeHabit, range, settled, TODAY, ticksFor, WEEKDAYS_ONLY } from './helpers';
 
@@ -256,5 +256,14 @@ describe('month score', () => {
     const data = makeData({ habits: [h], ticks: ticksFor(h.id, [-1, -2, -3, -5]) });
     const s = monthScore(data, h, NONE, TODAY);
     expect(s).toEqual({ planned: 9, done: 4, pct: 44 });
+  });
+
+  it('TODAY-Streak-40 the streak page says what today still needs: more habits, lit, or a rest day', () => {
+    const [a, b, c] = ['a', 'b', 'c'].map((id) => makeHabit({ id, name: id, short: id }));
+    const base = { habits: [a!, b!, c!], target: 3 as const };
+    expect(todayLine(makeData({ ...base, ticks: ticksFor('a', [0]) }), NONE, TODAY)).toBe('2 more habits light today.');
+    expect(todayLine(makeData({ ...base, ticks: [...ticksFor('a', [0]), ...ticksFor('b', [0])] }), NONE, TODAY)).toBe('1 more habit lights today.');
+    expect(todayLine(makeData({ ...base, ticks: ['a', 'b', 'c'].flatMap((id) => ticksFor(id, [0])) }), NONE, TODAY)).toBe('Lit today. Come back tomorrow.');
+    expect(todayLine(makeData({ habits: [], target: 3 }), NONE, TODAY)).toBe('Rest day. Your streak holds.');
   });
 });

@@ -8,6 +8,8 @@ import { BrandMark } from './brand';
 import { Icon } from './icon';
 import { T } from './text';
 import { bio as bioName } from '@/lib/bio';
+import { formatDay, formatTime } from '@/lib/format';
+import { dayKey, minOf, useNow } from '@/lib/time';
 
 const INK = '#17140f';
 const CREAM = '#fbf8f1';
@@ -24,6 +26,17 @@ export type LockScreenProps = {
   /** Shown under the buttons (the emergency card). */
   extra?: ReactNode;
 };
+
+// One line under the greeting. Nothing personal: the lock screen shows no data. It changes daily.
+const LINES = [
+  'Locked in. Your stuff stays yours.',
+  'Small steps still count. Come on in.',
+  'Water first. Then the world.',
+  'Future you is waiting inside.',
+  'One thing at a time. Start with unlocking.',
+  'Your streak misses you.',
+  'Nothing in here judges you.',
+];
 
 const greet = (h: number) => (h < 5 ? 'Up late' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : h < 22 ? 'Evening' : 'Up late');
 
@@ -44,7 +57,11 @@ export function LockScreen({ name, bio, asking, onBio, onPin, extra }: LockScree
   }, [reduce, bob, ring]);
   const floatA = useAnimatedStyle(() => ({ transform: [{ translateY: -8 * bob.value }, { rotate: `${-2 + 4 * bob.value}deg` }] }));
   const ringA = useAnimatedStyle(() => ({ opacity: 0.5 * (1 - ring.value), transform: [{ scale: 1 + 0.45 * ring.value }] }));
-  const hello = name ? `${greet(new Date().getHours())}, ${name}.` : 'Welcome back.';
+  const at = useNow();
+  const min = minOf(at);
+  const day = dayKey(at);
+  const hello = name ? `${greet(Math.floor(min / 60))}, ${name}.` : 'Welcome back.';
+  const line = LINES[Number(day.slice(8, 10)) % LINES.length]!;
 
   return (
     <View testID="lock-screen" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}>
@@ -58,11 +75,16 @@ export function LockScreen({ name, bio, asking, onBio, onPin, extra }: LockScree
       </Svg>
 
       <View style={{ flex: 1, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24, paddingHorizontal: 28, alignItems: 'center' }}>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18 }}>
-          <Animated.View style={floatA}><BrandMark size={168} /></Animated.View>
-          <T size={44} lh={48} w={800} title em={-0.03} color={INK} accessibilityRole="header">lokin</T>
+        {/* The time, like the phone's own lock screen, so a glance is enough. */}
+        <View style={{ alignItems: 'center' }} accessible accessibilityLabel={`${formatTime(min)}, ${formatDay(day, 'long')}`}>
+          <T size={15} lh={20} w={600} color={INK}>{formatDay(day, 'long')}</T>
+          <T size={64} lh={68} w={800} title em={-0.03} color={INK}>{formatTime(min).replace(/ (am|pm)$/, '')}</T>
+        </View>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+          <Animated.View style={floatA}><BrandMark size={132} /></Animated.View>
+          <T size={32} lh={36} w={800} title em={-0.03} color={INK} accessibilityRole="header">lokin</T>
           <T size={18} lh={24} w={600} color={INK} center>{hello}</T>
-          <T size={15} lh={20} color="#3a1a10" center>Locked in. Your stuff stays yours.</T>
+          <T size={15} lh={20} color="#3a1a10" center>{line}</T>
         </View>
 
         <View style={{ alignItems: 'center', gap: 14, alignSelf: 'stretch' }}>

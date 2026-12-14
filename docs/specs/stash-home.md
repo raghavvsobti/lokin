@@ -149,6 +149,7 @@ Format: what the user sees. Problem. Fix. Phase.
 | ID | Phase | Level | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
 | STASH-GadgetItem-01 | P1 | component | Store holds gadgets A and B, route id "zzz" | Render | "This gadget is gone." and a back button, neither A nor B shown (R1) |
+| STASH-GadgetItem-30 | P1 | component | No route id | Render | Blank screen, no "gone" error (the layout redirects to Tech flex) |
 | STASH-GadgetItem-02 | P1 | component | Gadget with `price` undefined | Render | Paid row trail is "Add", no "₹0" (R2) |
 | STASH-GadgetItem-03 | P1 | component | Gadget with USD 129.99 and locale en-IN | Render | Paid shows "$129.99" (R2) |
 | STASH-GadgetItem-04 | P1 | component | Gadget with one photo | Render | Second tile reads "Add photo", not type art (R3) |
@@ -342,6 +343,8 @@ type GadgetService = Meta & { gadgetId: string, date: string, what: string, pric
 | ID | Phase | Level | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
 | STASH-SupplyItem-01 | P1 | component | Route id "nope", other items exist | Render | "This item is gone." and no other item shown (R1) |
+| STASH-SupplyItem-30 | P1 | component | No route id | Render | Blank screen, no "gone" error (the layout redirects to Refill radar) |
+| STASH-SupplyItem-31 | P1 | component | One supply 19 days into a 20 day buy (low), one bought yesterday | Render each | Low: Add to list leads next to Bought it, Remind me is a row below. Fresh: Remind me leads |
 | STASH-SupplyItem-02 | P1 | component | One purchase | Render | Guess line visible, no "at your pace" (R2) |
 | STASH-SupplyItem-03 | P1 | component | Two purchases | Render | "at your pace" visible, percent a multiple of 5 (R2) |
 | STASH-SupplyItem-04 | P1 | component | Reminder set | Tap the button | Sheet with Turn off and Keep, state unchanged until Turn off (R3) |
@@ -665,6 +668,7 @@ type OdometerReading = Meta & { vehicleId: string, on: string, value: number }  
 | ID | Phase | Level | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
 | STASH-CarPart-01 | P1 | component | Route id "Foo" | Render | "This part is gone." (R1) |
+| STASH-CarPart-30 | P1 | component | No route id | Render | Blank screen, no "gone" error (the layout redirects to Car check) |
 | STASH-CarPart-02 | P1 | component | id "Full service" | Render | Service history mode (R1) |
 | STASH-CarPart-03 | P1 | unit | Oil last at 37,000, odo 42,180, interval 6,000 km | `status` | "820 km left" (R2) |
 | STASH-CarPart-04 | P1 | unit | Overdue by 120 km | `status` | "Overdue by 120 km" (R2) |

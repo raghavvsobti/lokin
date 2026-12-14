@@ -81,6 +81,7 @@ export default function Login() {
         <Rise i={1}>
           <SandText size={72} lh={72} w={700} em={-0.03} accessibilityRole="header" style={{ marginTop: 28 }}>lokin</SandText>
           <T size={22} lh={29} color="sub" style={{ marginTop: 8 }}>Your whole life. One app. Less chaos than your notes app.</T>
+          <T size={16} lh={22} color="sub" style={{ marginTop: 10 }}>Habits, birthdays, water, meds, notes and reminders, in one place.</T>
         </Rise>
         <View style={{ flex: 1, minHeight: 32 }} />
         <Rise i={2} style={{ gap: 12 }}>

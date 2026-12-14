@@ -7,6 +7,7 @@ export function copyText(s: RecapSnapshot, names: readonly string[], hideNames: 
     `Here is my ${unit}ly recap from lokin (${s.range}).`,
     `${s.big} ${s.sub}`,
     ...(s.tiles.length ? [`Key numbers: ${s.tiles.map((x) => `${x.n} ${x.t}`).join(', ')}.`] : []),
+    ...(s.moves?.length ? [`Versus last ${unit}:`, ...s.moves.map((x) => `- ${x.t} ${x.n}. ${x.s}`)] : []),
     ...(s.wins?.length ? ['Went well:', ...s.wins.map((x) => `- ${x.t}: ${x.s}`)] : []),
     'Take care:', ...s.care.map((x) => `- ${x.t}: ${x.s}`),
     'Focus next:', ...s.focus.map((x) => `- ${x.t}: ${x.s}`),

@@ -190,6 +190,22 @@ const flatStyle = (st: unknown): Record<string, unknown> => Object.assign({}, ..
 const isDanger = (text: string | RegExp) => flatStyle(screen.getByText(text).props.style).color === '#b3261e';
 
 describe('QuickAdd blocked Save', () => {
+  it('START-QuickAdd-41 a plain phrase offers Save as a task, which files a task and no note', async () => {
+    await renderScreen(<><QuickAdd /><ToastHost /></>);
+    expect(screen.queryByText('Save as a task')).toBeNull();
+    await type('call the plumber');
+    await fireEvent.press(screen.getByText('Save as a task'));
+    expect(useTasks.getState().todos.map((t) => t.title)).toEqual(['call the plumber']);
+    expect(useNotes.getState().notes.filter((n) => n.deletedAt === null)).toHaveLength(0);
+    expect(screen.getByText('Added to Tasks.')).toBeTruthy();
+  });
+
+  it('START-QuickAdd-42 a phrase that already has a home (water) does not offer Save as a task', async () => {
+    await renderScreen(<QuickAdd />);
+    await type('drank 500 ml');
+    expect(screen.queryByText('Save as a task')).toBeNull();
+  });
+
   it('START-QuickAdd-40 nothing typed: Save buzzes, files nothing and shows Type something first in red', async () => {
     await renderScreen(<QuickAdd />);
     expect(screen.queryByText('Type something first.')).toBeNull();

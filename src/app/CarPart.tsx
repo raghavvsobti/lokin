@@ -35,7 +35,9 @@ export default function CarPart() {
   const name = id ?? '';
   const back = { label: 'Car check', to: 'CarCheck' };
 
-  if (!vehicle || !name || (!isPart(name) && name !== 'Full service' && name !== 'Wash')) {
+  // No id: the layout is already sending us to the list, so show nothing instead of flashing an error.
+  if (!name) return <Screen tab="stuff">{null}</Screen>;
+  if (!vehicle || (!isPart(name) && name !== 'Full service' && name !== 'Wash')) {
     return <Gone title="Car check" line="This part is gone." back={back} />;
   }
   const unit = vehicle.unit;

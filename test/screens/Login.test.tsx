@@ -25,6 +25,11 @@ describe('Login', () => {
     expect(screen.queryByText('Continue with Google')).toBeNull();
   });
 
+  it('START-Login-20 says in one line what lokin holds, so a stranger knows within seconds', async () => {
+    await renderScreen(<Login />);
+    expect(screen.getByText(/Habits, birthdays, water, meds, notes and reminders/)).toBeTruthy();
+  });
+
   it('START-Login-03 asks for a name and changes nothing', async () => {
     await renderScreen(<Login />);
     await fireEvent.press(screen.getByText('Start on this phone'));

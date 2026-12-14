@@ -18,7 +18,8 @@ import { live } from '@/lib/record';
 import { Rise } from '@/features/fx/motion';
 import { SwipeRow } from '@/features/stash/parts';
 import { StickerGrid, type Sticker } from '@/features/stash/Sticker';
-import { expiryText, isExpired, isSoon } from '@/features/vault/logic';
+import { DOC_KIND, expiryText, isExpired, isSoon } from '@/features/vault/logic';
+import type { DocType } from '@/features/vault/types';
 import { useVaultDocs } from '@/features/vault/docs';
 import { useVault } from '@/features/vault/store';
 import { HERO, useTheme } from '@/theme';
@@ -74,20 +75,24 @@ export default function Things() {
   const inWash = useStat('wardrobe.inWash');
   const toBuy = useStat('lists.toBuy');
   const trips = useStat('trips.upcoming');
+  const warranties = useStat('gadgets.warrantiesEnding', 30);
   const docs = useStat('vault.docs');
 
   const q = (v: number | null | undefined, text: (n: number) => string) => (v === null || v === undefined ? '--' : text(v));
   const bad = [pieces === null ? 'drip' : '', toBuy === null ? 'lists' : '', docs === null ? 'vault' : ''].filter(Boolean);
 
-  const nameOf = (id: string, fallback?: string) => unlocked.find((d) => d.id === id)?.name ?? fallback ?? 'Document';
+  const nameOf = (id: string, type: DocType, fallback?: string) => unlocked.find((d) => d.id === id)?.name ?? fallback ?? DOC_KIND[type];
   const watched = live(index).filter((d) => d.type !== 'Ticket' && d.expires && d.dismissedAt === null);
   const docLine = (d: (typeof watched)[number]): Line => ({
-    key: d.id, icon: lead(d.car ? 'car' : 'doc'), title: nameOf(d.id, showNames ? d.name : undefined), trail: expiryText(d, today),
-    to: d.car ? 'Home' : 'Vault', onDismiss: isExpired(d, today) ? () => dismiss(d.id) : undefined,
+    key: d.id, icon: lead(d.car ? 'car' : 'doc'), title: nameOf(d.id, d.type, showNames ? d.name : undefined), trail: expiryText(d, today),
+    to: d.car ? 'Home' : 'Vault', ...(d.car ? {} : { params: { doc: d.id } }), onDismiss: isExpired(d, today) ? () => dismiss(d.id) : undefined,
   });
   const handle: Line[] = [
     ...watched.filter((d) => isExpired(d, today)).map(docLine),
     ...watched.filter((d) => isSoon(d, today)).map(docLine),
+    ...(warranties ?? [])
+      .filter((w) => w.gadgetId && w.inDays >= 0)
+      .map((w) => ({ key: `warranty:${w.gadgetId}`, icon: lead('laptop'), title: `${w.name} warranty`, sub: 'Get anything fixed before it ends', trail: dayText(w.inDays), to: 'GadgetItem', params: { id: w.gadgetId as string } })),
     ...(trips ?? [])
       .filter((t) => t.inDays <= TRIP_SOON && t.unpacked > 0)
       .map((t) => ({ key: t.id, icon: lead('case'), title: `Pack for ${t.place}`, trail: dayText(t.inDays), to: 'Packing' })),

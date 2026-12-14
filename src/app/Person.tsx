@@ -5,7 +5,7 @@ import { Linking, Pressable, View } from 'react-native';
 
 import { openBotim } from '@/features/squad/apps';
 import { callWays, instaUrl, type CallWay } from '@/features/squad/links';
-import { daysSinceCall, firstName, fmtDM, heroSub, lastSpokeLabel, midnightLine, openWhatsApp, turnsLabel } from '@/features/squad/logic';
+import { daysSinceCall, firstName, fmtDM, heroSub, lastSpokeLabel, midnightLine, openWhatsApp, turnsLabel, wishOf, wishYear } from '@/features/squad/logic';
 import { Springy } from '@/features/squad/motion';
 import { RingFace, NotFound } from '@/features/squad/parts';
 import { spokeFrac } from '@/features/squad/vibe';
@@ -92,6 +92,7 @@ export default function Person() {
       ) : null}
       <Group rows={[
         { lead: ic('cal'), title: 'Birthday', sub: bdaySub ?? 'Their midnight, their city', ...add(p.birthday && fmtDM(p.birthday), 'birthday') },
+        ...(p.birthday ? [{ lead: ic('heart'), title: 'Send a birthday wish', sub: wishOf(p), onPress: () => { const b = p.birthday!; void openWhatsApp(wishOf(p), p.phone).then(() => useSquad.getState().markWished(p.id, wishYear(b, today))); } }] : []),
         { lead: ic('heart'), title: 'Anniversary', ...add(p.anniversary && fmtDM(p.anniversary), 'anniversary') },
         { lead: ic('pin'), title: 'Location', trail: 'Off', to: 'Map' },
       ]} />

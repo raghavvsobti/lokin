@@ -3,7 +3,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 
 import Things from '@/app/stash';
 import Wardrobe from '@/app/Wardrobe';
+import { useGadgets, type Gadget } from '@/features/gadgets/store';
 import { useLists } from '@/features/lists/store';
+import { create } from '@/lib/record';
 import { useVault, type VaultIndexEntry } from '@/features/vault/store';
 import { useWardrobe, type ClothInput } from '@/features/wardrobe/store';
 import { registry } from '@/lib/registry';
@@ -35,11 +37,29 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 describe('Things', () => {
+  it('DRIP-Things-30 a warranty ending within 30 days is a Handle this row that opens the gadget', async () => {
+    const g = (name: string, until: string): Gadget => ({ ...create<Gadget>({ name, type: 'Laptop', photos: [], boughtOn: '2025-03-12', warrantyRemind: false, billDismissed: true, warrantyUntil: until } as never) });
+    useGadgets.setState({ items: [g('Pixel', '2026-12-20'), g('Kettle', '2027-06-01')], services: [] });
+    await renderScreen(<Things />);
+    expect(screen.getByText('Pixel warranty')).toBeTruthy();
+    expect(screen.getByText('10 days left')).toBeTruthy();
+    expect(screen.queryByText('Kettle warranty')).toBeNull();
+    await fireEvent.press(screen.getByLabelText('Pixel warranty, 10 days left'));
+    expect(router.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/GadgetItem' }));
+  });
+
   it('DRIP-Things-07 the setting Show document names puts the real name on the row', async () => {
     useVault.setState({ docs: [doc('a', '2026-12-28', { name: 'Passport' })], settings: { ...useVault.getState().settings, showNamesInAlerts: true } });
     await renderScreen(<Things />);
     expect(screen.getByText('Passport')).toBeTruthy();
-    expect(screen.queryByText('Document')).toBeNull();
+    expect(screen.queryByText('ID document')).toBeNull();
+  });
+
+  it('DRIP-Things-31 a document row opens the vault on that document once unlocked', async () => {
+    useVault.setState({ docs: [doc('a', '2026-12-28')] });
+    await renderScreen(<Things />);
+    await fireEvent.press(screen.getByLabelText('ID document, 18 days left'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/Vault', params: { doc: 'a' } });
   });
 
   it('DRIP-Things-08 a document that expired yesterday shows the trail Expired', async () => {

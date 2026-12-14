@@ -201,9 +201,12 @@ export default function Settings() {
         <Row title="About" trail={version ? `Version ${version}` : undefined} onPress={() => void Linking.openURL('https://github.com/').catch(() => undefined)} />
       </Card>
       <Section title="Exit doors" />
-      <Group rows={[
-        { lead: <Icon d={SIGN_OUT} size={22} />, title: 'Sign out', sub: 'Your data stays on this phone', onPress: () => setOpen('signout') },
-      ]} />
+      {/* Signing out of nothing is a dead end: only a signed-in account has anything to sign out of. */}
+      {cloud.user ? (
+        <Group rows={[
+          { lead: <Icon d={SIGN_OUT} size={22} />, title: 'Sign out', sub: 'Your data stays on this phone', onPress: () => setOpen('signout') },
+        ]} />
+      ) : null}
       <Card padH={16} padV={2}>
         <Pressable onPress={() => setOpen('delete')} accessibilityRole="button" accessibilityHint="Opens a confirmation" style={{ minHeight: 50, paddingVertical: 8, justifyContent: 'center' }}>
           <T lh={22} color={c.danger}>{account ? 'Delete account and data' : 'Erase this phone'}</T>

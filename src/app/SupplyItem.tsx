@@ -32,6 +32,8 @@ export default function SupplyItem() {
   const [editing, setEditing] = useState<Purchase | undefined>();
   useEffect(() => { if (buy === '1') setSheet('buy'); }, [buy]);
 
+  // No id: the layout is already sending us to the list, so show nothing instead of flashing an error.
+  if (!s && !id) return <Screen tab="stuff">{null}</Screen>;
   if (!s) return <Gone title="Refill item" line="This item is gone." back={{ label: 'Refill radar', to: 'Supplies' }} />;
 
   const { update, usePace } = useSupplies.getState();
@@ -47,6 +49,7 @@ export default function SupplyItem() {
     const r = await remindMe(s.id);
     if (explainGate(r.gate, 'refill')) toast(`Reminder set for ${s.name}`);
   };
+  const addOrOpen = () => { if (onList) go('Lists'); else { addToList(s.id); toast(`${s.name} is on your list`); } };
   const doDelete = () => {
     setSheet(null);
     deleteSupply(s.id);
@@ -66,12 +69,16 @@ export default function SupplyItem() {
         </View>
         {l.known ? <View accessible accessibilityRole="progressbar" accessibilityLabel={`${s.name} level`} accessibilityValue={{ min: 0, max: 100, now: l.pct }}><Track pct={l.pct} h={10} color="#17140f" /></View> : null}
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
-          {l.known ? <Btn label={s.reminder ? 'Reminder set' : 'Remind me'} onPress={() => void reminder()} style={{ flex: 1, paddingHorizontal: 16 }} /> : <Btn label="Bought it" onPress={() => setSheet('buy')} style={{ flex: 1, paddingHorizontal: 16 }} />}
-          <Btn label={onList ? 'On your list' : 'Add to list'} kind="s" onPress={() => { if (onList) go('Lists'); else { addToList(s.id); toast(`${s.name} is on your list`); } }} style={{ flex: 1, paddingHorizontal: 16 }} />
+          {l.known && !l.low ? <Btn label={s.reminder ? 'Reminder set' : 'Remind me'} onPress={() => void reminder()} style={{ flex: 1, paddingHorizontal: 16 }} /> : null}
+          {/* Running out is the moment for the list: it leads, and Bought it sits next to it for when you are already back from the shop. */}
+          <Btn label={onList ? 'On your list' : 'Add to list'} kind={l.known && !l.low ? 's' : 'p'} onPress={addOrOpen} style={{ flex: 1, paddingHorizontal: 16 }} />
+          {!l.known || l.low ? <Btn label="Bought it" kind="s" onPress={() => { setEditing(undefined); setSheet('buy'); }} style={{ flex: 1, paddingHorizontal: 16 }} /> : null}
         </View>
       </Hero>
       {l.known && learned && l.runsOut ? <T size={15} lh={20} color="sub">{`Runs out about ${fullDay(l.runsOut)}`}</T> : null}
-      {l.known ? <Group rows={[{ lead: 'bag', title: 'Bought it', sub: 'Log a new buy', onPress: () => { setEditing(undefined); setSheet('buy'); } }]} /> : null}
+      {l.known ? <Group rows={[l.low
+        ? { lead: 'bell', title: s.reminder ? 'Reminder set' : 'Remind me', sub: s.reminder ? 'Tap to turn it off' : 'A ping at 9 am', onPress: () => void reminder() }
+        : { lead: 'bag', title: 'Bought it', sub: 'Log a new buy', onPress: () => { setEditing(undefined); setSheet('buy'); } }]} /> : null}
       {buys.length ? <Section title="Bought" /> : null}
       {buys.length ? (
         <Group rows={buys.map((b) => ({

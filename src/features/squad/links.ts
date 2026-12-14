@@ -99,3 +99,11 @@ export function deckOf(cards: readonly ContactCard[], people: readonly { name: s
     return !skip.has(c.id) && !ids.has(c.id) && !(t.length >= 7 && nums.has(t)) && !names.has(c.name.trim().toLowerCase());
   });
 }
+
+/** The deck narrowed by what was typed: name, or the digits of a number. Empty text keeps everyone. */
+export function searchDeck(deck: readonly ContactCard[], q: string): ContactCard[] {
+  const t = q.trim().toLowerCase();
+  if (!t) return [...deck];
+  const digits = t.replace(/\D/g, '');
+  return deck.filter((c) => c.name.toLowerCase().includes(t) || (digits.length >= 3 && (c.phone ?? '').replace(/\D/g, '').includes(digits)));
+}

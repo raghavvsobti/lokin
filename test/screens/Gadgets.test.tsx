@@ -106,6 +106,14 @@ describe('Gadgets', () => {
 });
 
 describe('GadgetItem', () => {
+  it('STASH-GadgetItem-30 no id shows no error while the layout sends you to the list', async () => {
+    put(gadget({ name: 'Alpha' }));
+    params({});
+    await renderScreen(<GadgetItem />);
+    expect(screen.queryByText("This isn't here anymore.")).toBeNull();
+    expect(screen.queryByText('Alpha')).toBeNull();
+  });
+
   it('STASH-GadgetItem-01 a missing id says it is gone and shows neither gadget', async () => {
     put(gadget({ name: 'Alpha' }), gadget({ name: 'Beta' }));
     params({ id: 'zzz' });

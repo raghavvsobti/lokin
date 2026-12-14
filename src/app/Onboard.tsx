@@ -17,7 +17,8 @@ import { Card, Field, Header, Icon, Screen, T, TextBtn, TimeField, Toggles } fro
 
 /** Artboard: design/screens/Onboard.dc.html. Steps before the permissions screen (Setup). */
 
-const STEPS: readonly OnboardingStep[] = ['wake', 'habits', 'water', 'birthdays', 'lock'];
+// Wake time and the water goal share one screen: two numbers with good defaults need one tap, not two.
+const STEPS: readonly OnboardingStep[] = ['wake', 'habits', 'birthdays', 'lock'];
 const MAX_HABITS = 3;
 const WATER_MIN = 1500;
 const WATER_MAX = 4000;
@@ -26,9 +27,8 @@ const DEFAULT_WAKE = 390;
 const DEFAULT_WATER = 2500;
 
 const TITLE: Record<string, { title: string; sub: string }> = {
-  wake: { title: 'When do you wake up?', sub: 'Your alarm and first habit use it. Be honest.' },
+  wake: { title: 'Set your day', sub: 'Wake time and a water goal. Change both any time.' },
   habits: { title: 'Pick a habit to start', sub: 'Pick up to 3. More next week. No burnout era.' },
-  water: { title: 'How much water a day?', sub: 'Your daily goal. Change it any time.' },
   birthdays: { title: 'Birthdays', sub: 'Add one now or do it later.' },
   lock: { get title() { return `Lock lokin with ${bio() === 'Face ID' ? 'Face ID' : 'your fingerprint'}?`; }, sub: 'You can change this in Settings.' },
 };
@@ -57,7 +57,7 @@ export default function Onboard() {
 
   // Next accepts what the step shows (the 6:30 default, the 2.5 L goal). Skip saves nothing.
   const accepted = (): Partial<OnboardingState['answers']> =>
-    step === 'wake' ? { wakeMin: a.wakeMin ?? DEFAULT_WAKE } : step === 'water' ? { waterGoalMl: a.waterGoalMl ?? DEFAULT_WATER } : {};
+    step === 'wake' ? { wakeMin: a.wakeMin ?? DEFAULT_WAKE, waterGoalMl: a.waterGoalMl ?? DEFAULT_WATER } : {};
   const move = (answers: Partial<OnboardingState['answers']>) => {
     if (idx >= STEPS.length - 1) {
       write(answers, 'perms');
@@ -120,6 +120,16 @@ export default function Onboard() {
         <>
           <Card padH={16} padV={4}><TimeField label="Wake up" value={a.wakeMin ?? DEFAULT_WAKE} onChange={(m) => write({ wakeMin: m })} minuteStep={5} /></Card>
           {(a.wakeMin ?? DEFAULT_WAKE) < 240 ? <T size={14} lh={19} color="sub" accessibilityLiveRegion="polite">That is very early. Respect.</T> : null}
+      <Card padH={16} padV={16} style={{ gap: 8 }}>
+          <T size={15} lh={20} color="sub">Water a day</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Pressable onPress={() => write({ waterGoalMl: Math.max(WATER_MIN, goal - WATER_STEP) })} accessibilityRole="button" accessibilityLabel="Less water"
+            style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}><T size={24} w={600}>-</T></Pressable>
+          <T size={32} lh={36} w={800} title accessibilityLiveRegion="polite">{litres(goal)}</T>
+          <Pressable onPress={() => write({ waterGoalMl: Math.min(WATER_MAX, goal + WATER_STEP) })} accessibilityRole="button" accessibilityLabel="More water"
+            style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}><T size={24} w={600}>+</T></Pressable>
+        </View>
+        </Card>
         </>
       ) : null}
       {step === 'habits' ? (
@@ -135,17 +145,6 @@ export default function Onboard() {
             <BigBtn kind="s" label="Add" onPress={addCustom} disabled={full || !custom.trim()} />
           </Card>
         </>
-      ) : null}
-      {step === 'water' ? (
-        <Card padH={16} padV={16}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Pressable onPress={() => write({ waterGoalMl: Math.max(WATER_MIN, goal - WATER_STEP) })} accessibilityRole="button" accessibilityLabel="Less water"
-            style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}><T size={24} w={600}>-</T></Pressable>
-          <T size={32} lh={36} w={800} title accessibilityLiveRegion="polite">{litres(goal)}</T>
-          <Pressable onPress={() => write({ waterGoalMl: Math.min(WATER_MAX, goal + WATER_STEP) })} accessibilityRole="button" accessibilityLabel="More water"
-            style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}><T size={24} w={600}>+</T></Pressable>
-        </View>
-        </Card>
       ) : null}
       {step === 'birthdays' ? (
         <>

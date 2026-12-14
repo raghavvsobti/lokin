@@ -9,4 +9,4 @@ appId: app.lokin
 - tapOn: "Name"
 - inputText: "Test"
 - tapOn: "Continue"
-- assertVisible: "When do you wake up?"
+- assertVisible: "Set your day"

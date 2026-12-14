@@ -122,9 +122,11 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
 | DRIP-Things-03 | P1 | component | 3 shop items, 1 ticked | Things renders | Row trail reads "2 to buy" |
 | DRIP-Things-04 | P1 | component | 1 past trip and 1 upcoming trip | Things renders | Packing trail reads "1 trip" |
 | DRIP-Things-05 | P1 | component | Wardrobe with counts 2 and 3 | Things renders | Drip trail reads "5" and the label reads "The drip, 5 pieces" |
-| DRIP-Things-06 | P1 | component | Doc expiring in 18 days | Things renders, vault never unlocked | Row title is "Document", trail "18 days left" |
+| DRIP-Things-06 | P1 | component | Doc expiring in 18 days | Things renders, vault never unlocked | Row title is "ID document" (its type, never the name), trail "18 days left" |
 | DRIP-Things-07 | P1 | component | Same doc, setting "Show document names" on | Things renders | Row title is the real name |
 | DRIP-Things-08 | P1 | component | Doc expired yesterday | Things renders | Row shows trail "Expired" |
+| DRIP-Things-30 | P1 | component | Gadget warranty ends in 10 days, another in 6 months | Things renders | Handle this has "Pixel warranty" with "10 days left" opening the gadget, the far one has no row |
+| DRIP-Things-31 | P1 | component | Document expiring in 18 days | Tap its Handle this row | Opens the Vault with that document's id, so it shows right after the unlock |
 | DRIP-Things-09 | P1 | component | Expired row | User swipes Dismiss | Row leaves "Handle this" and stays in Vault |
 | DRIP-Things-10 | P1 | component | Trip in 10 days, all items ticked | Things renders | No "Pack for" row |
 | DRIP-Things-11 | P1 | component | Trip in 10 days, 1 item unticked | Things renders | Row "Pack for X", trail "10 days left" |
@@ -382,7 +384,7 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
 
 | ID | Phase | Level | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
-| DRIP-ClothItem-01 | P1 | component | No id param, 3 items exist | Open | "Gone" screen, no item shown |
+| DRIP-ClothItem-01 | P1 | component | No id param, 3 items exist | Open | Blank screen (the layout sends you to The drip), no error flash, no item shown |
 | DRIP-ClothItem-02 | P1 | component | Unknown id | Open | "Gone" screen |
 | DRIP-ClothItem-03 | P1 | unit | 3 Wear records | `stats.cloth(id)` runs | wears 3, lastWorn is the latest |
 | DRIP-ClothItem-04 | P1 | component | No wears | Open | Last worn reads "Never", wears reads "0 wears" |
@@ -393,6 +395,8 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
 | DRIP-ClothItem-09 | P1 | component | Piece in laundry | Tap Mark clean | `washUntil` null, row reads "No" |
 | DRIP-ClothItem-10 | P1 | unit | washUntil yesterday | `inWash()` runs | Returns false |
 | DRIP-ClothItem-11 | P1 | component | Piece in 0 fits | Open | "Worn with" reads "Nothing yet" |
+| DRIP-ClothItem-30 | P1 | component | Clean piece | Tap Wore it today, then To the wash on the toast | Toast "Tee: worn today.", then the piece is in the laundry |
+| DRIP-ClothItem-31 | P1 | component | Piece in the wash | Tap Wore it today, then Mark clean | The wear is logged and the piece leaves the laundry |
 | DRIP-ClothItem-12 | P1 | component | Piece in fits | Tap "Worn with" | Outfit opens filtered to the piece |
 | DRIP-ClothItem-13 | P1 | component | Tap Delete | Look | Piece is gone and snackbar "Deleted {name}. Undo" shows |
 | DRIP-ClothItem-14 | P1 | component | After delete | Tap Undo within 10 s | Piece is back with same id |
@@ -738,6 +742,7 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
 | DRIP-Packing-20 | P4 | unit | Ping on | Trip saved | Notification at 8 pm the day before |
 | DRIP-Packing-21 | P4 | unit | All items ticked | Last tick | Ping cancelled |
 | DRIP-Packing-22 | P1 | component | Screen reader | Focus row | Reads name, sub, state |
+| DRIP-Packing-30 | P1 | component | Wardrobe has a tee (in the wash) and jeans, trip has a Hat | Tap From your drip, pick the tee, Add 1 | Trip gains "White tee" (source wardrobe, sub "In the wash", refIds set), reopening the sheet no longer lists the tee |
 | DRIP-Packing-23 | P1 | e2e (Playwright) | Fresh app | New trip, Mumbai, 3 days, Save | List shows with suggestions |
 | DRIP-Packing-24 | P1 | unit | Trip 16 to 18 December | `tripDates` runs | "December 16 to 18, 2 nights" |
 
@@ -935,6 +940,7 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
 | DRIP-Vault-75 | P1 | e2e (Maestro) | Add doc, background app 2 minutes | Return | Vault is locked |
 | DRIP-Vault-76 | P4 | unit | Hardening on | Read `VK` | Keystore call uses `requireAuthentication: true` |
 | DRIP-Vault-77 | P3 | unit | Phone restored from backup, no Keystore key | Open | "This vault belongs to another phone." |
+| DRIP-Vault-78 | P1 | unit | Vault locked, names off | Stash builds the Handle this row | Titled by type ("ID document", "Insurance", "Bill") from the plain index, never the name |
 
 ### DocAdd (`src/app/DocAdd.tsx`)
 

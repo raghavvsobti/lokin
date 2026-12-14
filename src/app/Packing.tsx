@@ -6,6 +6,7 @@ import { diffDays, addDays, dayKey, useDayKey, type Day } from '@/lib/time';
 import { CheckList, tick } from '@/features/stash/parts';
 import { suggest, tripDates } from '@/features/lists/packing';
 import { useLists, type PackInput, type Trip } from '@/features/lists/store';
+import { CAT_PLURAL, inWash, useWardrobe } from '@/features/wardrobe/store';
 import { useTheme } from '@/theme';
 import { Btn, Card, DateField, EmptyState, Field, Header, Screen, Sheet, T, toast, Track } from '@/ui';
 
@@ -21,6 +22,7 @@ export default function Packing() {
   const [newOpen, setNewOpen] = useState(false);
   const [listOpen, setListOpen] = useState(false);
   const [adding, setAdding] = useState<string | null>(null);
+  const [dripOpen, setDripOpen] = useState(false);
 
   const trips = live(tripsAll).sort((x, y) => (x.from < y.from ? -1 : 1));
   const upcoming = trips.filter((t) => t.to >= today);
@@ -72,7 +74,10 @@ export default function Packing() {
           <Field value={adding} onChangeText={setAdding} onSubmitEditing={add} blurOnSubmit={false} returnKeyType="done" placeholder="Add item" autoFocus accessibilityLabel="Add item" style={{ minHeight: 48 }} />
         </Card>
       ) : (
-        <Btn label="Add item" onPress={() => setAdding('')} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <Btn label="Add item" onPress={() => setAdding('')} style={{ flexGrow: 1, flexBasis: 140 }} />
+          {past ? null : <Btn label="From your drip" kind="s" onPress={() => setDripOpen(true)} style={{ flexGrow: 1, flexBasis: 140 }} />}
+        </View>
       )}
       <Btn label="Save as a template" kind="s" onPress={() => { a.saveTemplate(trip.id); tick(); toast('Saved as a template'); }} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -104,7 +109,38 @@ export default function Packing() {
         </View>
       </Sheet>
       {newTripSheet}
+      <FromDrip open={dripOpen} onClose={() => setDripOpen(false)} trip={trip} today={today} />
     </Screen>
+  );
+}
+
+/** Pick real pieces from the wardrobe. Each lands on the list by its own name, and a piece already on it is left out. */
+function FromDrip({ open, onClose, trip, today }: { open: boolean; onClose: () => void; trip: Trip; today: Day }) {
+  const items = useWardrobe((s) => s.items);
+  const [picked, setPicked] = useState<string[]>([]);
+  const onList = new Set(live(trip.items).flatMap((i) => i.refIds));
+  const pieces = live(items).filter((i) => !onList.has(i.id)).sort((x, y) => x.cat.localeCompare(y.cat) || x.name.localeCompare(y.name));
+  const close = () => { setPicked([]); onClose(); };
+  const add = () => {
+    const chosen = pieces.filter((p) => picked.includes(p.id));
+    chosen.forEach((p) => useLists.getState().addPack(trip.id, { name: p.name, sub: inWash(p, today) ? 'In the wash' : '', source: 'wardrobe', refIds: [p.id] }));
+    toast(chosen.length === 1 ? `${chosen[0].name} is on the list` : `${chosen.length} pieces are on the list`);
+    close();
+  };
+  return (
+    <Sheet open={open} onClose={close} title="From your drip">
+      {pieces.length ? (
+        <View style={{ gap: 12 }}>
+          <CheckList minH={52} rows={pieces.map((p) => ({
+            key: p.id, title: p.name, sub: [CAT_PLURAL[p.cat].toLowerCase(), inWash(p, today) ? 'in the wash' : ''].filter(Boolean).join(', '), on: picked.includes(p.id), label: `${p.name}${inWash(p, today) ? ', in the wash' : ''}`,
+            onPress: () => setPicked((o) => (o.includes(p.id) ? o.filter((x) => x !== p.id) : [...o, p.id])),
+          }))} />
+          <Btn label={picked.length ? `Add ${picked.length}` : 'Pick what you are taking'} disabled={!picked.length} onPress={add} />
+        </View>
+      ) : (
+        <T color="sub">Every piece you own is already on this list, or the drip is empty.</T>
+      )}
+    </Sheet>
   );
 }
 

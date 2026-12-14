@@ -12,7 +12,7 @@ import { haptic } from '@/lib/haptics';
 import { go } from '@/lib/routes';
 import { addDays, dayKey, now, weekday } from '@/lib/time';
 import { addTodo, removeTodo } from '@/features/tasks/actions';
-import { compute, type Computed, type Line } from '@/features/recap/compute';
+import { compute, type Computed, type Line, type Move } from '@/features/recap/compute';
 import { copyText } from '@/features/recap/copy';
 import { gather } from '@/features/recap/gather';
 import { RecapTimes } from '@/features/recap/RecapTimes';
@@ -56,6 +56,26 @@ function Lines({ rows, dot, plan }: { rows: Line[]; dot: string; plan?: { done: 
           </View>
         );
       })}
+    </Card>
+  );
+}
+
+/** The numbers that matter and how each moved. The dot says good, bad or neither; the words say it too. */
+function Moves({ rows }: { rows: Move[] }) {
+  const { c } = useTheme();
+  const dot = { good: HERO.mint, bad: FLAME.outer, flat: c.sub } as const;
+  return (
+    <Card padH={16} padV={2}>
+      {rows.map((r, i) => (
+        <View key={r.key} accessible accessibilityLabel={`${r.t}, ${r.n}. ${r.s}`} style={{ minHeight: 54, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+          <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: dot[r.tone] }} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T lh={22} w={600}>{r.t}</T>
+            <T size={14} lh={19} color="sub">{glue(r.s)}</T>
+          </View>
+          <T size={20} lh={25} w={800} title style={{ flexShrink: 1, maxWidth: '45%', textAlign: 'right' }}>{r.n}</T>
+        </View>
+      ))}
     </Card>
   );
 }
@@ -151,11 +171,11 @@ export default function Report() {
         <>
           <Section title="What lands here" />
           <Group rows={[
-            { key: 'n', lead: 'chart', title: 'Your numbers', sub: 'Habits done, sleep, water and gym, against the last one.' },
-            { key: 'w', lead: 'check', title: 'What went well', sub: 'Streaks, pages, workouts. The wins, said out loud.' },
+            { key: 'n', lead: 'chart', title: 'Your numbers', sub: 'Habits, sleep, steps, water and gym, against the last one.' },
+            { key: 'w', lead: 'check', title: 'What went well', sub: 'Streaks, meals, steps, workouts. The wins, said out loud.' },
             { key: 'f', lead: 'flag', title: 'What to fix', sub: 'Up to 3 things slipping, each with a one tap task.' },
           ]} />
-          <Note>It only uses what you log. Tick habits and it gets sharper.</Note>
+          <Note>It only uses what you log. Tick habits and answer the daily check-in and it gets sharper.</Note>
         </>
       ) : null}
       {view ? (
@@ -173,6 +193,22 @@ export default function Report() {
             </View>
           ) : null}
         </Hero>
+      ) : null}
+      {view?.action ? (
+        <>
+          <Section title="Do this first" />
+          <Card>
+            <T lh={22} w={600}>{glue(view.focus[0]?.t ?? 'Start small')}</T>
+            <T size={14} lh={19} color="sub" style={{ marginBottom: 12 }}>{glue(view.focus[0]?.s ?? 'One tick is enough to fill next week in.')}</T>
+            <Btn label={view.action.label} to={view.action.to} />
+          </Card>
+        </>
+      ) : null}
+      {view?.moves?.length ? (
+        <>
+          <Section title={shown === 'Month' ? 'Versus last month' : 'Versus last week'} />
+          <Moves rows={view.moves} />
+        </>
       ) : null}
       {view ? (
         <>

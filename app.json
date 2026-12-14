@@ -97,6 +97,60 @@
           "motionUsagePermission": false,
           "locationFullAccuracyPermission": false
         }
+      ],
+      [
+        "expo-quick-actions",
+        {
+          "androidIcons": {
+            "shortcut_water": {
+              "foregroundImage": "./assets/shortcuts/water.png",
+              "backgroundColor": "#FF5C39"
+            },
+            "shortcut_task": {
+              "foregroundImage": "./assets/shortcuts/task.png",
+              "backgroundColor": "#FF5C39"
+            },
+            "shortcut_note": {
+              "foregroundImage": "./assets/shortcuts/note.png",
+              "backgroundColor": "#FF5C39"
+            },
+            "shortcut_zen": {
+              "foregroundImage": "./assets/shortcuts/zen.png",
+              "backgroundColor": "#FF5C39"
+            }
+          }
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "LokinShortcuts",
+              "label": "lokin shortcuts",
+              "description": "Water, coffee, mood, a note, a task, a reminder, Zen and manifest. One tap each.",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "previewImage": "./assets/widgets/shortcuts-preview.png",
+              "updatePeriodMillis": 0
+            },
+            {
+              "name": "LokinQuickLog",
+              "label": "lokin quick log",
+              "description": "Log water, a coffee, a drink, a haircut or a beard trim in one tap.",
+              "minWidth": "320dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 5,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical",
+              "previewImage": "./assets/widgets/quicklog-preview.png",
+              "updatePeriodMillis": 0
+            }
+          ]
+        }
       ]
     ],
     "experiments": {

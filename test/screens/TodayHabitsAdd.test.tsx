@@ -63,9 +63,9 @@ describe('HabitAdd', () => {
   it('TODAY-HabitAdd-05 tapping Time opens the system time picker and the picked 6:50 is used', async () => {
     await renderScreen(<HabitAdd />);
     queuePicked(wallDate(2026, 12, 10, 410));
-    await fireEvent.press(screen.getByLabelText(/^Time, /));
+    await fireEvent.press(screen.getByLabelText(/^Starts, /));
     expect(pickerCalls()[0]).toMatchObject({ mode: 'time', minuteInterval: 5 });
-    await waitFor(() => expect(screen.getByLabelText('Time, 6:50 am')).toBeTruthy());
+    await waitFor(() => expect(screen.getByLabelText('Starts, 6:50 am')).toBeTruthy());
     await type('Gym');
     await save();
     expect(useHabits.getState().habits[0].time).toBe(410);
@@ -74,21 +74,21 @@ describe('HabitAdd', () => {
   it('TODAY-HabitAdd-06 at 6:50 the plus button moves the time to 6:55', async () => {
     await renderScreen(<HabitAdd />);
     queuePicked(wallDate(2026, 12, 10, 410));
-    await fireEvent.press(screen.getByLabelText(/^Time, /));
-    await waitFor(() => expect(screen.getByLabelText('Time, 6:50 am')).toBeTruthy());
+    await fireEvent.press(screen.getByLabelText(/^Starts, /));
+    await waitFor(() => expect(screen.getByLabelText('Starts, 6:50 am')).toBeTruthy());
     await fireEvent.press(screen.getByLabelText('5 minutes later'));
-    expect(screen.getByLabelText('Time, 6:55 am')).toBeTruthy();
+    expect(screen.getByLabelText('Starts, 6:55 am')).toBeTruthy();
     expect(screen.getAllByText('6:55 am').length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByLabelText('5 minutes earlier'));
-    expect(screen.getByLabelText('Time, 6:50 am')).toBeTruthy();
+    expect(screen.getByLabelText('Starts, 6:50 am')).toBeTruthy();
   });
 
   it('TODAY-HabitAdd-07 "10 min before" saves the habit and an alarm 10 minutes earlier on the same days', async () => {
     await renderScreen(<HabitAdd />);
     await type('Gym');
     queuePicked(wallDate(2026, 12, 10, 410));
-    await fireEvent.press(screen.getByLabelText(/^Time, /));
-    await waitFor(() => expect(screen.getByLabelText('Time, 6:50 am')).toBeTruthy());
+    await fireEvent.press(screen.getByLabelText(/^Starts, /));
+    await waitFor(() => expect(screen.getByLabelText('Starts, 6:50 am')).toBeTruthy());
     await fireEvent.press(screen.getByLabelText('Sat'));
     await fireEvent.press(screen.getByLabelText('Sun'));
     await fireEvent.press(screen.getByText('Alarm'));

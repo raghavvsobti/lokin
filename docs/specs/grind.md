@@ -1,0 +1,156 @@
+# The grind, links, quiet zen, nudges, quick actions and widgets (14 Dec 2026)
+
+A habit now has a start and an end (`end`, read with `endOf`), and may be linked to Zen mode or the gym (`link`, read with `linkOf`). Helpers live in `src/features/habits/span.ts`.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| GRIND-Span-01 | P1 | unit | A habit with or without an end | Read its end | The end it says, or 30 minutes after the start |
+| GRIND-Span-02 | P1 | unit | A day of habits and a clock | Phases | done, missed, now, next, later |
+| GRIND-Link-01 | P1 | unit | A habit named Meditation or Gym | Link | Guessed from the name until the person picks |
+
+## The grind timeline
+
+The grind is a day timeline. Each habit has a start and an end (the form asks for both, and the end follows the start so the length stays). The screen shows today in time order on a vertical line: ticked habits with a lit flame, habits that ended without a tick dimmed but still tickable, the one running now with a progress bar, the next one, and the rest. A "Now" marker sits between gone and coming. Habits off today sit under "Not today". "Reorder" opens the drag list and "Done" comes back.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| GRIND-Line-01 | P1 | unit | A habit with a start and end | Read its range | "7:00 to 8:00 am", or both sides when am and pm differ |
+| GRIND-Line-02 | P2 | unit | A length in minutes | Read it | "25 min", "1 h", "2 h 10 min" |
+| GRIND-Line-03 | P1 | unit | A day of habits and a clock | Read the day line | Now, Next, "Nothing more today", or "All done. Flame is lit." |
+| GRIND-Line-04 | P2 | unit | A clock and rows in time order | Find the Now marker | It sits before the first row that has not ended |
+| GRIND-Line-05 | P1 | screen | Habits with ends | Open the grind | Every row shows start, end and length |
+| GRIND-Line-06 | P1 | screen | 10:20 am, Office 10 to 6, Gym 7 to 8 unticked | Open the grind | Office is Now with "ends in", Gym says "Missed. Still counts if you tick it.", Read is Next |
+| GRIND-Line-07 | P1 | screen | An unticked row | Tap its circle | Its flame lights and the count goes up, a second tap takes it back |
+| GRIND-Line-08 | P2 | screen | Every habit ticked | Open the grind | "3 of 3" and "All done. Flame is lit." |
+| GRIND-Line-09 | P1 | screen | A habit not on today's weekday | Open the grind | It sits under "Not today" with the reason and has no tick |
+| GRIND-Line-10 | P2 | screen | A row | Tap it | The habit opens |
+| GRIND-Line-11 | P1 | screen | The timeline | Tap Reorder, move a habit, tap Done | The order changes and the timeline returns |
+| GRIND-Line-12 | P2 | screen | An old habit with no end | Open the grind | It runs 30 minutes |
+| GRIND-Edit-01 | P1 | screen | A new habit | Open the form and save | The end is 30 minutes after the start and is saved |
+| GRIND-Edit-02 | P1 | screen | A start and end set | Move the start | The end moves with it and the length stays |
+| GRIND-Edit-03 | P1 | screen | An end at or before the start | Save | It is refused and "End time must be after the start." shows |
+| GRIND-Edit-04 | P1 | screen | A habit named Meditation | Edit it | Linked to shows Zen mode, and a pick of Nothing saves as no link |
+| GRIND-Edit-05 | P2 | screen | A new habit | Pick a link and save | The link is saved |
+| GRIND-Edit-06 | P2 | screen | An old habit with no end | Edit it | Ends shows 30 minutes after the start |
+
+## Links and quiet zen
+
+A habit linked to Zen mode or the gym is asked about once the thing happened: the app never ticks without a press. Zen is done today when a session was finished today or at least 1 minute was listened today. The gym is done today when a workout was finished today. The question comes right after a Zen session ends (`MeditatePlay`) or a gym day is finished (`GymDay`), and as `PendingCard` on Today when something is still waiting. "Not now" is remembered for the day in the `links` store, so each habit is asked once a day. Code: `src/features/links/`.
+
+Quiet Zen: before the audio starts on Android, the "Go quiet first?" sheet offers Do Not Disturb (needs "Do Not Disturb access", granted by the person in system settings) and a shortcut to the airplane mode panel. Android does not let an app switch airplane mode, and iPhone and web allow neither, so there the sheet is skipped and nothing is promised. At the end, or when the person leaves the session, lokin offers to turn Do Not Disturb back off, only if lokin turned it on. If airplane mode was switched on for the session, the same ask offers to open its panel. That ask comes before the "Tick" question. Code: `modules/lokin-focus` (Kotlin, not compiled here), `src/features/zen/{focus,quiet,QuietSheets}`.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| GRIND-Link-10 | P1 | unit | Habits linked to Zen and gym, scheduled, not ticked | The linked thing happened today | Only the habits linked to it are pending |
+| GRIND-Link-11 | P1 | unit | A habit answered "Not now" today | Pending | It is not asked again today |
+| GRIND-Link-12 | P1 | unit | A habit ticked, skipped, not scheduled or paused by a mode | Pending | It is not asked |
+| GRIND-Link-13 | P1 | unit | A habit with `link: null` and one the person linked by hand | Pending | The first is never asked, the second is |
+| GRIND-Link-14 | P1 | unit | Zen log and last finished session | Zen done today | True for a finished session today or 60 seconds listened today |
+| GRIND-Link-15 | P1 | unit | Gym sessions | Gym done today | True only for a workout finished today |
+| GRIND-Link-16 | P1 | unit | A habit name | The question and toast copy | "You finished a Zen session. Tick Meditation?", "Meditation ticked. Flame is lit." |
+| GRIND-Link-17 | P2 | unit | Answers over many days | Store | Seed differs from empty, only the last 3 days stay |
+| GRIND-Link-18 | P1 | unit | A linked habit and a day of Zen | The pending stat | Listed, hidden after "Not now", back the next day |
+| GRIND-Link-19 | P1 | unit | A session under a minute that finished | The pending stat | Listed once the end is recorded |
+| GRIND-Link-20 | P1 | unit | A Gym habit and a workout done today | Tick it | Ticked for today's date and not asked again |
+| GRIND-Link-21 | P1 | unit | A Zen session ended | Nobody presses | Nothing is ticked |
+| GRIND-Link-30 | P1 | component | A Meditation habit and a Zen session that ends | The end screen shows | The question with Tick it and Not now, nothing ticked yet |
+| GRIND-Link-31 | P1 | component | The question is open | Tick it | The habit is ticked today and the toast says so |
+| GRIND-Link-32 | P1 | component | The question is open | Not now | The answer is kept for the day |
+| GRIND-Link-33 | P1 | component | Habits with `link: null` or not about Zen | A session ends | No question |
+| GRIND-Link-34 | P1 | component | A Gym habit and an open workout | Finish | "You finished your gym day. Tick Gym?" and Tick it ticks it |
+| GRIND-Link-35 | P2 | component | No linked habit | Finish | The screen goes back at once |
+| GRIND-Link-36 | P1 | component | A Zen day and an unticked Meditation habit | `PendingCard` | It asks, and disappears after Tick it |
+| ZEN-Quiet-01 | P1 | unit | Android with access | Plan | Offer Do Not Disturb and the airplane shortcut |
+| ZEN-Quiet-02 | P1 | unit | Android without access | Plan | Ask for access first |
+| ZEN-Quiet-03 | P1 | unit | iPhone or web | Plan | Nothing is offered |
+| ZEN-Quiet-04 | P2 | unit | Do Not Disturb or airplane already on | Plan | That part is not offered, both on means no sheet |
+| ZEN-Quiet-05 | P1 | unit | What lokin turned on | Restore plan | Only that is given back |
+| ZEN-Quiet-06 | P2 | unit | The person already turned it off, or flipped airplane | Restore plan | No ask, or the airplane shortcut only when it was flipped for the session |
+| ZEN-Quiet-07 | P2 | unit | Two starts in a row | Memory | What was turned on is kept until answered |
+| ZEN-Quiet-10 | P1 | component | Android, a session opened | Before the audio | The "Go quiet first?" sheet with its exact words, no audio yet |
+| ZEN-Quiet-11 | P1 | component | Access granted | Go quiet | Do Not Disturb on, then the audio starts |
+| ZEN-Quiet-12 | P1 | component | No access | Go quiet | One line of why, the access screen opens, the audio starts after they return with access |
+| ZEN-Quiet-13 | P2 | component | No access | They return without it | The sheet stays and nothing changes |
+| ZEN-Quiet-14 | P1 | component | The sheet is open | Start without | The audio starts and nothing changes |
+| ZEN-Quiet-15 | P2 | component | The sheet is open | Open airplane mode | The system panel opens, the sheet stays |
+| ZEN-Quiet-16 | P1 | component | The sheet is open | Do not ask again | The audio starts, the sheet never shows again |
+| ZEN-Quiet-17 | P1 | component | iPhone or web | A session opens | No sheet, the audio starts |
+| ZEN-Quiet-18 | P2 | component | Both already on | A session opens | No sheet |
+| ZEN-Quiet-20 | P1 | component | lokin turned Do Not Disturb on | The session ends | "Turn notifications back on?" and Turn back on sets it off |
+| ZEN-Quiet-21 | P1 | component | The ask is open | Keep quiet | Do Not Disturb stays on, no more asks |
+| ZEN-Quiet-22 | P1 | component | lokin turned nothing on | The session ends | No ask |
+| ZEN-Quiet-23 | P2 | component | Airplane mode was switched on for the session | The session ends | The ask also has Open airplane mode |
+| ZEN-Quiet-24 | P1 | component | A Meditation habit and a quiet session | The session ends | The quiet ask first, the tick question after, never both |
+| ZEN-Quiet-25 | P2 | component | The person left the session early | The Zen list shows | The same ask gives Do Not Disturb back |
+
+## Nudges
+
+Pings that arrive on their own, with a timing screen under Pings. A heads-up rings 10 minutes (or 5, or never) before each habit starts, on the days it is planned: it names the habit and its window, and opens it. A habit ticked or skipped today, paused by the day mode or archived stays quiet that day, and the habit's own alarm at the same minute replaces it. The Journal ping rings at 9 pm on days with no page. Word drop rings at 1 pm with that day's words until they are played. Water rings every 2 hours from 9 am to 9 pm until the goal is met, and Manifest rings at 7:30 am for anyone with no session times of their own. All four are on for a new account. Settings live in the `nudges` store: `habitLead` (0, 5 or 10), `journalAt` and `manifestAt` (minutes, or null for off). Someone who already chose a water schedule, a drop time or turned a switch off keeps it.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| NUDGE-01 | P1 | unit | A habit at 7:00 and the clock at 6:00 | Plan | One ping at 6:50 titled "Gym in 10 min" |
+| NUDGE-02 | P1 | unit | The same habit | Read the request | Body "7:00 to 8:00 am. Tap to open.", opens Habit with its id |
+| NUDGE-03 | P1 | unit | The habit is ticked today | Plan | Today is left out, tomorrow rings |
+| NUDGE-04 | P1 | unit | The habit is skipped today, or paused by the day mode | Plan | Today is left out, tomorrow rings |
+| NUDGE-05 | P1 | unit | The lead time has passed | Plan | Tomorrow's ping is planned |
+| NUDGE-06 | P1 | unit | Lead 5, then Off | Plan | 6:55, then nothing |
+| NUDGE-07 | P2 | unit | A Sunday only habit, an archived habit | Plan | The next Sunday, nothing |
+| NUDGE-08 | P2 | unit | The habit's alarm rings at the lead minute, or at the start | Plan | No heads-up, a heads-up |
+| NUDGE-09 | P2 | unit | A habit that starts inside the lead | Plan | Nothing |
+| NUDGE-10 | P1 | unit | No journal page today | Plan | A ping at 9 pm, "Write today's page" |
+| NUDGE-11 | P1 | unit | The same | Read the request | Body "Two lines is enough.", opens Journal |
+| NUDGE-12 | P1 | unit | A page today | Plan | Tomorrow at 9 pm |
+| NUDGE-13 | P2 | unit | A removed page today, a page yesterday | Plan | Today still rings |
+| NUDGE-14 | P1 | unit | Journal time off, then 8:30 pm | Plan | Nothing, then 8:30 pm |
+| NUDGE-15 | P1 | unit | A fresh install | Plan | Word drop at 1 pm, "Today's word is waiting" |
+| NUDGE-16 | P1 | unit | Today's words are played | Plan | Today is quiet, tomorrow rings |
+| NUDGE-17 | P2 | unit | A saved drop time of 8 am | Plan | 8 am, not 1 pm |
+| NUDGE-18 | P1 | unit | A fresh water store | Plan | Seven pings, 9 am to 9 pm every 2 hours |
+| NUDGE-19 | P1 | unit | Today's goal is met | Plan | No water pings today |
+| NUDGE-20 | P1 | unit | Water reminders switched off | Plan | None |
+| NUDGE-21 | P1 | unit | A fresh account with no manifestations | Plan | One daily ping at 7:30 am, "Time to manifest" |
+| NUDGE-22 | P2 | unit | Manifest time off, or session times set | Plan | None, or the sessions' own pings only |
+| NUDGE-23 | P1 | unit | A fresh nudges store | Read | 10 minutes, 9 pm, 7:30 am |
+| NUDGE-24 | P1 | screen | Pings | Tap Off, 5 min, 10 min | `habitLead` follows and the pings update |
+| NUDGE-25 | P1 | screen | Pings | Switch the journal reminder off and on | `journalAt` is null, then 9 pm |
+
+## Quick actions and widgets
+
+One list of quick actions (`src/features/quick/catalog.ts` and `actions.ts`) feeds three places: a grid on More and Spill it, four launcher shortcuts under the app icon, and two Android home screen widgets. Each action either opens a screen or logs a record first (water, coffee, haircut, beard trim). The widgets and the shortcuts open `lokin://Do?a=<id>`. The `Do` screen waits for a signed in, onboarded person and a lifted app lock, runs the action once, then replaces itself with where it lands. Alcohol is not tracked, so its action opens Sips.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| QUICK-01 | P1 | unit | The quick action list | Read ids | Unique, and every requested action is present |
+| QUICK-02 | P1 | unit | Every action | Run it | It lands on a real route and its widget label is 10 characters or fewer |
+| QUICK-03 | P1 | unit | 1.25 L drunk, glass 250 ml, goal 2.5 L | Run water | One glass is logged and the toast reads "Glass logged. 1.5 of 2.5 L today." |
+| QUICK-04 | P1 | unit | Water just logged | Undo | The glass is gone |
+| QUICK-05 | P1 | unit | Any day | Run coffee | One cup dated today is written and it lands on Sips |
+| QUICK-06 | P1 | unit | Any day | Run haircut then beard | Two visits dated today, services Haircut and Beard trim |
+| QUICK-07 | P1 | unit | The open actions | Run them | Nothing is written, and each new note gets a new id |
+| QUICK-08 | P2 | unit | No manifest session left | Run manifest | Manifest opens, or the next session |
+| QUICK-09 | P1 | unit | An unknown or odd id | Find action | None, never a crash |
+| QUICK-10 | P1 | unit | The four launcher shortcuts | Read them | Log water, Add a task, Write a note, Start Zen, each with an icon in app.json |
+| QUICK-20 | P1 | component | `Do` with a=water | Mount | One glass is logged, the screen replaces itself with Water and a toast shows |
+| QUICK-21 | P1 | component | `Do` already ran | Re-render, params change | It does not run again |
+| QUICK-22 | P1 | component | `Do` with an unknown a | Mount | Replaces with Today and writes nothing |
+| QUICK-23 | P1 | component | `Do` with no a | Mount | Replaces with Today |
+| QUICK-24 | P1 | component | App lock covers the app | Mount, then unlock | Nothing runs while locked, then it runs once |
+| QUICK-25 | P1 | component | Onboarding not finished | Mount | Nothing runs and "Opening" stays |
+| QUICK-26 | P1 | component | `Do` with a=note | Mount | Replaces with the new note editor |
+| QUICK-30 | P1 | component | QuickGrid | Render and press Add a task | Every action is a button and TodoEdit opens |
+| QUICK-31 | P1 | component | QuickGrid | Press Log water, then Undo | A glass is logged, Water opens, Undo removes it |
+| QUICK-32 | P1 | component | More and Spill it | Render | Both have a Quick actions section |
+| QUICK-40 | P1 | component | Android launcher | Mount, press a shortcut | Four shortcuts are set and the press opens /Do?a=id |
+| QUICK-41 | P1 | component | Unknown shortcut id, or web | Press, mount | Ignored, and the web sets nothing |
+| WIDGET-01 | P1 | unit | Both widgets | Read cells | Each cell links to lokin://Do?a= with a known action |
+| WIDGET-02 | P1 | unit | Both widgets | Read cells | Shortcuts has 8 cells and quick log has 5, in order |
+| WIDGET-03 | P1 | unit | Shortcuts | Group rows | Two rows of four |
+| WIDGET-04 | P1 | unit | app.json | Read plugins | Both widget names, labels and preview images match the code |
+| WIDGET-05 | P2 | unit | Every cell icon | Build svg | A valid 24 by 24 svg from the app icon paths |
+| WIDGET-06 | P2 | unit | An unknown widget name | Look up | None, so nothing is drawn |
+| WIDGET-10 | P1 | component | Widgets screen on Android | Render, press Log water | Both widgets, three steps, and the cell runs the action |
+| WIDGET-11 | P1 | component | Widgets screen on iOS | Render | Says widgets are Android only for now, no steps |
+| WIDGET-12 | P2 | component | Widgets screen on web | Render | Says widgets are Android only for now |
+| WIDGET-13 | P1 | component | Widgets screen | Render | Every cell is a button at least 44 high |
+| WIDGET-14 | P3 | device | A build with both widgets | Add one, tap Water | The app opens, one glass is logged and Water shows |

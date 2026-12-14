@@ -39,7 +39,7 @@ export function planWords(snap: Snap, at: Ms): PingRequest[] {
     if (when <= at) continue;
     out.push({
       key: `words:drop:${d.day}`, kind: 'words', ownerId: 'drop', when: { type: 'once', at: when },
-      title: 'Word drop', body: dropBody(d.words.map((x) => x.word)), to: 'Words',
+      title: "Today's word is waiting", body: dropBody(d.words.map((x) => x.word)), to: 'Words',
     });
   }
   return out;

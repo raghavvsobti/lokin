@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react';
+import * as Router from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useHydrated } from '@/features/manifest/hooks';
 import { undoable } from '@/features/manifest/undo';
 import { Glyph } from '@/features/zen/parts';
+import { quietMem } from '@/features/zen/quiet';
+import { QuietRestoreSheet } from '@/features/zen/QuietSheets';
 import '@/features/zen/selectors';
 import { counts, goalFor, GOAL_MAX, GOAL_MIN, GOAL_STEP, minutesLabel, reminderLine, zenStreak, type ZenSession } from '@/features/zen/logic';
 import { useZen } from '@/features/zen/store';
@@ -23,6 +26,11 @@ const OFF = { outer: 'rgba(0,0,0,.15)', inner: 'rgba(0,0,0,.1)' };
 const DOTS = '<path d="M5 12h.01M12 12h.01M19 12h.01"/>';
 const GOALS = Array.from({ length: (GOAL_MAX - GOAL_MIN) / GOAL_STEP + 1 }, (_, i) => `${GOAL_MIN + i * GOAL_STEP} min`);
 
+/** Runs each time the screen comes into view. Falls back to mount where there is no navigator (tests). */
+const useWhileFocused: (cb: () => void | (() => void)) => void =
+  (Router as unknown as { useFocusEffect?: (cb: () => void | (() => void)) => void }).useFocusEffect
+  ?? ((cb) => useEffect(cb, [])); // eslint-disable-line react-hooks/rules-of-hooks, react-hooks/exhaustive-deps
+
 export default function Meditate() {
   const { c } = useTheme();
   const ready = useHydrated(useZen);
@@ -33,6 +41,9 @@ export default function Meditate() {
   const base = useZen((s) => s.baseGoalMin);
   const history = useZen((s) => s.goalHistory);
   const reminder = useZen((s) => s.reminderMin);
+  // Left a session without finishing it: give Do Not Disturb back here.
+  const [giveBack, setGiveBack] = useState(false);
+  useWhileFocused(useCallback(() => { if (quietMem.pending()) setGiveBack(true); }, []));
   const [goalOpen, setGoalOpen] = useState(false);
   const [remOpen, setRemOpen] = useState(false);
   const [menu, setMenu] = useState<string | null>(null);
@@ -153,6 +164,7 @@ export default function Meditate() {
       </Sheet>
       <ConfirmSheet open={!!target} title="Delete this session?" body="The audio file lokin copied will be deleted. Your original stays where it is." confirmLabel="Delete" cancelLabel="Keep" danger
         onCancel={() => setConfirm(null)} onConfirm={() => target && remove(target)} />
+      <QuietRestoreSheet open={giveBack} onClose={() => setGiveBack(false)} />
     </Screen>
   );
 }

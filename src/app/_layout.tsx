@@ -11,6 +11,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useDiscover } from '@/features/discover/store';
+import { Launcher } from '@/features/quick/Launcher';
 import { launchOnce } from '@/features/shell/launch';
 import { LockEmergency } from '@/features/shell/LockEmergency';
 import { Gate } from '@/lib/gate';
@@ -64,6 +65,7 @@ function Nav() {
       <StatusBar style={dark ? 'light' : 'dark'} />
       <ListFallback />
       <Opened />
+      <Launcher />
       {/* A new theme remounts the screens so each one reads the new colours. */}
       <Stack key={theme} screenOptions={({ route }) => ({ headerShown: false, contentStyle: { backgroundColor: c.paper }, animation: ROOTS.includes(route.name) ? 'fade' : 'slide_from_right', animationDuration: ROOTS.includes(route.name) ? 160 : 260 })} />
     </>

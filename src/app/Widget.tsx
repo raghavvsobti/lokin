@@ -1,74 +1,80 @@
-import '@/features/shell/selectors';
-import '@/features/squad/selectors';
-import '@/features/habits/selectors';
-import { Pressable, View } from 'react-native';
+import { Platform, View } from 'react-native';
 
-import { tickHabit } from '@/features/habits/actions';
-import { useHabits } from '@/features/habits/store';
-import { dayState, isDone, scheduledOn } from '@/features/habits/streak';
-import { fmtTime } from '@/features/today/dates';
-import { useTonight } from '@/features/today/next';
-import { useToday } from '@/features/today/store';
-import { addWater, waterStep } from '@/features/water/actions';
-import { litres, useWater, useWaterToday } from '@/features/water/store';
-import { joinNames, possessive } from '@/lib/format';
-import { go } from '@/lib/routes';
-import { useStat } from '@/lib/stats';
-import { useDayKey } from '@/lib/time';
+import { findAction } from '@/features/quick/actions';
+import { perform } from '@/features/quick/useQuick';
+import { WIDGET_COLORS, WIDGETS, cellsOf, rowsOf, type WidgetDef } from '@/features/quick/widgets';
 import { useTheme } from '@/theme';
-import { Btn, Card, H2, Screen, T } from '@/ui';
+import { Card, Header, Icon, Note, Press, Screen, Section, T } from '@/ui';
 
-/** Artboard: design/screens/Widget.dc.html. A preview of the home screen widget. The real widget comes later. */
+/** Artboard: design/screens/Widget.dc.html ("Home screen widgets") */
+
+const STEPS = ['Hold an empty spot on your home screen', 'Tap Widgets', 'Find lokin and drag one out'];
+
+const WORDS: Record<string, string> = {
+  LokinShortcuts: 'Eight one tap cells: water, coffee, mood, a note, a task, a reminder, Zen and manifest.',
+  LokinQuickLog: 'Water, coffee, haircut and beard trim log when you tap. Alcohol opens Sip check.',
+};
+
+/** The widget as it looks on the home screen. Each cell runs the same quick action the real one links to. */
+function Preview({ def }: { def: WidgetDef }) {
+  const { dark } = useTheme();
+  const k = dark ? WIDGET_COLORS.dark : WIDGET_COLORS.light;
+  const rows = rowsOf(cellsOf(def), def.cols);
+  return (
+    <View style={{ backgroundColor: k.paper, borderRadius: 24, padding: 8, gap: 8, borderWidth: 1, borderColor: k.line }}>
+      {rows.map((row, r) => (
+        <View key={r} style={{ flexDirection: 'row', gap: 8 }}>
+          {row.map((cell) => (
+            <Press key={cell.id} onPress={() => { const a = findAction(cell.id); if (a) perform(a); }} accessibilityRole="button" accessibilityLabel={cell.label}
+              style={{ flex: 1, minHeight: 64 }}>
+              <View style={{ flex: 1, minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 8, borderRadius: 18, backgroundColor: k.cell, borderWidth: 1, borderColor: k.line }}>
+                <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: k.accent, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name={cell.icon} size={20} color="#17140f" />
+                </View>
+                <T size={12} lh={15} w={600} center color={k.ink} maxFontSizeMultiplier={1.2}>{cell.short}</T>
+              </View>
+            </Press>
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
 
 export default function Widget() {
   const { c } = useTheme();
-  const data = useHabits();
-  const modeDays = useToday((s) => s.modeDays);
-  const ml = useWaterToday();
-  const water = useWater();
-  const tonight = useTonight();
-  const day = useDayKey();
-  const doneStat = useStat('habits.doneToday');
-  const plannedStat = useStat('habits.plannedToday');
-
-  const planned = data.habits.filter((h) => scheduledOn(h, day, modeDays));
-  const next = planned.find((h) => !isDone(data, h.id, day));
-  const done = doneStat ?? planned.filter((h) => isDone(data, h.id, day)).length;
-  const total = plannedStat ?? planned.length;
-  const lit = dayState(data, day, modeDays) === 'lit';
-  const step = waterStep(water);
-
-  const names = tonight.map((t) => t.name);
-  const tonightLine = names.length ? (names.length === 1 ? `${possessive(names[0])} birthday` : `${possessive(names[0])} birthday and ${names.length - 1} more`) : null;
-
+  const android = Platform.OS === 'android';
   return (
-    <Screen bg={c.sea} gap={16} style={{ paddingTop: 72, paddingHorizontal: 20 }}>
-      <T size={22} lh={28} w={600} style={{ marginHorizontal: 4 }} accessibilityRole="header">Home screen widget</T>
-      <T size={14} lh={19} color="sub" style={{ marginHorizontal: 4, marginBottom: 8 }}>Preview. The real widget comes later.</T>
-      <Card pad={20} style={{ borderRadius: 28 }}>
-        <H2 title="Next" right={total > 0 ? `${done} of ${total}` : undefined} />
-        <Pressable onPress={() => go('Main')} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', marginTop: 8 }}>
-          <T size={30} lh={36} w={700} title em={-0.02} accessibilityRole="header">{next ? next.name : total === 0 ? 'Nothing planned' : 'All done'}</T>
-        </Pressable>
-        <T color="sub" style={{ marginBottom: 16 }}>{next ? fmtTime(next.time) : total === 0 ? 'Add a habit in Today' : lit ? 'Day is lit.' : 'All done for now'}</T>
-        {next ? <Btn label="Done" onPress={() => { if (!isDone(useHabits.getState(), next.id, day)) tickHabit(next.id, day, false); }} /> : null}
-      </Card>
-      <View style={{ flexDirection: 'row', gap: 16 }}>
-        <Card pad={18} style={{ flex: 1, borderRadius: 28 }}>
-          <H2 title="Water" />
-          <Pressable onPress={() => go('Water')} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', marginVertical: 6 }}>
-            <T size={30} lh={36} w={700} accessibilityRole="header">{litres(ml)}</T>
-          </Pressable>
-          <Btn kind="s" label={step.label} onPress={() => addWater(step.ml, 'app')} style={{ paddingHorizontal: 8 }} />
+    <Screen header={<Header title="Home screen widgets" sub="One tap from your home screen." back={{ label: 'Settings', to: 'Settings' }} />} gap={16}>
+      {android ? null : (
+        <Card>
+          <T accessibilityLiveRegion="polite">Home screen widgets are Android only for now. Here is what they do. Tap a cell to try it.</T>
         </Card>
-        <Card pad={18} style={{ flex: 1, borderRadius: 28 }}>
-          <H2 title="Tonight" />
-          <Pressable onPress={() => go('Midnight')} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', marginTop: 6 }}>
-            <T size={20} lh={25} w={600} accessibilityRole="header">{tonightLine ?? 'Nothing tonight'}</T>
-          </Pressable>
-          {tonightLine ? <T size={15} color="sub">12:00 am</T> : null}
-        </Card>
-      </View>
+      )}
+      {WIDGETS.map((def) => (
+        <View key={def.name} style={{ gap: 12 }}>
+          <Section title={def.label} />
+          <Note>{WORDS[def.name] ?? def.description}</Note>
+          <Preview def={def} />
+        </View>
+      ))}
+      {android ? (
+        <>
+          <Section title="Add one" />
+          <Card>
+            {STEPS.map((s, i) => (
+              <View key={s} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingVertical: 4 }}>
+                <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
+                  <T size={15} lh={20} w={700}>{i + 1}</T>
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}><T>{s}</T></View>
+              </View>
+            ))}
+          </Card>
+          <Note>Drag it as wide as you like. The cells grow with it.</Note>
+        </>
+      ) : null}
+      <Note>The same quick actions are on the More tab.</Note>
     </Screen>
   );
 }

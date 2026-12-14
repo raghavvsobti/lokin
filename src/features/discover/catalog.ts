@@ -75,7 +75,7 @@ export const FEATURES: readonly Feature[] = [
   { id: 'Vault', area: 'stuff', icon: 'lock', name: 'The vault', line: 'IDs and documents, encrypted.', words: 'documents ids papers passport' },
 
   { id: 'Search', area: 'app', icon: 'find', name: 'Search', line: 'Find any screen or anything you saved.', core: true },
-  { id: 'Inbox', area: 'app', icon: 'bell', name: 'Notifications', line: 'Every ping lands here too.', core: true, words: 'missed bell' },
+  { id: 'Inbox', area: 'app', icon: 'bell', name: 'Inbox', line: 'Every ping lands here too.', core: true, words: 'notifications missed bell' },
   { id: 'Pings', area: 'app', icon: 'bell', name: 'Pings', line: 'Pick what buzzes.', core: true, words: 'notifications alerts' },
   { id: 'Yours', area: 'app', icon: 'check', name: 'Your lokin', line: 'Switch off what you do not use.', core: true, words: 'hide features switches' },
   { id: 'Tour', area: 'app', icon: 'pin', name: 'Take the tour', line: 'A quick map of the app.', core: true, words: 'help guide' },

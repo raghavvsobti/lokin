@@ -36,7 +36,7 @@ const FIRST = ['Laconic', 'Ebullient', 'Equanimity'];
 /** A fresh install: no saved words, Medium level, three a day at 8 am. */
 export const empty = (): WordsData => ({
   bank: [], known: [], drops: [], reviews: [],
-  prefs: { level: 'Medium', perDay: 3, dropMin: 480, askedPing: false, quietNoted: false },
+  prefs: { level: 'Medium', perDay: 3, dropMin: 780, askedPing: false, quietNoted: false },
 });
 
 /** The artboard's bank (46 saved, 29 locked in, 8 due now) and today's three-word drop. */

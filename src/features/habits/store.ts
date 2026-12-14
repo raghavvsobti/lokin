@@ -5,12 +5,15 @@ import { addDays, dayKey, now, weekday, type Day, type Ms } from '@/lib/time';
 import { modeDays } from '@/features/today/actions';
 import { migrateHabitsSkips, migrateHabitsV1, v1Seed } from './legacy';
 import { closeDays, dayState, isDone, isSkipped, refreshSnapshot, snapshotOf, type Hist } from './streak';
-import type { Celebration, Habit, HabitIcon, HabitSkip, HabitsData, HabitTick, Mode, Target, TickSource } from './types';
+import type { Celebration, Habit, HabitIcon, HabitLink, HabitSkip, HabitsData, HabitTick, Mode, Target, TickSource } from './types';
 
 export type { Habit, HabitsData, HabitTick, Mode, Target } from './types';
 
 /** What a new habit needs. The store fills in the rest. */
-export type NewHabit = { name: string; short: string; time: number; days: boolean[]; pauseIn: Mode[]; counts: boolean; icon: HabitIcon };
+export type NewHabit = { name: string; short: string; time: number; /** Minutes after midnight. Missing: read it with `endOf`. */ end?: number; /** What can finish it. Missing: guessed from the name, see `linkOf`. */ link?: HabitLink | null; days: boolean[]; pauseIn: Mode[]; counts: boolean; icon: HabitIcon };
+
+/** When each sample habit ends: Wake 6:00 to 6:15, Pooja 6:15 to 6:45, Gym 7 to 8, Office 10 to 6 pm, Read 9:30 to 10 pm. */
+const SEED_END: Record<string, number> = { wake: 375, pooja: 405, gym: 480, office: 1080, read: 1320 };
 
 /** A fresh install: no habits, no history. */
 export const empty = (): HabitsData => ({ habits: [], archived: [], ticks: [], snapshots: [], skips: [], celebrations: [], target: 3, settledThrough: '' });
@@ -22,7 +25,7 @@ export function seed(at: Ms): HabitsData {
   const log = shapeSeedLog(v, today);
   const habits: Habit[] = v.habits.map((h, i) => ({
     id: seedId('habits', h.id), createdAt: at, updatedAt: at, deletedAt: null,
-    name: h.name, short: h.short, time: h.time, days: h.days, pauseIn: h.pauseIn, counts: h.counts, icon: h.icon,
+    name: h.name, short: h.short, time: h.time, ...(SEED_END[h.id] === undefined ? null : { end: SEED_END[h.id] }), days: h.days, pauseIn: h.pauseIn, counts: h.counts, icon: h.icon,
     order: i, activeFrom: h.since, flameFrom: h.since, archivedAt: null,
   }));
   const ticks: HabitTick[] = [];

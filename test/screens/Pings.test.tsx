@@ -9,6 +9,7 @@ import Pings from '@/app/Pings';
 import { reconcile, usePings } from '@/lib/notify';
 import { setStatus } from '@/lib/notify/permissions';
 import { empty, useSettings } from '@/lib/settings';
+import { empty as emptyNudges, useNudges } from '@/features/nudges/store';
 import { ToastHost } from '@/ui';
 import { act, fireEvent, renderScreen, screen, waitFor } from '../render';
 
@@ -20,6 +21,7 @@ const recon = reconcile as unknown as jest.Mock;
 beforeEach(() => {
   usePings.setState(usePings.getInitialState(), true);
   useSettings.setState(empty());
+  useNudges.setState(emptyNudges());
   setStatus({ permission: 'granted' });
   recon.mockClear();
   recon.mockImplementation(async () => ({}));
@@ -82,6 +84,35 @@ describe('Pings', () => {
     for (const t of ['Manifest sessions', 'Midnight wishes', 'Medicine', 'Water', 'Habits and streak at risk', 'Refill radar', 'Sip check', 'The recap', 'Squad check-ins', 'Flash cards', 'Heads-ups']) {
       expect(screen.getByText(t)).toBeTruthy();
     }
+  });
+
+  it('lists the journal and word rows', async () => {
+    await renderScreen(<Pings />);
+    expect(screen.getByText('Journal')).toBeTruthy();
+    expect(screen.getByText('Word drop')).toBeTruthy();
+  });
+
+  it('NUDGE-24 the heads-up pills write the habit lead and update the pings', async () => {
+    await renderScreen(<Pings />);
+    expect(screen.getByText('Heads-up before a habit')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: '5 min' }));
+    expect(useNudges.getState().habitLead).toBe(5);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Off' }));
+    expect(useNudges.getState().habitLead).toBe(0);
+    await fireEvent.press(screen.getByRole('radio', { name: '10 min' }));
+    expect(useNudges.getState().habitLead).toBe(10);
+    expect(recon).toHaveBeenCalledTimes(3);
+  });
+
+  it('NUDGE-25 the journal reminder switch turns the time off and on, and shows the time field', async () => {
+    await renderScreen(<Pings />);
+    expect(screen.getByText('Only if today has no page')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('switch', { name: 'Journal reminder, on' }));
+    expect(useNudges.getState().journalAt).toBeNull();
+    expect(screen.getByRole('switch', { name: 'Journal reminder, off' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('switch', { name: 'Journal reminder, off' }));
+    expect(useNudges.getState().journalAt).toBe(1260);
+    expect(recon).toHaveBeenCalledTimes(2);
   });
 
   it('PLATFORM-Pings-01 the test ping note talks about battery on Android and about Focus on iPhone', async () => {

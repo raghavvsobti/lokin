@@ -200,7 +200,7 @@ export default function Settings() {
       <Section title="About lokin" />
       <Card padH={16} padV={2}>
         <Row first title="Take the tour" sub="The 60 second version of lokin" to="Tour" />
-        <Row title="Home screen widget" sub="A preview. The real widget comes later." to="Widget" />
+        <Row title="Home screen widgets" sub="One tap shortcuts. Android only for now." to="Widget" />
         <Row title="About" trail={version ? `Version ${version}` : undefined} onPress={() => void Linking.openURL('https://github.com/').catch(() => undefined)} />
       </Card>
       <Section title="Exit doors" />

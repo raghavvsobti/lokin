@@ -4,6 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
+import { AskTick } from '@/features/links/AskTick';
+import { zenEnded } from '@/features/links/actions';
+import { useLinks } from '@/features/links/store';
+import { useHydrated } from '@/features/manifest/hooks';
 import { clockOf } from '@/features/manifest/logic';
 import { NotHere } from '@/features/manifest/parts';
 import { audio } from '@/features/zen/audio';
@@ -12,6 +16,8 @@ import { Spring } from '@/features/glow/fx';
 import { Orb } from '@/features/zen/Orb';
 import { Glyph } from '@/features/zen/parts';
 import { usePlayback } from '@/features/zen/playback';
+import { quietMem, quietPlan } from '@/features/zen/quiet';
+import { GoQuietSheet, QuietRestoreSheet, readQuiet } from '@/features/zen/QuietSheets';
 import { breath, fileError, goalFor, minutesLabel, spokenTime, zenStreak } from '@/features/zen/logic';
 import { useZen } from '@/features/zen/store';
 import { haptic } from '@/lib/haptics';
@@ -75,6 +81,14 @@ function Player({ id }: { id: string }) {
   });
 
   useEffect(() => { if (s) useZen.getState().played(s.id); }, [s?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // When the session ends: give Do Not Disturb back first, then ask about the linked habit. One after the other.
+  const [stage, setStage] = useState<'none' | 'quiet' | 'tick'>('none');
+  useEffect(() => {
+    if (!play.ended) { setStage('none'); return; }
+    zenEnded();
+    setStage(quietMem.pending() ? 'quiet' : 'tick');
+  }, [play.ended]);
 
   // The goal crossing happens once per visit, with one buzz.
   useEffect(() => {
@@ -140,6 +154,8 @@ function Player({ id }: { id: string }) {
           <Btn kind="s" label="Again" style={{ flex: 1 }} onPress={() => { play.seek(0); play.toggle(); }} />
           <Btn label="Close" style={{ flex: 1 }} onPress={() => back('Meditate')} />
         </View>
+        <QuietRestoreSheet open={stage === 'quiet'} onClose={() => setStage('tick')} />
+        <AskTick kind="zen" open={stage === 'tick'} onClose={() => setStage('none')} />
       </View>
     );
   }
@@ -175,6 +191,12 @@ function Player({ id }: { id: string }) {
 export default function MeditatePlay() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const s = useZen((st) => st.sessions.find((x) => x.id === id && x.deletedAt === null));
+  // Before the audio: offer quiet where the phone can do it. Nowhere else (iPhone, web) is anything asked.
+  const linksReady = useHydrated(useLinks);
+  const quietOff = useLinks((st) => st.quietOff);
+  const [offer] = useState(() => quietPlan(readQuiet()).show);
+  const [answered, setAnswered] = useState(false);
+  const asking = offer && !answered && !quietOff;
 
   if (!id || !s) {
     return (
@@ -186,7 +208,11 @@ export default function MeditatePlay() {
   return (
     <Screen scroll={false} gap={18} style={{ paddingTop: 8, paddingHorizontal: 20, paddingBottom: 36, alignItems: 'center' }}
       header={<Header title={s.name} sub={`From your phone. ${minutesLabel(s.secs)}`} back={{ label: 'Close', to: 'Meditate' }} />}>
-      <Player key={s.id} id={s.id} />
+      {offer && !linksReady ? null : asking ? (
+        <GoQuietSheet open onDone={() => setAnswered(true)} onNever={() => { useLinks.getState().setQuietOff(true); setAnswered(true); }} />
+      ) : (
+        <Player key={s.id} id={s.id} />
+      )}
     </Screen>
   );
 }

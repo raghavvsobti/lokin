@@ -4,16 +4,18 @@ import { View } from 'react-native';
 
 import { pauseAlarmsOfHabit, saveAlarm } from '@/features/alarms/actions';
 import { newAlarm, useAlarms } from '@/features/alarms/store';
+import { endOf, linkOf } from '@/features/habits/span';
 import { useHabit, useHabits } from '@/features/habits/store';
-import { ICONS, type HabitIcon, type Mode } from '@/features/habits/types';
+import { ICONS, type HabitIcon, type HabitLink, type Mode } from '@/features/habits/types';
 import { daysCount, EVERY_DAY, type Days } from '@/features/today/dates';
 import { Lead, TimeCard } from '@/features/today/parts';
 import { SaveBar } from '@/features/today/SaveBar';
 import { formatTime, plural } from '@/lib/format';
 import { useNotifyStatus } from '@/lib/notify';
 import { back, go } from '@/lib/routes';
+import type { Min } from '@/lib/time';
 import { HERO } from '@/theme';
-import { Btn, Checks, Chips, ConfirmSheet, Field, Group, Header, NameCard, NavBtn, Screen, Sheet, T, TimeField, toast, Nudge, refuse, type NudgeRef } from '@/ui';
+import { Btn, Checks, Chips, ConfirmSheet, Field, Group, Header, NameCard, NavBtn, Note, Pills, Screen, Sheet, T, TimeField, toast, Nudge, refuse, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/HabitAdd.dc.html. Add and edit. */
 
@@ -23,6 +25,13 @@ export const SHORT_MAX = 8;
 const ALARM_CHOICES = ['No alarm', 'At start', '5 min before', '10 min before', '30 min before'] as const;
 type AlarmChoice = (typeof ALARM_CHOICES)[number];
 const OFFSET: Record<AlarmChoice, number | null> = { 'No alarm': null, 'At start': 0, '5 min before': 5, '10 min before': 10, '30 min before': 30 };
+
+const LINKS = ['Nothing', 'Zen mode', 'Gym'] as const;
+type LinkChoice = (typeof LINKS)[number];
+const LINK_OF: Record<LinkChoice, HabitLink | null> = { Nothing: null, 'Zen mode': 'zen', Gym: 'gym' };
+const CHOICE_OF = (l: HabitLink | null): LinkChoice => (l === 'zen' ? 'Zen mode' : l === 'gym' ? 'Gym' : 'Nothing');
+/** A new habit is 30 minutes long until the person says otherwise. */
+const NEW_SPAN = 30;
 
 const shortOf = (name: string) => name.trim().split(' ')[0].slice(0, SHORT_MAX);
 
@@ -41,6 +50,8 @@ export default function HabitAdd() {
   const [short, setShort] = useState(h?.short ?? '');
   const [shortTouched, setShortTouched] = useState(!!h);
   const [time, setTime] = useState(h?.time ?? 420);
+  const [end, setEnd] = useState<number>(h ? endOf(h) : 420 + NEW_SPAN);
+  const [linkPick, setLinkPick] = useState<LinkChoice | null>(null);
   const [days, setDays] = useState<Days>(h?.days ?? [...EVERY_DAY]);
   const [pauseIn, setPauseIn] = useState<Mode[]>(h?.pauseIn ?? ['Sick', 'Travel']);
   const [counts, setCounts] = useState(h?.counts ?? true);
@@ -64,12 +75,16 @@ export default function HabitAdd() {
   }
 
   const trimmed = name.trim();
-  const ok = trimmed.length > 0 && days.some(Boolean);
+  const endBad = end <= time;
+  const ok = trimmed.length > 0 && days.some(Boolean) && !endBad;
+  // Until the person picks, the link follows the name: an existing habit shows what it is, a new one what its name suggests.
+  const choice0 = CHOICE_OF(h ? linkOf(h) : linkOf({ name: trimmed, link: undefined }));
+  const linkChoice = linkPick ?? choice0;
   const duplicate = trimmed.length > 0 && habits.some((x) => x.id !== id && x.name.trim().toLowerCase() === trimmed.toLowerCase());
   const noneCount = !counts && habits.every((x) => x.id === id || !x.counts);
   const dirty = h
-    ? name !== h.name || short !== h.short || time !== h.time || days.join() !== h.days.join() || pauseIn.join() !== h.pauseIn.join() || counts !== h.counts || icon !== h.icon
-    : name !== '' || time !== 420 || choice !== 'No alarm' || days.some((d) => !d);
+    ? name !== h.name || short !== h.short || time !== h.time || end !== endOf(h) || linkChoice !== CHOICE_OF(linkOf(h)) || days.join() !== h.days.join() || pauseIn.join() !== h.pauseIn.join() || counts !== h.counts || icon !== h.icon
+    : name !== '' || time !== 420 || end !== 420 + NEW_SPAN || linkPick !== null || choice !== 'No alarm' || days.some((d) => !d);
   const history = h ? new Set(ticks.filter((t) => t.habitId === h.id && t.deletedAt === null).map((t) => t.day)).size : 0;
 
   const onName = (v: string) => {
@@ -77,9 +92,14 @@ export default function HabitAdd() {
     setName(next);
     if (!shortTouched) setShort(shortOf(next));
   };
+  // Moving the start moves the end with it, so the habit keeps its length.
+  const onStart = (v: number) => {
+    setEnd((e) => Math.min(24 * 60 - 1, e + (v - time)));
+    setTime(v);
+  };
   const save = async () => {
     if (!ok) return;
-    const p = { name: trimmed, short: (short.trim() || shortOf(trimmed)).slice(0, SHORT_MAX), time, days, pauseIn, counts, icon };
+    const p = { name: trimmed, short: (short.trim() || shortOf(trimmed)).slice(0, SHORT_MAX), time, days, pauseIn, counts, icon, end, link: LINK_OF[linkChoice] };
     let hid = id;
     if (h) update(h.id, p);
     else hid = add(p);
@@ -102,7 +122,7 @@ export default function HabitAdd() {
   // Save with something missing: buzz, shake the part that needs you and say what is missing.
   const refuseSave = () => {
     setTried(true);
-    refuse(!trimmed && nameBox, !days.some(Boolean) && dayBox);
+    refuse(!trimmed && nameBox, (!days.some(Boolean) || endBad) && dayBox);
   };
   const cancel = () => (dirty ? setAsking('discard') : back('Routine'));
   const remove = () => {
@@ -119,9 +139,14 @@ export default function HabitAdd() {
       <Nudge ref={nameBox} testID="name-box"><NameCard label="Habit" value={name} onChangeText={onName} placeholder="Gym" bg={HERO.pop} multiline={false} /></Nudge>
       {tried && !trimmed ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>Name it first.</T> : null}
       {duplicate ? <T size={14} lh={19} color="sub" style={{ marginHorizontal: 4 }}>{`You already have a habit called ${trimmed}.`}</T> : null}
-      <Nudge ref={dayBox} testID="day-box"><TimeCard minutes={time} onMinutes={setTime} days={days} onDays={setDays} label={formatTime}
+      <Nudge ref={dayBox} testID="day-box"><TimeCard minutes={time} onMinutes={onStart} days={days} onDays={setDays} label={formatTime}
         footer={<T size={15} color={tried && !days.some(Boolean) ? 'danger' : 'sub'} w={tried && !days.some(Boolean) ? 600 : undefined} center accessibilityLiveRegion="polite" style={{ marginTop: 10 }}>{days.some(Boolean) ? `${daysCount(days)}. Rest days never break the streak.` : 'Pick at least one day.'}</T>} /></Nudge>
-      <TimeField label="Time" value={time} onChange={setTime} minuteStep={5} />
+      <TimeField label="Starts" value={time} onChange={onStart} minuteStep={5} />
+      <TimeField label="Ends" value={end as Min} onChange={setEnd} minuteStep={5} />
+      {endBad ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>End time must be after the start.</T> : null}
+      <T size={15} w={600} style={{ marginHorizontal: 4 }}>Linked to</T>
+      <Pills options={LINKS} value={linkChoice} onChange={setLinkPick} />
+      <Note>When you finish a Zen session or a gym day, lokin asks to tick this.</Note>
       <Group rows={[
         { lead: <Lead name="bell" />, title: 'Alarm', trail: h ? (alarm ? 'Edit' : 'Add') : choice, chevron: true,
           onPress: h ? () => go('AlarmEdit', alarm ? { id: alarm.id } : { habit: h.id }) : () => setPicking(true) },

@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { useAlarms } from '@/features/alarms/store';
 import { canFixYesterday, skipHabit, tickHabit, unskipHabit } from '@/features/habits/actions';
 import { useHabit, useHabits } from '@/features/habits/store';
+import { rangeText } from '@/features/habits/timeline';
 import { habitBest, habitCell, habitStreak, isDone, isSkipped, monthScore, nextMilestone, scheduledOn } from '@/features/habits/streak';
 import { daysText, monthCells, restText } from '@/features/today/dates';
 import { Lead, MonthCalendar } from '@/features/today/parts';
@@ -70,7 +71,7 @@ export default function Habit() {
   };
 
   return (
-    <Screen tab="today" header={<Header title={h.name} sub={`${daysText(h.days)}, ${formatTime(h.time)}`} back={{ label: 'The grind', to: 'Routine' }} right={<NavBtn label="Edit" onPress={() => go('HabitAdd', { id: h.id })} />} />}>
+    <Screen tab="today" header={<Header title={h.name} sub={`${daysText(h.days)}, ${rangeText(h)}`} back={{ label: 'The grind', to: 'Routine' }} right={<NavBtn label="Edit" onPress={() => go('HabitAdd', { id: h.id })} />} />}>
       <Card>
         <View style={{ flexDirection: 'row', gap: 16 }}>
           <Stat label="days now" value={

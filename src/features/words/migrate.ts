@@ -23,7 +23,7 @@ export function migrateWordsV3(old: Raw, at: Ms): Raw {
     prefs: {
       level: old.level === 'Easy' || old.level === 'Medium' || old.level === 'Advanced' ? old.level : 'Medium',
       perDay: Math.min(5, Math.max(1, Number(old.perDay ?? 3))),
-      dropMin: parseClock(String(old.dropTime ?? '')) ?? 480,
+      dropMin: parseClock(String(old.dropTime ?? '')) ?? 780,
       askedPing: false, quietNoted: false,
     },
   };

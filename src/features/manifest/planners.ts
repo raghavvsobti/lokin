@@ -8,11 +8,19 @@ import type { ManifestData } from './store';
  * that opens the first pending session. Once every session at that time is done today, today's ring
  * is skipped and tomorrow's stays (F6 `skip`).
  */
-export function planManifest(data: Pick<ManifestData, 'items' | 'marks'>, at: Ms): PingRequest[] {
+export function planManifest(data: Pick<ManifestData, 'items' | 'marks'>, at: Ms, fallbackMin: Min | null = null): PingRequest[] {
   const today = dayKey(at);
   const rings = data.items.filter((m: Manifestation) => m.deletedAt === null && m.pausedAt === null && m.cameTrueAt === null && m.slots.length > 0);
   const minutes = [...new Set(rings.flatMap((m) => m.slots.map((s) => s.minutes)))].sort((a, b) => a - b);
   const counting = sessionsOf(data.items, today);
+  // Nobody has set a session time yet: one default morning ping, so Manifest still reaches a new account.
+  if (!minutes.length) {
+    if (fallbackMin === null) return [];
+    return [{
+      key: 'manifest:default:daily', kind: 'manifest', ownerId: 'default', when: { type: 'daily', min: fallbackMin },
+      title: 'Time to manifest', body: 'Read your words and see what you want.', to: 'Manifest',
+    }];
+  }
   return minutes.map((min: Min) => {
     const here = rings.flatMap((m) => m.slots.filter((s) => s.minutes === min).map((slot) => ({ m, slot }))).sort((a, b) => a.m.createdAt - b.m.createdAt);
     const today_ = counting.filter((s) => s.slot.minutes === min);
@@ -34,4 +42,7 @@ export function planManifest(data: Pick<ManifestData, 'items' | 'marks'>, at: Ms
   });
 }
 
-registerPlanner('manifest', ['manifest'], (snap: Snap, at) => planManifest(snap.manifest as ManifestData, at));
+registerPlanner('manifest', ['manifest', 'nudges'], (snap: Snap, at) => {
+  const n = snap.nudges as { manifestAt: Min | null } | undefined;
+  return planManifest(snap.manifest as ManifestData, at, n ? n.manifestAt : 450);
+});

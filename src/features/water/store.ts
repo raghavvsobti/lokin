@@ -51,10 +51,10 @@ declare module '@/lib/store' {
   }
 }
 
-/** A fresh install: nothing drunk, no goal chosen yet, reminders off. */
+/** A fresh install: nothing drunk, no goal chosen yet, reminders every 2 hours from 9 am to 9 pm. */
 export const empty = (): WaterData => ({
   mode: 'Bottle', bottle: 1000, glass: 250, goal: DEFAULT_GOAL, goalHistory: [],
-  remind: { on: false, start: 540, end: 1200, gapMin: 90 }, entries: [],
+  remind: { on: true, start: 540, end: 1260, gapMin: 120 }, entries: [],
 });
 
 /** The Water artboard: 1.25 L of 2.5 L so far today, as five drinks. */

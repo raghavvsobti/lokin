@@ -58,8 +58,8 @@ export default function Words() {
 
   const answer = async (yes: boolean) => {
     setPrefs({ askedPing: true });
+    usePings.getState().setRow('words', yes);
     if (!yes) return;
-    usePings.getState().setRow('cards', true);
     const r = await requestNotifyPermission();
     setDenied(r !== 'granted');
   };

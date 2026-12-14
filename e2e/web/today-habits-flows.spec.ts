@@ -69,6 +69,8 @@ test('TODAY-Routine-09 dragging a row in The grind reorders it, and Main stays i
   const mainBefore = await mainOrder();
   await page.goto('/Routine');
   await expect(page.getByText('The grind').first()).toBeVisible();
+  // The grind opens as a timeline. Reorder switches to the list that drags.
+  await page.getByRole('button', { name: 'Reorder' }).click();
   const before = await names();
   expect(before.length).toBeGreaterThan(2);
   // Hold the first row, then drag it below the second.
@@ -87,6 +89,7 @@ test('TODAY-Routine-09 dragging a row in The grind reorders it, and Main stays i
   await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2 + g.height * 1.3, { steps: 10 });
   await page.mouse.up();
   await page.getByText('Done', { exact: true }).click();
+  await page.getByRole('button', { name: 'Reorder' }).click();
   const after = await names();
   expect(after).not.toEqual(before);
   expect(after.slice().sort()).toEqual(before.slice().sort());

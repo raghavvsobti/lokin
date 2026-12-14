@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 
 import { featureOf, isOn, sections } from '@/features/discover/catalog';
 import { MoreGrid } from '@/features/discover/MoreGrid';
+import { QuickGrid } from '@/features/quick/QuickGrid';
 import { useDiscover } from '@/features/discover/store';
 import { go } from '@/lib/routes';
 import { useTheme } from '@/theme';
@@ -23,6 +24,8 @@ export default function More() {
         <Icon name="find" size={22} color="sub" />
         <View style={{ flex: 1, minWidth: 0 }}><T color="sub" lh={22}>Search lokin</T></View>
       </Pressable>
+      <Section title="Quick actions" />
+      <QuickGrid />
       {pinned.length ? <Section title="Pinned" /> : null}
       {pinned.length ? <MoreGrid items={pinned} pins={pins} /> : null}
       {pinned.length ? <Note>Hold a tile to pin it. Pins show on Today.</Note> : null}

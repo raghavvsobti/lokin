@@ -263,7 +263,7 @@ describe('Dictionary (Word bank)', () => {
   it('LEARN-Dictionary-07 picking 9:30 am on Drop time sets 570 minutes and stays on the screen', async () => {
     queuePicked(wallDate(2026, 12, 10, 570));
     await renderScreen(<Dictionary />);
-    expect(useWords.getState().prefs.dropMin).toBe(480);
+    expect(useWords.getState().prefs.dropMin).toBe(780);
     await fireEvent.press(screen.getByLabelText(/^Drop time, /));
     expect(useWords.getState().prefs.dropMin).toBe(570);
     expect(screen.getByLabelText(/^Drop time, 9:30/i)).toBeTruthy();

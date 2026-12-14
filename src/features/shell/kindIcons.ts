@@ -23,6 +23,7 @@ export const KIND_LOOK: Record<PingKind, { bg: string; icon: IconName }> = {
   learn: { bg: '#17140f', icon: 'learn' },
   cards: { bg: '#17140f', icon: 'learn' },
   words: { bg: '#17140f', icon: 'pen' },
+  journal: { bg: '#92c7ff', icon: 'pen' },
   reading: { bg: '#17140f', icon: 'learn' },
   goal: { bg: '#ff6a13', icon: 'flag' },
   screentime: { bg: '#17140f', icon: 'laptop' },

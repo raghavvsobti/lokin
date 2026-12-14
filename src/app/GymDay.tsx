@@ -7,6 +7,8 @@ import { dayTitle, mmss, nameOf, parseDayParam, plannedFor, setsText, spokenTime
 import { ChunkyArc } from '@/features/glow/ChunkyArc';
 import { Rise, Spring } from '@/features/glow/fx';
 import { FOCUS, activeOf, cfgOf, planDay, useGym } from '@/features/gym/store';
+import { AskTick } from '@/features/links/AskTick';
+import { hasPending } from '@/features/links/actions';
 import { haptic } from '@/lib/haptics';
 import { back, go } from '@/lib/routes';
 import { dayKey, now, useNow } from '@/lib/time';
@@ -34,6 +36,7 @@ export default function GymDay() {
   const [stale, setStale] = useState(false);
   const [editing, setEditing] = useState<{ id: string; i: number; reps: string; w: string; err: string } | null>(null);
   const [tick, setTick] = useState(0);
+  const [askTick, setAskTick] = useState(false);
 
   // The timer reads the store's `restEndsAt`, so leaving the screen never resets it.
   const endsAt = mine?.restEndsAt ?? null;
@@ -84,6 +87,8 @@ export default function GymDay() {
   const finish = (id: string) => {
     const done = useGym.getState().finish(id);
     if (done) toast(savedText(done), { ms: 10_000, action: { label: 'Undo', onPress: () => useGym.getState().reopen(id) } });
+    // A habit linked to the gym gets its question here, before the screen closes.
+    if (done && hasPending('gym')) { setAskTick(true); return; }
     back('GymPlan');
   };
   const onFinish = () => {
@@ -165,6 +170,7 @@ export default function GymDay() {
         onCancel={() => setEmpty(false)} onConfirm={() => { if (mine) useGym.getState().discard(mine.id); setEmpty(false); back('GymPlan'); }} />
       <ConfirmSheet open={stale} title="Finish this workout?" body="It was left open for more than 12 hours." confirmLabel="Finish" cancelLabel="Keep it"
         onCancel={() => setStale(false)} onConfirm={() => { setStale(false); if (session) finish(session.id); }} />
+      <AskTick kind="gym" open={askTick} onClose={() => { setAskTick(false); back('GymPlan'); }} />
       <Sheet open={editing !== null} onClose={() => setEditing(null)} title={editing ? `${nameOf(editing.id)}, set ${editing.i + 1}` : ''}>
         {editing ? (
           <>

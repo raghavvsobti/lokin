@@ -63,6 +63,7 @@ describe('Routine', () => {
     add('Wake', 360); add('Gym', 420); add('Read', 1290);
     const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
     await renderScreen(<Routine />);
+    await fireEvent.press(screen.getByText('Reorder'));
     const row = screen.getByLabelText(/^Wake, /);
     await fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'moveDown' } });
     expect(useHabits.getState().habits.map((h) => h.name)).toEqual(['Gym', 'Wake', 'Read']);
@@ -78,6 +79,10 @@ describe('Routine', () => {
     add('Read', 1290);
     useToday.getState().setMode('Sick');
     await renderScreen(<Routine />);
+    expect(screen.getByText('Not today')).toBeTruthy();
+    expect(screen.getByText('Paused today by Sick mode')).toBeTruthy();
+    expect(screen.getAllByText('Paused today by Sick mode')).toHaveLength(1);
+    await fireEvent.press(screen.getByText('Reorder'));
     expect(screen.getByLabelText(/^Gym, .*Paused today/)).toBeTruthy();
     expect(screen.queryByLabelText(/^Read, .*Paused today/)).toBeNull();
   });

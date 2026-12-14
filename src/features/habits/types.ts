@@ -12,12 +12,19 @@ export type Modes = Record<string, Mode>;
 
 export type Target = 1 | 3 | 'all';
 
+/** Another part of the app that can finish a habit: a Zen mode session or a gym day. */
+export type HabitLink = 'zen' | 'gym';
+
 export type Habit = BaseRecord & {
   name: string;
   /** Short name under the flames on the Streak screen, up to 8 characters. */
   short: string;
-  /** Minutes after local midnight. */
+  /** When it starts. Minutes after local midnight. */
   time: Min;
+  /** When it ends. Minutes after local midnight. Missing on old habits: read it with `endOf`. */
+  end?: Min;
+  /** What can finish it. `null` means the person said nothing. Missing: guessed from the name, see `linkOf`. */
+  link?: HabitLink | null;
   /** Monday first. */
   days: boolean[];
   /** Day modes that pause this habit. */

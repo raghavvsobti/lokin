@@ -3,6 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { useHabits } from '@/features/habits/store';
+import { QuickGrid } from '@/features/quick/QuickGrid';
 import { useSquad } from '@/features/squad/store';
 import { useTasks } from '@/features/tasks/store';
 import '@/features/habits/selectors';
@@ -114,6 +115,8 @@ export default function QuickAdd() {
         <Btn label="Save" onPress={save} />
         {intent?.kind === 'note' && intent.reason === 'plain' && text.trim() ? <Btn kind="s" label="Save as a task" onPress={asTask} style={{ marginTop: 10 }} /> : null}
       </Card>
+      <Section title="Quick actions" />
+      <QuickGrid />
       <Section title="Phrases it knows" />
       <Group rows={phrases.map(([p, d]) => ({ title: p, trail: d, onPress: () => setText(p) }))} />
       {!first ? <Group rows={[{ title: 'spoke to [name]', trail: 'Squad', onPress: () => setText('spoke to ') }]} /> : null}

@@ -3,6 +3,7 @@ import '@/features/water/selectors';
 import { useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
+import { useNudges, type HabitLead } from '@/features/nudges/store';
 import { pingCheck, testPingLine } from '@/features/shell/pingcheck';
 import { QuietHoursSheet, quietLine } from '@/features/shell/QuietHours';
 import { formatDay, formatTime } from '@/lib/format';
@@ -11,7 +12,7 @@ import { useSettings } from '@/lib/settings';
 import { dayKey, minOf } from '@/lib/time';
 import { useStat } from '@/lib/stats';
 import { useTheme } from '@/theme';
-import { Btn, Card, Group, Header, Icon, Note, Screen, Section, Switch, T, TimeField, toast } from '@/ui';
+import { Btn, Card, Group, Header, Icon, Note, Pills, Screen, Section, Switch, T, TimeField, toast } from '@/ui';
 
 /** Artboard: design/screens/Pings.dc.html. One switch per row of `PING_ROWS`. */
 
@@ -23,18 +24,24 @@ const SUB: Record<PingRowId, string> = {
   water: 'Not set yet. Turn it on in Water.',
   checkin: 'Meals, drinks, haircuts. Every 3 hours till answered',
   boost: 'A random line to keep you going, a few times a day',
-  habits: 'When a habit or your streak needs you',
+  habits: 'Before each habit starts, and when your streak needs you',
+  journal: 'In the evening, if today has no page',
+  words: 'A new word to play, once a day',
   refill: 'When something runs low',
   sip: 'Before your last-cup time',
   recap: 'Weekly and monthly',
   squad: 'When it is time to call',
-  cards: 'Word drop and due cards',
+  cards: 'Due cards',
   headsUp: 'Warranties, car, home, documents, haircuts, packing',
 };
 
 /** The switches in three groups, so eleven rows read as a few decisions. Any row not listed lands in the last group. */
+const LEAD_NAMES = ['Off', '5 min', '10 min'] as const;
+const LEAD_OF: Record<(typeof LEAD_NAMES)[number], HabitLead> = { Off: 0, '5 min': 5, '10 min': 10 };
+const leadName = (n: HabitLead) => LEAD_NAMES.find((k) => LEAD_OF[k] === n) ?? '10 min';
+
 const GROUPS: { title: string; ids: PingRowId[] }[] = [
-  { title: 'Your day', ids: ['habits', 'medicine', 'water', 'checkin', 'sip', 'manifest', 'boost'] },
+  { title: 'Your day', ids: ['habits', 'medicine', 'water', 'checkin', 'sip', 'manifest', 'journal', 'words', 'boost'] },
   { title: 'People', ids: ['wish', 'squad'] },
   { title: 'Housekeeping', ids: ['refill', 'headsUp', 'cards', 'recap'] },
 ];
@@ -49,6 +56,9 @@ export default function Pings() {
   const quietOn = useSettings((s) => s.quietOn);
   const quietFromMin = useSettings((s) => s.quietFromMin);
   const quietToMin = useSettings((s) => s.quietToMin);
+  const habitLead = useNudges((s) => s.habitLead);
+  const journalAt = useNudges((s) => s.journalAt);
+  const { setHabitLead, setJournalAt } = useNudges.getState();
   const status = useNotifyStatus();
   const waterLine = useStat('water.reminderLine');
   const [sheet, setSheet] = useState(false);
@@ -65,6 +75,15 @@ export default function Pings() {
 
   const change = async (patch: { briefOn?: boolean; briefMin?: number }) => {
     setPings(patch);
+    try {
+      await reconcile('pings');
+    } catch {
+      toast('Could not update pings. Try again.');
+    }
+  };
+
+  const retime = async (apply: () => void) => {
+    apply();
     try {
       await reconcile('pings');
     } catch {
@@ -133,6 +152,27 @@ export default function Pings() {
           </Card>
         </View>
       ))}
+      <View style={{ gap: 12 }}>
+        <Section title="Timing" />
+        <Card padH={16} padV={12} style={{ gap: 10 }}>
+          <View>
+            <T lh={22}>Heads-up before a habit</T>
+            <T size={14} lh={19} color="sub">How long before it starts</T>
+          </View>
+          <Pills options={LEAD_NAMES} value={leadName(habitLead)} onChange={(v) => void retime(() => setHabitLead(LEAD_OF[v]))} />
+        </Card>
+        <Card padH={16} padV={2}>
+          <Pressable onPress={() => void retime(() => setJournalAt(journalAt === null ? 1260 : null))} accessibilityRole="switch" accessibilityLabel={`Journal reminder, ${journalAt === null ? 'off' : 'on'}`} accessibilityState={{ checked: journalAt !== null }}
+            style={{ minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T lh={22}>Journal reminder</T>
+              <T size={14} lh={19} color="sub">{journalAt === null ? 'Off' : 'Only if today has no page'}</T>
+            </View>
+            <Switch on={journalAt !== null} />
+          </Pressable>
+          {journalAt !== null ? <TimeField label="Journal time" value={journalAt} onChange={(m) => void retime(() => setJournalAt(m))} minuteStep={5} /> : null}
+        </Card>
+      </View>
       <Group rows={[
         { lead: <Icon name="moon" size={22} />, title: 'Quiet hours', sub: 'Medicine and wishes still ring', trail: quietLine({ quietOn, quietFromMin, quietToMin }), onPress: () => setSheet(true) },
       ]} />

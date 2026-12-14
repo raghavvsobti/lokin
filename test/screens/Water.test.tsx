@@ -76,6 +76,7 @@ describe('Water', () => {
   it('GLOW-Water-17 denied permission: the row says notifications are off', async () => {
     (Notifications.getPermissionsAsync as jest.Mock).mockResolvedValue({ granted: false, status: 'denied', canAskAgain: false });
     (Notifications.requestPermissionsAsync as jest.Mock).mockResolvedValue({ granted: false, status: 'denied', canAskAgain: false });
+    useWater.getState().setRemind({ on: false });
     await renderScreen(<Water />);
     await fireEvent.press(screen.getByRole('switch'));
     expect(await screen.findByText('Notifications are off, so reminders will not ring.')).toBeTruthy();

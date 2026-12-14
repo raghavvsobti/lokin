@@ -33,7 +33,7 @@ function Tile({ f, pinned }: { f: Feature; pinned: boolean }) {
           </View>
           {pinned ? <View testID={`pinmark-${f.id}`} style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: ON_HERO, alignItems: 'center', justifyContent: 'center' }}><Icon name="pin" size={13} color="#ffffff" /></View> : null}
         </View>
-        <T size={13} lh={17} w={600} color={ON_HERO} maxFontSizeMultiplier={1.15} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.75}>{f.name}</T>
+        <T size={13} lh={17} w={600} color={ON_HERO} maxFontSizeMultiplier={1.15}>{f.name}</T>
       </View>
     </Press>
   );

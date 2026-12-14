@@ -239,9 +239,9 @@ describe('Settings', () => {
     expect(screen.getAllByText('On').length).toBeGreaterThan(0);
   });
 
-  it('START-Widget-01 opens the widget preview from Settings', async () => {
+  it('START-Widget-01 opens the widgets screen from Settings', async () => {
     await renderScreen(<Settings />);
-    await fireEvent.press(screen.getByText('Home screen widget'));
+    await fireEvent.press(screen.getByText('Home screen widgets'));
     expect(router.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/Widget' }));
   });
 });

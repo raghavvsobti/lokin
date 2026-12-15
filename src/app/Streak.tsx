@@ -28,7 +28,7 @@ export default function Streak() {
   const { n, since } = mainStreak(data, modeDays, now);
   const best = mainBest(data, modeDays, now);
   const next = nextMilestone(n);
-  const freezes = replay(data.snapshots).freezes;
+  const rep = replay(data.snapshots, data.boughtFreezes);
   const lit = (k: string) => dayState(data, k, modeDays) === 'lit';
   const litInMonth = (y: number, m: number) => {
     const r = monthRange(`${y}-${String(m + 1).padStart(2, '0')}-01`);
@@ -93,7 +93,7 @@ export default function Streak() {
       </Card>
 
       <Group rows={[
-        { lead: <Icon d={FREEZE} size={24} color="water" sw={2} />, title: 'Streak freezes', sub: `Saves one missed day. You earn one every ${FREEZE_EVERY} lit days.`, trail: `${freezes} of ${MAX_FREEZES}` },
+        { lead: <Icon d={FREEZE} size={24} color="water" sw={2} />, title: 'Streak freezes', sub: `Saves one missed day. You earn one every ${FREEZE_EVERY} lit days.`, trail: rep.bought ? `${rep.earned} of ${MAX_FREEZES}, ${rep.bought} bought` : `${rep.earned} of ${MAX_FREEZES}` },
         { lead: <Lead name="flag" />, title: 'Keep it lit with', sub: TARGET_LABEL[String(data.target)], onPress: () => setPicking(true) },
       ]} />
 

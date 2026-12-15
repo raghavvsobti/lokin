@@ -148,11 +148,34 @@ describe('Stop sheet and past days', () => {
     expect(screen.getByText('Steps are optional. They reset every day.')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('New step'), 'Pick the book');
     await fireEvent.press(screen.getByLabelText('Add step'));
-    expect(screen.getByText('Steps, 0 of 1')).toBeTruthy();
+    expect(screen.getByText('0 of 1')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Pick the book'));
-    expect(screen.getByText('Steps, 1 of 1')).toBeTruthy();
+    expect(screen.getByText('1 of 1')).toBeTruthy();
     expect(screen.getByLabelText('Untick Read')).toBeTruthy();
     expect(screen.getAllByText('1 of 1 steps').length).toBeGreaterThan(0);
+  });
+
+  it('GRIND-Sheet-02 Mark as done ticks the stop and then reads Done. Tap to undo', async () => {
+    setup();
+    await renderScreen(<Routine />);
+    await fireEvent.press(screen.getByLabelText(/^Read, /));
+    await fireEvent.press(screen.getByLabelText('Mark as done'));
+    expect(screen.getByLabelText('Done. Tap to undo')).toBeTruthy();
+  });
+
+  it('GRIND-Sheet-03 done steps move after open ones and Edit steps shows remove buttons', async () => {
+    setup();
+    await renderScreen(<Routine />);
+    await fireEvent.press(screen.getByLabelText(/^Read, /));
+    for (const t of ['First', 'Second']) {
+      await fireEvent.changeText(screen.getByLabelText('New step'), t);
+      await fireEvent.press(screen.getByLabelText('Add step'));
+    }
+    await fireEvent.press(screen.getByLabelText('First'));
+    const order = screen.getAllByRole('checkbox').map((n) => n.props.accessibilityLabel);
+    expect(order.slice(-2)).toEqual(['Second', 'First']);
+    await fireEvent.press(screen.getByText('Edit steps'));
+    expect(screen.getByLabelText('Remove First')).toBeTruthy();
   });
 
   it('GRIND-Steps-11 the sheet keeps a note and shows it on the card', async () => {

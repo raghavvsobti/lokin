@@ -35,7 +35,7 @@ export function makeBriefInput(src: BriefSources, at: Ms): BriefInput {
     const todos = live(tasks.todos).filter((t) => t.doneAt === null);
     const main = todos.find((t) => t.main) ?? null;
     const streak = mainStreak(data, modes, day);
-    const rep = replay(data.snapshots);
+    const rep = replay(data.snapshots, data.boughtFreezes);
     const mode = modes[day] ?? 'Normal';
     const water = read(() => {
       const goal = stat('water.goalMl', undefined, at);

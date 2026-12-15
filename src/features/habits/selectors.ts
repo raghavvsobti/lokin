@@ -1,6 +1,7 @@
 import { defineStat, registerStats } from '@/lib/stats';
 import { addDays, dayKey, monthRange } from '@/lib/time';
-import { dayInfo, habitRate, habitStreak, isDone, litDays, mainBest, mainStreak, monthScore } from './streak';
+import { flameDays, stepsDoneByDay, ticksByDay, type FlameDays } from './earnData';
+import { dayInfo, habitRate, replay, habitStreak, isDone, litDays, mainBest, mainStreak, monthScore } from './streak';
 
 declare module '@/lib/stats' {
   interface StatMap {
@@ -12,6 +13,14 @@ declare module '@/lib/stats' {
     'habits.monthScore': { arg: { habitId: string; month: import('@/lib/time').Day }; value: number };
     'habits.rate': { arg: import('@/lib/time').DayRange; value: number };
     'habits.litDays': { arg: import('@/lib/time').DayRange; value: import('@/lib/time').Day[] };
+    /** Habits ticked on each day of a range. Days with none are left out. */
+    'habits.ticksByDay': { arg: import('@/lib/time').DayRange; value: Record<import('@/lib/time').Day, number> };
+    /** The main flame on each day of a range, and the run it had before. Spark reads it. */
+    'habits.flameDays': { arg: import('@/lib/time').DayRange; value: FlameDays };
+    /** Stops with every step ticked on each day of a range. */
+    'habits.stepsDoneByDay': { arg: import('@/lib/time').DayRange; value: Record<import('@/lib/time').Day, number> };
+    /** Freezes in hand now: earned by lit days, and bought in the Spark shop. */
+    'habits.freezes': { arg: void; value: { earned: number; bought: number } };
     'habits.count': { arg: void; value: number };
     'habits.onDate': { arg: { day: import('@/lib/time').Day; habit: string }; value: boolean };
   }
@@ -41,6 +50,10 @@ registerStats([
   }),
   defineStat({ id: 'habits.rate', needs: NEEDS, fn: (s, at, r) => habitRate(s.habits, r, modes(s as never), dayKey(at)) }),
   defineStat({ id: 'habits.litDays', needs: NEEDS, fn: (s, at, r) => litDays(s.habits, r, modes(s as never), dayKey(at)) }),
+  defineStat({ id: 'habits.ticksByDay', needs: ['habits'], daily: false, fn: (s, _at, r) => ticksByDay(s.habits, r) }),
+  defineStat({ id: 'habits.flameDays', needs: NEEDS, fn: (s, at, r) => flameDays(s.habits, r, modes(s as never), dayKey(at)) }),
+  defineStat({ id: 'habits.stepsDoneByDay', needs: ['stops'], daily: false, fn: (s, _at, r) => stepsDoneByDay(s.stops, r) }),
+  defineStat({ id: 'habits.freezes', needs: ['habits'], daily: false, fn: (s) => { const r = replay(s.habits.snapshots, s.habits.boughtFreezes); return { earned: r.earned, bought: r.bought }; } }),
   defineStat({ id: 'habits.count', needs: ['habits'], fn: (s) => s.habits.habits.length }),
   defineStat({ id: 'habits.onDate', needs: ['habits'], fn: (s, _at, a) => isDone(s.habits, a.habit, a.day) }),
 ]);

@@ -10,6 +10,9 @@ import { DaySky } from '@/features/habits/DaySky';
 import { MARKS, TRAVELERS, useGrindLook, type DoneMark, type Traveler } from '@/features/habits/look';
 import { Road } from '@/features/habits/Road';
 import { whereLine } from '@/features/habits/road';
+import { itemOf, isOpen } from '@/features/spark/items';
+import { LockedPills } from '@/features/spark/LockedPills';
+import { useSparkStore } from '@/features/spark/store';
 import { StopSheet } from '@/features/habits/StopSheet';
 import { stepCount, useStops } from '@/features/habits/stops';
 import { dayLine } from '@/features/habits/timeline';
@@ -20,12 +23,12 @@ import { haptic } from '@/lib/haptics';
 import { go } from '@/lib/routes';
 import { minOf, useDayKey, useNow } from '@/lib/time';
 import { HERO } from '@/theme';
-import { Btn, Card, EmptyState, Group, Header, Hero, IconBtn, Note, Pills, Screen, Section, Sheet, T, Track, toast } from '@/ui';
+import { Btn, Card, EmptyState, Group, Header, Hero, IconBtn, Note, Screen, Section, Sheet, T, Track, toast } from '@/ui';
 
 /** Artboard: design/screens/Routine.dc.html */
 
-const TRAVELER_LABEL: Record<Traveler, string> = { runner: 'Runner', car: 'Car' };
-const MARK_LABEL: Record<DoneMark, string> = { flame: 'Flame', check: 'Check' };
+const TRAVELER_LABEL: Record<Traveler, string> = { runner: 'Runner', car: 'Car', bike: 'Bike', auto: 'Auto', rocket: 'Rocket' };
+const MARK_LABEL: Record<DoneMark, string> = { flame: 'Flame', check: 'Check', star: 'Star', heart: 'Heart' };
 
 export default function Routine() {
   const habits = useHabits((s) => s.habits);
@@ -45,11 +48,20 @@ export default function Routine() {
   const stopSteps = useStops((s) => s.steps);
   const stopNotes = useStops((s) => s.notes);
   const stopChecks = useStops((s) => s.checks);
-  const traveler = useGrindLook((s) => s.traveler);
-  const mark = useGrindLook((s) => s.mark);
+  const owned = useSparkStore((s) => s.owned);
+  const pickedTraveler = useGrindLook((s) => s.traveler);
+  const pickedMark = useGrindLook((s) => s.mark);
+  // A ride or a mark that is not bought (or not synced yet) falls back to the free one.
+  const traveler: Traveler = isOpen(owned, pickedTraveler) ? pickedTraveler : 'runner';
+  const mark: DoneMark = isOpen(owned, pickedMark) ? pickedMark : 'flame';
   const setTraveler = useGrindLook((s) => s.setTraveler);
   const setMark = useGrindLook((s) => s.setMark);
-  const hist = useMemo(() => ({ habits, ticks, skips, snapshots, target }), [habits, ticks, skips, snapshots, target]);
+  const boughtFreezes = useHabits((s) => s.boughtFreezes);
+  const hist = useMemo(() => ({ habits, ticks, skips, snapshots, target, boughtFreezes }), [habits, ticks, skips, snapshots, target, boughtFreezes]);
+  const locked = (id: string) => {
+    const item = itemOf(id);
+    toast(item ? `${item.name} costs ${item.cost} Spark.` : 'Not unlocked yet.', { action: { label: 'Shop', onPress: () => go('Spark') } });
+  };
 
   const moveAnnounced = (from: number, to: number) => {
     move(from, to);
@@ -143,9 +155,9 @@ export default function Routine() {
       <Sheet open={style} onClose={() => setStyle(false)} title="Road style">
         <View style={{ gap: 12 }}>
           <T w={600}>Who travels</T>
-          <Pills options={TRAVELERS.map((t) => TRAVELER_LABEL[t])} value={TRAVELER_LABEL[traveler]} onChange={(v) => setTraveler(TRAVELERS.find((t) => TRAVELER_LABEL[t] === v) ?? 'runner')} />
+          <LockedPills options={TRAVELERS.map((t) => ({ id: t, label: TRAVELER_LABEL[t], locked: !isOpen(owned, t) }))} value={traveler} onChange={(v) => setTraveler(v as Traveler)} onLocked={locked} />
           <T w={600}>A finished stop shows</T>
-          <Pills options={MARKS.map((m) => MARK_LABEL[m])} value={MARK_LABEL[mark]} onChange={(v) => setMark(MARKS.find((m) => MARK_LABEL[m] === v) ?? 'flame')} />
+          <LockedPills options={MARKS.map((m) => ({ id: m, label: MARK_LABEL[m], locked: !isOpen(owned, m) }))} value={mark} onChange={(v) => setMark(v as DoneMark)} onLocked={locked} />
           <Btn label="Done" onPress={() => setStyle(false)} />
         </View>
       </Sheet>

@@ -4,7 +4,7 @@ import { go } from '@/lib/routes';
 import { addDays, dayKey, type Day } from '@/lib/time';
 import { modeDays } from '@/features/today/actions';
 import { useHabits } from './store';
-import { habitRun, isDone, isSkipped, mainStreak, scheduledThen, shouldCelebrate } from './streak';
+import { habitRun, isDone, isSkipped, mainStreak, replay, scheduledThen, shouldCelebrate } from './streak';
 import type { Celebration, TickSource } from './types';
 
 /** @deprecated Use `haptic.tap` from `@/lib/haptics`. */
@@ -108,3 +108,15 @@ export function unskipHabit(id: string): void {
 }
 
 export const skippedToday = (id: string): boolean => isSkipped(useHabits.getState(), id, dayKey());
+
+/** Freezes bought in the Spark shop and still in hand. Closes the finished days first. */
+export function boughtFreezesInHand(): number {
+  useHabits.getState().settle();
+  const s = useHabits.getState();
+  return replay(s.snapshots, s.boughtFreezes).bought;
+}
+
+/** Add one bought freeze. It counts from today and does not expire. */
+export function addBoughtFreeze(): void {
+  useHabits.getState().addBoughtFreeze();
+}

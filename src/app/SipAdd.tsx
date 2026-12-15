@@ -10,6 +10,9 @@ import { back } from '@/lib/routes';
 import { minOf, useNow, dayKey } from '@/lib/time';
 import { Btn, Card, Chips, ConfirmSheet, DateField, EmptyState, Header, Labeled, NavBtn, Note, Pills, Row, Screen, T, TimeField, toast, Nudge, refuse, type NudgeRef } from '@/ui';
 
+/** Only the fields that make a cup. Spreading a whole cup into the form would hand its id to the next one. */
+const specOf = (c: CupSpec): CupSpec => ({ drink: c.drink, size: c.size, milk: c.milk, sugar: c.sugar, where: c.where, place: c.place, price: c.price });
+
 /** Artboard: design/screens/SipAdd.dc.html. `usual` prefills from a usual, `id` edits a cup. */
 
 export default function SipAdd() {
@@ -20,7 +23,8 @@ export default function SipAdd() {
   const cup = id ? s.cups.find((c) => c.id === id && c.deletedAt === null) : undefined;
   const u = usual ? s.usuals.find((x) => x.id === usual && x.deletedAt === null) : undefined;
   const last = [...s.cups].filter((c) => c.deletedAt === null).sort((a, b) => b.at - a.at)[0];
-  const from: CupSpec | undefined = cup ?? u?.cup ?? last;
+  // A new cup repeats the last one but not its price: that price belongs to that cup.
+  const from: CupSpec | undefined = (cup ? specOf(cup) : undefined) ?? (u ? specOf(u.cup) : undefined) ?? (last ? { ...specOf(last), price: null } : undefined);
   const currency = localePrefs().currency;
 
   const init = useMemo(() => ({

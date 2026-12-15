@@ -51,6 +51,8 @@ import { useSettings } from '@/lib/settings';
 import { useStat } from '@/lib/stats';
 import { addDays, dayKey, minOf, parseDay, useDayKey, useNow } from '@/lib/time';
 import { HERO, ON_HERO, useTheme } from '@/theme';
+import { SparkBadge } from '@/features/spark/SparkBadge';
+import { useShowing } from '@/features/security/focused';
 import { Btn, Card, DayRing, EmptyState, Flame, Group, Hero, Icon, IconBtn, Screen, Section, T, TabHeader, toast, useMediaUri, useShake, type RowSpec } from '@/ui';
 
 /** Artboard: design/screens/Main.dc.html */
@@ -142,6 +144,9 @@ function StoryOnThisDay() {
   );
 }
 
+/** After the suggestion sheet closes, shakes are ignored for this long. */
+const SHAKE_COOLDOWN_MS = 3000;
+
 export default function Main() {
   // Above every early return: hooks run in the same order on every render.
   const checkin = useCheckinNow();
@@ -230,8 +235,20 @@ export default function Main() {
     overdueCalls: (overdue ?? []).map((o) => o.name),
     openTasks: open,
   });
-  const openOne = useCallback(() => { haptic.select(); setOne((o) => (o.open ? { open: true, n: o.n + 1 } : { open: true, n: 0 })); }, []);
-  useShake(openOne, data.habits.length > 0 && !unreadable);
+  // A shake opens the sheet once. While it is open shakes do nothing, and for 3 seconds after it closes.
+  const [cooling, setCooling] = useState(false);
+  const cool = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(cool.current), []);
+  const openOne = useCallback(() => { haptic.select(); setOne((o) => (o.open ? o : { open: true, n: 0 })); }, []);
+  const closeOne = useCallback(() => {
+    setOne({ open: false, n: 0 });
+    setCooling(true);
+    clearTimeout(cool.current);
+    cool.current = setTimeout(() => setCooling(false), SHAKE_COOLDOWN_MS);
+  }, []);
+  // Only while Today is the screen showing: a shake on another screen must not open Today's suggestion.
+  const showing = useShowing();
+  useShake(openOne, data.habits.length > 0 && !unreadable && !one.open && !cooling && showing);
 
   if (unreadable) {
     // The saved habits could not be read. Nothing is written until they can be (the store is read-only).
@@ -274,7 +291,7 @@ export default function Main() {
   if (on('Water') && waterMl !== null && goalMl) rows.push({ lead: <Lead name="cup" />, title: 'Water', trail: `${litres(waterMl).replace(' L', '')} of ${litres(goalMl)}`, to: 'Water' });
   if (on('CheckIn')) rows.push({ lead: <Lead d={BOWL} />, title: 'Check-in', sub: checkin.line, trail: checkin.left.length ? `${checkin.left.length} left` : undefined, to: 'CheckIn' });
   const doOne = (p: OneThing) => {
-    setOne({ open: false, n: 0 });
+    closeOne();
     if (p.kind === 'habit' && p.id) {
       const h = list.find((x) => x.id === p.id);
       if (h) press(h);
@@ -302,7 +319,7 @@ export default function Main() {
         <TabHeader
           title={hello.head}
           mid={<><StreakChip n={streak} lit={lit} />{narrow ? null : <IconBtn icon="plus" label="Quick add" to="QuickAdd" />}</>}
-          sub={<T size={16} lh={22} color="sub">{hello.line}</T>}
+          sub={<View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}><T size={16} lh={22} color="sub" style={{ flexGrow: 1, flexShrink: 1, flexBasis: 160 }}>{hello.line}</T><SparkBadge /></View>}
         />
       }>
         {empty ? (
@@ -397,7 +414,7 @@ export default function Main() {
           }}
           onStreak={() => { const id = menu?.id; setMenu(null); if (id) go('Habit', { id }); }}
           onEdit={() => { const id = menu?.id; setMenu(null); if (id) go('HabitAdd', { id }); }} />
-        <OneThingSheet open={one.open} pick={pickOne(things, one.n)} more={things.length > 1} onClose={() => setOne({ open: false, n: 0 })} onDo={doOne} onAnother={() => { haptic.select(); setOne((o) => ({ open: true, n: o.n + 1 })); }} />
+        <OneThingSheet open={one.open} pick={pickOne(things, one.n)} more={things.length > 1} onClose={closeOne} onDo={doOne} onAnother={() => { haptic.select(); setOne((o) => ({ open: true, n: o.n + 1 })); }} />
       </Screen>
       <Confetti burstKey={burstKey} origin={origin} />
     </>

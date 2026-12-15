@@ -1,4 +1,5 @@
 import { live } from '@/lib/record';
+import { madeNear } from '@/features/spark/earn';
 import { defineStat, registerStats } from '@/lib/stats';
 import { dayKey, eachDay, type Day, type DayRange } from '@/lib/time';
 import { dayIn, daysUntil, dueIn } from './logic';
@@ -12,6 +13,8 @@ declare module '@/lib/stats' {
     'squad.tonightBirthdays': { arg: void; value: string[] };
     /** Birthdays and anniversaries inside a range, with the person to open. Calendar reads it. */
     'squad.specialDaysIn': { arg: DayRange; value: SpecialDay[] };
+    /** Calls logged on each day of a range. Days with none are left out. */
+    'squad.callDays': { arg: DayRange; value: Record<Day, number> };
     'squad.callLogs': { arg: string; value: CallLog[] };
     'squad.sharingWithMe': { arg: void; value: number };
     'squad.iAmSharing': { arg: void; value: number };
@@ -81,6 +84,21 @@ registerStats([
         .filter((p) => daysUntil(p.birthday, today) === 1)
         .map((p) => p.name.trim().split(/\s+/)[0]!)
         .sort();
+    },
+  }),
+  defineStat({
+    id: 'squad.callDays',
+    needs: ['squad'],
+    daily: false,
+    fn: (s, _at, r) => {
+      const from = r.from;
+      const out: Record<Day, number> = {};
+      for (const c of live(s.squad.calls)) {
+        const k = dayKey(c.at);
+        // A call logged long after the day it is for does not earn Spark.
+        if (k >= from && k <= r.to && madeNear(k, c.createdAt)) out[k] = (out[k] ?? 0) + 1;
+      }
+      return out;
     },
   }),
   defineStat({

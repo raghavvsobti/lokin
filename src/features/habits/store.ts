@@ -5,7 +5,7 @@ import { addDays, dayKey, now, weekday, type Day, type Ms } from '@/lib/time';
 import { modeDays } from '@/features/today/actions';
 import { migrateHabitsSkips, migrateHabitsV1, v1Seed } from './legacy';
 import { closeDays, dayState, isDone, isSkipped, refreshSnapshot, snapshotOf, type Hist } from './streak';
-import type { Celebration, Habit, HabitIcon, HabitLink, HabitSkip, HabitsData, HabitTick, Mode, Target, TickSource } from './types';
+import type { BoughtFreeze, Celebration, Habit, HabitIcon, HabitLink, HabitSkip, HabitsData, HabitTick, Mode, Target, TickSource } from './types';
 
 export type { Habit, HabitsData, HabitTick, Mode, Target } from './types';
 
@@ -16,7 +16,7 @@ export type NewHabit = { name: string; short: string; time: number; /** Minutes 
 const SEED_END: Record<string, number> = { wake: 375, pooja: 405, gym: 480, office: 1080, read: 1320 };
 
 /** A fresh install: no habits, no history. */
-export const empty = (): HabitsData => ({ habits: [], archived: [], ticks: [], snapshots: [], skips: [], celebrations: [], target: 3, settledThrough: '' });
+export const empty = (): HabitsData => ({ habits: [], archived: [], ticks: [], snapshots: [], skips: [], celebrations: [], boughtFreezes: [], target: 3, settledThrough: '' });
 
 /** The Main and Streak artboards: five habits with history. A new install shows Wake 24, Pooja 41, Gym 12, Office 9, Read 6 and 3 ticked today. */
 export function seed(at: Ms): HabitsData {
@@ -94,6 +94,8 @@ type HabitsActions = {
   unskip: (id: string, day: Day) => void;
   /** Write snapshots for every closed day. Safe to run any number of times. */
   settle: () => void;
+  /** Add one bought freeze, counted from today. The Spark shop calls it after taking the Spark. */
+  addBoughtFreeze: (at?: Ms) => BoughtFreeze;
   queueCelebration: (scope: string, runStart: Day, n: number) => Celebration;
   markCelebrated: (id: string) => void;
   /** Drop celebrations nobody has seen yet for a scope whose run fell below `n`. */
@@ -192,6 +194,12 @@ export const useHabits = persisted('habits', {
         set({ ticks, snapshots });
       },
       settle: close,
+      addBoughtFreeze: (at = now()) => {
+        close();
+        const rec = create<BoughtFreeze>({ day: dayKey(at) }, at);
+        set((s) => ({ boughtFreezes: [...(s.boughtFreezes ?? []), rec] }));
+        return rec;
+      },
       queueCelebration: (scope, runStart, n) => {
         const rec = create<Celebration>({ scope, runStart, n, shownAt: null });
         set((s) => ({ celebrations: [...s.celebrations, rec] }));

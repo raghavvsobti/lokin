@@ -254,3 +254,44 @@ Vocabulary reminders ring 3 times a day by default, or 1 or 4 (set in Pings, Tim
 | VOCAB-14 | P1 | unit | Quiet hours push the first slot late | Plan | Later slots at or before that time are dropped |
 | VOCAB-15 | P2 | unit | First word handled | Plan | The first slot names the first open word |
 | VOCAB-16 | P2 | component | Setting is 3 | Open Dictionary | A note replaces Drop time |
+
+## Stop sheet, shake and swipe (15 Dec 2026)
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| GRIND-Sheet-01 | P1 | component | A stop with steps | Open its sheet | The name, the time range, a "0 of 2" pill, a Mark as done row and one card of steps show |
+| GRIND-Sheet-02 | P1 | component | A stop that is not done | Tap Mark as done | The stop is ticked and the row reads "Done. Tap to undo" on mint |
+| GRIND-Sheet-03 | P2 | component | A ticked step | Look at the list | Done steps sit after open ones, keep their text and have a solid mint row with no Done label |
+| GRIND-Sheet-04 | P1 | component | One open step | Tick it | The stop is ticked and the toast says all steps are done |
+| GRIND-Sheet-05 | P2 | component | Edit steps is on | Look at each row | Each row has a 44 point remove button |
+| SHAKE-01 | P1 | component | Today with habits | Shake | The suggestion sheet opens once |
+| SHAKE-02 | P1 | component | The sheet is open | Shake | Shake is off, the suggestion does not change |
+| SHAKE-03 | P2 | component | The sheet is open | Tap Another | The next suggestion shows. Only Another moves on |
+| SHAKE-04 | P1 | component | The sheet was just closed | Shake within 3 seconds, then after | Nothing opens within 3 seconds, it opens after |
+| SHAKE-05 | P1 | component | Another screen on top of Today | Shake | Today's shake is off, and on again when Today is back |
+| SHEET-Swipe-01 | P1 | component | Any sheet scrolled to the top | Drag down on the body | The sheet closes |
+| SHEET-Swipe-02 | P1 | component | A sheet scrolled down, or a sideways drag | Drag | The sheet stays open and the content scrolls |
+
+## Sip check fixes (15 Dec 2026)
+
+The Sips screen now leads with the day's cups and caffeine against the limit, one tap tiles for the common drinks, and a Remove button on every cup in today's list. The bugs below were fixed first.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| SIP-01 | P1 | unit | A large and a small latte logged often | Build the quick set | The tiles have different names, like Latte, large, so none shares a key |
+| SIP-02 | P1 | unit | Only today has cups in the last 7 days | Read the week | The week has cups and the average stays empty |
+| SIP-03 | P1 | component | A drink tile | Tap it twice in 0.8 s | One cup is logged, a different drink still logs |
+| SIP-04 | P1 | component | The last cup cost 290 | Open Log a cup | The Paid field is empty |
+| SIP-05 | P1 | unit | Quick coffee run twice | Read the second toast | It says 260 mg of caffeine today |
+| SIP-06 | P1 | component | One cup today, none before | Open Sips | The week bars show, not the empty note |
+| SIP-07 | P2 | unit | Cups today, one deleted | Read the last cup line | Minutes, then hours, deleted and old cups skipped |
+| SIP-08 | P1 | component | A cup in today's list | Tap Remove | It is deleted and Undo brings it back |
+| SIP-09 | P1 | component | A drink tile | Long press, pick Large | A large cup is logged with its mg and the toast names the size |
+| SIP-10 | P2 | component | The tiles | Open Sips | Each tile shows size and mg, with a hint to hold for a size |
+| SIP-11 | P1 | component | A cup 2 h ago | Open Sips | The top reads 130 of 400 mg and Last cup 2 h ago. |
+| SIP-12 | P2 | component | A cup in the list | Tap the row | The cup opens to edit its time |
+| SIP-13 | P0 | component | One cup exists | Save a new cup from the form | The new cup has its own id and deleting one keeps the other |
+| SIP-14 | P0 | unit | A whole cup passed to add | Add | Only the spec is kept, id and mg are new |
+| SIP-15 | P1 | unit | A medium Americano and black tea logged | Build the quick set | The tiles stay named Coffee and Tea |
+| SIP-20 | P0 | unit | Two saved cups share an id | Open the app after the update (sips v3) | The first keeps the id, the later one gets a new id, nothing else changes |
+| SIP-21 | P2 | component | Cups logged on another screen | Come back to Sips | The tiles are worked out again, and stay put while Sips is open |

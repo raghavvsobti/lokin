@@ -7,17 +7,19 @@
  */
 import { eachDay, addDays, dayKey, weekday, type Day } from '@/lib/time';
 import { create } from '@/lib/record';
-import type { Celebration, DaySnapshot, DayState, Habit, HabitsData, HabitSkip, HabitTick, Modes } from './types';
+import type { BoughtFreeze, Celebration, DaySnapshot, DayState, Habit, HabitsData, HabitSkip, HabitTick, Modes } from './types';
 
 export const MILESTONES = [7, 14, 30, 50, 100, 365] as const;
 /** Freezes in hand never go above this. */
 export const MAX_FREEZES = 2;
+/** Freezes bought in the Spark shop that can wait in hand at once. They come on top of the earned ones. */
+export const MAX_BOUGHT = 3;
 /** Lit days in a row that earn one freeze. */
 export const FREEZE_EVERY = 7;
 const MAX_WALK = 4000;
 
 /** What the streak maths reads. A test can pass just these. */
-export type Hist = Pick<HabitsData, 'habits' | 'ticks' | 'snapshots' | 'target'> & Partial<Pick<HabitsData, 'celebrations' | 'settledThrough' | 'skips'>>;
+export type Hist = Pick<HabitsData, 'habits' | 'ticks' | 'snapshots' | 'target'> & Partial<Pick<HabitsData, 'celebrations' | 'settledThrough' | 'skips' | 'boughtFreezes'>>;
 
 const todayKey = (): Day => dayKey();
 
@@ -158,8 +160,12 @@ export type DayStatus = 'lit' | 'rest' | 'frozen' | 'missed';
 export type Replay = {
   status: Map<Day, DayStatus>;
   frozen: Day[];
-  /** Freezes in hand after the last closed day. */
+  /** Freezes in hand after the last closed day: earned and bought together. */
   freezes: number;
+  /** Of those, the ones earned by lit days (2 at most). */
+  earned: number;
+  /** Of those, the ones bought in the Spark shop and not used yet. */
+  bought: number;
   /** Lit days in a row since the last break. */
   litRun: number;
   /** Longest main streak the closed days gave. */
@@ -168,17 +174,29 @@ export type Replay = {
   current: number;
 };
 
-const replays = new WeakMap<DaySnapshot[], Replay>();
+const replays = new WeakMap<DaySnapshot[], { bought: readonly BoughtFreeze[]; out: Replay }>();
+const NO_BOUGHT: readonly BoughtFreeze[] = [];
 
 /**
  * Walk the closed days in order. A run of open days is resolved as a whole: a freeze for each
  * day when the streak is alive and enough freezes are in hand, otherwise the streak breaks and
  * no freeze is spent. One freeze is earned for every 7 lit days in a row, 2 at most.
- * Pure, and the same answer however often it runs.
+ * A bought freeze joins the ones in hand from the day it was bought, never expires and is spent
+ * after the earned ones. Pure, and the same answer however often it runs.
  */
-export function replay(snapshots: readonly DaySnapshot[]): Replay {
+export function replay(snapshots: readonly DaySnapshot[], boughtList: readonly BoughtFreeze[] = NO_BOUGHT): Replay {
   const cached = replays.get(snapshots as DaySnapshot[]);
-  if (cached) return cached;
+  if (cached && cached.bought === boughtList) return cached.out;
+  const buys = boughtList.filter((b) => b.deletedAt === null).map((b) => b.day).sort();
+  let next = 0;
+  let held = 0;
+  /** Bought freezes up to a day are in hand. Null takes them all. */
+  const take = (upto: Day | null) => {
+    while (next < buys.length && (upto === null || buys[next] <= upto)) {
+      held += 1;
+      next += 1;
+    }
+  };
   const list = snapshots.filter((s) => s.deletedAt === null).sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
   const status = new Map<Day, DayStatus>();
   const frozen: Day[] = [];
@@ -191,8 +209,10 @@ export function replay(snapshots: readonly DaySnapshot[]): Replay {
 
   const resolve = () => {
     if (!run.length) return;
-    if (alive && run.length <= freezes) {
-      freezes -= run.length;
+    if (alive && run.length <= freezes + held) {
+      const fromEarned = Math.min(freezes, run.length);
+      freezes -= fromEarned;
+      held -= run.length - fromEarned;
       for (const k of run) {
         status.set(k, 'frozen');
         frozen.push(k);
@@ -209,6 +229,7 @@ export function replay(snapshots: readonly DaySnapshot[]): Replay {
   };
 
   for (const s of list) {
+    take(s.day);
     if (s.state === 'rest') {
       status.set(s.day, 'rest');
     } else if (s.state === 'open') {
@@ -223,21 +244,22 @@ export function replay(snapshots: readonly DaySnapshot[]): Replay {
       if (litRun % FREEZE_EVERY === 0) freezes = Math.min(MAX_FREEZES, freezes + 1);
     }
   }
+  take(null);
   resolve();
-  const out: Replay = { status, frozen, freezes, litRun, best, current };
-  replays.set(snapshots as DaySnapshot[], out);
+  const out: Replay = { status, frozen, freezes: freezes + held, earned: freezes, bought: held, litRun, best, current };
+  replays.set(snapshots as DaySnapshot[], { bought: boughtList, out });
   return out;
 }
 
 /** Status of a closed or unsettled day for the main flame. Days with no snapshot read their live state. */
-function statusOf(d: Hist, k: Day, modes: Modes): DayStatus {
-  const r = replay(d.snapshots).status.get(k);
+export function statusOf(d: Hist, k: Day, modes: Modes): DayStatus {
+  const r = replay(d.snapshots, d.boughtFreezes).status.get(k);
   if (r) return r;
   const s = liveDay(d, k, modes).state;
   return s === 'lit' ? 'lit' : s === 'rest' ? 'rest' : 'missed';
 }
 
-const isFrozen = (d: Hist, k: Day): boolean => replay(d.snapshots).status.get(k) === 'frozen';
+const isFrozen = (d: Hist, k: Day): boolean => replay(d.snapshots, d.boughtFreezes).status.get(k) === 'frozen';
 
 /** Main streak and the day it started. Today counts when lit and never ends the run while open. */
 export function mainStreak(d: Hist, modes: Modes, now: Day = todayKey()): { n: number; since: Day } {
@@ -258,7 +280,7 @@ export function mainStreak(d: Hist, modes: Modes, now: Day = todayKey()): { n: n
 
 /** Best main streak ever: the longest run in the closed days, or today's run when that is longer. */
 export function mainBest(d: Hist, modes: Modes, now: Day = todayKey()): number {
-  return Math.max(replay(d.snapshots).best, mainStreak(d, modes, now).n);
+  return Math.max(replay(d.snapshots, d.boughtFreezes).best, mainStreak(d, modes, now).n);
 }
 
 /** Was the habit planned on that day? A closed day answers from its snapshot. */

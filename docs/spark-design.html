@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spark: the lokin game, design for review</title>
+<meta name="claude:search" content="Design for review of Spark, the points game inside the lokin app. How points are earned, levels as a road trip, the shop with streak freezes and themes, daily and weekly hooks, a flame mascot whose mood changes the app icon, cheeky notifications in three tones, badges, an economy check and a list of decisions to tick. Game design, gamification, XP, review document.">
+<style>
+:root{color-scheme:light dark;--paper:#efe8da;--card:#fbf8f1;--ink:#17140f;--sub:#5f574a;--line:#17140f;--soft:#e2d9c6;--pop:#ff5c39;--butter:#ffd447;--mint:#8fe0b0;--sky:#92c7ff;--rose:#f6a9bd;--sand:#f0c892;--night:#141833}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#14110d;--card:#1f1b15;--ink:#f3ecdf;--sub:#b3a993;--line:#f3ecdf;--soft:#39332a}}
+:root[data-theme=dark]{--paper:#14110d;--card:#1f1b15;--ink:#f3ecdf;--sub:#b3a993;--line:#f3ecdf;--soft:#39332a}
+*{box-sizing:border-box;min-width:0}
+html,body{overflow-x:clip}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:28px 18px 90px}
+h1{font-size:clamp(34px,8vw,56px);line-height:1;letter-spacing:-.03em;margin:0 0 12px}
+h2{font-size:28px;line-height:1.1;letter-spacing:-.02em;margin:54px 0 6px}
+h3{font-size:18px;margin:0 0 4px}
+p{margin:0 0 10px}
+.lead{font-size:19px;color:var(--sub);max-width:58ch}
+.why{color:var(--sub);max-width:62ch}
+.tag{display:inline-block;font-size:12px;font-weight:800;padding:2px 9px;border-radius:10px;border:1.5px solid var(--line);margin-left:6px;vertical-align:2px;color:#17140f}
+.t-now{background:var(--mint)}.t-next{background:var(--butter)}.t-later{background:var(--sky)}.t-new{background:var(--rose)}
+.loop{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:20px 0}
+.loop div{padding:12px 6px;border:2px solid var(--line);border-radius:16px;text-align:center;font-weight:800;font-size:15px;color:#17140f;line-height:1.2}
+.loop small{display:block;font-weight:500;font-size:12px}
+table{width:100%;border-collapse:collapse;margin:10px 0 6px;font-size:16px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1.5px solid var(--soft);vertical-align:top}
+th{font-size:13px;color:var(--sub);font-weight:700}
+td.n,th.n{text-align:right;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.box{padding:16px;border:2px solid var(--line);border-radius:22px;background:var(--card);box-shadow:4px 4px 0 var(--line);margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:14px 0}
+.grid .box{margin:0}
+.phones{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:16px 0}
+.ph{border:2px solid var(--line);border-radius:30px;background:#efe8da;color:#17140f;padding:14px 12px;min-height:400px;font-size:13px;line-height:1.35;position:relative;overflow:hidden}
+.ph.dk{background:#14110d;color:#f3ecdf}
+.ph h4{margin:0;font-size:20px;letter-spacing:-.02em}
+.ph .c{background:#fbf8f1;border:1.5px solid #17140f;border-radius:14px;padding:9px;margin-top:8px;color:#17140f}
+.ph.dk .c{background:#1f1b15;border-color:#4a4236;color:#f3ecdf}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:12px;border:1.5px solid #17140f;font-weight:800;font-size:12px;background:#ffd447;color:#17140f}
+.bar{height:10px;border-radius:5px;border:1.5px solid #17140f;background:#fbf8f1;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:#ff5c39}
+.cap{font-size:13px;color:var(--sub);margin-top:6px;text-align:center}
+.flame{width:54px;height:54px;border-radius:17px;border:2px solid #17140f;display:grid;place-items:center;margin:0 auto 6px}
+.moods{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0;text-align:center;font-size:13px;font-weight:700}
+.ping{border:1.5px solid var(--soft);border-radius:16px;padding:10px 12px;background:var(--card);margin:8px 0}
+.ping b{display:block}
+.ping span{font-size:12px;font-weight:800;color:var(--sub)}
+.road{position:relative;height:74px;margin:10px 0 4px}
+.road::before{content:"";position:absolute;left:4%;right:4%;top:30px;height:12px;border-radius:6px;background:#2e2c36;border:2px solid #fbf8f1;outline:2px solid #17140f}
+.road b{position:absolute;top:22px;width:28px;height:28px;margin-left:-14px;border-radius:50%;border:2px solid #17140f;background:#fbf8f1;display:grid;place-items:center;font-size:12px;color:#17140f}
+.road b.on{background:#ffd447}
+.road span{position:absolute;top:54px;font-size:11px;font-weight:700;transform:translateX(-50%);white-space:nowrap}
+.dec{display:grid;gap:8px;margin:14px 0}
+.dec label{display:flex;gap:12px;align-items:flex-start;padding:12px;border:2px solid var(--line);border-radius:16px;background:var(--card);cursor:pointer;min-height:52px}
+.dec input{flex:none;width:24px;height:24px;margin:2px 0 0;accent-color:var(--pop)}
+.dec small{display:block;color:var(--sub);font-size:14px}
+.dec select{margin-top:6px;min-height:40px;border:2px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;padding:4px 8px;max-width:100%}
+button.go{min-height:54px;padding:0 24px;border-radius:27px;border:2px solid var(--line);background:var(--pop);color:#17140f;font:800 17px/1 inherit;cursor:pointer;box-shadow:4px 4px 0 var(--line)}
+button.go:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--line)}
+textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;padding:10px;margin-top:10px}
+:focus-visible{outline:3px solid var(--pop);outline-offset:2px}
+@media (max-width:560px){.loop{grid-template-columns:repeat(2,1fr)}.moods{grid-template-columns:repeat(2,1fr)}table{font-size:15px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Spark, the lokin game</h1>
+  <p class="lead">Design for your review. Nothing here is final. Tick what you want at the bottom, copy your choices, and paste them back to me.</p>
+  <p class="why">Tags show where each piece stands: <span class="tag t-now">Building</span> is in the first version being built now. <span class="tag t-next">Next</span> is what you already said yes to. <span class="tag t-new">New idea</span> is new on this page. <span class="tag t-later">Later</span> needs sync or friends first.</p>
+
+  <h2>1. The loop</h2>
+  <p class="why">Every part of the game feeds the next one. If a feature does not fit this loop, it does not go in.</p>
+  <div class="loop">
+    <div style="background:var(--mint)">Do<small>tick, call, log, write</small></div>
+    <div style="background:var(--butter)">Earn<small>Spark, right away</small></div>
+    <div style="background:var(--sand)">Grow<small>levels, the road trip</small></div>
+    <div style="background:var(--sky)">Spend<small>freezes, themes, toys</small></div>
+    <div style="background:var(--rose)">Feel<small>the flame reacts</small></div>
+  </div>
+
+  <h2>2. How you earn</h2>
+  <p class="why">Spark is worked out from what you really did, so unticking takes it back. Each row has a daily cap so tapping on and off never pays.</p>
+  <table>
+    <tr><th>You do this</th><th class="n">Spark</th><th>Cap a day</th><th></th></tr>
+    <tr><td>Tick a habit</td><td class="n">10</td><td>every habit</td><td><span class="tag t-now">Building</span></td></tr>
+    <tr><td>Tick it on time, within 10 minutes of its start</td><td class="n">+15</td><td>every habit</td><td><span class="tag t-next">Next</span></td></tr>
+    <tr><td>Finish every step of a stop</td><td class="n">+5</td><td>every stop</td><td><span class="tag t-now">Building</span></td></tr>
+    <tr><td>Light the day's flame</td><td class="n">+20</td><td>once</td><td><span class="tag t-now">Building</span></td></tr>
+    <tr><td>Water goal, check-in, journal page</td><td class="n">5 each</td><td>once each</td><td><span class="tag t-now">Building</span></td></tr>
+    <tr><td>Zen session, gym day</td><td class="n">10 each</td><td>once each</td><td><span class="tag t-now">Building</span></td></tr>
+    <tr><td>Zen with Do Not Disturb on</td><td class="n">+5</td><td>once</td><td><span class="tag t-new">New idea</span></td></tr>
+    <tr><td>Call someone who was overdue</td><td class="n">15</td><td>3 calls</td><td><span class="tag t-now">Building</span></td></tr>
+    <tr><td>Tick a talking point after a call</td><td class="n">5</td><td>5 points</td><td><span class="tag t-next">Next</span></td></tr>
+    <tr><td>Add a person to your squad</td><td class="n">20</td><td>5 people</td><td><span class="tag t-next">Next</span></td></tr>
+    <tr><td>Fill in their birthday or phone</td><td class="n">+10</td><td>5 people</td><td><span class="tag t-next">Next</span></td></tr>
+    <tr><td>Save a memory or a story</td><td class="n">5 each</td><td>2 each</td><td><span class="tag t-now">Building</span></td></tr>
+    <tr><td>Open a part of the app for the first time</td><td class="n">10</td><td>once per place, ever</td><td><span class="tag t-next">Next</span></td></tr>
+    <tr><td>Play today's word</td><td class="n">5</td><td>once</td><td><span class="tag t-new">New idea</span></td></tr>
+  </table>
+  <div class="grid">
+    <div class="box"><h3>Streak multiplier <span class="tag t-now">Building</span></h3><p>7 days: ×1.1. 30 days: ×1.25. 100 days: ×1.5. Long streaks pay more, so breaking one costs you.</p></div>
+    <div class="box"><h3>Comeback double <span class="tag t-now">Building</span></h3><p>After a missed day, your first tick pays twice. It pulls you back in.</p></div>
+    <div class="box"><h3>On-time chain <span class="tag t-next">Next</span></h3><p>Three on-time ticks in a row light a second, blue flame on the road. Confetti on each on-time tick.</p></div>
+    <div class="box"><h3>Golden hour <span class="tag t-new">New idea</span></h3><p>One surprise hour a day pays double. A ping tells you when it starts. Different every day.</p></div>
+  </div>
+
+  <h2>3. Levels are a road trip <span class="tag t-new">New idea</span></h2>
+  <p class="why">Your grind is already a road. So lifetime Spark drives a second, longer road: Kanyakumari to Kashmir. Every level is a town. Each town gives a postcard for your shelf and sometimes a free gift.</p>
+  <div class="box">
+    <div class="road">
+      <b class="on" style="left:6%">1</b><span style="left:6%">Kanyakumari</span>
+      <b class="on" style="left:26%">5</b><span style="left:26%">Hampi</span>
+      <b class="on" style="left:46%">10</b><span style="left:46%">Jaipur</span>
+      <b style="left:66%">15</b><span style="left:66%">Rishikesh</span>
+      <b style="left:86%">20</b><span style="left:86%">Gulmarg</span>
+    </div>
+    <p class="cap">Level 12, between Jaipur and Rishikesh. The car on the map is the traveler you picked for the grind.</p>
+  </div>
+  <p class="why">Level names stay as planned (Spark, Ember, Flame, Blaze, Bonfire, Sun, Star). The route is my pick. You can swap in your own places, like the Gulf coast or a world trip.</p>
+
+  <h2>4. The shop</h2>
+  <p class="why">Two shelves. <b>Helpers</b> protect your streak. <b>Looks</b> are pure fun and never affect scoring.</p>
+  <table>
+    <tr><th>Helpers</th><th class="n">Price</th><th></th></tr>
+    <tr><td><b>Streak freeze.</b> Saves one missed day. Up to 3 bought in hand, on top of the 2 you earn.</td><td class="n">400</td><td><span class="tag t-now">Building</span></td></tr>
+    <tr><td><b>Streak repair.</b> Buy a broken streak back within 24 hours.</td><td class="n">1,000</td><td><span class="tag t-next">Next</span></td></tr>
+    <tr><td><b>Rest day pass.</b> Plan a day off in advance. No guilt, no freeze used.</td><td class="n">250</td><td><span class="tag t-new">New idea</span></td></tr>
+    <tr><td><b>Double Spark day.</b> Tomorrow pays twice.</td><td class="n">150</td><td><span class="tag t-now">Building</span></td></tr>
+  </table>
+  <table>
+    <tr><th>Looks</th><th class="n">Price</th><th></th></tr>
+    <tr><td><b>Themes.</b> Your 5 stay free. New ones: Chai, Midnight neon, Monsoon, Desert dusk, Diwali gold.</td><td class="n">500 to 1,500</td><td><span class="tag t-next">Next</span></td></tr>
+    <tr><td><b>Road travelers.</b> Bike, auto rickshaw, rocket.</td><td class="n">400 to 800</td><td><span class="tag t-now">Building</span></td></tr>
+    <tr><td><b>Done marks.</b> Star, heart.</td><td class="n">200</td><td><span class="tag t-now">Building</span></td></tr>
+    <tr><td><b>Road skies.</b> Aurora, rain, city lights.</td><td class="n">600</td><td><span class="tag t-new">New idea</span></td></tr>
+    <tr><td><b>Tick sounds and confetti styles.</b></td><td class="n">150 to 300</td><td><span class="tag t-new">New idea</span></td></tr>
+    <tr><td><b>Mystery box.</b> One random look you do not own.</td><td class="n">150</td><td><span class="tag t-new">New idea</span></td></tr>
+  </table>
+
+  <h2>5. Reasons to come back</h2>
+  <div class="grid">
+    <div class="box"><h3>Weekly bounty <span class="tag t-next">Next</span></h3><p>lokin picks your weakest habit of last week. Tick it 5 of 7 days for +75.</p></div>
+    <div class="box"><h3>Daily spin <span class="tag t-next">Next</span></h3><p>One free spin after your first tick. Win 5 to 50 Spark, a freeze shard (5 make a freeze) or a rare look.</p></div>
+    <div class="box"><h3>Bet on yourself <span class="tag t-new">New idea</span></h3><p>Stake 100 to 500 on a goal for the week. Win double, or lose the stake.</p></div>
+    <div class="box"><h3>Boss day <span class="tag t-new">New idea</span></h3><p>Once a week, one day is the boss: every stop, on time. Beat it for +150 and a boss badge.</p></div>
+    <div class="box"><h3>Spark jar <span class="tag t-new">New idea</span></h3><p>Spark you do not spend grows 2% a week, up to +50. A small reward for saving up for the big items.</p></div>
+    <div class="box"><h3>Seasons <span class="tag t-new">New idea</span></h3><p>Diwali, Ramadan, New Year: a seasonal quest and looks you can only get then.</p></div>
+    <div class="box"><h3>Badges <span class="tag t-next">Next</span></h3><p>One-time trophies on a shelf: first story, 10 memories, called your whole squad in a month, 30-day streak, a perfect week.</p></div>
+    <div class="box"><h3>Gifts and leagues <span class="tag t-later">Later</span></h3><p>Send a friend a freeze. A small weekly league with friends on lokin. Needs sync to be live.</p></div>
+  </div>
+
+  <h2>6. The flame is a character <span class="tag t-new">New idea</span></h2>
+  <p class="why">One mascot carries the feeling everywhere: on Today, in pings, on the level-up screen and on the app icon. It has four moods, set by your day.</p>
+  <div class="moods">
+    <div><div class="flame" style="background:#ffd447"><svg viewBox="0 0 24 24" width="34"><path d="M12 2c1 4 5 6 5 11a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3-1-4 0-7 1-10z" fill="#ff5c39" stroke="#17140f" stroke-width="1.4" stroke-linejoin="round"/><path d="M10 14.500q2 2 4 0" fill="none" stroke="#17140f" stroke-width="1.300" stroke-linecap="round"/></svg></div>Blazing<br><span class="why" style="font-weight:500">flame lit today</span></div>
+    <div><div class="flame" style="background:#f0c892"><svg viewBox="0 0 24 24" width="34"><path d="M12 4c1 3 4 5 4 9a4 4 0 01-8 0c0-2 1-3 2-4 0 2 1 2 1 2 0-3 0-5 1-7z" fill="#ff9a7a" stroke="#17140f" stroke-width="1.4" stroke-linejoin="round"/><path d="M10.500 14.500h3" stroke="#17140f" stroke-width="1.300" stroke-linecap="round"/></svg></div>Warm<br><span class="why" style="font-weight:500">some done</span></div>
+    <div><div class="flame" style="background:#92c7ff"><svg viewBox="0 0 24 24" width="34"><path d="M12 6c1 2 3 4 3 7a3 3 0 01-6 0c0-2 1-3 2-3 0-2 0-3 1-4z" fill="#dff0ff" stroke="#17140f" stroke-width="1.4" stroke-linejoin="round"/><path d="M10.500 15q1.500-1.500 3 0" fill="none" stroke="#17140f" stroke-width="1.300" stroke-linecap="round"/></svg></div>Shivering<br><span class="why" style="font-weight:500">nothing yet, getting late</span></div>
+    <div><div class="flame" style="background:#141833"><svg viewBox="0 0 24 24" width="34"><path d="M12 9c1 1 2 2 2 4a2 2 0 01-4 0c0-1 1-2 1-2 0-1 0-1 1-2z" fill="#6f6a8a" stroke="#fbf8f1" stroke-width="1.300" stroke-linejoin="round"/><path d="M15 5h3l-3 3h3" fill="none" stroke="#fbf8f1" stroke-width="1.300" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Asleep<br><span class="why" style="font-weight:500">night, or a missed day</span></div>
+  </div>
+  <div class="box"><h3>Mood app icon <span class="tag t-next">Next</span></h3><p>The icon on your home screen wears the flame's mood. The catch: on some phones, Samsung included, switching the icon closes the app for a moment. So it switches only while lokin is in the background, at most 3 times a day, and the setting starts off.</p></div>
+
+  <h2>7. Pings with feelings <span class="tag t-next">Next</span></h2>
+  <p class="why">A Tone setting with three levels. Written from your real data: your stop names, your streak, how long you have been quiet. At most 2 a day, never in quiet hours, and they stop once you have done the thing.</p>
+  <div class="grid">
+    <div><div class="ping"><span>Gentle</span><b>Gym starts in 10 minutes</b>7:45 to 8:15 pm. Your flame is waiting.</div><div class="ping"><span>Gentle</span><b>One stop left today</b>Night prep, then the day is done.</div></div>
+    <div><div class="ping"><span>Cheeky</span><b>Your flame is shivering 🥶</b>One tick warms it up. Feed birds is right there.</div><div class="ping"><span>Cheeky</span><b>6 days. Do not make it awkward.</b>Tick one thing before midnight.</div></div>
+    <div><div class="ping"><span>Savage</span><b>The dumbbells filed a missing person report 🏋️</b>Last seen: Monday.</div><div class="ping"><span>Savage</span><b>Asha thinks you moved abroad</b>21 days. Call her. +15 Spark.</div></div>
+  </div>
+  <p class="why">Act on a ping within 30 minutes: +5 Spark. Savage only fires on days you have ticked nothing, and never about health or family loss topics.</p>
+
+  <h2>8. How it looks in the app</h2>
+  <div class="phones">
+    <div><div class="ph">
+      <div style="display:flex;gap:6px;justify-content:flex-end"><span class="pill">🔥 24</span><span class="pill" style="background:#8fe0b0">Lv 12 · 1,840</span></div>
+      <h4 style="margin-top:10px">Morning, Raghav.</h4>
+      <div class="c" style="background:#ffd447"><b>3 of 5</b> done · Flame is lit</div>
+      <div class="c"><b>Gym</b> · 7:00 to 8:00 am<br>Ticked at 7:04</div>
+      <div style="position:absolute;left:50%;bottom:96px;transform:translateX(-50%);text-align:center"><span class="pill" style="font-size:18px;padding:8px 16px;background:#ff5c39">+25</span><div style="font-weight:800;margin-top:4px">Right on time</div></div>
+    </div><p class="cap">Today: level badge, and the pop when you earn</p></div>
+    <div><div class="ph">
+      <h4>Spark</h4>
+      <div class="c" style="text-align:center"><div style="font-size:34px;font-weight:800;line-height:1">1,840</div>to spend<div class="bar"><i style="width:62%"></i></div>Level 12 · Flame 2 · 380 to Rishikesh</div>
+      <div class="c"><b>Weekly bounty</b><br>Meditate 5 of 7 days · 3 done<div class="bar"><i style="width:60%;background:#8fe0b0"></i></div>+75</div>
+      <div class="c" style="display:flex;justify-content:space-between;align-items:center"><span><b>Daily spin</b><br>1 free spin</span><span class="pill">Spin</span></div>
+      <div class="c"><b>This week</b><br>Habits 420 · On time 135 · Flame days 100</div>
+    </div><p class="cap">Spark: balance, the road trip, bounty and spin</p></div>
+    <div><div class="ph">
+      <h4>Shop</h4>
+      <div class="c" style="display:flex;justify-content:space-between;align-items:center"><span><b>🥶 Streak freeze</b><br>1 in hand</span><span class="pill">400</span></div>
+      <div class="c" style="display:flex;justify-content:space-between;align-items:center"><span><b>Rest day pass</b><br>Plan a day off</span><span class="pill">250</span></div>
+      <div class="c" style="display:flex;justify-content:space-between;align-items:center"><span><b>Chai theme</b><br>Warm browns</span><span class="pill">800</span></div>
+      <div class="c" style="display:flex;justify-content:space-between;align-items:center"><span><b>Rocket</b><br>Road traveler</span><span class="pill">800</span></div>
+      <div class="c" style="display:flex;justify-content:space-between;align-items:center"><span><b>Mystery box</b><br>A random look</span><span class="pill">150</span></div>
+    </div><p class="cap">Shop: helpers first, then looks</p></div>
+    <div><div class="ph dk" style="text-align:center">
+      <div style="margin-top:46px"><div class="flame" style="background:#ffd447;width:84px;height:84px;border-radius:26px"><svg viewBox="0 0 24 24" width="54"><path d="M12 2c1 4 5 6 5 11a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3-1-4 0-7 1-10z" fill="#ff5c39" stroke="#17140f" stroke-width="1.4" stroke-linejoin="round"/><path d="M10 14.500q2 2 4 0" fill="none" stroke="#17140f" stroke-width="1.300" stroke-linecap="round"/></svg></div></div>
+      <div style="font-size:15px;font-weight:700;margin-top:10px">Level 13</div>
+      <h4 style="font-size:30px">Rishikesh</h4>
+      <p style="margin-top:8px">New postcard on your shelf.<br>Gift: 1 freeze shard.</p>
+      <div class="c" style="margin-top:18px">Next stop: Manali, 1,300 Spark away</div>
+      <div style="margin-top:14px"><span class="pill" style="font-size:15px;padding:9px 22px;background:#ff5c39">Keep going</span></div>
+    </div><p class="cap">Level up: a town, a postcard, a gift</p></div>
+  </div>
+
+  <h2>9. Does the maths hold?</h2>
+  <p class="why">A game breaks when things are too cheap or too far away. Here is a normal good day for someone with 8 habits.</p>
+  <table>
+    <tr><td>8 habits ticked</td><td class="n">80</td></tr>
+    <tr><td>3 of them on time</td><td class="n">45</td></tr>
+    <tr><td>Flame lit</td><td class="n">20</td></tr>
+    <tr><td>Water, journal, one call</td><td class="n">25</td></tr>
+    <tr><td><b>A good day</b></td><td class="n">about 170</td></tr>
+    <tr><td>A lazy day (3 habits)</td><td class="n">about 30</td></tr>
+  </table>
+  <p class="why">So a freeze (400) costs a bit over 2 good days. A theme (800) is about a week. A streak repair (1,000) hurts, as it should. A rocket (800) is a week of showing up. Level 20 takes about 4 months of good days. If the first weeks feel too slow or too fast, every number here is one line to change.</p>
+  <p class="why"><b>One change from what is building now:</b> the first version prices a freeze at 250. With on-time bonuses added, that becomes too cheap, so I propose 400.</p>
+
+  <h2>10. Guard rails</h2>
+  <div class="grid">
+    <div class="box"><h3>Never punish</h3><p>Spark never goes down for a missed day. The only loss is a bet you chose to make.</p></div>
+    <div class="box"><h3>No real money</h3><p>Spark cannot be bought. Everything is earned.</p></div>
+    <div class="box"><h3>Honest scoring</h3><p>Untick and the Spark goes. Caps stop farming. Ticking yesterday late earns no on-time bonus.</p></div>
+    <div class="box"><h3>A quiet mode</h3><p>One switch hides the whole game for days you want a plain tracker.</p></div>
+  </div>
+
+  <h2>11. Build order</h2>
+  <table>
+    <tr><td><b>Now</b></td><td>Earning, levels, the Spark screen, shop with freezes, double day, travelers and marks.</td></tr>
+    <tr><td><b>Round 2</b></td><td>On-time bonus and chain, people points, first visits, themes in the shop, streak repair, weekly bounty, badges, daily spin.</td></tr>
+    <tr><td><b>Round 3</b></td><td>The flame character, mood app icon, Tone pings.</td></tr>
+    <tr><td><b>Round 4</b></td><td>Whatever you tick below from the new ideas.</td></tr>
+  </table>
+
+  <h2>12. Your call</h2>
+  <p class="why">Tick what you want. Rounds 1 to 3 are already yes unless you untick them. Then press the button and paste the result to me.</p>
+  <div class="dec" id="dec">
+    <label><input type="checkbox" data-k="Road trip levels (towns and postcards)" checked><span><b>Road trip levels</b><small>Levels as towns on a map, with postcards.</small><select data-k="Route"><option>Kanyakumari to Kashmir</option><option>Around the Gulf</option><option>Around the world</option><option>No map, names only</option></select></span></label>
+    <label><input type="checkbox" data-k="Freeze price 400 (not 250)" checked><span><b>Freeze costs 400</b><small>Untick to keep it at 250.</small></span></label>
+    <label><input type="checkbox" data-k="Rest day pass" checked><span><b>Rest day pass</b><small>Plan a guilt-free day off for 250.</small></span></label>
+    <label><input type="checkbox" data-k="Golden hour"><span><b>Golden hour</b><small>One surprise double hour a day, with a ping.</small></span></label>
+    <label><input type="checkbox" data-k="Bet on yourself"><span><b>Bet on yourself</b><small>Stake Spark on a weekly goal.</small></span></label>
+    <label><input type="checkbox" data-k="Boss day"><span><b>Boss day</b><small>One hard day a week for a big reward.</small></span></label>
+    <label><input type="checkbox" data-k="Spark jar (2% a week)"><span><b>Spark jar</b><small>Unspent Spark grows a little.</small></span></label>
+    <label><input type="checkbox" data-k="Mystery box" checked><span><b>Mystery box</b><small>A random look for 150.</small></span></label>
+    <label><input type="checkbox" data-k="Road skies, tick sounds, confetti styles" checked><span><b>More looks</b><small>Road skies, tick sounds, confetti styles.</small></span></label>
+    <label><input type="checkbox" data-k="Seasons"><span><b>Seasons</b><small>Festival quests and limited looks.</small></span></label>
+    <label><input type="checkbox" data-k="Flame character with 4 moods" checked><span><b>The flame as a character</b><small>One mascot across Today, pings and the icon.</small></span></label>
+    <label><input type="checkbox" data-k="Mood app icon" checked><span><b>Mood app icon</b><small>Off by default, because of the Samsung restart.</small></span></label>
+    <label><input type="checkbox" data-k="Tone pings" checked><span><b>Tone pings</b><small>Default tone:</small><select data-k="Default tone"><option>Cheeky</option><option>Gentle</option><option>Savage</option></select></span></label>
+    <label><input type="checkbox" data-k="Quiet mode switch" checked><span><b>Quiet mode</b><small>One switch to hide the whole game.</small></span></label>
+  </div>
+  <textarea id="notes" placeholder="Anything to change? Prices, names, ideas of your own."></textarea>
+  <p style="margin-top:14px"><button class="go" id="copy" type="button">Copy my choices</button> <span id="said" class="why" aria-live="polite"></span></p>
+</div>
+<script>
+{
+const KEY = 'lokin.spark.review';
+const boxes = [...document.querySelectorAll('#dec input')], sels = [...document.querySelectorAll('#dec select')], notes = document.getElementById('notes');
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { /* works without storage */ }
+boxes.forEach((b) => { if (b.dataset.k in saved) b.checked = saved[b.dataset.k]; });
+sels.forEach((s) => { if (saved['sel:' + s.dataset.k]) s.value = saved['sel:' + s.dataset.k]; });
+if (saved.notes) notes.value = saved.notes;
+const keep = () => {
+  const o = { notes: notes.value };
+  boxes.forEach((b) => { o[b.dataset.k] = b.checked; });
+  sels.forEach((s) => { o['sel:' + s.dataset.k] = s.value; });
+  try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* works without storage */ }
+};
+document.getElementById('dec').addEventListener('change', keep);
+notes.addEventListener('input', keep);
+document.getElementById('copy').addEventListener('click', () => {
+  const yes = boxes.filter((b) => b.checked).map((b) => '- ' + b.dataset.k);
+  const no = boxes.filter((b) => !b.checked).map((b) => '- ' + b.dataset.k);
+  const picks = sels.map((s) => `- ${s.dataset.k}: ${s.value}`);
+  const text = ['Spark design, my choices', '', 'Yes:', ...yes, '', 'No:', ...(no.length ? no : ['- nothing']), '', 'Picks:', ...picks, '', 'Notes:', notes.value.trim() || 'none'].join('\n');
+  const said = document.getElementById('said');
+  const done = () => { said.textContent = 'Copied. Paste it in the chat.'; };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => { said.textContent = 'Could not copy. Select the list and copy it by hand.'; });
+  else said.textContent = 'Could not copy on this browser.';
+});
+}
+</script>
+</body>
+</html>

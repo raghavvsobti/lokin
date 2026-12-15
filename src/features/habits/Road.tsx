@@ -31,6 +31,26 @@ const DONE_GUESS = 72;
 const RUNNER = '<circle cx="36" cy="12" r="8" fill="#17140f"/><path d="M33 23 26 40l10 8-4 15" fill="none" stroke="#17140f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 40 14 46 8 60" fill="none" stroke="#17140f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 26l11 7 9-5" fill="none" stroke="#ff5c39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M31 26 19 29l-4-9" fill="none" stroke="#ff5c39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>';
 // Seen from above, nose down, so it can turn with the road.
 const CAR = '<rect x="3" y="9" width="6" height="12" rx="3" fill="#17140f"/><rect x="31" y="9" width="6" height="12" rx="3" fill="#17140f"/><rect x="3" y="39" width="6" height="12" rx="3" fill="#17140f"/><rect x="31" y="39" width="6" height="12" rx="3" fill="#17140f"/><rect x="6" y="3" width="28" height="54" rx="11" fill="#ff5c39" stroke="#17140f" stroke-width="3"/><path d="M11 36h18l-2 9H13z" fill="#fbf8f1" stroke="#17140f" stroke-width="2.4" stroke-linejoin="round"/><path d="M13 17h14l1 7H12z" fill="#fbf8f1" stroke="#17140f" stroke-width="2.4" stroke-linejoin="round"/><circle cx="13" cy="53" r="2" fill="#ffd447"/><circle cx="27" cy="53" r="2" fill="#ffd447"/>';
+// The bought rides are drawn the same way: seen from above, nose down, so they turn with the road.
+const BIKE = '<rect x="16" y="2" width="8" height="19" rx="4" fill="#17140f"/><rect x="16" y="39" width="8" height="19" rx="4" fill="#17140f"/><rect x="18.5" y="14" width="3" height="32" rx="1.5" fill="#ff5c39" stroke="#17140f" stroke-width="2"/><path d="M13 31 8 41M27 31l5 10" fill="none" stroke="#17140f" stroke-width="3.4" stroke-linecap="round"/><rect x="4" y="40" width="32" height="5" rx="2.5" fill="#17140f"/><ellipse cx="20" cy="26" rx="9" ry="7" fill="#ff5c39" stroke="#17140f" stroke-width="2.4"/><circle cx="20" cy="30" r="5.4" fill="#ffd447" stroke="#17140f" stroke-width="2.4"/>';
+const AUTO = '<rect x="16" y="45" width="8" height="13" rx="3.5" fill="#17140f"/><rect x="2" y="8" width="6" height="14" rx="3" fill="#17140f"/><rect x="32" y="8" width="6" height="14" rx="3" fill="#17140f"/><path d="M8 3h24l3 31-6 14H11L5 34z" fill="#ffd447" stroke="#17140f" stroke-width="3" stroke-linejoin="round"/><rect x="10" y="7" width="20" height="23" rx="5" fill="#17140f"/><rect x="13" y="10" width="14" height="17" rx="3" fill="#ff5c39"/><path d="M12 33h16l-1.5 5h-13z" fill="#fbf8f1" stroke="#17140f" stroke-width="2.2" stroke-linejoin="round"/><circle cx="14" cy="44" r="2" fill="#fbf8f1"/><circle cx="26" cy="44" r="2" fill="#fbf8f1"/>';
+const ROCKET = '<path d="M20 1c3.5 4 5 7 4 11h-8c-1-4 .5-7 4-11z" fill="#ffd447" stroke="#17140f" stroke-width="2" stroke-linejoin="round"/><path d="M10 21 2 36l8 2zM30 21l8 15-8 2z" fill="#ff5c39" stroke="#17140f" stroke-width="2.6" stroke-linejoin="round"/><path d="M10 14h20v30q0 6-10 14-10-8-10-14z" fill="#fbf8f1" stroke="#17140f" stroke-width="3" stroke-linejoin="round"/><path d="M10 44q0 6 10 14 10-8 10-14z" fill="#ff5c39" stroke="#17140f" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="28" r="5.2" fill="#92c7ff" stroke="#17140f" stroke-width="2.6"/>';
+/** Rides drawn from above. The car is one of them. */
+export const FROM_ABOVE: Partial<Record<Traveler, string>> = { car: CAR, bike: BIKE, auto: AUTO, rocket: ROCKET };
+const STAR = '<path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" fill="#ffd447" stroke="#17140f" stroke-width="1.8" stroke-linejoin="round"/>';
+const HEART = '<path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z" fill="#ff5c39" stroke="#17140f" stroke-width="1.8" stroke-linejoin="round"/>';
+
+/** The drawings of the bought marks, 24 by 24. The Spark shop shows them. */
+export const MARK_ART = { star: STAR, heart: HEART } as const;
+
+/** What a finished stop shows: the flame, a check, or a bought star or heart. */
+export function MarkGlyph({ mark, size }: { mark: DoneMark; size: number }) {
+  if (mark === 'flame') return <Flame size={size} lit />;
+  if (mark === 'star') return <Art xml={STAR} size={size} viewBox="0 0 24 24" />;
+  if (mark === 'heart') return <Art xml={HEART} size={size} viewBox="0 0 24 24" />;
+  return <Icon name="check" size={size - 2} color="#17140f" sw={2.6} />;
+}
+
 const FLAG = '<path d="M8 4v32" stroke="#17140f" stroke-width="3.5" stroke-linecap="round"/><path d="M8 5h22l-5 7 5 7H8z" fill="#ff5c39" stroke="#17140f" stroke-width="3" stroke-linejoin="round"/>';
 
 function Chip({ label, strong }: { label: string; strong?: boolean }) {
@@ -71,13 +91,14 @@ function Mover({ kind, deg }: { kind: Traveler; deg: number }) {
   const v = useSharedValue(0);
   useEffect(() => {
     if (reduce) return;
-    v.value = withRepeat(withSequence(withTiming(1, { duration: kind === 'car' ? 90 : 260 }), withTiming(0, { duration: kind === 'car' ? 90 : 260 })), -1, false);
+    v.value = withRepeat(withSequence(withTiming(1, { duration: kind === 'runner' ? 260 : 90 }), withTiming(0, { duration: kind === 'runner' ? 260 : 90 })), -1, false);
     return () => cancelAnimation(v);
   }, [reduce, kind, v]);
   const run = useAnimatedStyle(() => ({ transform: [{ translateY: -3 * v.value }, { rotate: `${-7 + 14 * v.value}deg` }] }));
   const hum = useAnimatedStyle(() => ({ transform: [{ rotate: `${deg}deg` }, { translateX: (v.value - 0.5) * 1.2 }] }));
-  if (kind === 'car') {
-    return <Animated.View style={[{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }, reduce ? { transform: [{ rotate: `${deg}deg` }] } : hum]}><Art xml={CAR} w={28} h={42} viewBox="0 0 40 60" /></Animated.View>;
+  const above = FROM_ABOVE[kind];
+  if (above) {
+    return <Animated.View style={[{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }, reduce ? { transform: [{ rotate: `${deg}deg` }] } : hum]}><Art xml={above} w={28} h={42} viewBox="0 0 40 60" /></Animated.View>;
   }
   return (
     <View style={{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }}>
@@ -117,7 +138,7 @@ function StopDot({ h, phase, mark, p, onTick }: { h: Habit; phase: Phase; mark: 
       <Animated.View style={[{ width: size, height: size, borderRadius: size / 2, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center',
         borderColor: phase === 'missed' ? c.sub : c.ink, borderStyle: phase === 'missed' ? 'dashed' : 'solid',
         backgroundColor: done && mark === 'check' ? '#8fe0b0' : c.card }, st]}>
-        {done ? (mark === 'flame' ? <Flame size={20} lit /> : <Icon name="check" size={18} color="#17140f" sw={2.6} />) : null}
+        {done ? <MarkGlyph mark={mark} size={20} /> : null}
       </Animated.View>
     </Pressable>
   );
@@ -242,15 +263,16 @@ export function Road({ stops, nowMin, traveler, mark, onTick, onOpen, onHold, on
 
       {stops.map((s, i) => <StopDot key={s.h.id} h={s.h} phase={s.phase} mark={mark} p={geo.pts[i + 1]!} onTick={() => onTick(s.h.id)} />)}
 
-      <Pressable onPress={onTraveler} accessibilityRole="button" accessibilityLabel={`Now ${formatTime(nowMin)}`} accessibilityHint="Says where your day stands."
-        style={{ position: 'absolute', left: here.x - 28, top: here.y - 28, width: 56, alignItems: 'center' }}>
-        <View style={{ width: 56, height: 56 }}>
-          <Glow color="#ffd447" />
-          <Mover kind={traveler} deg={here.deg} />
-        </View>
-        <View style={{ marginTop: -4, paddingHorizontal: 7, paddingVertical: 1, borderRadius: 10, backgroundColor: c.ink, width: 104, alignItems: 'center', marginHorizontal: -24 }}>
+      {/* The time label hangs below the traveler and must not swallow taps meant for a stop dot under it. */}
+      <View pointerEvents="none" style={{ position: 'absolute', left: here.x - 52, top: here.y + 24, width: 104, alignItems: 'center' }}>
+        <View style={{ paddingHorizontal: 7, paddingVertical: 1, borderRadius: 10, backgroundColor: c.ink, width: 104, alignItems: 'center' }}>
           <T size={12} lh={16} w={700} color={c.onink} maxFontSizeMultiplier={1.2}>{`Now ${formatTime(nowMin)}`}</T>
         </View>
+      </View>
+      <Pressable onPress={onTraveler} accessibilityRole="button" accessibilityLabel={`Now ${formatTime(nowMin)}`} accessibilityHint="Says where your day stands."
+        style={{ position: 'absolute', left: here.x - 28, top: here.y - 28, width: 56, height: 56 }}>
+        <Glow color="#ffd447" />
+        <Mover kind={traveler} deg={here.deg} />
       </Pressable>
     </View>
   );

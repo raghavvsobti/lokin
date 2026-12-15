@@ -139,14 +139,36 @@ export const migrate2 = (old: Raw, ctx: { now: Ms }): Raw => {
   } as unknown as Raw;
 };
 
+/**
+ * v2 to v3: the cup form once handed a whole cup's id to the next one, so two cups could share an id
+ * and one Remove deleted both. The first cup keeps its id, every later cup with the same id gets a new one.
+ */
+export const migrate3 = (old: Raw): Raw => {
+  if (!Array.isArray(old.cups)) return old;
+  const seen = new Set<string>();
+  const cups = old.cups.map((c) => {
+    if (!isRow(c)) return c;
+    const id = c.id;
+    if (typeof id === 'string' && !seen.has(id)) {
+      seen.add(id);
+      return c;
+    }
+    const fresh = newId();
+    seen.add(fresh);
+    return { ...c, id: fresh };
+  });
+  return { ...old, cups } as unknown as Raw;
+};
+
 export const useSips = persisted('sips', {
-  version: 2,
+  version: 3,
   empty,
   seed,
-  migrations: { 2: (old, ctx) => migrate2(old, ctx) },
+  migrations: { 2: (old, ctx) => migrate2(old, ctx), 3: (old) => migrate3(old) },
   actions: (set, get): SipsActions => ({
     add: (c, at = now()) => {
-      const rec = create<Cup>({ ...c, at, mg: caffeine(c.drink, c.size) }, now());
+      // Only the spec fields: a caller that passes a whole cup must not hand its id to the new one.
+      const rec = create<Cup>({ drink: c.drink, size: c.size, milk: c.milk, sugar: c.sugar, where: c.where, place: c.place, price: c.price, at, mg: caffeine(c.drink, c.size) }, now());
       set((s) => ({ cups: [...s.cups, rec] }));
       return rec;
     },

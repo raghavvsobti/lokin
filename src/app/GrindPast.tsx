@@ -2,6 +2,9 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useGrindLook } from '@/features/habits/look';
+import { MarkGlyph } from '@/features/habits/Road';
+import { isOpen } from '@/features/spark/items';
+import { useSparkStore } from '@/features/spark/store';
 import { pastDays, type PastDay } from '@/features/habits/past';
 import { stepCount, useStops } from '@/features/habits/stops';
 import { useHabits } from '@/features/habits/store';
@@ -17,7 +20,9 @@ const PAGE = 14;
 
 function DayCard({ d, open, onToggle }: { d: PastDay; open: boolean; onToggle: () => void }) {
   const { c } = useTheme();
-  const mark = useGrindLook((s) => s.mark);
+  const owned = useSparkStore((s) => s.owned);
+  const pickedMark = useGrindLook((s) => s.mark);
+  const mark = isOpen(owned, pickedMark) ? pickedMark : 'flame';
   const stops = useStops();
   const lit = d.state === 'lit';
   const line = d.state === 'rest' ? `Rest day${d.mode !== 'Normal' ? `, ${d.mode}` : ''}` : `${d.done} of ${d.total} done`;
@@ -38,7 +43,7 @@ function DayCard({ d, open, onToggle }: { d: PastDay; open: boolean; onToggle: (
             <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               {i > 0 ? <View style={{ width: 12, height: 4, borderRadius: 2, backgroundColor: s.done ? c.tint : c.line }} /> : null}
               <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: s.done ? c.ink : c.sub, borderStyle: s.done ? 'solid' : 'dashed', backgroundColor: s.done && mark === 'check' ? '#8fe0b0' : c.card, alignItems: 'center', justifyContent: 'center' }}>
-                {s.done ? (mark === 'flame' ? <Flame size={14} lit /> : <Icon name="check" size={13} color="#17140f" sw={2.6} />) : null}
+                {s.done ? <MarkGlyph mark={mark} size={14} /> : null}
               </View>
             </View>
           ))}
@@ -74,11 +79,12 @@ export default function GrindPast() {
   const skips = useHabits((s) => s.skips);
   const snapshots = useHabits((s) => s.snapshots);
   const target = useHabits((s) => s.target);
+  const boughtFreezes = useHabits((s) => s.boughtFreezes);
   const modes = useToday((s) => s.modeDays);
   const today = useDayKey();
   const [count, setCount] = useState(PAGE);
   const [open, setOpen] = useState<string | null>(null);
-  const days = useMemo(() => pastDays({ habits, ticks, skips, snapshots, target }, [...habits, ...archived], modes, today, count), [habits, archived, ticks, skips, snapshots, target, modes, today, count]);
+  const days = useMemo(() => pastDays({ habits, ticks, skips, snapshots, target, boughtFreezes }, [...habits, ...archived], modes, today, count), [habits, archived, ticks, skips, snapshots, target, boughtFreezes, modes, today, count]);
   const lit = days.filter((d) => d.state === 'lit').length;
 
   return (

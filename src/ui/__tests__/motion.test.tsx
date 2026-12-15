@@ -37,6 +37,44 @@ describe('motion helpers', () => {
   });
 });
 
+/** A touch history with one finger that started at the origin and now sits at (dx, dy). */
+const touch = (dx: number, dy: number, t: number) => ({
+  touchHistory: {
+    numberActiveTouches: 1, indexOfSingleActiveTouch: 0, mostRecentTimeStamp: t,
+    touchBank: [{ touchActive: true, startPageX: 0, startPageY: 0, startTimeStamp: 0, currentPageX: dx, currentPageY: dy, currentTimeStamp: t, previousPageX: 0, previousPageY: 0, previousTimeStamp: 0 }],
+  },
+  nativeEvent: { touches: [] },
+});
+
+describe('Sheet swipe down', () => {
+  beforeEach(() => { useTestClock('2026-12-10T10:00:00Z'); });
+
+  it('SHEET-Swipe-01 a downward drag on the body at the top closes the sheet', async () => {
+    const onClose = jest.fn();
+    await renderScreen(<Sheet open onClose={onClose} title="Rename"><Text>body</Text></Sheet>);
+    const pan = screen.getByTestId('sheet-body-pan', { hidden: true }).props;
+    expect(pan.onStartShouldSetResponderCapture?.(touch(0, 0, 10))).toBeFalsy();
+    expect(pan.onMoveShouldSetResponderCapture(touch(0, 40, 100))).toBe(true);
+    await act(async () => {
+      pan.onResponderGrant(touch(0, 40, 100));
+      pan.onResponderMove(touch(0, 200, 200));
+      pan.onResponderRelease(touch(0, 200, 210));
+      advance(400);
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('SHEET-Swipe-02 scrolled down or a sideways drag does not claim the move', async () => {
+    const onClose = jest.fn();
+    await renderScreen(<Sheet open onClose={onClose} title="Rename"><Text>body</Text></Sheet>);
+    const pan = screen.getByTestId('sheet-body-pan', { hidden: true }).props;
+    expect(pan.onMoveShouldSetResponderCapture(touch(40, 40, 100))).toBe(false);
+    await fireEvent.scroll(screen.getByTestId('sheet-body', { hidden: true }), { nativeEvent: { contentOffset: { x: 0, y: 80 } } });
+    expect(screen.getByTestId('sheet-body-pan', { hidden: true }).props.onMoveShouldSetResponderCapture(touch(0, 60, 100))).toBe(false);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
 describe('Sheet', () => {
   it('UI-Sheet-01 has a grab handle, the scrim still closes it and the title is a header', async () => {
     const onClose = jest.fn();

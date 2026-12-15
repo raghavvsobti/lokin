@@ -23,6 +23,7 @@ export type Feature = { id: string; name: string; line: string; icon: IconName; 
 /** Every place in the app, once. Search, the More page, the daily tip and the switches all read this list. */
 export const FEATURES: readonly Feature[] = [
   { id: 'Streak', area: 'today', icon: 'flag', name: 'Streak', line: 'Your flame, freezes and best run.', core: true, words: 'flame habit' },
+  { id: 'Spark', area: 'today', icon: 'flag', name: 'Spark', line: 'Points for every streak. Spend them in the shop.', words: 'xp points score level shop freeze' },
   { id: 'Routine', area: 'today', icon: 'tick', name: 'The grind', line: 'Your habits in time order.', core: true, words: 'habits routine' },
   { id: 'QuickAdd', area: 'today', icon: 'plus', name: 'Quick add', line: 'Type it like you would say it.', core: true },
   { id: 'Todo', area: 'today', icon: 'list', name: 'Tasks', line: 'One-off things to finish.', words: 'to do' },

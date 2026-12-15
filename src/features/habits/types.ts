@@ -50,6 +50,9 @@ export type HabitTick = BaseRecord & { habitId: string; day: Day; source: TickSo
 /** "Skip today": the habit is left out of that day's plan. It is not missed and the streak holds. One record per habit and day. */
 export type HabitSkip = BaseRecord & { habitId: string; day: Day };
 
+/** A streak freeze bought in the Spark shop. `day` is the day it was bought. It counts from then on. */
+export type BoughtFreeze = BaseRecord & { day: Day };
+
 export type DayState = 'lit' | 'rest' | 'open';
 
 /** What a closed day looked like. Streak math for closed days reads only these. */
@@ -79,6 +82,8 @@ export type HabitsData = {
   skips: HabitSkip[];
   snapshots: DaySnapshot[];
   celebrations: Celebration[];
+  /** Freezes bought with Spark. */
+  boughtFreezes?: BoughtFreeze[];
   target: Target;
   /** Last day a snapshot was written for. Never moves back. */
   settledThrough: Day;

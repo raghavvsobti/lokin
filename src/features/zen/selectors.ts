@@ -1,5 +1,6 @@
+import { madeNear } from '@/features/spark/earn';
 import { defineStat, registerStats } from '@/lib/stats';
-import { dayKey } from '@/lib/time';
+import { dayKey, eachDay, type Day, type DayRange } from '@/lib/time';
 import { zenBest, zenStreak } from './logic';
 import './store';
 
@@ -8,6 +9,8 @@ declare module '@/lib/stats' {
     'zen.streak': { arg: void; value: number };
     'zen.best': { arg: void; value: number };
     'zen.minutesToday': { arg: void; value: number };
+    /** Days in a range with a minute or more of Zen listened or a session finished. */
+    'zen.doneDays': { arg: DayRange; value: Day[] };
     'zen.sessionCount': { arg: void; value: number };
   }
 }
@@ -31,6 +34,16 @@ registerStats([
       const day = dayKey(at);
       const secs = s.zen.log.filter((l) => l.deletedAt === null && l.day === day).reduce((n, l) => n + l.secs, 0);
       return secs === 0 ? null : Math.floor(secs / 60);
+    },
+  }),
+  defineStat({
+    id: 'zen.doneDays',
+    needs: ['zen'],
+    daily: false,
+    fn: (s, _at, r) => {
+      const secs = new Map<Day, number>();
+      for (const l of s.zen.log) if (l.deletedAt === null && madeNear(l.day, l.createdAt)) secs.set(l.day, (secs.get(l.day) ?? 0) + l.secs);
+      return eachDay(r).filter((k) => (secs.get(k) ?? 0) >= 60);
     },
   }),
   defineStat({

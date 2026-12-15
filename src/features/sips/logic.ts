@@ -24,12 +24,23 @@ const DEFAULTS: Quick[] = [
   { label: 'Green tea', spec: { drink: 'Green tea', size: 'Medium', milk: 'None' } },
 ];
 
+/** The name a tile wears: the plain default name for a default combination, else drink and milk, plus the size when it is not Medium. */
+export function quickLabel(spec: Quick['spec']): string {
+  const plain = DEFAULTS.find((d) => d.spec.drink === spec.drink && d.spec.milk === spec.milk);
+  const name = plain ? plain.label : cupName(spec.drink, spec.milk);
+  return spec.size === 'Medium' ? name : `${name}, ${spec.size.toLowerCase()}`;
+}
+
+/** The same tile at another size. */
+export const quickAt = (q: Quick, size: Size): Quick => { const spec = { ...q.spec, size }; return { label: quickLabel(spec), spec }; };
+
 /** The three most logged combinations of drink, size and milk. Fewer than three fill with the defaults. */
 export function quickSet(cups: readonly Cup[]): Quick[] {
   const tally = new Map<string, { n: number; last: number; q: Quick }>();
   for (const c of live(cups)) {
     const key = [c.drink, c.size, c.milk].join('|');
-    const row = tally.get(key) ?? { n: 0, last: 0, q: { label: cupName(c.drink, c.milk), spec: { drink: c.drink, size: c.size, milk: c.milk } } };
+    const spec = { drink: c.drink, size: c.size, milk: c.milk };
+    const row = tally.get(key) ?? { n: 0, last: 0, q: { label: quickLabel(spec), spec } };
     row.n += 1;
     row.last = Math.max(row.last, c.at);
     tally.set(key, row);
@@ -37,6 +48,21 @@ export function quickSet(cups: readonly Cup[]): Quick[] {
   const top = [...tally.values()].sort((a, b) => b.n - a.n || b.last - a.last).slice(0, 3).map((r) => r.q);
   const have = new Set(top.map((q) => q.spec.drink));
   return [...top, ...DEFAULTS.filter((d) => !have.has(d.spec.drink))].slice(0, 3);
+}
+
+/** The tile sub: `Medium, 130 mg`. */
+export const quickSub = (q: Quick): string => `${q.spec.size}, ${caffeine(q.spec.drink, q.spec.size)} mg`;
+
+/** True when any of the 7 days up to and including today has a cup, so the week strip has something to draw. */
+export const weekHasCups = (cups: readonly Cup[], today: Day): boolean => Array.from({ length: 7 }, (_, i) => addDays(today, -i)).some((d) => cupsOn(cups, d).length > 0);
+
+/** `Last cup 2 h ago.` from today's newest cup that has happened. Null with none. */
+export function agoLine(cups: readonly Cup[], today: Day, at: Ms): string | null {
+  const last = cupsOn(cups, today).filter((c) => c.at <= at).pop();
+  if (!last) return null;
+  const min = Math.floor((at - last.at) / 60_000);
+  if (min < 1) return 'Last cup just now.';
+  return min < 60 ? `Last cup ${min} min ago.` : `Last cup ${Math.floor(min / 60)} h ago.`;
 }
 
 /** `3 pm`, `3:30 pm`. */
@@ -83,8 +109,8 @@ export function usualNote(u: Pick<Usual, 'cup'>, cups: readonly Cup[], at: Ms): 
   return perDay >= 0.5 ? `${place}. About ${count(perDay >= 1 ? Math.round(perDay) : perDay)} a day` : place;
 }
 
-/** The sub of one cup row: `Home. 7:40 am`. */
-export const cupSub = (c: Cup, at: Ms): string => `${placeShort(c)}. ${at - c.at < 90_000 && at >= c.at ? 'Just now' : formatTime(minOf(c.at))}`;
+/** The sub of one cup row, time first: `7:40 am. Home`. */
+export const cupSub = (c: Cup, at: Ms): string => `${at - c.at < 90_000 && at >= c.at ? 'Just now' : formatTime(minOf(c.at))}. ${placeShort(c)}`;
 
 /** How many times the same combination was logged, for the "save as a usual" prompt. */
 export const timesLogged = (cups: readonly Cup[], spec: Pick<CupSpec, 'drink' | 'size' | 'milk' | 'place'>): number => live(cups).filter((c) => comboKey(c) === comboKey(spec)).length;

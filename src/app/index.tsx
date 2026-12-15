@@ -3,6 +3,12 @@ import { useCallback, useEffect, useRef, useState, type ElementRef } from 'react
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { skipHabit, tickHabit, unskipHabit } from '@/features/habits/actions';
+import { useGrindLook } from '@/features/habits/look';
+import { Road } from '@/features/habits/Road';
+import { whereLine } from '@/features/habits/road';
+import { phases } from '@/features/habits/span';
+import { StopSheet } from '@/features/habits/StopSheet';
+import { stepCount, useStops } from '@/features/habits/stops';
 import { useHabits, type Habit } from '@/features/habits/store';
 import { dayState, habitStreak, isDone, isSkipped, mainStreak, scheduledOn } from '@/features/habits/streak';
 import { FirstContent } from '@/app/First';
@@ -119,6 +125,12 @@ export default function Main() {
   const doseLog = useMedicine((st) => st.doses);
   const todayEvents = useStat('calendar.eventsOn', now);
   const [menu, setMenu] = useState<Habit | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const traveler = useGrindLook((st) => st.traveler);
+  const doneMark = useGrindLook((st) => st.mark);
+  const stopSteps = useStops((st) => st.steps);
+  const stopNotes = useStops((st) => st.notes);
+  const stopChecks = useStops((st) => st.checks);
   const off = useDiscover((st) => st.off);
   const on = (id: string) => isOn(off, id);
 
@@ -143,6 +155,14 @@ export default function Main() {
     events: (todayEvents ?? []).map((e) => ({ title: e.title, time: e.time })),
   });
   const nextId = active.find((h) => !isDone(data, h.id, now))?.id ?? null;
+  const skipped = list.filter((h) => skippedIds.has(h.id));
+  const doneSet = new Set(active.filter((h) => isDone(data, h.id, now)).map((h) => h.id));
+  const phase = phases(active, doneSet, nowMin);
+  const extraOf = (id: string): string | undefined => {
+    const n = stepCount({ steps: stopSteps, notes: stopNotes, checks: stopChecks }, id, now);
+    const parts = [n.total ? `${n.done} of ${n.total} steps` : null, stopNotes[id]?.trim() ? 'Note' : null].filter(Boolean);
+    return parts.length ? parts.join('. ') : undefined;
+  };
 
   // The flame confetti: once a day, from the ring.
   const ringRef = useRef<ElementRef<typeof Pressable>>(null);
@@ -273,12 +293,26 @@ export default function Main() {
             <PingHealth only />
             <PendingCard />
             <Rise i={1} style={{ gap: 12 }}>
-              <Section title={nextId ? 'Next up' : active.length ? 'All ticked' : list.length ? 'All skipped' : 'Today'} />
-              <Card padH={0} padV={8} style={{ paddingLeft: 8, paddingRight: 16 }}>
-                {list.length ? list.map((h, i) => (
-                  <HabitRow key={h.id} h={h} on={isDone(data, h.id, now)} skipped={skippedIds.has(h.id)} days={habitStreak(data, h, modeDays, now)} first={i === 0} last={i === list.length - 1} next={h.id === nextId} onPress={() => press(h)} onLongPress={() => { haptic.select(); setMenu(h); }} />
-                )) : <T color="sub" style={{ padding: 8 }}>{mode === 'Normal' ? 'Rest day. Nothing planned.' : `${MODE_CHIP[mode]}. Habits are paused.`}</T>}
-              </Card>
+              <Section title={nextId ? 'Next up' : active.length ? 'All ticked' : list.length ? 'All skipped' : 'Today'} right={active.length ? 'The grind' : undefined} onRight={() => go('Routine')} />
+              {active.length ? (
+                <Road stops={active.map((h) => ({ h, phase: phase.get(h.id) ?? 'later', days: habitStreak(data, h, modeDays, now), extra: extraOf(h.id) }))}
+                  nowMin={nowMin} traveler={traveler} mark={doneMark}
+                  onTick={(id) => { const h = active.find((x) => x.id === id); if (h) press(h); }}
+                  onOpen={setOpenId}
+                  onHold={(id) => { const h = active.find((x) => x.id === id); if (h) { haptic.select(); setMenu(h); } }}
+                  onTraveler={() => toast(whereLine(active, nowMin))} />
+              ) : list.length ? null : (
+                <Card><T color="sub">{mode === 'Normal' ? 'Rest day. Nothing planned.' : `${MODE_CHIP[mode]}. Habits are paused.`}</T></Card>
+              )}
+              {skipped.length ? (
+                <Card padH={0} padV={8} style={{ paddingLeft: 8, paddingRight: 16 }}>
+                  {skipped.map((h, i) => (
+                    <HabitRow key={h.id} h={h} on={false} skipped days={habitStreak(data, h, modeDays, now)} first={i === 0} last={i === skipped.length - 1} next={false} onPress={() => { haptic.select(); setMenu(h); }} onLongPress={() => { haptic.select(); setMenu(h); }} />
+                  ))}
+                </Card>
+              ) : null}
+              <StopSheet habit={active.find((h) => h.id === openId) ?? null} day={now} done={openId ? isDone(data, openId, now) : false}
+                onClose={() => setOpenId(null)} onTick={(id) => { const h = active.find((x) => x.id === id); if (h) press(h); }} onDetails={(id) => go('Habit', { id })} />
             </Rise>
             <Rise i={2}>
               <Group rows={[{ lead: <Icon d='<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>' />, title: 'Pick one thing for me', sub: 'Or shake the phone. It decides.', onPress: openOne }]} />

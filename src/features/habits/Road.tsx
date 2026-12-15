@@ -112,7 +112,7 @@ function StopDot({ h, phase, mark, p, onTick }: { h: Habit; phase: Phase; mark: 
 }
 
 /** The card beside a stop. Opens the habit. */
-function StopCard({ h, phase, nowMin, days, extra, onOpen, onHeight }: { h: Habit; phase: Phase; nowMin: number; days: number; extra?: string; onOpen: () => void; onHeight: (v: number) => void }) {
+function StopCard({ h, phase, nowMin, days, extra, onOpen, onHold, onHeight }: { h: Habit; phase: Phase; nowMin: number; days: number; extra?: string; onOpen: () => void; onHold?: () => void; onHeight: (v: number) => void }) {
   const { c } = useTheme();
   const done = phase === 'done';
   const now = phase === 'now';
@@ -123,7 +123,7 @@ function StopCard({ h, phase, nowMin, days, extra, onOpen, onHeight }: { h: Habi
   const label = `${h.name}, ${range}, ${len}${extra ? `, ${extra}` : ''}, ${plural(days, 'day')} streak${done ? ', done' : phase === 'missed' ? ', missed' : now ? ', now' : phase === 'next' ? ', next' : ''}`;
   return (
     <View onLayout={(e) => onHeight(e.nativeEvent.layout.height)} style={{ paddingLeft: COL, paddingBottom: 12, minHeight: GUESS, opacity: phase === 'missed' ? 0.7 : 1 }}>
-      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={label}
+      <Pressable onPress={onOpen} onLongPress={onHold} accessibilityHint={onHold ? 'Hold for more' : undefined} accessibilityRole="button" accessibilityLabel={label}
         style={({ pressed }) => ({ minHeight: 64, padding: 12, borderRadius: 22, gap: 4, backgroundColor: now ? c.card : done ? c.fill : c.card,
           borderWidth: now ? 2.5 : 1.5, borderColor: now ? c.ink : c.line, transform: [{ scale: pressed ? 0.98 : 1 }],
           ...(now ? { boxShadow: `3px 3px 0px ${c.ink}` } : null) })}>
@@ -155,9 +155,9 @@ export type RoadStop = { h: Habit; phase: Phase; days: number; extra?: string };
  * The day as a road. It runs from a start gate through every stop to a finish flag. The part
  * already travelled is coloured, and a runner or a car sits where the clock is.
  */
-export function Road({ stops, nowMin, traveler, mark, onTick, onOpen, onTraveler }: {
+export function Road({ stops, nowMin, traveler, mark, onTick, onOpen, onHold, onTraveler }: {
   stops: readonly RoadStop[]; nowMin: number; traveler: Traveler; mark: DoneMark;
-  onTick: (id: string) => void; onOpen: (id: string) => void; onTraveler: () => void;
+  onTick: (id: string) => void; onOpen: (id: string) => void; onHold?: (id: string) => void; onTraveler: () => void;
 }) {
   const { c } = useTheme();
   const [heights, setHeights] = useState<Record<string, number>>({});
@@ -198,7 +198,7 @@ export function Road({ stops, nowMin, traveler, mark, onTick, onOpen, onTraveler
         <T size={13} lh={18} w={700} color="sub">{stops[0] ? `Start, ${formatTime(stops[0].h.time)}` : 'Start'}</T>
       </View>
       {stops.map((s) => (
-        <StopCard key={s.h.id} h={s.h} phase={s.phase} nowMin={nowMin} days={s.days} extra={s.extra} onOpen={() => onOpen(s.h.id)} onHeight={(v) => setHeight(s.h.id, v)} />
+        <StopCard key={s.h.id} h={s.h} phase={s.phase} nowMin={nowMin} days={s.days} extra={s.extra} onOpen={() => onOpen(s.h.id)} onHold={onHold ? () => onHold(s.h.id) : undefined} onHeight={(v) => setHeight(s.h.id, v)} />
       ))}
       <View style={{ height: FINISH, paddingLeft: COL, justifyContent: 'center' }}>
         <T w={700}>{allDone ? 'Finish. Every stop done.' : 'Finish'}</T>

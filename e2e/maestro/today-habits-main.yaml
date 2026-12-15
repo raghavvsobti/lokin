@@ -21,7 +21,7 @@ appId: app.lokin
 - openLink: "lokin:///"
 - assertVisible: "Gym"
 - assertVisible: "Streak, 0 days, not lit"
-- tapOn: "Gym, 7:00 am, 0 day streak"
+- tapOn: "Tick Gym"
 - assertVisible: "Streak, 1 day, lit"
 - assertVisible: "1 of 1 done, open routine"
 # TODAY-HabitAdd-16: the alarm arrives at 06:50 and opens that habit.

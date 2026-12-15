@@ -41,16 +41,16 @@ beforeEach(() => {
 });
 
 describe('Main', () => {
-  it('TODAY-Main-05 a very long name wraps, the row can grow and the time is never cut', async () => {
+  it('TODAY-Main-05 a very long name wraps, the card can grow and the time is never cut', async () => {
     const long = 'Read the whole of the long book that I keep putting off every single evening, page by page';
     addHabit(long, 420);
     await renderScreen(<Main />);
-    const row = screen.getAllByRole('checkbox')[0];
-    const style = StyleSheet.flatten(row.props.style);
+    const card = screen.getByLabelText(new RegExp(`^${long}, `));
+    const style = StyleSheet.flatten(typeof card.props.style === 'function' ? card.props.style({ pressed: false }) : card.props.style);
     expect(style.minHeight).toBeGreaterThanOrEqual(54);
     expect(style.height).toBeUndefined();
     expect(screen.getByText(long).props.numberOfLines).toBeUndefined();
-    const time = screen.getByText('7:00 am');
+    const time = screen.getByText(/^7:00 to 7:30 am/);
     expect(time.props.numberOfLines).toBeUndefined();
   });
 

@@ -84,7 +84,7 @@ describe('Main', () => {
   it('TODAY-Main-04 rows are sorted by time', async () => {
     addHabit('Office', 600); addHabit('Wake', 360); addHabit('Gym', 420);
     await renderScreen(<Main />);
-    const names = screen.getAllByRole('checkbox').map((n) => String(n.props.accessibilityLabel).split(',')[0]);
+    const names = screen.getAllByRole('checkbox').map((n) => String(n.props.accessibilityLabel).replace(/^(Un)?[Tt]ick /, '').split(',')[0]);
     expect(names).toEqual(['Wake', 'Gym', 'Office']);
   });
   it('TODAY-Main-06 tapping twice ticks and unticks, TODAY-Main-13 the target line shows', async () => {

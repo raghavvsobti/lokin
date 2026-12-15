@@ -203,3 +203,5 @@ A stop can carry a checklist and a note, both optional (store `stops` v2). Tappi
 | GRIND-Steps-11 | P2 | component | The stop sheet | Type a note | Saved, and the card says Note |
 | GRIND-Past-01 | P1 | unit | Ticks on earlier days | Past days | Newest first, each with its stops and what was done |
 | GRIND-Past-10 | P1 | component | The grind | Past days, then Show | The day lists Done and Missed stops |
+
+The road also replaces the list under Next up on Today (15 Dec). Tap a stop to tick it, the card to open it, hold the card for Skip and Edit. Skipped stops sit under the road with their old row.

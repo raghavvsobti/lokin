@@ -6,8 +6,8 @@ appId: app.lokin
     clearState: true
 - tapOn: "Try with sample data"
 - assertVisible: "Streak, 24 days, lit"
-- tapOn: "Read, 9:30 pm, 6 day streak"
-- assertVisible: "Read, 7 day streak"
+- tapOn: "Tick Read"
+- assertVisible: "Untick Read"
 - assertVisible: "One week straight. You ate."
 - tapOn: "Stay locked in"
 - assertVisible: "Streak, 24 days, lit"

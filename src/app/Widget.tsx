@@ -30,8 +30,8 @@ function Preview({ def }: { def: WidgetDef }) {
             <Press key={cell.id} onPress={() => { const a = findAction(cell.id); if (a) perform(a); }} accessibilityRole="button" accessibilityLabel={cell.label}
               style={{ flex: 1, minHeight: 64 }}>
               <View style={{ flex: 1, minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 8, borderRadius: 18, backgroundColor: k.cell, borderWidth: 1, borderColor: k.line }}>
-                <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: k.accent, alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon name={cell.icon} size={20} color="#17140f" />
+                <View style={{ width: 36, height: 36, borderRadius: 13, backgroundColor: cell.tone, borderWidth: 2, borderColor: '#17140f', alignItems: 'center', justifyContent: 'center' }}>
+                  {cell.d ? <Icon d={cell.d} size={20} color="#17140f" sw={2} /> : <Icon name={cell.icon} size={20} color="#17140f" sw={2} />}
                 </View>
                 <T size={12} lh={15} w={600} center color={k.ink} maxFontSizeMultiplier={1.2}>{cell.short}</T>
               </View>

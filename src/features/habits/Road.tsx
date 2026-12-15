@@ -1,0 +1,221 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Pressable, View } from 'react-native';
+import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Svg, { Circle, Path } from 'react-native-svg';
+
+import { endOf, spanOf, type Phase } from '@/features/habits/span';
+import type { Habit } from '@/features/habits/types';
+import { formatTime, plural } from '@/lib/format';
+import { useTheme } from '@/theme';
+import { Art, Flame, Icon, T, Track } from '@/ui';
+
+import type { DoneMark, Traveler } from './look';
+import { at, head, pathOf, segments, travel, type Pt } from './road';
+import { rangeText, spanText } from './timeline';
+
+/** The strip the road snakes in, left of the cards. */
+const COL = 96;
+const LEFT = 26;
+const RIGHT = 70;
+/** How far below a row's top its stop sits: level with the name. */
+const STOP_Y = 30;
+const GATE = 34;
+const FINISH = 76;
+/** A row's height until it has been measured. */
+const GUESS = 104;
+const ROAD = 20;
+
+const RUNNER = '<circle cx="36" cy="12" r="8" fill="#17140f"/><path d="M33 23 26 40l10 8-4 15" fill="none" stroke="#17140f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 40 14 46 8 60" fill="none" stroke="#17140f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 26l11 7 9-5" fill="none" stroke="#ff5c39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M31 26 19 29l-4-9" fill="none" stroke="#ff5c39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>';
+// Seen from above, nose down, so it can turn with the road.
+const CAR = '<rect x="3" y="9" width="6" height="12" rx="3" fill="#17140f"/><rect x="31" y="9" width="6" height="12" rx="3" fill="#17140f"/><rect x="3" y="39" width="6" height="12" rx="3" fill="#17140f"/><rect x="31" y="39" width="6" height="12" rx="3" fill="#17140f"/><rect x="6" y="3" width="28" height="54" rx="11" fill="#ff5c39" stroke="#17140f" stroke-width="3"/><path d="M11 36h18l-2 9H13z" fill="#fbf8f1" stroke="#17140f" stroke-width="2.4" stroke-linejoin="round"/><path d="M13 17h14l1 7H12z" fill="#fbf8f1" stroke="#17140f" stroke-width="2.4" stroke-linejoin="round"/><circle cx="13" cy="53" r="2" fill="#ffd447"/><circle cx="27" cy="53" r="2" fill="#ffd447"/>';
+const FLAG = '<path d="M8 4v32" stroke="#17140f" stroke-width="3.5" stroke-linecap="round"/><path d="M8 5h22l-5 7 5 7H8z" fill="#ff5c39" stroke="#17140f" stroke-width="3" stroke-linejoin="round"/>';
+
+function Chip({ label, strong }: { label: string; strong?: boolean }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ paddingHorizontal: 10, paddingVertical: 2, borderRadius: 12, backgroundColor: strong ? c.ink : c.fill }}>
+      <T size={13} lh={18} w={700} color={strong ? c.onink : 'ink'}>{label}</T>
+    </View>
+  );
+}
+
+/** Two rings that swell and fade behind the traveler. Still when motion is reduced. */
+function Glow({ color }: { color: string }) {
+  const reduce = useReducedMotion();
+  const a = useSharedValue(0);
+  const b = useSharedValue(0);
+  useEffect(() => {
+    if (reduce) return;
+    a.value = withRepeat(withTiming(1, { duration: 1800 }), -1, false);
+    b.value = withDelay(900, withRepeat(withTiming(1, { duration: 1800 }), -1, false));
+    return () => { cancelAnimation(a); cancelAnimation(b); };
+  }, [reduce, a, b]);
+  const ra = useAnimatedStyle(() => ({ opacity: 0.55 * (1 - a.value), transform: [{ scale: 0.8 + a.value * 1.5 }] }));
+  const rb = useAnimatedStyle(() => ({ opacity: 0.55 * (1 - b.value), transform: [{ scale: 0.8 + b.value * 1.5 }] }));
+  const ring = { position: 'absolute' as const, left: 4, top: 4, width: 48, height: 48, borderRadius: 24, backgroundColor: color };
+  return (
+    <>
+      <Animated.View style={[ring, reduce ? { opacity: 0.35, transform: [{ scale: 1.3 }] } : ra]} />
+      {reduce ? null : <Animated.View style={[ring, rb]} />}
+    </>
+  );
+}
+
+/** The runner or the car, moving in place: the runner bobs and rocks, the car hums. */
+function Mover({ kind, deg }: { kind: Traveler; deg: number }) {
+  const { c } = useTheme();
+  const reduce = useReducedMotion();
+  const v = useSharedValue(0);
+  useEffect(() => {
+    if (reduce) return;
+    v.value = withRepeat(withSequence(withTiming(1, { duration: kind === 'car' ? 90 : 260 }), withTiming(0, { duration: kind === 'car' ? 90 : 260 })), -1, false);
+    return () => cancelAnimation(v);
+  }, [reduce, kind, v]);
+  const run = useAnimatedStyle(() => ({ transform: [{ translateY: -3 * v.value }, { rotate: `${-7 + 14 * v.value}deg` }] }));
+  const hum = useAnimatedStyle(() => ({ transform: [{ rotate: `${deg}deg` }, { translateX: (v.value - 0.5) * 1.2 }] }));
+  if (kind === 'car') {
+    return <Animated.View style={[{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }, reduce ? { transform: [{ rotate: `${deg}deg` }] } : hum]}><Art xml={CAR} w={28} h={42} viewBox="0 0 40 60" /></Animated.View>;
+  }
+  return (
+    <View style={{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: c.card, borderWidth: 2.5, borderColor: c.ink, alignItems: 'center', justifyContent: 'center' }}>
+        <Animated.View style={reduce ? undefined : run}><Art xml={RUNNER} w={24} h={28} viewBox="0 0 60 70" /></Animated.View>
+      </View>
+    </View>
+  );
+}
+
+/** The button on the road for one stop. It ticks the habit, and pops when it turns done. */
+function StopDot({ h, phase, mark, p, onTick }: { h: Habit; phase: Phase; mark: DoneMark; p: Pt; onTick: () => void }) {
+  const { c } = useTheme();
+  const done = phase === 'done';
+  const now = phase === 'now';
+  const pop = useSharedValue(1);
+  const [was, setWas] = useState(done);
+  useEffect(() => {
+    if (done === was) return;
+    setWas(done);
+    if (done) pop.value = withSequence(withTiming(1.4, { duration: 130 }), withSpring(1, { damping: 9 }));
+  }, [done, was, pop]);
+  const st = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
+  const size = now ? 36 : 32;
+  return (
+    <Pressable onPress={onTick} hitSlop={4} accessibilityRole="checkbox" accessibilityState={{ checked: done }} accessibilityLabel={`${done ? 'Untick' : 'Tick'} ${h.name}`}
+      style={{ position: 'absolute', left: p.x - 24, top: p.y - 24, width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+      <Animated.View style={[{ width: size, height: size, borderRadius: size / 2, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center',
+        borderColor: phase === 'missed' ? c.sub : c.ink, borderStyle: phase === 'missed' ? 'dashed' : 'solid',
+        backgroundColor: done && mark === 'check' ? '#8fe0b0' : c.card }, st]}>
+        {done ? (mark === 'flame' ? <Flame size={20} lit /> : <Icon name="check" size={18} color="#17140f" sw={2.6} />) : null}
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+/** The card beside a stop. Opens the habit. */
+function StopCard({ h, phase, nowMin, days, onOpen, onHeight }: { h: Habit; phase: Phase; nowMin: number; days: number; onOpen: () => void; onHeight: (v: number) => void }) {
+  const { c } = useTheme();
+  const done = phase === 'done';
+  const now = phase === 'now';
+  const range = rangeText(h);
+  const len = spanText(spanOf(h));
+  const status = phase === 'missed' ? 'Missed. Still counts if you tick it.' : now ? `ends in ${spanText(endOf(h) - nowMin)}` : phase === 'next' ? `in ${spanText(h.time - nowMin)}` : null;
+  const pct = ((nowMin - h.time) / Math.max(1, spanOf(h))) * 100;
+  const label = `${h.name}, ${range}, ${len}, ${plural(days, 'day')} streak${done ? ', done' : phase === 'missed' ? ', missed' : now ? ', now' : phase === 'next' ? ', next' : ''}`;
+  return (
+    <View onLayout={(e) => onHeight(e.nativeEvent.layout.height)} style={{ paddingLeft: COL, paddingBottom: 12, minHeight: GUESS, opacity: phase === 'missed' ? 0.7 : 1 }}>
+      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={label}
+        style={({ pressed }) => ({ minHeight: 64, padding: 12, borderRadius: 22, gap: 4, backgroundColor: now ? c.card : done ? c.fill : c.card,
+          borderWidth: now ? 2.5 : 1.5, borderColor: now ? c.ink : c.line, transform: [{ scale: pressed ? 0.98 : 1 }],
+          ...(now ? { boxShadow: `3px 3px 0px ${c.ink}` } : null) })}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 }}>
+              {now ? <Chip label="Now" strong /> : phase === 'next' ? <Chip label="Next" /> : null}
+              <T size={now ? 19 : 17} lh={now ? 24 : 22} w={now || phase === 'next' ? 700 : 600} style={{ flexShrink: 1 }}>{h.name}</T>
+            </View>
+            <T size={14} lh={19} color="sub">{`${range}, ${len}`}</T>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Flame size={22} lit={done} />
+            <T w={600} color={done ? 'ink' : 'sub'} style={{ minWidth: 20 }}>{String(days)}</T>
+          </View>
+        </View>
+        {now ? <Track pct={pct} color={c.tint} h={6} /> : null}
+        {status ? <T size={14} lh={19} w={now ? 600 : 400} color={now ? 'ink' : 'sub'}>{status}</T> : null}
+      </Pressable>
+    </View>
+  );
+}
+
+export type RoadStop = { h: Habit; phase: Phase; days: number };
+
+/**
+ * The day as a road. It runs from a start gate through every stop to a finish flag. The part
+ * already travelled is coloured, and a runner or a car sits where the clock is.
+ */
+export function Road({ stops, nowMin, traveler, mark, onTick, onOpen, onTraveler }: {
+  stops: readonly RoadStop[]; nowMin: number; traveler: Traveler; mark: DoneMark;
+  onTick: (id: string) => void; onOpen: (id: string) => void; onTraveler: () => void;
+}) {
+  const { c } = useTheme();
+  const [heights, setHeights] = useState<Record<string, number>>({});
+  const setHeight = (id: string, v: number) => setHeights((m) => (Math.abs((m[id] ?? 0) - v) < 1 ? m : { ...m, [id]: v }));
+
+  const geo = useMemo(() => {
+    let y = GATE;
+    const pts: Pt[] = [{ x: COL / 2, y: 10 }];
+    stops.forEach((s, i) => {
+      pts.push({ x: i % 2 === 0 ? LEFT : RIGHT, y: y + STOP_Y });
+      y += heights[s.h.id] ?? GUESS;
+    });
+    pts.push({ x: COL / 2, y: y + FINISH - 34 });
+    return { pts, total: y + FINISH, segs: segments(pts) };
+  }, [stops, heights]);
+
+  const pos = travel(stops.map((s) => s.h), nowMin);
+  const seg = geo.segs[pos.k] ?? geo.segs[0]!;
+  const here = at(seg, pos.t);
+  const done = pathOf([...geo.segs.slice(0, pos.k), head(seg, pos.t)]);
+  const all = pathOf(geo.segs);
+  const allDone = stops.length > 0 && stops.every((s) => s.phase === 'done');
+  const last = stops[stops.length - 1];
+
+  return (
+    <View style={{ minHeight: geo.total }}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0 }}>
+        <Svg width={COL} height={geo.total}>
+          <Path d={all} stroke={c.ink} strokeWidth={ROAD + 5} strokeLinecap="round" fill="none" />
+          <Path d={all} stroke={c.fill} strokeWidth={ROAD} strokeLinecap="round" fill="none" />
+          <Path d={done} stroke={c.tint} strokeWidth={ROAD} strokeLinecap="round" fill="none" />
+          <Path d={all} stroke={c.ink} strokeOpacity={0.45} strokeWidth={2} strokeDasharray="3 9" strokeLinecap="round" fill="none" />
+          <Circle cx={COL / 2} cy={10} r={6} fill={c.ink} />
+        </Svg>
+      </View>
+
+      <View style={{ height: GATE, paddingLeft: COL, justifyContent: 'center' }}>
+        <T size={13} lh={18} w={700} color="sub">{stops[0] ? `Start, ${formatTime(stops[0].h.time)}` : 'Start'}</T>
+      </View>
+      {stops.map((s) => (
+        <StopCard key={s.h.id} h={s.h} phase={s.phase} nowMin={nowMin} days={s.days} onOpen={() => onOpen(s.h.id)} onHeight={(v) => setHeight(s.h.id, v)} />
+      ))}
+      <View style={{ height: FINISH, paddingLeft: COL, justifyContent: 'center' }}>
+        <T w={700}>{allDone ? 'Finish. Every stop done.' : 'Finish'}</T>
+        {last ? <T size={14} lh={19} color="sub">{`Day ends ${formatTime(endOf(last.h))}`}</T> : null}
+      </View>
+      <View pointerEvents="none" style={{ position: 'absolute', left: COL / 2 - 6, top: geo.total - 34 - 34 }}><Art xml={FLAG} w={34} h={40} viewBox="0 0 34 40" /></View>
+
+      {stops.map((s, i) => <StopDot key={s.h.id} h={s.h} phase={s.phase} mark={mark} p={geo.pts[i + 1]!} onTick={() => onTick(s.h.id)} />)}
+
+      <Pressable onPress={onTraveler} accessibilityRole="button" accessibilityLabel={`Now ${formatTime(nowMin)}`} accessibilityHint="Says where your day stands."
+        style={{ position: 'absolute', left: here.x - 28, top: here.y - 28, width: 56, alignItems: 'center' }}>
+        <View style={{ width: 56, height: 56 }}>
+          <Glow color={c.tint} />
+          <Mover kind={traveler} deg={here.deg} />
+        </View>
+        <View style={{ marginTop: -4, paddingHorizontal: 7, paddingVertical: 1, borderRadius: 10, backgroundColor: c.ink, width: 104, alignItems: 'center', marginHorizontal: -24 }}>
+          <T size={12} lh={16} w={700} color={c.onink} maxFontSizeMultiplier={1.2}>{`Now ${formatTime(nowMin)}`}</T>
+        </View>
+      </Pressable>
+    </View>
+  );
+}

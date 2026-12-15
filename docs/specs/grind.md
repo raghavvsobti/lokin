@@ -176,3 +176,16 @@ Android 14 and later switch exact alarms off for new installs, so pings fell bac
 | PING-Health-02 | P1 | component | Sample data on | Open | Says alarms and pings are paused |
 | PING-Health-03 | P1 | component | Battery saver on | Tap Allow it | The phone asks to let lokin run in the background |
 | PING-Health-04 | P2 | component | Several problems | Today | Only the worst one shows |
+
+## The road and the launcher tiles (15 Dec 2026)
+
+The grind is a routine, so the day is drawn as a road: start gate, one stop per habit in time order, finish flag. The part already travelled is coloured. A runner or a car sits where the clock is, with a glow, and says where the day stands when tapped. A finished stop shows a flame or a check. Both choices live in Road style (store `grind` v2). Quick actions are launcher tiles: a coloured sticker each, one-tap logs first with a bolt.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| GRIND-Road-01 | P1 | unit | Points down the page | Build the road | One bend per gap, through every point |
+| GRIND-Road-02 | P2 | unit | A bend | Heading | Straight down at a stop, leaning in the bend |
+| GRIND-Road-03 | P1 | unit | A day of stops and a clock | Place the traveler | It leaves a stop as it starts and never covers a stop |
+| GRIND-Road-04 | P1 | unit | The same | Where line | Names the stop and the time left, or the next stop |
+| GRIND-Road-10 | P1 | component | The grind at 10:20 | Tap the traveler | A toast says where the day stands |
+| GRIND-Road-11 | P1 | component | Road style | Pick Car and Check | Both are saved |

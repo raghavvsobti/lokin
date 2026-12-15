@@ -6,8 +6,10 @@ import { DragRows } from '@/features/habits/DragRows';
 import { phases } from '@/features/habits/span';
 import { useHabits } from '@/features/habits/store';
 import { dayState, habitStreak, isDone, isPaused, isSkipped, scheduledOn } from '@/features/habits/streak';
-import { dayLine, markerIndex, rangeText } from '@/features/habits/timeline';
-import { NowMarker, TimelineRow } from '@/features/habits/Timeline';
+import { MARKS, TRAVELERS, useGrindLook, type DoneMark, type Traveler } from '@/features/habits/look';
+import { Road } from '@/features/habits/Road';
+import { whereLine } from '@/features/habits/road';
+import { dayLine } from '@/features/habits/timeline';
 import { daysText } from '@/features/today/dates';
 import { useToday } from '@/features/today/store';
 import { formatTime, plural } from '@/lib/format';
@@ -15,9 +17,12 @@ import { haptic } from '@/lib/haptics';
 import { go } from '@/lib/routes';
 import { minOf, useDayKey, useNow } from '@/lib/time';
 import { HERO } from '@/theme';
-import { Btn, Card, EmptyState, Group, Header, Hero, IconBtn, Note, Screen, Section, T, Track } from '@/ui';
+import { Btn, Card, EmptyState, Group, Header, Hero, IconBtn, Note, Pills, Screen, Section, Sheet, T, Track, toast } from '@/ui';
 
 /** Artboard: design/screens/Routine.dc.html */
+
+const TRAVELER_LABEL: Record<Traveler, string> = { runner: 'Runner', car: 'Car' };
+const MARK_LABEL: Record<DoneMark, string> = { flame: 'Flame', check: 'Check' };
 
 export default function Routine() {
   const habits = useHabits((s) => s.habits);
@@ -32,6 +37,11 @@ export default function Routine() {
   const day = useDayKey();
   const nowMin = minOf(useNow());
   const [reorder, setReorder] = useState(false);
+  const [style, setStyle] = useState(false);
+  const traveler = useGrindLook((s) => s.traveler);
+  const mark = useGrindLook((s) => s.mark);
+  const setTraveler = useGrindLook((s) => s.setTraveler);
+  const setMark = useGrindLook((s) => s.setMark);
   const hist = useMemo(() => ({ habits, ticks, skips, snapshots, target }), [habits, ticks, skips, snapshots, target]);
 
   const moveAnnounced = (from: number, to: number) => {
@@ -51,7 +61,6 @@ export default function Routine() {
   const doneIds = useMemo(() => new Set(today.filter((h) => isDone(hist, h.id, day)).map((h) => h.id)), [today, hist, day]);
   const phase = useMemo(() => phases(today, doneIds, nowMin), [today, doneIds, nowMin]);
   const lit = dayState(hist, day, modes) === 'lit';
-  const mark = markerIndex(today, nowMin);
 
   const reason = (h: (typeof habits)[number]) => {
     if (isSkipped(hist, h.id, day)) return 'Skipped today';
@@ -108,17 +117,8 @@ export default function Routine() {
       </Hero>
 
       {today.length ? (
-        <View>
-          {today.map((h, i) => (
-            <View key={h.id}>
-              {i === mark ? <NowMarker nowMin={nowMin} first={i === 0} last={false} /> : null}
-              <TimelineRow h={h} phase={phase.get(h.id) ?? 'later'} nowMin={nowMin} days={habitStreak(hist, h, modes, day)}
-                first={i === 0 && mark !== 0} last={i === today.length - 1 && mark !== today.length}
-                onTick={() => tick(h.id)} onOpen={() => go('Habit', { id: h.id })} />
-            </View>
-          ))}
-          {mark === today.length ? <NowMarker nowMin={nowMin} first={false} last /> : null}
-        </View>
+        <Road stops={today.map((h) => ({ h, phase: phase.get(h.id) ?? 'later', days: habitStreak(hist, h, modes, day) }))} nowMin={nowMin} traveler={traveler} mark={mark}
+          onTick={tick} onOpen={(id) => go('Habit', { id })} onTraveler={() => toast(whereLine(today, nowMin))} />
       ) : null}
 
       {off.length ? (
@@ -128,8 +128,21 @@ export default function Routine() {
         </>
       ) : null}
 
-      <Btn kind="s" label="Reorder" onPress={() => setReorder(true)} />
-      <Note>Missed one? It still counts if you tick it.</Note>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <View style={{ flexGrow: 1 }}><Btn kind="s" label="Add a stop" onPress={() => go('HabitAdd')} /></View>
+        <View style={{ flexGrow: 1 }}><Btn kind="s" label="Road style" onPress={() => setStyle(true)} /></View>
+        <View style={{ flexGrow: 1 }}><Btn kind="s" label="Reorder" onPress={() => setReorder(true)} /></View>
+      </View>
+      <Note>Tap a stop on the road to tick it. Missed one? It still counts if you tick it.</Note>
+      <Sheet open={style} onClose={() => setStyle(false)} title="Road style">
+        <View style={{ gap: 12 }}>
+          <T w={600}>Who travels</T>
+          <Pills options={TRAVELERS.map((t) => TRAVELER_LABEL[t])} value={TRAVELER_LABEL[traveler]} onChange={(v) => setTraveler(TRAVELERS.find((t) => TRAVELER_LABEL[t] === v) ?? 'runner')} />
+          <T w={600}>A finished stop shows</T>
+          <Pills options={MARKS.map((m) => MARK_LABEL[m])} value={MARK_LABEL[mark]} onChange={(v) => setMark(MARKS.find((m) => MARK_LABEL[m] === v) ?? 'flame')} />
+          <Btn label="Done" onPress={() => setStyle(false)} />
+        </View>
+      </Sheet>
       {archived.length ? <ArchivedList archived={archived} restore={restore} /> : null}
     </Screen>
   );

@@ -18,6 +18,7 @@ import './glow/store';
 import './goals/store';
 import './grow/store';
 import './gym/store';
+import './habits/look';
 import './habits/store';
 import './home/store';
 import './journal/store';

@@ -118,3 +118,23 @@ describe('Routine timeline', () => {
     expect(screen.getByText('9:00 to 9:30 am, 30 min')).toBeTruthy();
   });
 });
+
+describe('Routine road', () => {
+  it('GRIND-Road-10 tapping the traveler says where the day stands', async () => {
+    setup();
+    const { ToastHost } = require('@/ui');
+    await renderScreen(<><Routine /><ToastHost /></>);
+    await fireEvent.press(screen.getByLabelText('Now 10:20 am'));
+    expect(await screen.findByText('Office. 7 h 40 min left.')).toBeTruthy();
+  });
+
+  it('GRIND-Road-11 Road style picks the traveler and what a finished stop shows', async () => {
+    setup();
+    const { useGrindLook } = require('@/features/habits/look');
+    await renderScreen(<Routine />);
+    await fireEvent.press(screen.getByText('Road style'));
+    await fireEvent.press(screen.getByText('Car'));
+    await fireEvent.press(screen.getByText('Check'));
+    expect(useGrindLook.getState()).toMatchObject({ traveler: 'car', mark: 'check' });
+  });
+});

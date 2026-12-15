@@ -76,7 +76,7 @@ test('START-Login-07, START-Demo-13 and START-Demo-11 sample data shows the artb
     .poll(async () => JSON.parse((await page.evaluate(() => localStorage.getItem('lokin.settings'))) ?? '{}').state?.demo, { timeout: 5_000 })
     .toBe(true);
   await page.getByRole('button', { name: 'Profile and settings' }).click();
-  await page.getByText('Sample data').last().click();
+  await page.getByText('Sample data', { exact: true }).last().click();
   await expect(page.getByText('Anything you added while trying it goes too.')).toBeVisible();
   await page.getByRole('button', { name: 'Remove sample data' }).click();
   await expect(page).toHaveURL(/\/$/);

@@ -8,7 +8,7 @@ test('START-Demo-11 Try with sample data, then Sample data off and confirm, leav
   await page.getByText('Try with sample data').click();
   await expect(page.getByRole('link', { name: /^Streak, 24 days/ })).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Profile and settings' }).click();
-  await page.getByText('Sample data').last().click();
+  await page.getByText('Sample data', { exact: true }).last().click();
   await expect(page.getByText('Remove sample data?')).toBeVisible();
   await page.getByRole('button', { name: 'Remove sample data' }).click();
   await expect(page).toHaveURL(/\/$/);

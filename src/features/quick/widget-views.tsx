@@ -7,8 +7,8 @@ import { WIDGET_COLORS, cellsOf, rowsOf, type WidgetCell, type WidgetDef } from 
 type Colors = (typeof WIDGET_COLORS)['light'] | (typeof WIDGET_COLORS)['dark'];
 
 /** A 24x24 line icon from the app's icon set as an SVG string. */
-export function iconSvg(name: WidgetCell['icon'], color: string): string {
-  return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
+export function iconSvg(name: WidgetCell['icon'], color: string, d?: string): string {
+  return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d ?? ICONS[name]}</svg>`;
 }
 
 function Cell({ cell, c }: { cell: WidgetCell; c: Colors }) {
@@ -17,8 +17,8 @@ function Cell({ cell, c }: { cell: WidgetCell; c: Colors }) {
       clickAction="OPEN_URI" clickActionData={{ uri: cell.uri }} accessibilityLabel={cell.label}
       style={{ flex: 1, height: 'match_parent', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', backgroundColor: c.cell, borderRadius: 18, borderWidth: 1, borderColor: c.line }}
     >
-      <FlexWidget style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
-        <SvgWidget svg={iconSvg(cell.icon, '#17140f')} style={{ width: 22, height: 22 }} />
+      <FlexWidget style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: cell.tone as `#${string}`, borderWidth: 2, borderColor: '#17140f', alignItems: 'center', justifyContent: 'center' }}>
+        <SvgWidget svg={iconSvg(cell.icon, '#17140f', cell.d)} style={{ width: 22, height: 22 }} />
       </FlexWidget>
       <TextWidget text={cell.short} style={{ fontSize: 12, fontWeight: '600', color: c.ink, marginTop: 4 }} />
     </FlexWidget>

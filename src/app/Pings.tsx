@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
 import { readBattery, request } from '@/features/auth/perms';
-import { useNudges, type HabitLead } from '@/features/nudges/store';
+import { useNudges, type HabitLead, type WordTimes } from '@/features/nudges/store';
 import { pingCheck, testPingLine } from '@/features/shell/pingcheck';
 import { QuietHoursSheet, quietLine } from '@/features/shell/QuietHours';
 import { formatDay, formatTime } from '@/lib/format';
@@ -27,7 +27,7 @@ const SUB: Record<PingRowId, string> = {
   boost: 'A random line to keep you going, a few times a day',
   habits: 'Before each habit starts, and when your streak needs you',
   journal: 'In the evening, if today has no page',
-  words: 'A new word to play, once a day',
+  words: 'Word reminders, 3 a day',
   refill: 'When something runs low',
   sip: 'Before your last-cup time',
   recap: 'Weekly and monthly',
@@ -40,6 +40,9 @@ const SUB: Record<PingRowId, string> = {
 const LEAD_NAMES = ['Off', '5 min', '10 min'] as const;
 const LEAD_OF: Record<(typeof LEAD_NAMES)[number], HabitLead> = { Off: 0, '5 min': 5, '10 min': 10 };
 const leadName = (n: HabitLead) => LEAD_NAMES.find((k) => LEAD_OF[k] === n) ?? '10 min';
+
+const TIMES_NAMES = ['1', '3', '4'] as const;
+const timesLine = (n: WordTimes) => `Word reminders, ${n} a day`;
 
 const GROUPS: { title: string; ids: PingRowId[] }[] = [
   { title: 'Your day', ids: ['habits', 'medicine', 'water', 'checkin', 'sip', 'manifest', 'journal', 'words', 'boost'] },
@@ -59,7 +62,8 @@ export default function Pings() {
   const quietToMin = useSettings((s) => s.quietToMin);
   const habitLead = useNudges((s) => s.habitLead);
   const journalAt = useNudges((s) => s.journalAt);
-  const { setHabitLead, setJournalAt } = useNudges.getState();
+  const wordTimes = useNudges((s) => s.wordTimes);
+  const { setHabitLead, setJournalAt, setWordTimes } = useNudges.getState();
   const status = useNotifyStatus();
   const [battery, setBattery] = useState(() => { const b = readBattery(); return b === 'blocked' ? 'denied' as const : b; });
   const waterLine = useStat('water.reminderLine');
@@ -98,7 +102,7 @@ export default function Pings() {
   const testPing = async () => toast(testPingLine(await sendTestPing()));
 
   const rowOn = (id: PingRowId) => PING_ROWS.find((r) => r.id === id)!.kinds.some((k) => on[k]);
-  const sub = (id: PingRowId) => (blocked ? 'Allow notifications first' : id === 'water' ? (waterLine ?? SUB.water) : SUB[id]);
+  const sub = (id: PingRowId) => (blocked ? 'Allow notifications first' : id === 'water' ? (waterLine ?? SUB.water) : id === 'words' ? timesLine(wordTimes) : SUB[id]);
 
   const fix = checks.some((r) => !r.ok);
   const groups = [...GROUPS.map((g) => ({ title: g.title, rows: g.ids.flatMap((id) => PING_ROWS.filter((r) => r.id === id)) }))];
@@ -162,6 +166,13 @@ export default function Pings() {
             <T size={14} lh={19} color="sub">How long before it starts</T>
           </View>
           <Pills options={LEAD_NAMES} value={leadName(habitLead)} onChange={(v) => void retime(() => setHabitLead(LEAD_OF[v]))} />
+        </Card>
+        <Card padH={16} padV={12} style={{ gap: 10 }}>
+          <View>
+            <T lh={22}>Vocabulary reminders a day</T>
+            <T size={14} lh={19} color="sub">New word, recall, sentence, check</T>
+          </View>
+          <Pills options={TIMES_NAMES} value={String(wordTimes) as (typeof TIMES_NAMES)[number]} onChange={(v) => void retime(() => setWordTimes(Number(v) as WordTimes))} />
         </Card>
         <Card padH={16} padV={2}>
           <Pressable onPress={() => void retime(() => setJournalAt(journalAt === null ? 1260 : null))} accessibilityRole="switch" accessibilityLabel={`Journal reminder, ${journalAt === null ? 'off' : 'on'}`} accessibilityState={{ checked: journalAt !== null }}

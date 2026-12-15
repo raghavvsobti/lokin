@@ -132,13 +132,15 @@ describe('journal reminder', () => {
 });
 
 describe('word game reminder', () => {
-  it('NUDGE-15 a fresh install pings at 1 pm with that day\'s words', () => {
+  it('NUDGE-15 with one a day, a fresh install pings at 1 pm with that day\'s words', () => {
+    useNudges.getState().setWordTimes(1);
     const [p] = ping('words:drop:');
     expect(p.at).toBe(clock(TODAY, 780));
     expect(p.title).toBe("Today's word is waiting");
   });
 
   it('NUDGE-16 once today\'s words are played, today is quiet and tomorrow rings', () => {
+    useNudges.getState().setWordTimes(1);
     useWords.getState().ensureDrop(TODAY);
     const d = useWords.getState().drops.find((x) => x.day === TODAY)!;
     d.words.forEach((w) => useWords.getState().handle(TODAY, w.word, 'new'));
@@ -147,6 +149,7 @@ describe('word game reminder', () => {
   });
 
   it('NUDGE-17 a person who chose another drop time keeps it', () => {
+    useNudges.getState().setWordTimes(1);
     useWords.getState().setDropMin(480);
     expect(ping('words:drop:')[0].at).toBe(clock(TODAY, 480));
   });

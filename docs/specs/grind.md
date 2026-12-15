@@ -231,3 +231,26 @@ Each stop card carries a picture guessed from its name, on a tile in the sky col
 | ID | P | Level | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
 | LOCK-Wait-01 | P1 | component | App lock on | Toggle Wait a minute before locking | Locks after 1 minute away, or at once when off |
+
+## Vocabulary reminders (15 Dec 2026)
+
+Vocabulary reminders ring 3 times a day by default, or 1 or 4 (set in Pings, Timing). The first slot is the word itself and keeps the usual rule of only ringing while the day's words are open. The later slots (recall, use it, quick check) ring even after the words are handled, for today and the next 2 days, and are skipped inside quiet hours. With 1 a day the single drop works as before.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| VOCAB-01 | P1 | unit | Default setting, 8 am | Plan | Pings at 10:00, 2:30 pm, 7:00 pm with word and meaning |
+| VOCAB-02 | P1 | unit | 4 a day | Plan | Four pings, the fourth opens the check |
+| VOCAB-03 | P1 | unit | 1 a day | Plan | The old single drop and copy |
+| VOCAB-04 | P1 | unit | Words handled | Plan | First slot gone, repeats stay |
+| VOCAB-05 | P1 | unit | A slot in quiet hours | Plan | That slot is dropped, not moved |
+| VOCAB-06 | P2 | unit | 3 a day | Plan | Repeats for 3 days, first slot for 7 |
+| VOCAB-07 | P1 | unit | 3 pm | Plan | Only the 7:00 pm ping remains today |
+| VOCAB-08 | P2 | unit | Two words in a day | Plan | Words rotate across the slots |
+| VOCAB-09 | P2 | unit | No words | Plan | No pings |
+| VOCAB-10 | P1 | component | Pings screen | Press 4 then 1 | Setting written, row line follows |
+| VOCAB-11 | P3 | unit | A long meaning | Plan | Cut near 90 characters at a word end |
+| VOCAB-12 | P1 | unit | A drop with no words | Plan | No error, the next day is still planned |
+| VOCAB-13 | P1 | unit | 4 a day | Plan | The check opens WordCheck only for a due bank word |
+| VOCAB-14 | P1 | unit | Quiet hours push the first slot late | Plan | Later slots at or before that time are dropped |
+| VOCAB-15 | P2 | unit | First word handled | Plan | The first slot names the first open word |
+| VOCAB-16 | P2 | component | Setting is 3 | Open Dictionary | A note replaces Drop time |

@@ -11,6 +11,7 @@ import { create, live } from '@/lib/record';
 import { registry } from '@/lib/registry';
 import { dayKey } from '@/lib/time';
 import { ToastHost } from '@/ui';
+import { useNudges } from '@/features/nudges/store';
 import { useTestClock } from '../clock';
 import { queuePicked, wallDate } from '../mocks';
 import { act, fireEvent, renderScreen, screen, waitFor } from '../render';
@@ -261,6 +262,7 @@ describe('Dictionary (Word bank)', () => {
     expect(screen.queryByPlaceholderText(/any word/i)).toBeNull();
   });
   it('LEARN-Dictionary-07 picking 9:30 am on Drop time sets 570 minutes and stays on the screen', async () => {
+    useNudges.getState().setWordTimes(1);
     queuePicked(wallDate(2026, 12, 10, 570));
     await renderScreen(<Dictionary />);
     expect(useWords.getState().prefs.dropMin).toBe(780);
@@ -271,6 +273,14 @@ describe('Dictionary (Word bank)', () => {
     expect(router.navigate).not.toHaveBeenCalled();
     expect(router.replace).not.toHaveBeenCalled();
   });
+  it('VOCAB-16 with 3 a day the Dictionary shows a note in place of Drop time', async () => {
+    useNudges.getState().setWordTimes(3);
+    await renderScreen(<Dictionary />);
+    expect(screen.queryByLabelText(/^Drop time, /)).toBeNull();
+    expect(screen.getByText('Reminders come 3 times a day. Change that in Pings.')).toBeTruthy();
+    useNudges.getState().setWordTimes(1);
+  });
+
   it('LEARN-Dictionary-08 Words a day picks 1 straight from 5 with no wrap', async () => {
     useWords.getState().setPerDay(5);
     await renderScreen(<Dictionary />);

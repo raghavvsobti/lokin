@@ -104,6 +104,19 @@ describe('Pings', () => {
     expect(recon).toHaveBeenCalledTimes(3);
   });
 
+  it('VOCAB-10 the vocabulary pills write the setting and the words row says so', async () => {
+    await renderScreen(<Pings />);
+    expect(screen.getByText('Vocabulary reminders a day')).toBeTruthy();
+    expect(screen.getByText('Word reminders, 3 a day')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: '4' }));
+    expect(useNudges.getState().wordTimes).toBe(4);
+    expect(screen.getByText('Word reminders, 4 a day')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: '1' }));
+    expect(useNudges.getState().wordTimes).toBe(1);
+    expect(screen.getByText('Word reminders, 1 a day')).toBeTruthy();
+    expect(recon).toHaveBeenCalledTimes(2);
+  });
+
   it('NUDGE-25 the journal reminder switch turns the time off and on, and shows the time field', async () => {
     await renderScreen(<Pings />);
     expect(screen.getByText('Only if today has no page')).toBeTruthy();

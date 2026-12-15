@@ -9,6 +9,7 @@ import { Stats, Strong } from '@/features/cards/parts';
 import { inLabel } from '@/features/cards/srs';
 import { search, type Level } from '@/features/words/list';
 import { dueWords, lockedIn, useWords, wordInfo } from '@/features/words/store';
+import { useNudges } from '@/features/nudges/store';
 import { F, useTheme } from '@/theme';
 import { Btn, Card, Field, Group, Header, Icon, Note, Pills, Screen, Section, Sheet, T, TimeField, toast } from '@/ui';
 
@@ -23,6 +24,7 @@ export default function Dictionary() {
   const { c } = useTheme();
   const bank = useWords((s) => s.bank);
   const prefs = useWords((s) => s.prefs);
+  const wordTimes = useNudges((s) => s.wordTimes);
   const { toggleSave, restoreSave, setLevel, setPerDay, setDropMin, addCustom } = useWords.getState();
   const [q, setQ] = useState('');
   const [all, setAll] = useState(false);
@@ -109,7 +111,9 @@ export default function Dictionary() {
       )}
 
       <Group rows={[levelRow, perDayRow]} />
-      <TimeField label="Drop time" value={prefs.dropMin} onChange={setDropMin} />
+      {wordTimes === 1
+        ? <TimeField label="Drop time" value={prefs.dropMin} onChange={setDropMin} />
+        : <Note>{`Reminders come ${wordTimes} times a day. Change that in Pings.`}</Note>}
       <Note>The word list works offline.</Note>
 
       <Sheet open={sheet === 'level'} onClose={() => setSheet(null)} title="Level">

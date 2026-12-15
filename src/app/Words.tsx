@@ -72,7 +72,7 @@ export default function Words() {
       {!prefs.askedPing ? (
         <Hero bg={HERO.sky} pad={18}>
           <T size={20} lh={26} w={600} title>Get a daily word ping?</T>
-          <T size={15} lh={20} color="sub" style={{ marginTop: 4, marginBottom: 12 }}>It names the day's words at your drop time.</T>
+          <T size={15} lh={20} color="sub" style={{ marginTop: 4, marginBottom: 12 }}>It comes a few times a day so the word sticks.</T>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Btn label="Not now" kind="s" style={{ flex: 1 }} onPress={() => answer(false)} />
             <Btn label="Yes" style={{ flex: 1 }} onPress={() => answer(true)} />

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
-import Svg, { Circle, Path } from 'react-native-svg';
 
 import { endOf, spanOf, type Phase } from '@/features/habits/span';
 import type { Habit } from '@/features/habits/types';
@@ -11,11 +10,13 @@ import { Art, Flame, Icon, T, Track } from '@/ui';
 
 import type { DoneMark, Traveler } from './look';
 import { at, head, pathOf, segments, travel, type Pt } from './road';
+import { scene as sceneOf, type Anchor } from './road-art';
+import { RoadArt } from './RoadArt';
 import { rangeText, spanText } from './timeline';
 
 /** The strip the road snakes in, left of the cards. */
-const COL = 96;
-const LEFT = 26;
+const COL = 102;
+const LEFT = 32;
 const RIGHT = 70;
 /** How far below a row's top its stop sits: level with the name. */
 const STOP_Y = 30;
@@ -23,7 +24,6 @@ const GATE = 34;
 const FINISH = 76;
 /** A row's height until it has been measured. */
 const GUESS = 104;
-const ROAD = 20;
 
 const RUNNER = '<circle cx="36" cy="12" r="8" fill="#17140f"/><path d="M33 23 26 40l10 8-4 15" fill="none" stroke="#17140f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 40 14 46 8 60" fill="none" stroke="#17140f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 26l11 7 9-5" fill="none" stroke="#ff5c39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M31 26 19 29l-4-9" fill="none" stroke="#ff5c39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>';
 // Seen from above, nose down, so it can turn with the road.
@@ -90,18 +90,27 @@ function StopDot({ h, phase, mark, p, onTick }: { h: Habit; phase: Phase; mark: 
   const { c } = useTheme();
   const done = phase === 'done';
   const now = phase === 'now';
+  const reduce = useReducedMotion();
   const pop = useSharedValue(1);
+  const burst = useSharedValue(1);
   const [was, setWas] = useState(done);
   useEffect(() => {
     if (done === was) return;
     setWas(done);
-    if (done) pop.value = withSequence(withTiming(1.4, { duration: 130 }), withSpring(1, { damping: 9 }));
-  }, [done, was, pop]);
+    if (done && !reduce) {
+      pop.value = withSequence(withTiming(1.4, { duration: 130 }), withSpring(1, { damping: 9 }));
+      burst.value = 0;
+      burst.value = withTiming(1, { duration: 620 });
+    }
+  }, [done, was, pop, burst, reduce]);
   const st = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
+  // A ring that flies out from the stop when it is ticked.
+  const ring = useAnimatedStyle(() => ({ opacity: 1 - burst.value, transform: [{ scale: 0.6 + burst.value * 2.2 }] }));
   const size = now ? 36 : 32;
   return (
     <Pressable onPress={onTick} hitSlop={4} accessibilityRole="checkbox" accessibilityState={{ checked: done }} accessibilityLabel={`${done ? 'Untick' : 'Tick'} ${h.name}`}
       style={{ position: 'absolute', left: p.x - 24, top: p.y - 24, width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', width: 34, height: 34, borderRadius: 17, borderWidth: 3, borderColor: '#ffd447' }, ring]} />
       <Animated.View style={[{ width: size, height: size, borderRadius: size / 2, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center',
         borderColor: phase === 'missed' ? c.sub : c.ink, borderStyle: phase === 'missed' ? 'dashed' : 'solid',
         backgroundColor: done && mark === 'check' ? '#8fe0b0' : c.card }, st]}>
@@ -112,7 +121,7 @@ function StopDot({ h, phase, mark, p, onTick }: { h: Habit; phase: Phase; mark: 
 }
 
 /** The card beside a stop. Opens the habit. */
-function StopCard({ h, phase, nowMin, days, extra, onOpen, onHold, onHeight }: { h: Habit; phase: Phase; nowMin: number; days: number; extra?: string; onOpen: () => void; onHold?: () => void; onHeight: (v: number) => void }) {
+function StopCard({ h, i, phase, nowMin, days, extra, onOpen, onHold, onHeight }: { h: Habit; i: number; phase: Phase; nowMin: number; days: number; extra?: string; onOpen: () => void; onHold?: () => void; onHeight: (v: number) => void }) {
   const { c } = useTheme();
   const done = phase === 'done';
   const now = phase === 'now';
@@ -120,9 +129,15 @@ function StopCard({ h, phase, nowMin, days, extra, onOpen, onHold, onHeight }: {
   const len = spanText(spanOf(h));
   const status = phase === 'missed' ? 'Missed. Still counts if you tick it.' : now ? `ends in ${spanText(endOf(h) - nowMin)}` : phase === 'next' ? `in ${spanText(h.time - nowMin)}` : null;
   const pct = ((nowMin - h.time) / Math.max(1, spanOf(h))) * 100;
+  // Cards slide in one after another the first time the road shows.
+  const reduce = useReducedMotion();
+  const inn = useSharedValue(reduce ? 1 : 0);
+  useEffect(() => { if (!reduce) inn.value = withDelay(Math.min(i, 8) * 70, withSpring(1, { damping: 16, stiffness: 140 })); }, [reduce, inn, i]);
+  const enter = useAnimatedStyle(() => ({ opacity: inn.value, transform: [{ translateX: (1 - inn.value) * 28 }] }));
   const label = `${h.name}, ${range}, ${len}${extra ? `, ${extra}` : ''}, ${plural(days, 'day')} streak${done ? ', done' : phase === 'missed' ? ', missed' : now ? ', now' : phase === 'next' ? ', next' : ''}`;
   return (
-    <View onLayout={(e) => onHeight(e.nativeEvent.layout.height)} style={{ paddingLeft: COL, paddingBottom: 12, minHeight: GUESS, opacity: phase === 'missed' ? 0.7 : 1 }}>
+    <View onLayout={(e) => onHeight(e.nativeEvent.layout.height)} style={{ paddingLeft: COL + 6, paddingBottom: 12, minHeight: GUESS, opacity: phase === 'missed' ? 0.7 : 1 }}>
+      <Animated.View style={enter}>
       <Pressable onPress={onOpen} onLongPress={onHold} accessibilityHint={onHold ? 'Hold for more' : undefined} accessibilityRole="button" accessibilityLabel={label}
         style={({ pressed }) => ({ minHeight: 64, padding: 12, borderRadius: 22, gap: 4, backgroundColor: now ? c.card : done ? c.fill : c.card,
           borderWidth: now ? 2.5 : 1.5, borderColor: now ? c.ink : c.line, transform: [{ scale: pressed ? 0.98 : 1 }],
@@ -144,6 +159,7 @@ function StopCard({ h, phase, nowMin, days, extra, onOpen, onHold, onHeight }: {
         {now ? <Track pct={pct} color={c.tint} h={6} /> : null}
         {status ? <T size={14} lh={19} w={now ? 600 : 400} color={now ? 'ink' : 'sub'}>{status}</T> : null}
       </Pressable>
+      </Animated.View>
     </View>
   );
 }
@@ -171,7 +187,12 @@ export function Road({ stops, nowMin, traveler, mark, onTick, onOpen, onHold, on
       y += heights[s.h.id] ?? GUESS;
     });
     pts.push({ x: COL / 2, y: y + FINISH - 34 });
-    return { pts, total: y + FINISH, segs: segments(pts) };
+    const total = y + FINISH;
+    // Which minute of the day each height stands for, so the sky behind matches the clock.
+    const anchors: Anchor[] = stops.map((s, i) => ({ min: s.h.time, y: pts[i + 1]!.y }));
+    const lastStop = stops[stops.length - 1];
+    if (lastStop) anchors.push({ min: Math.max(endOf(lastStop.h), lastStop.h.time), y: total });
+    return { pts, total, segs: segments(pts), scene: sceneOf(anchors, COL, total) };
   }, [stops, heights]);
 
   const pos = travel(stops.map((s) => s.h), nowMin);
@@ -184,23 +205,17 @@ export function Road({ stops, nowMin, traveler, mark, onTick, onOpen, onHold, on
 
   return (
     <View style={{ minHeight: geo.total }}>
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0 }}>
-        <Svg width={COL} height={geo.total}>
-          <Path d={all} stroke={c.ink} strokeWidth={ROAD + 5} strokeLinecap="round" fill="none" />
-          <Path d={all} stroke={c.fill} strokeWidth={ROAD} strokeLinecap="round" fill="none" />
-          <Path d={done} stroke={c.tint} strokeWidth={ROAD} strokeLinecap="round" fill="none" />
-          <Path d={all} stroke={c.ink} strokeOpacity={0.45} strokeWidth={2} strokeDasharray="3 9" strokeLinecap="round" fill="none" />
-          <Circle cx={COL / 2} cy={10} r={6} fill={c.ink} />
-        </Svg>
+      <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: 0, top: 0 }}>
+        <RoadArt width={COL} height={geo.total} all={all} done={done} scene={geo.scene} line={c.line} />
       </View>
 
-      <View style={{ height: GATE, paddingLeft: COL, justifyContent: 'center' }}>
+      <View style={{ height: GATE, paddingLeft: COL + 6, justifyContent: 'center' }}>
         <T size={13} lh={18} w={700} color="sub">{stops[0] ? `Start, ${formatTime(stops[0].h.time)}` : 'Start'}</T>
       </View>
-      {stops.map((s) => (
-        <StopCard key={s.h.id} h={s.h} phase={s.phase} nowMin={nowMin} days={s.days} extra={s.extra} onOpen={() => onOpen(s.h.id)} onHold={onHold ? () => onHold(s.h.id) : undefined} onHeight={(v) => setHeight(s.h.id, v)} />
+      {stops.map((s, i) => (
+        <StopCard key={s.h.id} i={i} h={s.h} phase={s.phase} nowMin={nowMin} days={s.days} extra={s.extra} onOpen={() => onOpen(s.h.id)} onHold={onHold ? () => onHold(s.h.id) : undefined} onHeight={(v) => setHeight(s.h.id, v)} />
       ))}
-      <View style={{ height: FINISH, paddingLeft: COL, justifyContent: 'center' }}>
+      <View style={{ height: FINISH, paddingLeft: COL + 6, justifyContent: 'center' }}>
         <T w={700}>{allDone ? 'Finish. Every stop done.' : 'Finish'}</T>
         {last ? <T size={14} lh={19} color="sub">{`Day ends ${formatTime(endOf(last.h))}`}</T> : null}
       </View>
@@ -211,7 +226,7 @@ export function Road({ stops, nowMin, traveler, mark, onTick, onOpen, onHold, on
       <Pressable onPress={onTraveler} accessibilityRole="button" accessibilityLabel={`Now ${formatTime(nowMin)}`} accessibilityHint="Says where your day stands."
         style={{ position: 'absolute', left: here.x - 28, top: here.y - 28, width: 56, alignItems: 'center' }}>
         <View style={{ width: 56, height: 56 }}>
-          <Glow color={c.tint} />
+          <Glow color="#ffd447" />
           <Mover kind={traveler} deg={here.deg} />
         </View>
         <View style={{ marginTop: -4, paddingHorizontal: 7, paddingVertical: 1, borderRadius: 10, backgroundColor: c.ink, width: 104, alignItems: 'center', marginHorizontal: -24 }}>

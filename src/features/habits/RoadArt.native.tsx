@@ -1,0 +1,96 @@
+import { BlurMask, Canvas, Circle, DashPathEffect, Group, LinearGradient, Oval, Path, RoundedRect, vec } from '@shopify/react-native-skia';
+import { useEffect } from 'react';
+import { Easing, useDerivedValue, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
+
+import { ASPHALT, EDGE, LIT, ROAD_W, type Dot, type RoadArtProps } from './road-art';
+
+/** A star that breathes, each on its own beat. */
+function Star({ s, i, t }: { s: Dot; i: number; t: SharedValue<number> }) {
+  const o = useDerivedValue(() => 0.45 + 0.5 * (0.5 + 0.5 * Math.sin(t.value * Math.PI * 2 * (3 + (i % 4)) + i * 1.7)));
+  return <Circle cx={s.x} cy={s.y} r={s.r} color="#fff8dc" opacity={o} />;
+}
+
+/** A cloud that drifts a little from side to side. */
+function Cloud({ c, i, t }: { c: { x: number; y: number; w: number }; i: number; t: SharedValue<number> }) {
+  const x = useDerivedValue(() => c.x + Math.sin(t.value * Math.PI * 2 + i * 2.1) * 5);
+  return <Oval x={x} y={c.y - 6} width={c.w} height={12} color="#ffffff" opacity={0.78} />;
+}
+
+/**
+ * The sky strip and the road, drawn with Skia and alive: stars breathe, clouds drift, the lane
+ * marks ahead march forward, the travelled road glows, and a light runs along it to where the
+ * traveler is. Everything holds still when the phone asks for less motion.
+ */
+export function RoadArt({ width, height, all, done, scene, line }: RoadArtProps) {
+  const reduce = useReducedMotion();
+  /** Slow clock, one turn a minute: stars, clouds, the glow. */
+  const slow = useSharedValue(0);
+  /** Fast clock, one turn every 2.4 s: the light on the road and the lane marks. */
+  const fast = useSharedValue(0);
+  useEffect(() => {
+    if (reduce) return;
+    slow.value = withRepeat(withTiming(1, { duration: 60000, easing: Easing.linear }), -1, false);
+    fast.value = withRepeat(withTiming(1, { duration: 2400, easing: Easing.linear }), -1, false);
+  }, [reduce, slow, fast]);
+
+  const cometEnd = useDerivedValue(() => Math.min(1, fast.value * 1.25));
+  const cometStart = useDerivedValue(() => Math.max(0, fast.value * 1.25 - 0.22));
+  const cometFade = useDerivedValue(() => (fast.value > 0.8 ? (1 - fast.value) / 0.2 : 1));
+  const phase = useDerivedValue(() => -fast.value * 24);
+  const glow = useDerivedValue(() => 0.45 + 0.3 * (0.5 + 0.5 * Math.sin(slow.value * Math.PI * 2 * 20)));
+  const halo = useDerivedValue(() => (scene.sun ? scene.sun.r + 5 + 2.5 * Math.sin(slow.value * Math.PI * 2 * 12) : 0));
+
+  const colors = scene.sky.map((s) => s.color);
+  const positions = scene.sky.map((s) => s.offset);
+  const r = (width - 10) / 2;
+
+  return (
+    <Canvas pointerEvents="none" style={{ width, height }}>
+      <RoundedRect x={5} y={1} width={width - 10} height={height - 2} r={r}>
+        <LinearGradient start={vec(0, 0)} end={vec(0, height)} colors={colors} positions={positions} />
+      </RoundedRect>
+      <RoundedRect x={5} y={1} width={width - 10} height={height - 2} r={r} style="stroke" strokeWidth={1.5} color={line} />
+
+      {scene.sun ? (
+        <Group>
+          <Circle cx={scene.sun.x} cy={scene.sun.y} r={halo} color="#fff3b0" opacity={0.5}><BlurMask blur={6} style="normal" /></Circle>
+          <Circle cx={scene.sun.x} cy={scene.sun.y} r={scene.sun.r} color="#fff3b0" />
+        </Group>
+      ) : null}
+      {scene.clouds.map((c, i) => <Cloud key={i} c={c} i={i} t={slow} />)}
+      {scene.stars.map((s, i) => <Star key={i} s={s} i={i} t={slow} />)}
+      {scene.moon ? (
+        <Group>
+          <Circle cx={scene.moon.x} cy={scene.moon.y} r={scene.moon.r + 5} color="#fff8dc" opacity={0.25}><BlurMask blur={6} style="normal" /></Circle>
+          <Circle cx={scene.moon.x} cy={scene.moon.y} r={scene.moon.r} color="#fff8dc" />
+          <Circle cx={scene.moon.x + 4} cy={scene.moon.y - 3} r={scene.moon.r - 1} color="#141833" />
+        </Group>
+      ) : null}
+
+      {/* The road: a soft shadow, a cream kerb, asphalt. */}
+      <Path path={all} style="stroke" strokeWidth={ROAD_W + 8} strokeCap="round" color="#17140f" opacity={0.35}><BlurMask blur={5} style="normal" /></Path>
+      <Path path={all} style="stroke" strokeWidth={ROAD_W + 5} strokeCap="round" color={EDGE} />
+      <Path path={all} style="stroke" strokeWidth={ROAD_W} strokeCap="round" color={ASPHALT} />
+
+      {/* The part already travelled: lit, with a glow that breathes. */}
+      {done ? (
+        <Group>
+          <Path path={done} style="stroke" strokeWidth={ROAD_W + 10} strokeCap="round" color={LIT} opacity={glow}><BlurMask blur={9} style="normal" /></Path>
+          <Path path={done} style="stroke" strokeWidth={ROAD_W} strokeCap="round" color={LIT} />
+          <Path path={done} style="stroke" strokeWidth={4} strokeCap="round" color="#ff5c39" opacity={0.55} />
+          {reduce ? null : (
+            <Group opacity={cometFade}>
+              <Path path={done} style="stroke" strokeWidth={ROAD_W - 4} strokeCap="round" color="#ffffff" opacity={0.55} start={cometStart} end={cometEnd}><BlurMask blur={4} style="normal" /></Path>
+              <Path path={done} style="stroke" strokeWidth={5} strokeCap="round" color="#ffffff" start={cometStart} end={cometEnd} />
+            </Group>
+          )}
+        </Group>
+      ) : null}
+
+      {/* Lane marks. They march towards the finish. */}
+      <Path path={all} style="stroke" strokeWidth={2} strokeCap="round" color={EDGE} opacity={0.8}>
+        <DashPathEffect intervals={[3, 9]} phase={phase} />
+      </Path>
+    </Canvas>
+  );
+}

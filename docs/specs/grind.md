@@ -205,3 +205,13 @@ A stop can carry a checklist and a note, both optional (store `stops` v2). Tappi
 | GRIND-Past-10 | P1 | component | The grind | Past days, then Show | The day lists Done and Missed stops |
 
 The road also replaces the list under Next up on Today (15 Dec). Tap a stop to tick it, the card to open it, hold the card for Skip and Edit. Skipped stops sit under the road with their old row.
+
+## The sky strip (15 Dec 2026)
+
+The road runs down a strip of sky that follows the clock: dawn at a 6 am start, blue through the working day, sunset, then night with stars and a moon. On the phone Skia draws it and moves it: stars breathe, clouds drift, lane marks march, the travelled road glows and a light runs along it. The web draws the same scene still. A ticked stop throws a ring, and cards slide in one after another.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| GRIND-Sky-01 | P1 | unit | Stops with times | A height on the road | Maps to a minute of the day |
+| GRIND-Sky-02 | P1 | unit | A minute of the day | Sky colour | Dark at night, blue at noon, warm at sunset |
+| GRIND-Sky-03 | P2 | unit | A 6 am to 10 pm day | Scene | Sun, clouds, stars and a moon in their hours |

@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
 import type { Day } from '@/lib/time';
 import { useTheme } from '@/theme';
@@ -8,6 +9,35 @@ import { Btn, Field, Icon, Sheet, T, toast } from '@/ui';
 import { stepCount, useStops } from './stops';
 import { rangeWithLength } from './timeline';
 import type { Habit } from './types';
+
+/**
+ * One step. Ticking it washes the row with mint from the left and pops the box. The words stay
+ * easy to read: a done step is a win, so it is not crossed out.
+ */
+function StepRow({ text, on, onPress }: { text: string; on: boolean; onPress: () => void }) {
+  const { c } = useTheme();
+  const reduce = useReducedMotion();
+  const fill = useSharedValue(on ? 1 : 0);
+  const pop = useSharedValue(1);
+  useEffect(() => {
+    if (reduce) { fill.value = on ? 1 : 0; return; }
+    fill.value = withTiming(on ? 1 : 0, { duration: on ? 320 : 180 });
+    if (on) pop.value = withSequence(withTiming(1.3, { duration: 110 }), withSpring(1, { damping: 8 }));
+  }, [on, reduce, fill, pop]);
+  const wash = useAnimatedStyle(() => ({ width: `${fill.value * 100}%`, opacity: fill.value }));
+  const box = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
+  return (
+    <Pressable onPress={onPress} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={text}
+      style={{ flex: 1, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 16, borderWidth: 1.5, borderColor: on ? '#17140f' : c.line, overflow: 'hidden', backgroundColor: on && reduce ? '#8fe0b0' : c.card }}>
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: '#8fe0b0' }, wash]} />
+      <Animated.View style={[{ width: 28, height: 28, borderRadius: 10, borderWidth: 2, borderColor: on ? '#17140f' : c.ink, backgroundColor: on ? '#17140f' : c.card, alignItems: 'center', justifyContent: 'center' }, box]}>
+        {on ? <Icon name="check" size={17} color="#8fe0b0" sw={2.8} /> : null}
+      </Animated.View>
+      <View style={{ flex: 1 }}><T w={on ? 700 : 500} color={on ? '#17140f' : 'ink'}>{text}</T></View>
+      {on ? <T size={13} lh={18} w={700} color="#17140f">Done</T> : null}
+    </Pressable>
+  );
+}
 
 /**
  * Everything about one stop, for today: tick it, work through its checklist, keep a note.
@@ -51,13 +81,7 @@ export function StopSheet({ habit, day, done, onClose, onTick, onDetails }: {
             const on = ticked.has(s.id);
             return (
               <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Pressable onPress={() => toggle(s.id)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={s.text}
-                  style={{ flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 }}>
-                  <View style={{ width: 26, height: 26, borderRadius: 9, borderWidth: 2, borderColor: c.ink, backgroundColor: on ? '#8fe0b0' : c.card, alignItems: 'center', justifyContent: 'center' }}>
-                    {on ? <Icon name="check" size={16} color="#17140f" sw={2.6} /> : null}
-                  </View>
-                  <View style={{ flex: 1 }}><T color={on ? 'sub' : 'ink'} style={on ? { textDecorationLine: 'line-through' } : undefined}>{s.text}</T></View>
-                </Pressable>
+                <StepRow text={s.text} on={on} onPress={() => toggle(s.id)} />
                 {edit ? (
                   <Pressable onPress={() => data.removeStep(id, s.id)} accessibilityRole="button" accessibilityLabel={`Remove ${s.text}`} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
                     <Icon d='<path d="M6 6l12 12M18 6 6 18"/>' size={20} color={c.danger} />

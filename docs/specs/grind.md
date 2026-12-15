@@ -189,3 +189,17 @@ The grind is a routine, so the day is drawn as a road: start gate, one stop per 
 | GRIND-Road-04 | P1 | unit | The same | Where line | Names the stop and the time left, or the next stop |
 | GRIND-Road-10 | P1 | component | The grind at 10:20 | Tap the traveler | A toast says where the day stands |
 | GRIND-Road-11 | P1 | component | Road style | Pick Car and Check | Both are saved |
+
+## Steps, notes and past days (15 Dec 2026)
+
+A stop can carry a checklist and a note, both optional (store `stops` v2). Tapping its card opens the stop for today: tick it, tick steps, add or remove steps, write the note. Ticking the last step ticks the stop. Steps reset every day and their ticks are kept 90 days. Past days (`GrindPast`) shows each earlier day as a small road of dots, and opens to its stops.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| GRIND-Steps-01 | P1 | unit | A stop | Add and tick steps | Counted per day |
+| GRIND-Steps-02 | P1 | unit | All but one step ticked | Tick the last | Reports all done |
+| GRIND-Steps-03 | P2 | unit | A ticked step | Remove it | It stops counting. Notes are kept |
+| GRIND-Steps-10 | P1 | component | The grind | Open a card, add a step, tick it | The stop is ticked and the card reads 1 of 1 steps |
+| GRIND-Steps-11 | P2 | component | The stop sheet | Type a note | Saved, and the card says Note |
+| GRIND-Past-01 | P1 | unit | Ticks on earlier days | Past days | Newest first, each with its stops and what was done |
+| GRIND-Past-10 | P1 | component | The grind | Past days, then Show | The day lists Done and Missed stops |

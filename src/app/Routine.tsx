@@ -9,6 +9,8 @@ import { dayState, habitStreak, isDone, isPaused, isSkipped, scheduledOn } from 
 import { MARKS, TRAVELERS, useGrindLook, type DoneMark, type Traveler } from '@/features/habits/look';
 import { Road } from '@/features/habits/Road';
 import { whereLine } from '@/features/habits/road';
+import { StopSheet } from '@/features/habits/StopSheet';
+import { stepCount, useStops } from '@/features/habits/stops';
 import { dayLine } from '@/features/habits/timeline';
 import { daysText } from '@/features/today/dates';
 import { useToday } from '@/features/today/store';
@@ -38,6 +40,10 @@ export default function Routine() {
   const nowMin = minOf(useNow());
   const [reorder, setReorder] = useState(false);
   const [style, setStyle] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const stopSteps = useStops((s) => s.steps);
+  const stopNotes = useStops((s) => s.notes);
+  const stopChecks = useStops((s) => s.checks);
   const traveler = useGrindLook((s) => s.traveler);
   const mark = useGrindLook((s) => s.mark);
   const setTraveler = useGrindLook((s) => s.setTraveler);
@@ -73,6 +79,12 @@ export default function Routine() {
     const was = dayState(useHabits.getState(), day, modes) === 'lit';
     const r = tickHabit(id, day);
     if (r?.on && !was && dayState(useHabits.getState(), day, modes) === 'lit') haptic.success();
+  };
+
+  const extraOf = (id: string): string | undefined => {
+    const n = stepCount({ steps: stopSteps, notes: stopNotes, checks: stopChecks }, id, day);
+    const parts = [n.total ? `${n.done} of ${n.total} steps` : null, stopNotes[id]?.trim() ? 'Note' : null].filter(Boolean);
+    return parts.length ? parts.join('. ') : undefined;
   };
 
   const header = <Header title="The grind" sub={plural(habits.length, 'habit')} back={{ label: 'Today', to: 'Main' }} right={<IconBtn icon="plus" label="Add habit" to="HabitAdd" />} />;
@@ -117,8 +129,8 @@ export default function Routine() {
       </Hero>
 
       {today.length ? (
-        <Road stops={today.map((h) => ({ h, phase: phase.get(h.id) ?? 'later', days: habitStreak(hist, h, modes, day) }))} nowMin={nowMin} traveler={traveler} mark={mark}
-          onTick={tick} onOpen={(id) => go('Habit', { id })} onTraveler={() => toast(whereLine(today, nowMin))} />
+        <Road stops={today.map((h) => ({ h, phase: phase.get(h.id) ?? 'later', days: habitStreak(hist, h, modes, day), extra: extraOf(h.id) }))} nowMin={nowMin} traveler={traveler} mark={mark}
+          onTick={tick} onOpen={setOpenId} onTraveler={() => toast(whereLine(today, nowMin))} />
       ) : null}
 
       {off.length ? (
@@ -132,8 +144,10 @@ export default function Routine() {
         <View style={{ flexGrow: 1 }}><Btn kind="s" label="Add a stop" onPress={() => go('HabitAdd')} /></View>
         <View style={{ flexGrow: 1 }}><Btn kind="s" label="Road style" onPress={() => setStyle(true)} /></View>
         <View style={{ flexGrow: 1 }}><Btn kind="s" label="Reorder" onPress={() => setReorder(true)} /></View>
+        <View style={{ flexGrow: 1 }}><Btn kind="s" label="Past days" onPress={() => go('GrindPast')} /></View>
       </View>
-      <Note>Tap a stop on the road to tick it. Missed one? It still counts if you tick it.</Note>
+      <Note>Tap a stop on the road to tick it. Tap its card for steps and a note. Missed one? It still counts if you tick it.</Note>
+      <StopSheet habit={today.find((h) => h.id === openId) ?? null} day={day} done={openId ? doneIds.has(openId) : false} onClose={() => setOpenId(null)} onTick={tick} onDetails={(id) => go('Habit', { id })} />
       <Sheet open={style} onClose={() => setStyle(false)} title="Road style">
         <View style={{ gap: 12 }}>
           <T w={600}>Who travels</T>

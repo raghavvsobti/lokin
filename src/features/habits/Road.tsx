@@ -112,7 +112,7 @@ function StopDot({ h, phase, mark, p, onTick }: { h: Habit; phase: Phase; mark: 
 }
 
 /** The card beside a stop. Opens the habit. */
-function StopCard({ h, phase, nowMin, days, onOpen, onHeight }: { h: Habit; phase: Phase; nowMin: number; days: number; onOpen: () => void; onHeight: (v: number) => void }) {
+function StopCard({ h, phase, nowMin, days, extra, onOpen, onHeight }: { h: Habit; phase: Phase; nowMin: number; days: number; extra?: string; onOpen: () => void; onHeight: (v: number) => void }) {
   const { c } = useTheme();
   const done = phase === 'done';
   const now = phase === 'now';
@@ -120,7 +120,7 @@ function StopCard({ h, phase, nowMin, days, onOpen, onHeight }: { h: Habit; phas
   const len = spanText(spanOf(h));
   const status = phase === 'missed' ? 'Missed. Still counts if you tick it.' : now ? `ends in ${spanText(endOf(h) - nowMin)}` : phase === 'next' ? `in ${spanText(h.time - nowMin)}` : null;
   const pct = ((nowMin - h.time) / Math.max(1, spanOf(h))) * 100;
-  const label = `${h.name}, ${range}, ${len}, ${plural(days, 'day')} streak${done ? ', done' : phase === 'missed' ? ', missed' : now ? ', now' : phase === 'next' ? ', next' : ''}`;
+  const label = `${h.name}, ${range}, ${len}${extra ? `, ${extra}` : ''}, ${plural(days, 'day')} streak${done ? ', done' : phase === 'missed' ? ', missed' : now ? ', now' : phase === 'next' ? ', next' : ''}`;
   return (
     <View onLayout={(e) => onHeight(e.nativeEvent.layout.height)} style={{ paddingLeft: COL, paddingBottom: 12, minHeight: GUESS, opacity: phase === 'missed' ? 0.7 : 1 }}>
       <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={label}
@@ -134,6 +134,7 @@ function StopCard({ h, phase, nowMin, days, onOpen, onHeight }: { h: Habit; phas
               <T size={now ? 19 : 17} lh={now ? 24 : 22} w={now || phase === 'next' ? 700 : 600} style={{ flexShrink: 1 }}>{h.name}</T>
             </View>
             <T size={14} lh={19} color="sub">{`${range}, ${len}`}</T>
+            {extra ? <T size={14} lh={19} w={600} color="sub">{extra}</T> : null}
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <Flame size={22} lit={done} />
@@ -147,7 +148,8 @@ function StopCard({ h, phase, nowMin, days, onOpen, onHeight }: { h: Habit; phas
   );
 }
 
-export type RoadStop = { h: Habit; phase: Phase; days: number };
+/** `extra` is one short line under the time, like `2 of 3 steps`. */
+export type RoadStop = { h: Habit; phase: Phase; days: number; extra?: string };
 
 /**
  * The day as a road. It runs from a start gate through every stop to a finish flag. The part
@@ -196,7 +198,7 @@ export function Road({ stops, nowMin, traveler, mark, onTick, onOpen, onTraveler
         <T size={13} lh={18} w={700} color="sub">{stops[0] ? `Start, ${formatTime(stops[0].h.time)}` : 'Start'}</T>
       </View>
       {stops.map((s) => (
-        <StopCard key={s.h.id} h={s.h} phase={s.phase} nowMin={nowMin} days={s.days} onOpen={() => onOpen(s.h.id)} onHeight={(v) => setHeight(s.h.id, v)} />
+        <StopCard key={s.h.id} h={s.h} phase={s.phase} nowMin={nowMin} days={s.days} extra={s.extra} onOpen={() => onOpen(s.h.id)} onHeight={(v) => setHeight(s.h.id, v)} />
       ))}
       <View style={{ height: FINISH, paddingLeft: COL, justifyContent: 'center' }}>
         <T w={700}>{allDone ? 'Finish. Every stop done.' : 'Finish'}</T>

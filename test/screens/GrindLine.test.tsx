@@ -92,10 +92,11 @@ describe('Routine timeline', () => {
     expect(screen.queryByLabelText(/^Tick Monday thing/)).toBeNull();
   });
 
-  it('GRIND-Line-10 tapping a row opens the habit', async () => {
+  it('GRIND-Line-10 tapping a card opens the stop, and Streak and settings opens the habit', async () => {
     setup();
     await renderScreen(<Routine />);
     await fireEvent.press(screen.getByLabelText(/^Office, /));
+    await fireEvent.press(screen.getByText('Streak and settings'));
     expect(router.router.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/Habit', params: { id: 'office' } }));
   });
 
@@ -136,5 +137,43 @@ describe('Routine road', () => {
     await fireEvent.press(screen.getByText('Car'));
     await fireEvent.press(screen.getByText('Check'));
     expect(useGrindLook.getState()).toMatchObject({ traveler: 'car', mark: 'check' });
+  });
+});
+
+describe('Stop sheet and past days', () => {
+  it('GRIND-Steps-10 a card opens the stop: add steps, and the last tick ticks the stop', async () => {
+    setup();
+    await renderScreen(<Routine />);
+    await fireEvent.press(screen.getByLabelText(/^Read, /));
+    expect(screen.getByText('Steps are optional. They reset every day.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('New step'), 'Pick the book');
+    await fireEvent.press(screen.getByLabelText('Add step'));
+    expect(screen.getByText('Steps, 0 of 1')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Pick the book'));
+    expect(screen.getByText('Steps, 1 of 1')).toBeTruthy();
+    expect(screen.getByLabelText('Untick Read')).toBeTruthy();
+    expect(screen.getAllByText('1 of 1 steps').length).toBeGreaterThan(0);
+  });
+
+  it('GRIND-Steps-11 the sheet keeps a note and shows it on the card', async () => {
+    setup();
+    await renderScreen(<Routine />);
+    await fireEvent.press(screen.getByLabelText(/^Gym, /));
+    await fireEvent.changeText(screen.getByLabelText('Note'), 'Carry a towel');
+    expect(require('@/features/habits/stops').useStops.getState().notes.gym).toBe('Carry a towel');
+    expect(screen.getAllByText('Note').length).toBe(2);
+  });
+
+  it('GRIND-Past-10 Past days opens from the grind and a day opens to its stops', async () => {
+    setup();
+    useHabits.setState({ ticks: [tickOn('gym', '2026-12-09' as never)] });
+    await renderScreen(<Routine />);
+    await fireEvent.press(screen.getByText('Past days'));
+    expect(router.router.push).toHaveBeenCalled();
+    const { default: GrindPast } = require('@/app/GrindPast');
+    await renderScreen(<GrindPast />);
+    await fireEvent.press(screen.getAllByText('Show')[0]!);
+    expect(screen.getByText('Done')).toBeTruthy();
+    expect(screen.getAllByText('Missed').length).toBeGreaterThan(0);
   });
 });

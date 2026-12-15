@@ -19,6 +19,11 @@ export type Person = BaseRecord & {
   name: string;
   /** The one line under the name on Person. */
   note?: string;
+  /**
+   * When a birthday or a phone was first filled in, set once and never moved by later edits. Spark pays the
+   * "filled in" bonus on this day. Missing means the bonus is not owed (people from before it existed).
+   */
+  filledAt?: Ms;
   rel: Rel;
   /** A photo copied into the app's own folder. */
   photo?: MediaRef;
@@ -213,6 +218,8 @@ export const useSquad = persisted('squad', {
   actions: (set, get): SquadActions => ({
     addPerson: (input, opts) => {
       const person = create<Person>({ ...input, everyDays: input.everyDays ?? null } as never);
+      // Made with a birthday or a phone: filled the moment it was made.
+      if (person.birthday || person.phone) person.filledAt = person.createdAt;
       set((s) => ({
         people: [...s.people, person],
         calls: opts?.spokeRecently ? [...s.calls, create<CallLog>({ personId: person.id, at: clockNow(), source: 'manual' })] : s.calls,
@@ -221,7 +228,13 @@ export const useSquad = persisted('squad', {
     },
     skipContact: (cid) => set((s) => ({ contactSkips: [...new Set([...(s.contactSkips ?? []), cid])] })),
     unskipContact: (cid) => set((s) => ({ contactSkips: (s.contactSkips ?? []).filter((x) => x !== cid) })),
-    updatePerson: (id, patch) => set((s) => ({ people: patchOne(s.people, id, (p) => touch(p, patch)) })),
+    updatePerson: (id, patch) => set((s) => ({
+      people: patchOne(s.people, id, (p) => {
+        const next = touch(p, patch);
+        // The first time a person goes from having neither to having one of them. After that the day never moves.
+        return p.filledAt === undefined && !(p.birthday || p.phone) && (next.birthday || next.phone) ? { ...next, filledAt: next.updatedAt } : next;
+      }),
+    })),
     deletePerson: (id) =>
       set((s) => ({
         people: patchOne(s.people, id, (p) => remove(p)),

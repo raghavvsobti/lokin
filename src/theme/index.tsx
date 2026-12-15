@@ -3,6 +3,7 @@ import { useColorScheme } from 'react-native';
 
 import { useSettings } from '@/lib/settings';
 import { dark, light, type Palette } from './palette';
+import { PAID_THEMES } from './paid';
 import { themeOf, type HeroSet } from './themes';
 
 export { THEME_NAMES, THEMES, themeOf, type ThemeDef, type ThemeName } from './themes';
@@ -45,12 +46,18 @@ type Theme = { c: Palette; dark: boolean; onHero: boolean; theme: string };
 
 const Ctx = createContext<Theme>({ c: light, dark: false, onHero: false, theme: 'bodega' });
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
+/**
+ * `paid` is the bare name of a theme bought in the Spark shop and worn (`chai`). The shell works it out from what
+ * is owned and passes it down, so this module reads no feature.
+ */
+export function ThemeProvider({ children, paid = null }: { children: ReactNode; paid?: string | null }) {
   const system = useColorScheme();
   const mode = useSettings((s) => s.appearance);
   const isDark = mode === 'dark' || (mode === 'system' && system === 'dark');
   // Settings saved before themes existed have no name yet.
-  const name = useSettings((s) => s.theme as string | undefined) ?? 'bodega';
+  const free = useSettings((s) => s.theme as string | undefined) ?? 'bodega';
+  // A theme bought in the Spark shop and worn wins over the free one in Settings.
+  const name = paid && paid in PAID_THEMES ? paid : free;
   // Before the children draw, so every screen reads the right hero colours.
   applyHero(name);
   const value = useMemo(() => {

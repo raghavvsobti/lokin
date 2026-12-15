@@ -27,13 +27,13 @@ export const TABS: { key: TabKey; label: string; icon: 'today' | 'people' | 'hea
 /** Every screen a notification, deep link or `go()` may open, by artboard name. */
 export const ROUTES: readonly string[] = [
   'Main', 'People', 'Health', 'Cards', 'Things', 'More', 'Yours',
-  'AlarmEdit', 'Alarms', 'Body', 'Boost', 'Brief', 'Calendar', 'CarCheck', 'Capsule', 'CheckIn', 'ContactSwipe', 'Do', 'GrindPast', 'Memories', 'MemoryEdit', 'Pixels', 'Spark', 'Stories', 'Story', 'StoryEdit', 'Roulette', 'CarLogAdd', 'CarPart', 'CardAdd', 'Celebrate',
+  'AlarmEdit', 'Alarms', 'Body', 'Boost', 'Brief', 'Calendar', 'CarCheck', 'Capsule', 'CheckIn', 'ContactSwipe', 'Do', 'GrindPast', 'Memories', 'MemoryEdit', 'Pixels', 'Spark', 'SparkShelf', 'SparkShop', 'Stories', 'Story', 'StoryEdit', 'Roulette', 'CarLogAdd', 'CarPart', 'CardAdd', 'Celebrate',
   'ClothAdd', 'ClothItem', 'ClothPhotos', 'Dictionary', 'DocAdd', 'Emergency', 'EventAdd', 'Exercise', 'ExercisePick',
   'Fast', 'First', 'FitAdd', 'GadgetAdd', 'GadgetItem', 'Gadgets', 'GoalAdd', 'Goals', 'Grow', 'GymDay', 'GymPlan',
   'GymPlanEdit', 'Habit', 'HabitAdd', 'Home', 'HomeAdd', 'Inbox', 'Journal', 'Kids', 'ListAdd', 'Lists', 'Login',
   'Manifest', 'ManifestAdd', 'ManifestPing', 'ManifestSession', 'Map', 'MedAdd', 'Medicine', 'Meditate', 'MeditateAdd',
   'MeditatePlay', 'Midnight', 'Modes', 'Mood', 'NoteDraw', 'NoteEdit', 'NoteList', 'Notes', 'Onboard', 'Outfit', 'Packing',
-  'Passphrase', 'Person', 'PersonAdd', 'Pings', 'QuickAdd', 'Reading', 'RecapPing', 'RemindEdit', 'Report', 'Routine',
+  'Passphrase', 'Person', 'PersonAdd', 'Pings', 'PrivateAdd', 'PrivateLog', 'PrivateTracker', 'QuickAdd', 'Reading', 'RecapPing', 'RemindEdit', 'Report', 'Routine',
   'Salon', 'SalonAdd', 'SalonVisit', 'ScreenTime', 'Settings', 'Setup', 'Sick', 'SignIn', 'SipAdd', 'Sips', 'Streak', 'Supplies',
   'Search', 'SupplyAdd', 'SupplyItem', 'Tasks', 'Todo', 'TodoEdit', 'Tour', 'Vault', 'VisionBoard', 'Wardrobe', 'Water', 'Widget',
   'WordCheck', 'Words',

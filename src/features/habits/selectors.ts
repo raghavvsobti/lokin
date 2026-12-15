@@ -1,6 +1,6 @@
 import { defineStat, registerStats } from '@/lib/stats';
 import { addDays, dayKey, monthRange } from '@/lib/time';
-import { flameDays, stepsDoneByDay, ticksByDay, type FlameDays } from './earnData';
+import { flameDays, onTimeDay, stepsDoneByDay, tickCounts, ticksByDay, tickTimes, type FlameDays, type TickCount, type TickTime } from './earnData';
 import { dayInfo, habitRate, replay, habitStreak, isDone, litDays, mainBest, mainStreak, monthScore } from './streak';
 
 declare module '@/lib/stats' {
@@ -19,8 +19,18 @@ declare module '@/lib/stats' {
     'habits.flameDays': { arg: import('@/lib/time').DayRange; value: FlameDays };
     /** Stops with every step ticked on each day of a range. */
     'habits.stepsDoneByDay': { arg: import('@/lib/time').DayRange; value: Record<import('@/lib/time').Day, number> };
+    /** When each tick was made on its own day, and whether it was on time. Spark reads it. */
+    'habits.tickTimes': { arg: import('@/lib/time').DayRange; value: Record<import('@/lib/time').Day, TickTime[]> };
+    /** Planned days and ticked days for each habit over a range. The weekly bounty reads it. */
+    'habits.tickCounts': { arg: import('@/lib/time').DayRange; value: TickCount[] };
+    /** Habits that count on a day and how many were ticked on time. */
+    'habits.onTimeDay': { arg: import('@/lib/time').Day; value: { planned: number; onTime: number } };
+    /** The longest and the current run of lit days, for the badges. */
+    'habits.sparkRuns': { arg: void; value: { best: number; current: number } };
     /** Freezes in hand now: earned by lit days, and bought in the Spark shop. */
     'habits.freezes': { arg: void; value: { earned: number; bought: number } };
+    /** Freezes made from freeze shards. */
+    'habits.shardFreezes': { arg: void; value: number };
     'habits.count': { arg: void; value: number };
     'habits.onDate': { arg: { day: import('@/lib/time').Day; habit: string }; value: boolean };
   }
@@ -51,8 +61,13 @@ registerStats([
   defineStat({ id: 'habits.rate', needs: NEEDS, fn: (s, at, r) => habitRate(s.habits, r, modes(s as never), dayKey(at)) }),
   defineStat({ id: 'habits.litDays', needs: NEEDS, fn: (s, at, r) => litDays(s.habits, r, modes(s as never), dayKey(at)) }),
   defineStat({ id: 'habits.ticksByDay', needs: ['habits'], daily: false, fn: (s, _at, r) => ticksByDay(s.habits, r) }),
+  defineStat({ id: 'habits.tickTimes', needs: ['habits'], daily: false, fn: (s, _at, r) => tickTimes(s.habits, r) }),
+  defineStat({ id: 'habits.tickCounts', needs: ['habits'], daily: false, fn: (s, _at, r) => tickCounts(s.habits, r) }),
+  defineStat({ id: 'habits.onTimeDay', needs: NEEDS, daily: false, fn: (s, _at, k) => onTimeDay(s.habits, k, modes(s as never)) }),
+  defineStat({ id: 'habits.sparkRuns', needs: NEEDS, fn: (s, at) => ({ best: mainBest(s.habits, modes(s as never), dayKey(at)), current: mainStreak(s.habits, modes(s as never), dayKey(at)).n }) }),
   defineStat({ id: 'habits.flameDays', needs: NEEDS, fn: (s, at, r) => flameDays(s.habits, r, modes(s as never), dayKey(at)) }),
   defineStat({ id: 'habits.stepsDoneByDay', needs: ['stops'], daily: false, fn: (s, _at, r) => stepsDoneByDay(s.stops, r) }),
+  defineStat({ id: 'habits.shardFreezes', needs: ['habits'], daily: false, fn: (s) => (s.habits.boughtFreezes ?? []).filter((b) => b.deletedAt === null && b.kind === 'shard').length }),
   defineStat({ id: 'habits.freezes', needs: ['habits'], daily: false, fn: (s) => { const r = replay(s.habits.snapshots, s.habits.boughtFreezes); return { earned: r.earned, bought: r.bought }; } }),
   defineStat({ id: 'habits.count', needs: ['habits'], fn: (s) => s.habits.habits.length }),
   defineStat({ id: 'habits.onDate', needs: ['habits'], fn: (s, _at, a) => isDone(s.habits, a.habit, a.day) }),

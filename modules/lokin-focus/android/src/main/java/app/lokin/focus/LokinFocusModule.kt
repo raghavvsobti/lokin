@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
@@ -17,6 +18,19 @@ import expo.modules.kotlin.modules.ModuleDefinition
  * reads the state and opens the system screen. Nothing leaves the phone.
  */
 class LokinFocusModule : Module() {
+  companion object {
+    // The launcher aliases the `withMoodIcons` config plugin writes into the manifest. The name of
+    // each is `<package>.<alias>`. They all open MainActivity, and MainActivity itself is never
+    // switched, so deep links, shortcuts and widgets keep pointing at the real class.
+    val ICON_ALIASES = linkedMapOf(
+      "default" to "IconDefault",
+      "blazing" to "IconBlazing",
+      "warm" to "IconWarm",
+      "shivering" to "IconShivering",
+      "asleep" to "IconAsleep",
+    )
+  }
+
   private val ctx: Context
     get() = appContext.reactContext ?: throw IllegalStateException("No context")
 
@@ -82,5 +96,39 @@ class LokinFocusModule : Module() {
       // The airplane mode screen itself. The quick internet panel on Android 12 and later has no airplane switch.
       ctx.startActivity(Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
+
+    // Switches the launcher icon to a flame mood. The new alias goes on first and the old ones off
+    // after, with DONT_KILL_APP, so lokin is never without a launcher entry. Some phones still close
+    // the app for a moment, which is why the JS side only calls this while lokin is in the background.
+    Function("setIconMood") { mood: String ->
+      if (!ICON_ALIASES.containsKey(mood)) return@Function false
+      val pm = ctx.packageManager
+      try {
+        pm.setComponentEnabledSetting(iconComponent(mood), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
+        for (other in ICON_ALIASES.keys) {
+          if (other != mood) {
+            pm.setComponentEnabledSetting(iconComponent(other), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+          }
+        }
+        true
+      } catch (e: Exception) {
+        false
+      }
+    }
+
+    // The launcher entries that are switched on now, as a comma list of moods. One is right. More than one
+    // (two icons on the home screen) or none is a broken state the JS side repairs. A component left at its
+    // manifest default counts as on only for `default`, which the manifest enables.
+    Function("iconMood") {
+      val pm = ctx.packageManager
+      val on = ArrayList<String>()
+      for (mood in ICON_ALIASES.keys) {
+        val state = try { pm.getComponentEnabledSetting(iconComponent(mood)) } catch (e: Exception) { PackageManager.COMPONENT_ENABLED_STATE_DEFAULT }
+        if (state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED || (state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && mood == "default")) on.add(mood)
+      }
+      on.joinToString(",")
+    }
   }
+
+  private fun iconComponent(mood: String): ComponentName = ComponentName(ctx.packageName, "${ctx.packageName}.${ICON_ALIASES.getValue(mood)}")
 }

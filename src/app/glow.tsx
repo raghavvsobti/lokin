@@ -163,6 +163,7 @@ export default function Glow() {
     { lead: <Icon name="moon" size={22} />, title: 'Fasting', sub: nextFast?.next ? `${nextFast.rule.name}, ${relDay(nextFast.next.date, day).toLowerCase()}` : fastCount ? 'Your fast days' : 'Ekadashi, Purnima or your own', to: 'Fast' },
     { lead: <Icon d={GLOW_ICONS.thermo} size={22} />, title: 'I feel sick', sub: sickSub, to: 'Sick' },
     { lead: <Icon d={GLOW_ICONS.cross} size={22} />, title: 'Emergency card', to: 'Emergency' },
+    { lead: <Icon name="lock" size={22} />, title: 'Private log', sub: 'Opens with your phone lock', to: 'PrivateLog' },
   ];
   // A place that is switched off leaves its row, card or section out.
   const rows = all.filter((r) => isOn(off, r.to ?? ''));

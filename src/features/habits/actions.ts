@@ -1,7 +1,7 @@
 import { pauseAlarmsOfHabit } from '@/features/alarms/actions';
 import { haptic } from '@/lib/haptics';
 import { go } from '@/lib/routes';
-import { addDays, dayKey, type Day } from '@/lib/time';
+import { addDays, dayKey, now, type Day } from '@/lib/time';
 import { modeDays } from '@/features/today/actions';
 import { useHabits } from './store';
 import { habitRun, isDone, isSkipped, mainStreak, replay, scheduledThen, shouldCelebrate } from './streak';
@@ -116,7 +116,38 @@ export function boughtFreezesInHand(): number {
   return replay(s.snapshots, s.boughtFreezes).bought;
 }
 
-/** Add one bought freeze. It counts from today and does not expire. */
-export function addBoughtFreeze(): void {
-  useHabits.getState().addBoughtFreeze();
+/** Add one bought freeze. It protects the days from today on and does not expire. `shard` marks one made from freeze shards. */
+export function addBoughtFreeze(kind?: 'shard'): void {
+  useHabits.getState().addBoughtFreeze(now(), kind ? { kind } : undefined);
+}
+
+/**
+ * A streak that broke at the end of yesterday and can still be bought back: yesterday was missed, the
+ * day before it held, and nothing has saved it. The break is under 24 hours old all through today.
+ */
+export function repairableDay(): Day | null {
+  const h = useHabits.getState();
+  h.settle();
+  const s = useHabits.getState();
+  const r = replay(s.snapshots, s.boughtFreezes);
+  const today = dayKey();
+  const y = addDays(today, -1);
+  if (r.status.get(y) !== 'missed') return null;
+  const before = r.status.get(addDays(y, -1));
+  return before === 'lit' || before === 'frozen' ? y : null;
+}
+
+/** Buy the broken streak back: a freeze that is spent on yesterday at once. */
+export function addRepair(): void {
+  useHabits.getState().addBoughtFreeze(now(), { kind: 'repair' });
+}
+
+/** Plan a day off. The streak treats it as a rest day and no freeze is used. */
+export function addRestPass(day: Day): void {
+  useHabits.getState().addBoughtFreeze(now(), { kind: 'rest', for: day });
+}
+
+/** The days a rest pass was bought for. */
+export function restPassDays(): Day[] {
+  return (useHabits.getState().boughtFreezes ?? []).filter((b) => b.deletedAt === null && b.kind === 'rest' && b.for !== undefined).map((b) => b.for as Day).sort();
 }

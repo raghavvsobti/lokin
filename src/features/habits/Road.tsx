@@ -9,11 +9,16 @@ import { useTheme } from '@/theme';
 import { Art, Flame, Icon, T } from '@/ui';
 import type { IconName } from '@/ui/icon';
 
-import type { DoneMark, Traveler } from './look';
+import { useStat } from '@/lib/stats';
+
+import { useGrindLook, type DoneMark, type Traveler } from './look';
 import { at, head, pathOf, segments, travel, type Pt } from './road';
-import { pictureFor, LIT, onSky, scene as sceneOf, skyAt, type Anchor } from './road-art';
+import { pictureFor, LIT, onSky, scene as sceneOf, skyAt, skyLookOf, type Anchor } from './road-art';
 import { RoadArt } from './RoadArt';
 import { rangeText, spanText } from './timeline';
+
+/** The small blue flame that shows after three on-time ticks in a row. */
+const BLUE_FLAME = '<path d="M12 2c1 5 7 8 7 15a7 7 0 0 1-14 0c0-3 2-5 3-7 .5 2 1.500 3 2.500 3C10 9 10.500 5 12 2z" fill="#3d8bff" stroke="#17140f" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 13c.6 2.500 3 3.500 3 6.500a3 3 0 0 1-6 0c0-1.500 1-2.500 1.500-3.500.5.800 1 1.200 1.500 1.200 0-1.200 0-2.500 0-4.200z" fill="#bfe0ff"/>';
 
 /** The strip the road snakes in, left of the cards. */
 const COL = 102;
@@ -216,6 +221,8 @@ export function Road({ stops, nowMin, traveler, mark, onTick, onOpen, onHold, on
   onTick: (id: string) => void; onOpen: (id: string) => void; onHold?: (id: string) => void; onTraveler: () => void;
 }) {
   const { c } = useTheme();
+  const look = skyLookOf(useGrindLook((s) => s.sky ?? null));
+  const game = useStat('spark.summary');
   const [heights, setHeights] = useState<Record<string, number>>({});
   const setHeight = (id: string, v: number) => setHeights((m) => (Math.abs((m[id] ?? 0) - v) < 1 ? m : { ...m, [id]: v }));
 
@@ -246,7 +253,7 @@ export function Road({ stops, nowMin, traveler, mark, onTick, onOpen, onHold, on
   return (
     <View style={{ minHeight: geo.total }}>
       <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: 0, top: 0 }}>
-        <RoadArt width={COL} height={geo.total} all={all} done={done} scene={geo.scene} line={c.line} />
+        <RoadArt width={COL} height={geo.total} all={all} done={done} scene={geo.scene} line={c.line} look={look} />
       </View>
 
       <View style={{ height: GATE, paddingLeft: COL + 6, justifyContent: 'center' }}>
@@ -274,6 +281,12 @@ export function Road({ stops, nowMin, traveler, mark, onTick, onOpen, onHold, on
         <Glow color="#ffd447" />
         <Mover kind={traveler} deg={here.deg} />
       </Pressable>
+      {/* Three on-time ticks in a row today light a blue flame beside the traveler. */}
+      {game?.blueFlame && !game.quiet ? (
+        <View accessible accessibilityLabel="Blue flame. Three on time in a row." pointerEvents="none" style={{ position: 'absolute', left: here.x + 12, top: here.y - 34, width: 24, height: 28 }}>
+          <Art xml={BLUE_FLAME} w={24} h={28} viewBox="0 0 24 28" />
+        </View>
+      ) : null}
     </View>
   );
 }

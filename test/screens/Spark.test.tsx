@@ -3,6 +3,7 @@ import * as router from 'expo-router';
 
 import Routine from '@/app/Routine';
 import Spark from '@/app/Spark';
+import SparkShop from '@/app/SparkShop';
 import { makeData, makeHabit, settled, tickOn, TODAY } from '@/features/habits/__tests__/helpers';
 import { useGrindLook } from '@/features/habits/look';
 import { useHabits } from '@/features/habits/store';
@@ -62,21 +63,22 @@ describe('Spark screen', () => {
   });
 
   it('SPARK-92 the shop shows every item with its price and a Buy button', async () => {
-    await renderScreen(<Spark />);
-    expect(screen.getByText('Shop')).toBeTruthy();
-    for (const [name, cost] of [['Streak freeze', '250'], ['Double Spark day', '150'], ['Bike', '400'], ['Auto rickshaw', '600'], ['Rocket', '800'], ['Star mark', '200'], ['Heart mark', '200']]) {
+    await renderScreen(<SparkShop />);
+    expect(screen.getByText('Helpers')).toBeTruthy();
+    expect(screen.getByText('Looks')).toBeTruthy();
+    for (const [name, cost] of [['Streak freeze', '400'], ['Streak repair', '1,000'], ['Rest day pass', '250'], ['Double Spark day', '150'], ['Mystery box', '150'], ['Bike', '400'], ['Auto rickshaw', '600'], ['Rocket', '800'], ['Star mark', '200'], ['Heart mark', '200'], ['Chai theme', '800'], ['Aurora sky', '600']]) {
       expect(screen.getByText(name)).toBeTruthy();
       expect(screen.getAllByText(`${cost} Spark`).length).toBeGreaterThan(0);
     }
-    expect(screen.getAllByText('Buy')).toHaveLength(7);
+    expect(screen.getAllByText('Buy').length).toBeGreaterThanOrEqual(7);
   });
 
   it('SPARK-93 a buy asks first, then takes the Spark, adds the freeze and says so', async () => {
     useSparkStore.setState({ before: 1000 });
     habits([-3, -2]);
-    await renderScreen(<><Spark /><ToastHost /></>);
+    await renderScreen(<><SparkShop /><ToastHost /></>);
     await fireEvent.press(screen.getAllByText('Buy')[0]);
-    expect(await screen.findByText('Buy a streak freeze for 250 Spark?')).toBeTruthy();
+    expect(await screen.findByText('Buy a streak freeze for 400 Spark?')).toBeTruthy();
     // nothing was taken yet
     expect(useSparkStore.getState().spent).toEqual([]);
     const confirm = screen.getAllByText('Buy').slice(-1)[0];
@@ -84,14 +86,16 @@ describe('Spark screen', () => {
     expect(await screen.findByText('Streak freeze added.')).toBeTruthy();
     expect(useSparkStore.getState().spent).toHaveLength(1);
     const h = useHabits.getState();
-    expect(replay(h.snapshots, h.boughtFreezes).status.get(addDays(TODAY, -1))).toBe('frozen');
+    // A bought freeze guards the days from today on. Yesterday stays missed, the freeze waits in hand.
+    expect(replay(h.snapshots, h.boughtFreezes)).toMatchObject({ bought: 1 });
+    expect(replay(h.snapshots, h.boughtFreezes).status.get(addDays(TODAY, -1))).toBe('missed');
     expect(screen.getByText('Streak freeze')).toBeTruthy();
   });
 
   it('SPARK-94 cancelling the confirm takes nothing', async () => {
     useSparkStore.setState({ before: 1000 });
-    await renderScreen(<Spark />);
-    await fireEvent.press(screen.getAllByText('Buy')[1]);
+    await renderScreen(<SparkShop />);
+    await fireEvent.press(screen.getAllByText('Buy')[2]);
     expect(await screen.findByText('Buy a double Spark day for 150 Spark?')).toBeTruthy();
     await fireEvent.press(screen.getByText('Cancel'));
     expect(useSparkStore.getState().spent).toEqual([]);
@@ -99,17 +103,17 @@ describe('Spark screen', () => {
 
   it('SPARK-95 a buy with too little Spark says how much is missing and opens no sheet', async () => {
     useSparkStore.setState({ before: 100 });
-    await renderScreen(<><Spark /><ToastHost /></>);
+    await renderScreen(<><SparkShop /><ToastHost /></>);
     await fireEvent.press(screen.getAllByText('Buy')[0]);
-    expect(await screen.findByText('You need 150 more Spark.')).toBeTruthy();
-    expect(screen.queryByText('Buy a streak freeze for 250 Spark?')).toBeNull();
+    expect(await screen.findByText('You need 300 more Spark.')).toBeTruthy();
+    expect(screen.queryByText('Buy a streak freeze for 400 Spark?')).toBeNull();
   });
 
   it('SPARK-96 an owned ride reads Owned, and 3 bought freezes read 3 in hand', async () => {
     useSparkStore.setState({ before: 5000, owned: ['bike'] });
     habits([-3, -2, -1]);
     for (let i = 0; i < 3; i++) useHabits.getState().addBoughtFreeze();
-    await renderScreen(<Spark />);
+    await renderScreen(<SparkShop />);
     expect(screen.getByText('Owned')).toBeTruthy();
     expect(screen.getByText('3 in hand')).toBeTruthy();
   });

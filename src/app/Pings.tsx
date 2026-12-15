@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
 import { readBattery, request } from '@/features/auth/perms';
-import { useNudges, type HabitLead, type WordTimes } from '@/features/nudges/store';
+import { useNudges, TONES, type HabitLead, type Tone, type WordTimes } from '@/features/nudges/store';
+import { SAMPLE } from '@/features/nudges/tone';
 import { pingCheck, testPingLine } from '@/features/shell/pingcheck';
 import { QuietHoursSheet, quietLine } from '@/features/shell/QuietHours';
 import { formatDay, formatTime } from '@/lib/format';
@@ -63,7 +64,8 @@ export default function Pings() {
   const habitLead = useNudges((s) => s.habitLead);
   const journalAt = useNudges((s) => s.journalAt);
   const wordTimes = useNudges((s) => s.wordTimes);
-  const { setHabitLead, setJournalAt, setWordTimes } = useNudges.getState();
+  const tone = useNudges((s) => s.tone);
+  const { setHabitLead, setJournalAt, setWordTimes, setTone } = useNudges.getState();
   const status = useNotifyStatus();
   const [battery, setBattery] = useState(() => { const b = readBattery(); return b === 'blocked' ? 'denied' as const : b; });
   const waterLine = useStat('water.reminderLine');
@@ -158,6 +160,20 @@ export default function Pings() {
           </Card>
         </View>
       ))}
+      <View style={{ gap: 12 }}>
+        <Section title="Tone" />
+        <Card padH={16} padV={12} style={{ gap: 10 }}>
+          <View>
+            <T lh={22}>How pings talk to you</T>
+            <T size={14} lh={19} color="sub">Savage only speaks on days you have ticked nothing. Never about health.</T>
+          </View>
+          <Pills options={TONES} value={tone} onChange={(v) => void retime(() => setTone(v as Tone))} />
+          <View accessible accessibilityLabel={`Sample ping. ${SAMPLE[tone].title}. ${SAMPLE[tone].body}`} style={{ gap: 2, borderRadius: 16, backgroundColor: c.fill, paddingHorizontal: 14, paddingVertical: 10 }}>
+            <T w={600} lh={22}>{SAMPLE[tone].title}</T>
+            <T size={14} lh={19} color="sub">{SAMPLE[tone].body}</T>
+          </View>
+        </Card>
+      </View>
       <View style={{ gap: 12 }}>
         <Section title="Timing" />
         <Card padH={16} padV={12} style={{ gap: 10 }}>

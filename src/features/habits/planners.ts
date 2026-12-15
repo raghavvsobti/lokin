@@ -1,7 +1,9 @@
 /** A heads-up a few minutes before each habit starts. */
 import { live } from '@/lib/record';
 import { registerPlanner, type PingRequest, type Snap } from '@/lib/notify';
-import { addDays, dayKey, type Day, type Min, type Ms, type Weekday } from '@/lib/time';
+import { habitLead, touchy } from '@/features/nudges/tone';
+import { nothingTicked, toneOf } from '@/features/nudges/read';
+import { addDays, atMin, dayKey, type Day, type Min, type Ms, type Weekday } from '@/lib/time';
 import type { TodayData } from '@/features/today/types';
 import { rangeText } from './timeline';
 import { isDone, isSkipped, scheduledOn } from './streak';
@@ -24,6 +26,8 @@ export function planHabitLeads(snap: Snap, at: Ms): PingRequest[] {
   const modes = (snap.today as TodayData | undefined)?.modeDays ?? {};
   const alarms = ((snap.alarms as { alarms?: AlarmLike[] } | undefined)?.alarms ?? []).filter((a) => a.on && a.deletedAt === null && !!a.habitId);
   const today = dayKey(at);
+  const tone = toneOf(snap);
+  const blank = nothingTicked(snap, at);
   const out: PingRequest[] = [];
   for (const h of live(data.habits)) {
     const min = h.time - lead;
@@ -37,12 +41,24 @@ export function planHabitLeads(snap: Snap, at: Ms): PingRequest[] {
       if (!scheduledOn(h, k, modes) || isSkipped(data, h.id, k)) skip.push(k);
     }
     if (isDone(data, h.id, today) && !skip.includes(today)) skip.push(today);
+    // Savage speaks only today, and only while nothing is ticked: that ring is its own one-off request.
+    // The repeating ping keeps Cheeky wording, so a day with a tick never gets a Savage line.
+    const ringAt = atMin(today, min);
+    const savageToday = tone === 'Savage' && blank && !touchy(h.name) && ringAt > at && !skip.includes(today) && !isDone(data, h.id, today);
+    const text = habitLead(tone === 'Savage' ? 'Cheeky' : tone, { name: h.name, lead, range: rangeText(h) });
     out.push({
       key: `habit:${h.id}:lead`, kind: 'habit', ownerId: h.id,
       when: days.length === 7 ? { type: 'daily', min: min as Min } : { type: 'weekly', days, min: min as Min },
-      skip, title: `${h.name} in ${lead} min`, body: `${rangeText(h)}. Tap to open.`,
+      skip: savageToday ? [...skip, today] : skip, title: text.title, body: text.body,
       to: 'Habit', params: { id: h.id }, category: 'habit',
     });
+    if (savageToday) {
+      const hot = habitLead('Savage', { name: h.name, lead, range: rangeText(h), savage: true });
+      out.push({
+        key: `habit:${h.id}:lead:today`, kind: 'habit', ownerId: h.id, when: { type: 'once', at: ringAt },
+        title: hot.title, body: hot.body, to: 'Habit', params: { id: h.id }, category: 'habit',
+      });
+    }
   }
   return out;
 }

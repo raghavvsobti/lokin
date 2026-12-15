@@ -1,7 +1,6 @@
 import { live } from '@/lib/record';
-import { madeNear } from '@/features/spark/earn';
 import { defineStat, registerStats } from '@/lib/stats';
-import { dayKey, eachDay, type Day, type DayRange } from '@/lib/time';
+import { dayKey, eachDay, type Day, type DayRange, madeNear } from '@/lib/time';
 import { dayIn, daysUntil, dueIn } from './logic';
 import type { Birthday, CallLog, Person, Pronoun, SquadData } from './store';
 
@@ -15,6 +14,10 @@ declare module '@/lib/stats' {
     'squad.specialDaysIn': { arg: DayRange; value: SpecialDay[] };
     /** Calls logged on each day of a range. Days with none are left out. */
     'squad.callDays': { arg: DayRange; value: Record<Day, number> };
+    /** What people earn Spark for, by the day it was made: people added, a birthday or phone first filled, talking points ticked. Sample people never count. */
+    'squad.sparkPeople': { arg: DayRange; value: Record<Day, { added: number; filled: number; talk: number }> };
+    /** Everyone has had a call in the last 30 days. For the squad badge. */
+    'squad.calledAllMonth': { arg: void; value: boolean };
     'squad.callLogs': { arg: string; value: CallLog[] };
     'squad.sharingWithMe': { arg: void; value: number };
     'squad.iAmSharing': { arg: void; value: number };
@@ -99,6 +102,39 @@ registerStats([
         if (k >= from && k <= r.to && madeNear(k, c.createdAt)) out[k] = (out[k] ?? 0) + 1;
       }
       return out;
+    },
+  }),
+  defineStat({
+    id: 'squad.sparkPeople',
+    needs: ['squad'],
+    daily: false,
+    fn: (s, _at, r) => {
+      const out: Record<Day, { added: number; filled: number; talk: number }> = {};
+      const put = (at: number, key: 'added' | 'filled' | 'talk') => {
+        const k = dayKey(at);
+        if (k < r.from || k > r.to) return;
+        (out[k] ??= { added: 0, filled: 0, talk: 0 })[key] += 1;
+      };
+      for (const p of live(s.squad.people)) {
+        if (p.id.startsWith('seed:')) continue;
+        // Counted by when the record was made, not by a day it claims.
+        put(p.createdAt, 'added');
+        // Counted on the day it was first filled in, which later edits never move.
+        if (p.filledAt !== undefined) put(p.filledAt, 'filled');
+        for (const t of p.talk ?? []) if (t.doneAt !== undefined && !t.id.startsWith('seed:')) put(t.doneAt, 'talk');
+      }
+      return out;
+    },
+  }),
+  defineStat({
+    id: 'squad.calledAllMonth',
+    needs: ['squad'],
+    fn: (s, at) => {
+      const from = dayKey(at - 30 * 86_400_000);
+      const people = live(s.squad.people).filter((p) => !p.id.startsWith('seed:'));
+      if (people.length === 0) return null;
+      const called = new Set(live(s.squad.calls).filter((c) => dayKey(c.at) >= from).map((c) => c.personId));
+      return people.every((p) => called.has(p.id));
     },
   }),
   defineStat({

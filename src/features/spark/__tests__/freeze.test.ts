@@ -23,21 +23,21 @@ describe('bought streak freezes in the replay', () => {
     expect(replay(data.snapshots, [])).toEqual(r);
   });
 
-  it('SPARK-81 a freeze bought after a missed day saves it', () => {
-    // Lit 6 days, yesterday missed.
+  it('SPARK-81 a freeze bought on the day that was missed saves it', () => {
+    // Lit 6 days, yesterday missed. Bought yesterday, while it was still open.
     const data = history([-7, -6, -5, -4, -3, -2]);
     expect(replay(data.snapshots).status.get(d(-1))).toBe('missed');
-    const r = replay(data.snapshots, [bought(TODAY)]);
+    const r = replay(data.snapshots, [bought(d(-1))]);
     expect(r.status.get(d(-1))).toBe('frozen');
     expect(r.current).toBe(6);
     expect(r.bought).toBe(0);
-    expect(mainStreak({ ...data, boughtFreezes: [bought(TODAY)] }, {}, TODAY).n).toBe(6);
+    expect(mainStreak({ ...data, boughtFreezes: [bought(d(-1))] }, {}, TODAY).n).toBe(6);
   });
 
   it('SPARK-82 a freeze bought after a later lit day cannot reach back over a break', () => {
-    // Missed d(-5), then lit again d(-4) to d(-2), missed yesterday. Bought today.
+    // Missed d(-5), then lit again d(-4) to d(-2), missed yesterday. Bought yesterday.
     const data = history([-9, -8, -7, -6, -4, -3, -2]);
-    const r = replay(data.snapshots, [bought(TODAY)]);
+    const r = replay(data.snapshots, [bought(d(-1))]);
     expect(r.status.get(d(-5))).toBe('missed');
     expect(r.status.get(d(-1))).toBe('frozen');
   });
@@ -67,10 +67,10 @@ describe('bought streak freezes in the replay', () => {
   it('SPARK-85 two missed days need two freezes, all or nothing', () => {
     const data = history([-6, -5, -4, -3]);
     // d(-2) and d(-1) missed
-    const one = replay(data.snapshots, [bought(TODAY)]);
+    const one = replay(data.snapshots, [bought(d(-2))]);
     expect(one.status.get(d(-1))).toBe('missed');
     expect(one.bought).toBe(1);
-    const two = replay(data.snapshots, [bought(TODAY), bought(TODAY)]);
+    const two = replay(data.snapshots, [bought(d(-2)), bought(d(-2))]);
     expect(two.status.get(d(-1))).toBe('frozen');
     expect(two.status.get(d(-2))).toBe('frozen');
     expect(two.bought).toBe(0);

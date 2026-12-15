@@ -18,7 +18,7 @@ export const AREAS: readonly { key: Area; label: string; tab: TabKey }[] = [
  * `core` places cannot be switched off (the app needs them to be found).
  * `words` are searched, never shown.
  */
-export type Feature = { id: string; name: string; line: string; icon: IconName; area: Area; core?: boolean; words?: string };
+export type Feature = { id: string; name: string; line: string; icon: IconName; area: Area; core?: boolean; words?: string; /** Listed in More and Glow, but never found by search, tips or the recent shortcuts. */ quiet?: boolean };
 
 /** Every place in the app, once. Search, the More page, the daily tip and the switches all read this list. */
 export const FEATURES: readonly Feature[] = [
@@ -51,6 +51,7 @@ export const FEATURES: readonly Feature[] = [
   { id: 'Salon', area: 'health', icon: 'face', name: 'Fresh cuts', line: 'Haircuts and when the next is due.', words: 'haircut barber salon' },
   { id: 'Sick', area: 'health', icon: 'temp', name: 'I feel sick', line: 'Symptoms, temperature, what you took.', words: 'fever ill' },
   { id: 'Emergency', area: 'health', icon: 'cross', name: 'Emergency card', line: 'Blood group, allergies, who to call.', words: 'sos blood' },
+  { id: 'PrivateLog', area: 'health', icon: 'lock', name: 'Private log', line: 'Opens with your phone lock.', quiet: true },
 
   { id: 'Journal', area: 'learn', icon: 'pen', name: 'Journal', line: 'A page a day.', words: 'diary' },
   { id: 'Stories', area: 'learn', icon: 'pen', name: 'Stories', line: 'The stories you keep telling.', words: 'kisse kissa stories tell share' },
@@ -115,7 +116,7 @@ const DAY_SEED = (day: string): number => { let h = 0; for (const ch of day) h =
  */
 export function tipFor(d: { off: readonly string[]; opened: Readonly<Record<string, number>>; skipped: readonly string[]; tips: boolean }, day: string): Feature | null {
   if (!d.tips) return null;
-  const pool = visible(d.off).filter((f) => !f.core && !(f.id in d.opened) && !d.skipped.includes(f.id));
+  const pool = visible(d.off).filter((f) => !f.core && !f.quiet && !(f.id in d.opened) && !d.skipped.includes(f.id));
   return pool.length === 0 ? null : pool[DAY_SEED(day) % pool.length]!;
 }
 
@@ -124,6 +125,6 @@ export const PIN_MAX = 6;
 /** The shortcuts row: pins first, then the places opened most recently, up to `max`, switched-off ones left out. */
 export function shortcuts(d: { off: readonly string[]; pins: readonly string[]; opened: Readonly<Record<string, number>> }, max = PIN_MAX): Feature[] {
   const recent = Object.entries(d.opened).sort((a, b) => b[1] - a[1]).map(([id]) => id);
-  const ids = [...new Set([...d.pins, ...recent])].filter((id) => isOn(d.off, id) && BY_ID.has(id) && BY_ID.get(id)!.area !== 'app');
+  const ids = [...new Set([...d.pins, ...recent])].filter((id) => isOn(d.off, id) && BY_ID.has(id) && BY_ID.get(id)!.area !== 'app' && !(BY_ID.get(id)!.quiet && !d.pins.includes(id)));
   return ids.slice(0, max).map((id) => BY_ID.get(id)!);
 }

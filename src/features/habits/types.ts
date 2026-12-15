@@ -44,14 +44,22 @@ export type Habit = BaseRecord & {
 
 export type TickSource = 'tap' | 'backfill' | 'notification' | 'quickadd' | 'widget';
 
-/** One tick, one record, so two phones ticking different habits never conflict (P2). The tick time is `createdAt`. */
-export type HabitTick = BaseRecord & { habitId: string; day: Day; source: TickSource };
+/**
+ * One tick, one record, so two phones ticking different habits never conflict (P2). The tick time is `createdAt`.
+ * `min` is the local minute it was made and `onTime` whether that was within 10 minutes of the habit's time, both
+ * written once when the tick is made, against the habit's time at that moment. Ticks from before they existed
+ * have neither and earn no on-time bonus.
+ */
+export type HabitTick = BaseRecord & { habitId: string; day: Day; source: TickSource; min?: Min; onTime?: boolean };
 
 /** "Skip today": the habit is left out of that day's plan. It is not missed and the streak holds. One record per habit and day. */
 export type HabitSkip = BaseRecord & { habitId: string; day: Day };
 
-/** A streak freeze bought in the Spark shop. `day` is the day it was bought. It counts from then on. */
-export type BoughtFreeze = BaseRecord & { day: Day };
+/**
+ * Something bought in the Spark shop that guards the streak. `day` is the day it was bought. A freeze protects the days from then on, never an earlier one. A repair (`repair`) buys back the one break that started the day before it was bought, or that day. A rest pass (`kind: 'rest'`) makes the day
+ * in `for` a rest day: the streak holds and no freeze is used.
+ */
+export type BoughtFreeze = BaseRecord & { day: Day; kind?: 'freeze' | 'repair' | 'rest' | 'shard'; for?: Day };
 
 export type DayState = 'lit' | 'rest' | 'open';
 

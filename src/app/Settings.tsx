@@ -11,6 +11,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Platform, Pressable, View } from 'react-native';
 
+import { MoodIconRow } from '@/features/nudges/MoodIconRow';
 import { QuietHoursSheet, quietLine } from '@/features/shell/QuietHours';
 import { exportEverything } from '@/features/shell/export';
 import { nameError, cleanName } from '@/features/shell/name';
@@ -51,7 +52,7 @@ const fromWeek: Record<Week, 'system' | 'mon' | 'sun'> = { 'Match phone': 'syste
 type Sheets = null | 'name' | 'quiet' | 'export' | 'signout' | 'delete' | 'sample-off' | 'looks' | 'theme' | 'clock' | 'week' | 'where' | 'drop';
 
 export default function Settings() {
-  const { c } = useTheme();
+  const { c, theme } = useTheme();
   const s = useSettings();
   const alarmsOn = useStat('alarms.onCount');
   const switchedOff = useDiscover((d) => d.off.length);
@@ -157,10 +158,11 @@ export default function Settings() {
       <Section title="Make it yours" />
       <Group rows={[{ lead: ic('check'), title: 'Your lokin', sub: switchedOff > 0 ? `${switchedOff} switched off` : 'Everything is on', to: 'Yours' }]} />
       <Card padH={16} padV={2}>
-        <Row first title="Theme" trail={themeOf(s.theme).label} onPress={() => setOpen('theme')} />
+        <Row first title="Theme" trail={themeOf(theme).label} onPress={() => setOpen('theme')} />
         <Row title="Appearance" trail={toLook[s.appearance]} onPress={() => setOpen('looks')} />
         <Row title="Time format" trail={toClock[s.timeFormat]} onPress={() => setOpen('clock')} />
         <Row title="First day of week" trail={toWeek[s.weekStart]} onPress={() => setOpen('week')} />
+        <MoodIconRow />
       </Card>
       <Section title="Locked down" />
       <Group rows={[

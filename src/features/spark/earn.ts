@@ -4,7 +4,9 @@
  */
 import { addDays, dayKey, eachDay, type Day, type DayRange, type Ms } from '@/lib/time';
 
-export const KINDS = ['habits', 'flame', 'water', 'checkin', 'journal', 'zen', 'gym', 'calls', 'memories', 'stories', 'streak', 'boost'] as const;
+import { goldenOf, inGolden } from './golden';
+
+export const KINDS = ['habits', 'flame', 'water', 'checkin', 'journal', 'zen', 'gym', 'calls', 'memories', 'stories', 'ontime', 'chain', 'people', 'visits', 'zendnd', 'word', 'quit', 'golden', 'streak', 'boost'] as const;
 export type Kind = (typeof KINDS)[number];
 
 /** Days Spark is counted over. Older days roll into the stored `before`. */
@@ -15,7 +17,21 @@ export const POINTS = {
   tick: 10, steps: 5, flame: 20, water: 5, checkin: 5, journal: 5, zen: 10, gym: 10, call: 5, memory: 5, story: 5,
   /** Memories, stories and calls count up to this many a day. */
   cap: 2, callCap: 3,
+  /** A tick within 10 minutes of the habit's start, before or after. */
+  onTime: 15,
+  /** Three on-time ticks in a row on one day, once a day. */
+  chain: 10,
+  /** A person added, a birthday or phone first filled, a talking point ticked. 5 of each a day. */
+  person: 20, detail: 10, talk: 5, peopleCap: 5,
+  /** The first time a place of the app is opened, once per place. */
+  visit: 10,
+  zenDnd: 5, word: 5,
+  /** A day in a private log that counts. */
+  quit: 10,
 } as const;
+
+/** On-time ticks in a row that light the blue flame. */
+export const CHAIN = 3;
 
 /** Streak multipliers: from this many days, times num/den. Best first. */
 export const MULTIPLIERS: readonly { from: number; num: number; den: number; label: string }[] = [
@@ -43,6 +59,15 @@ export type EarnInput = {
   stories: Record<Day, number>;
   /** Days that earn double. */
   boostDays: readonly Day[];
+  /** When each tick was made on its own day, oldest first. Missing days had none. */
+  times: Record<Day, { min: number; onTime: boolean }[]>;
+  /** People added, details first filled and talking points ticked, by the day they were made. */
+  people: Record<Day, { added: number; filled: number; talk: number }>;
+  /** Places opened for the first time on each day. */
+  visits: Record<Day, number>;
+  zenDnd: readonly Day[];
+  word: readonly Day[];
+  quit: readonly Day[];
 };
 
 export type Earned = {
@@ -66,7 +91,17 @@ export function sumDays(e: Pick<Earned, 'parts'>, range: DayRange): { total: num
 export const blankKinds = (): Record<Kind, number> => Object.fromEntries(KINDS.map((k) => [k, 0])) as Record<Kind, number>;
 
 export function blankInput(): EarnInput {
-  return { ticks: {}, steps: {}, flame: { days: {}, runBefore: 0, prev: null }, water: [], checkin: [], journal: [], zen: [], gym: [], calls: {}, memories: {}, stories: {}, boostDays: [] };
+  return { ticks: {}, steps: {}, flame: { days: {}, runBefore: 0, prev: null }, water: [], checkin: [], journal: [], zen: [], gym: [], calls: {}, memories: {}, stories: {}, boostDays: [], times: {}, people: {}, visits: {}, zenDnd: [], word: [], quit: [] };
+}
+
+/** Are there three on-time ticks in a row among a day's ticks? A late tick between them breaks the chain. */
+export function hasChain(times: readonly { onTime: boolean }[]): boolean {
+  let run = 0;
+  for (const t of times) {
+    run = t.onTime ? run + 1 : 0;
+    if (run >= CHAIN) return true;
+  }
+  return false;
 }
 
 /** The multiplier a streak of `n` days earns, as a fraction. */
@@ -75,7 +110,7 @@ export function multiplierFor(n: number): { num: number; den: number } {
   return hit ? { num: hit.num, den: hit.den } : { num: 1, den: 1 };
 }
 
-const sets = (input: EarnInput) => ({ water: new Set(input.water), checkin: new Set(input.checkin), journal: new Set(input.journal), zen: new Set(input.zen), gym: new Set(input.gym), boost: new Set(input.boostDays) });
+const sets = (input: EarnInput) => ({ water: new Set(input.water), checkin: new Set(input.checkin), journal: new Set(input.journal), zen: new Set(input.zen), gym: new Set(input.gym), boost: new Set(input.boostDays), zenDnd: new Set(input.zenDnd), word: new Set(input.word), quit: new Set(input.quit) });
 
 /** Spark for each day of a range, and in total. */
 export function earnedOver(input: EarnInput, range: DayRange): Earned {
@@ -100,6 +135,18 @@ export function earnedOver(input: EarnInput, range: DayRange): Earned {
     part.calls = Math.min(input.calls[k] ?? 0, POINTS.callCap) * POINTS.call;
     part.memories = Math.min(input.memories[k] ?? 0, POINTS.cap) * POINTS.memory;
     part.stories = Math.min(input.stories[k] ?? 0, POINTS.cap) * POINTS.story;
+    const times = input.times?.[k] ?? [];
+    part.ontime = times.filter((t) => t.onTime).length * POINTS.onTime;
+    part.chain = hasChain(times) ? POINTS.chain : 0;
+    const folks = input.people?.[k];
+    if (folks) part.people = Math.min(folks.added, POINTS.peopleCap) * POINTS.person + Math.min(folks.filled, POINTS.peopleCap) * POINTS.detail + Math.min(folks.talk, POINTS.peopleCap) * POINTS.talk;
+    part.visits = (input.visits?.[k] ?? 0) * POINTS.visit;
+    if (has.zenDnd.has(k)) part.zendnd = POINTS.zenDnd;
+    if (has.word.has(k)) part.word = POINTS.word;
+    if (has.quit.has(k)) part.quit = POINTS.quit;
+    // Golden hour: what the ticks made inside the day's golden hour earned counts again.
+    const gold = goldenOf(k);
+    part.golden = times.filter((t) => inGolden(gold, t.min)).reduce((n, t) => n + POINTS.tick + (t.onTime ? POINTS.onTime : 0), 0);
 
     if (state === 'lit') run += 1;
     else if (state === 'missed') run = 0;
@@ -137,12 +184,3 @@ export const earned = (input: EarnInput, today: Day, rolled: Day = ''): Earned =
 
 /** Spark in hand: earned and carried over, less what was spent. Never below 0 on screen. */
 export const balanceOf = (lifetime: number, spent: number): number => Math.max(0, lifetime - spent);
-
-/**
- * A record earns Spark only when it was made within a day of the day it is logged for. Backdating
- * a month of calls, water, Zen or gym days at once would otherwise farm Spark.
- */
-export const madeNear = (day: Day, createdAt: Ms): boolean => {
-  const made = dayKey(createdAt);
-  return made >= addDays(day, -1) && made <= addDays(day, 1);
-};

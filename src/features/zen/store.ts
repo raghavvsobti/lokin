@@ -31,7 +31,7 @@ type ZenActions = {
   /** Adds listened seconds to a day. A day holds at most 24 hours. */
   listen: (day: Day, secs: number) => void;
   /** Credits seconds that ended at `endMs`, split at midnight. */
-  credit: (endMs: Ms, secs: number) => void;
+  credit: (endMs: Ms, secs: number, dnd?: boolean) => void;
   setReminder: (min: Min | null) => void;
   played: (id: string, at?: Ms) => void;
   setSessionMedia: (id: string, patch: Partial<Pick<ZenSession, 'media' | 'legacyUri' | 'missing'>>) => void;
@@ -145,10 +145,10 @@ export const useZen = persisted('zen', {
   media: mediaOf,
   migrations: { 2: toV2 },
   actions: (set, get): ZenActions => {
-    const bump = (log: ZenLog[], day: Day, secs: number): ZenLog[] => {
+    const bump = (log: ZenLog[], day: Day, secs: number, dnd = false): ZenLog[] => {
       const row = log.find((l) => l.id === day);
-      if (!row) return [...log, create<ZenLog>({ id: day, day, secs: addSecs(0, secs) })];
-      return log.map((l) => (l.id === day ? touch(l, { secs: addSecs(l.secs, secs) }) : l));
+      if (!row) return [...log, create<ZenLog>({ id: day, day, secs: addSecs(0, secs), ...(dnd ? { dnd: true, dndMax: secs } : null) })];
+      return log.map((l) => (l.id === day ? touch(l, { secs: addSecs(l.secs, secs), ...(dnd ? { dnd: true, dndMax: Math.max(l.dndMax ?? 0, secs) } : null) }) : l));
     };
     return {
       addSession: (s) => {
@@ -168,8 +168,8 @@ export const useZen = persisted('zen', {
         set((d) => ({ goalHistory: [...d.goalHistory.filter((h) => h.from !== from), { from, goalMin }].sort((a, b) => (a.from < b.from ? -1 : 1)) }));
       },
       listen: (day, secs) => set((d) => ({ log: bump(d.log, day, secs) })),
-      credit: (endMs, secs) => {
-        for (const part of creditSplit(endMs, secs)) set((d) => ({ log: bump(d.log, part.day, part.secs) }));
+      credit: (endMs, secs, dnd = false) => {
+        for (const part of creditSplit(endMs, secs)) set((d) => ({ log: bump(d.log, part.day, part.secs, dnd) }));
       },
       setReminder: (reminderMin) => set({ reminderMin }),
       played: (id, at = now()) => set({ lastPlayedId: id, sessions: get().sessions.map((s) => (s.id === id ? touch(s, { lastPlayedAt: at }, at) : s)) }),

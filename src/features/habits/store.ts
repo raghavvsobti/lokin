@@ -1,9 +1,10 @@
 import { seedId } from '@/lib/id';
 import { create, remove, touch } from '@/lib/record';
 import { persisted } from '@/lib/store';
-import { addDays, dayKey, now, weekday, type Day, type Ms } from '@/lib/time';
+import { addDays, dayKey, minOf, now, weekday, type Day, type Ms } from '@/lib/time';
 import { modeDays } from '@/features/today/actions';
 import { migrateHabitsSkips, migrateHabitsV1, v1Seed } from './legacy';
+import { isOnTime } from './earnData';
 import { closeDays, dayState, isDone, isSkipped, refreshSnapshot, snapshotOf, type Hist } from './streak';
 import type { BoughtFreeze, Celebration, Habit, HabitIcon, HabitLink, HabitSkip, HabitsData, HabitTick, Mode, Target, TickSource } from './types';
 
@@ -95,7 +96,7 @@ type HabitsActions = {
   /** Write snapshots for every closed day. Safe to run any number of times. */
   settle: () => void;
   /** Add one bought freeze, counted from today. The Spark shop calls it after taking the Spark. */
-  addBoughtFreeze: (at?: Ms) => BoughtFreeze;
+  addBoughtFreeze: (at?: Ms, opts?: { kind?: 'freeze' | 'repair' | 'rest' | 'shard'; for?: Day }) => BoughtFreeze;
   queueCelebration: (scope: string, runStart: Day, n: number) => Celebration;
   markCelebrated: (id: string) => void;
   /** Drop celebrations nobody has seen yet for a scope whose run fell below `n`. */
@@ -188,15 +189,20 @@ export const useHabits = persisted('habits', {
         const live = s.ticks.filter((t) => t.habitId === id && t.day === day && t.deletedAt === null);
         if (on === live.length > 0) return;
         const at = now();
-        const ticks = on ? [...s.ticks, create<HabitTick>({ habitId: id, day, source }, at)] : s.ticks.map((t) => (live.includes(t) ? remove(t, at) : t));
+        const habit = find(id);
+        // The minute and on time are decided now, against the habit's time now, and only for a tick made on its own day.
+        const own = day === dayKey(at);
+        const min = minOf(at);
+        const stamp = own ? { min, onTime: habit !== undefined && isOnTime(min, habit.time) } : null;
+        const ticks = on ? [...s.ticks, create<HabitTick>({ habitId: id, day, source, ...stamp }, at)] : s.ticks.map((t) => (live.includes(t) ? remove(t, at) : t));
         const snap = snapshotOf(s, day);
         const snapshots = snap ? s.snapshots.map((x) => (x === snap ? refreshSnapshot({ ...s, ticks }, snap, at) : x)) : s.snapshots;
         set({ ticks, snapshots });
       },
       settle: close,
-      addBoughtFreeze: (at = now()) => {
+      addBoughtFreeze: (at = now(), opts) => {
         close();
-        const rec = create<BoughtFreeze>({ day: dayKey(at) }, at);
+        const rec = create<BoughtFreeze>({ day: dayKey(at), ...(opts?.kind ? { kind: opts.kind } : null), ...(opts?.for ? { for: opts.for } : null) }, at);
         set((s) => ({ boughtFreezes: [...(s.boughtFreezes ?? []), rec] }));
         return rec;
       },

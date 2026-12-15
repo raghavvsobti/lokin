@@ -16,6 +16,13 @@ type Native = {
   pinWidget(name: string): boolean;
   /** How many of this widget are on the home screens. */
   widgetCount(name: string): number;
+  /**
+   * Shows the home screen icon for a flame mood: `default`, `blazing`, `warm`, `shivering` or `asleep`.
+   * Turns that launcher alias on and the others off without closing the app. False when the name is unknown.
+   */
+  setIconMood(mood: string): boolean;
+  /** The icons the launcher has switched on, in the same words, as a comma list. One name is right; two or more, or an empty string, is a broken state. `default` when none of the alias switches was ever set. */
+  iconMood(): string;
 };
 
 /** Null on web, on iPhone, in tests and in any build without the module. */

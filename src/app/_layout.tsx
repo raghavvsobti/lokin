@@ -22,7 +22,8 @@ import { startNotify } from '@/lib/notify';
 import { listFallback } from '@/lib/routes';
 import { startShotTour } from '@/lib/shotTour';
 import { checkSession, cloudConfigured, loadCloud, startCloudSync } from '@/lib/cloud';
-import { ThemeProvider, useTheme } from '@/theme';
+import { AppTheme } from '@/features/shell/AppTheme';
+import { useTheme } from '@/theme';
 import { T, ToastHost } from '@/ui';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -99,12 +100,12 @@ export default function Root() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <ThemeProvider>
+        <AppTheme>
           <Gate lockExtra={<LockEmergency />}>
             <Nav />
             <ToastHost />
           </Gate>
-        </ThemeProvider>
+        </AppTheme>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

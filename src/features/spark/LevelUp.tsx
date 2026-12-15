@@ -9,19 +9,22 @@ import { registry } from '@/lib/registry';
 import { go } from '@/lib/routes';
 import { isSignedIn, useSettings } from '@/lib/settings';
 import { useStat } from '@/lib/stats';
-import { Btn, Sheet, T } from '@/ui';
+import { Art, Btn, Sheet, T } from '@/ui';
 
-import { ITEMS, type Item } from './items';
-import { nameOf } from './levels';
+import { ITEMS, NO_LOOKS, type Item } from './items';
+import { nameOf, needFor } from './levels';
+import { postcardXml } from './postcards';
+import { giftAt, nextStop, stopOf } from './route';
 import { useSparkStore } from './store';
+import { STORES } from './stores';
 
 /** The next thing worth saving for: the cheapest road ride or mark that is not bought yet. */
 export function nextUnlock(owned: readonly string[]): Item | null {
-  return ITEMS.filter((i) => i.kind === 'unlock' && !owned.includes(i.id)).sort((a, b) => a.cost - b.cost)[0] ?? null;
+  return ITEMS.filter((i) => (i.slot === 'traveler' || i.slot === 'mark') && !owned.includes(i.id)).sort((a, b) => a.cost - b.cost)[0] ?? null;
 }
 
 /** Every store Spark counts from. A level is only worked out once all of them have loaded. */
-const INPUTS = ['spark', 'habits', 'today', 'stops', 'water', 'checkin', 'journal', 'zen', 'gym', 'squad', 'memories', 'stories'] as const;
+const INPUTS = STORES;
 
 /** True once every Spark input store has loaded from the phone. Tries again until they have. */
 function useInputsLoaded(): boolean {
@@ -54,8 +57,9 @@ function useInputsLoaded(): boolean {
 export function LevelUp() {
   const s = useStat('spark.summary');
   const seen = useSparkStore((x) => x.seenLevel);
-  const owned = useSparkStore((x) => x.owned);
+  const owned = useStat('spark.owned') ?? NO_LOOKS;
   const see = useSparkStore((x) => x.seeLevel);
+  const quiet = useSparkStore((x) => x.quiet === true);
   const onboarded = useSettings((x) => x.onboarded);
   const signedIn = useSettings((x) => isSignedIn(x));
   const syncing = useCloud((x) => x.status === 'syncing');
@@ -81,24 +85,38 @@ export function LevelUp() {
       see(level);
     } else if (level > seen && shown === null) {
       // Data that came from the account is not an achievement of this session.
-      if (syncing) see(level);
+      // Quiet mode and data from the account are noted without a sheet.
+      if (syncing || quiet) see(level);
       else setShown(level);
     }
-  }, [level, seen, shown, see, ready, locked, syncing]);
+  }, [level, seen, shown, see, ready, locked, syncing, quiet]);
 
   const close = () => {
     if (shown !== null) see(Math.max(shown, level ?? 0, seen ?? 0));
     setShown(null);
   };
   const next = nextUnlock(owned);
+  const stop = shown === null ? null : stopOf(shown);
+  const ahead = shown === null ? null : nextStop(shown);
+  const gift = shown === null ? null : giftAt(shown);
+  const left = shown === null ? 0 : Math.max(0, needFor(shown + 1) - (s?.lifetime ?? 0));
   return (
     <Sheet open={shown !== null} onClose={close} title={shown === null ? 'Level up' : `Level ${shown}. ${nameOf(shown)}.`}>
       {/* Inside the sheet, so it plays over the card and is gone when the sheet is. */}
       {shown !== null ? <Confetti burstKey={shown} origin={{ x: width / 2, y: 0 }} /> : null}
       <View style={{ gap: 12 }}>
-        <T color="sub">{`You have ${count(s?.lifetime ?? 0)} Spark in all. Keep going.`}</T>
-        {next ? <T w={600}>{`Next unlock: ${next.name}, ${count(next.cost)} Spark.`}</T> : <T w={600}>You own everything in the shop.</T>}
-        <Btn label="See the shop" onPress={() => { close(); go('Spark'); }} />
+        {stop ? (
+          <View style={{ alignItems: 'center', gap: 6 }}>
+            <Art xml={postcardXml(stop.town.id)} w={180} h={120} viewBox="0 0 120 80" />
+            <T w={700} center>{`${stop.town.name}${stop.lapLabel ? `, ${stop.lapLabel}` : ''}`}</T>
+            <T size={14} lh={19} color="sub" center>{stop.town.line}</T>
+          </View>
+        ) : null}
+        <T color="sub">New postcard on your shelf.</T>
+        {gift ? <T w={600}>Gift: 1 freeze shard.</T> : null}
+        {ahead ? <T color="sub">{`Next stop: ${ahead.town.name}, ${count(left)} Spark away.`}</T> : null}
+        {next ? <T w={600}>{`Next unlock: ${next.name}, ${count(next.cost)} Spark.`}</T> : <T w={600}>You own every ride and mark.</T>}
+        <Btn label="See the shop" onPress={() => { close(); go('SparkShop'); }} />
         <Btn kind="s" label="Not now" onPress={close} />
       </View>
     </Sheet>

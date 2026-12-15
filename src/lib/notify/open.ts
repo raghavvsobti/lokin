@@ -1,3 +1,5 @@
+import * as Notifications from 'expo-notifications';
+
 import { markOpenedByKey } from '../inbox';
 import { go } from '../routes';
 import { getEnv } from './env';
@@ -43,4 +45,9 @@ export function runPendingOpen(): void {
   const t = pending;
   pending = null;
   if (t && getEnv().isSignedIn()) openNow(t);
+}
+
+/** Was the app started by tapping a notification? False when the system cannot say. */
+export function launchedFromNotification(): Promise<boolean> {
+  return Notifications.getLastNotificationResponseAsync().then((r) => r != null).catch(() => false);
 }

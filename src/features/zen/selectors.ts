@@ -1,7 +1,6 @@
-import { madeNear } from '@/features/spark/earn';
 import { defineStat, registerStats } from '@/lib/stats';
-import { dayKey, eachDay, type Day, type DayRange } from '@/lib/time';
-import { zenBest, zenStreak } from './logic';
+import { dayKey, eachDay, type Day, type DayRange, madeNear } from '@/lib/time';
+import { DND_MIN_SECS, zenBest, zenStreak } from './logic';
 import './store';
 
 declare module '@/lib/stats' {
@@ -11,6 +10,8 @@ declare module '@/lib/stats' {
     'zen.minutesToday': { arg: void; value: number };
     /** Days in a range with a minute or more of Zen listened or a session finished. */
     'zen.doneDays': { arg: DayRange; value: Day[] };
+    /** Days with a minute or more of Zen heard with Do Not Disturb on. */
+    'zen.dndDays': { arg: DayRange; value: Day[] };
     'zen.sessionCount': { arg: void; value: number };
   }
 }
@@ -44,6 +45,16 @@ registerStats([
       const secs = new Map<Day, number>();
       for (const l of s.zen.log) if (l.deletedAt === null && madeNear(l.day, l.createdAt)) secs.set(l.day, (secs.get(l.day) ?? 0) + l.secs);
       return eachDay(r).filter((k) => (secs.get(k) ?? 0) >= 60);
+    },
+  }),
+  defineStat({
+    id: 'zen.dndDays',
+    needs: ['zen'],
+    daily: false,
+    fn: (s, _at, r) => {
+      // A day pays only when one listen ran 5 minutes or more under Do Not Disturb. A day that only carries the flag does not.
+      const days = new Set(s.zen.log.filter((l) => l.deletedAt === null && l.dnd && (l.dndMax ?? 0) >= DND_MIN_SECS && madeNear(l.day, l.createdAt)).map((l) => l.day));
+      return eachDay(r).filter((k) => days.has(k));
     },
   }),
   defineStat({

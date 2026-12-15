@@ -14,7 +14,8 @@ const BOLT = '<path d="M13 2 5 13h6l-1 9 8-11h-6z" fill="currentColor"/>';
 export function SparkBadge() {
   const { dark } = useTheme();
   const s = useStat('spark.summary');
-  if (!s) return null;
+  // Quiet mode hides the badge.
+  if (!s || s.quiet) return null;
   return (
     <Press onPress={() => go('Spark')} accessibilityRole="button" accessibilityLabel={`Spark. Level ${s.level.level}. ${count(s.balance)} Spark.`} to={0.95}
       style={{ minHeight: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: 22, backgroundColor: HERO.butter, borderWidth: 1.5, borderColor: dark ? 'rgba(246,240,228,0.25)' : '#17140f' }}>

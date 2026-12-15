@@ -16,8 +16,8 @@ describe('Your lokin', () => {
     expect(screen.getByText('Your lokin')).toBeTruthy();
     expect(screen.getByText('Switch off what you do not use.')).toBeTruthy();
     for (const f of FEATURES.filter((x) => !x.core)) expect(screen.getByRole('switch', { name: new RegExp(`^${f.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) })).toBeTruthy();
-    // One switch per hideable place, plus the Daily tip. Core places add none.
-    expect(screen.getAllByRole('switch')).toHaveLength(FEATURES.filter((x) => !x.core).length + 1);
+    // One switch per hideable place, plus the Daily tip and Quiet mode. Core places add none.
+    expect(screen.getAllByRole('switch')).toHaveLength(FEATURES.filter((x) => !x.core).length + 2);
     expect(screen.queryByText('Switch everything on')).toBeNull();
   });
 

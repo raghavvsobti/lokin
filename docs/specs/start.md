@@ -766,6 +766,7 @@ type PendingOpen = { to: string, params?: Record<string, string>, responseId: st
 | START-Gate-21 | P1 | unit | `getBootStores()` hydrated after 3 s | Boot | Renders at 2 s cap |
 | START-Gate-22 | P1 | e2e (Maestro) | Android, tap a Water ping from killed state | Launch | Water opens after unlock |
 | START-Gate-23 | P1 | unit | Clock crosses midnight | `useDayKey()` | Value changes without restart |
+| START-Gate-40 | P2 | unit | The app was started by tapping a notification, or not, or the system cannot say | `launchedFromNotification()` | True, false, false. The shell reads it from `@/lib/notify`, never from expo-notifications |
 
 ### TabHeader and TabBar (`src/ui/screen.tsx`)
 - Purpose: the shared header on the five tab roots and the floating pill tab bar.

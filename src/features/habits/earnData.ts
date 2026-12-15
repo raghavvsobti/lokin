@@ -2,7 +2,7 @@
  * Plain numbers the Spark shop earns from, one entry per day. Pure over the habits data.
  * Spark reads them through stats (`habits.ticksByDay`, `habits.flameDays`, `habits.stepsDoneByDay`).
  */
-import { addDays, eachDay, type Day, type DayRange } from '@/lib/time';
+import { addDays, dayKey, eachDay, minOf, weekday, type Day, type DayRange, type Min } from '@/lib/time';
 import { dayInfo, doneOn, firstDay, statusOf, type Hist } from './streak';
 import type { Modes } from './types';
 import type { StopsData } from './stops';
@@ -66,4 +66,53 @@ export function stepsDoneByDay(stops: StopsData, range: DayRange): Record<Day, n
     if (n) out[k] = n;
   }
   return out;
+}
+
+/** A tick within this many minutes of the habit's start, before or after, is on time. */
+export const ON_TIME_MIN = 10;
+
+/** One tick made on its own day: the local minute it was made, and whether that was on time. */
+export type TickTime = { min: Min; onTime: boolean };
+
+/**
+ * When each tick was made, by day, oldest first. The minute and the on-time flag were written on the tick when it
+ * was made (`HabitTick.min`, `HabitTick.onTime`), so a later change of the habit's time or of the phone's zone
+ * never changes a past bonus. A tick from before the flag existed is never on time. A tick made for another day
+ * than the one it was made on is not listed.
+ */
+export function tickTimes(d: Hist, range: DayRange): Record<Day, TickTime[]> {
+  const out: Record<Day, TickTime[]> = {};
+  for (const t of d.ticks) {
+    if (t.deletedAt !== null || t.day < range.from || t.day > range.to) continue;
+    if (t.min === undefined && dayKey(t.createdAt) !== t.day) continue;
+    (out[t.day] ??= []).push({ min: t.min ?? minOf(t.createdAt), onTime: t.onTime === true });
+  }
+  for (const k of Object.keys(out)) out[k].sort((a, b) => a.min - b.min);
+  return out;
+}
+
+/** Is a tick made at `min` on its own day on time for a habit that starts at `start`? */
+export const isOnTime = (min: Min, start: Min): boolean => Math.abs(min - start) <= ON_TIME_MIN;
+
+/** How a habit went over some days: the days it was planned and the days it was ticked. */
+export type TickCount = { id: string; name: string; planned: number; ticks: number };
+
+/** Planned days and ticked days for every active habit over a range. Used for the weekly bounty. */
+export function tickCounts(d: Hist, range: DayRange): TickCount[] {
+  return d.habits.filter((h) => h.archivedAt === null).sort((a, b) => a.order - b.order).map((h) => {
+    const days = eachDay(range).filter((k) => k >= h.activeFrom && h.days[weekday(k)]);
+    const ticks = days.filter((k) => doneOn(d, k).has(h.id)).length;
+    return { id: h.id, name: h.name, planned: days.length, ticks };
+  });
+}
+
+/**
+ * Of the habits that counted on a day, how many there were and how many were ticked on time. Boss day reads it.
+ * A closed day reads its own snapshot, so editing habits later never changes it. On time is the flag written on
+ * the tick when it was made.
+ */
+export function onTimeDay(d: Hist, day: Day, modes: Modes): { planned: number; onTime: number } {
+  const counting = dayInfo(d, day, modes).counting;
+  const onTime = counting.filter((id) => d.ticks.some((t) => t.deletedAt === null && t.habitId === id && t.day === day && t.onTime === true)).length;
+  return { planned: counting.length, onTime };
 }

@@ -99,12 +99,16 @@ function stateOf(needed: number, counted: number): DayState {
   return counted >= needed ? 'lit' : 'open';
 }
 
+/** Did the person buy a rest day pass for this day? */
+export const isRestPass = (d: Pick<Hist, 'boughtFreezes'>, k: Day): boolean => (d.boughtFreezes ?? []).some((b) => b.deletedAt === null && b.kind === 'rest' && b.for === k);
+
 /** A day worked out from today's habits and ticks. */
 export function liveDay(d: Hist, k: Day, modes: Modes): DayInfo {
   const planned = d.habits.filter((h) => scheduledOn(h, k, modes) && !isSkipped(d, h.id, k));
   const counting = planned.filter((h) => h.counts && k >= h.flameFrom);
   const done = doneOn(d, k);
-  const needed = needOf(d.target, counting.length);
+  // A rest day pass makes the day a rest day: the streak holds and nothing is missed.
+  const needed = isRestPass(d, k) ? 0 : needOf(d.target, counting.length);
   const counted = counting.filter((h) => done.has(h.id)).length;
   return {
     planned: planned.map((h) => h.id),
@@ -187,13 +191,18 @@ const NO_BOUGHT: readonly BoughtFreeze[] = [];
 export function replay(snapshots: readonly DaySnapshot[], boughtList: readonly BoughtFreeze[] = NO_BOUGHT): Replay {
   const cached = replays.get(snapshots as DaySnapshot[]);
   if (cached && cached.bought === boughtList) return cached.out;
-  const buys = boughtList.filter((b) => b.deletedAt === null).map((b) => b.day).sort();
+  const live = boughtList.filter((b) => b.deletedAt === null && b.kind !== 'rest');
+  // A plain freeze protects the days from its purchase day on. A repair is for one break only: the day it was
+  // bought, or the day before, when that day starts a break. It is never held for later.
+  const buys = live.filter((b) => b.kind !== 'repair').map((b) => b.day).sort();
+  const repairs = live.filter((b) => b.kind === 'repair').map((b) => b.day).sort();
   let next = 0;
-  let held = 0;
+  /** Bought freezes in hand, as the day each was bought. */
+  const pool: Day[] = [];
   /** Bought freezes up to a day are in hand. Null takes them all. */
   const take = (upto: Day | null) => {
     while (next < buys.length && (upto === null || buys[next] <= upto)) {
-      held += 1;
+      pool.push(buys[next]);
       next += 1;
     }
   };
@@ -209,10 +218,25 @@ export function replay(snapshots: readonly DaySnapshot[], boughtList: readonly B
 
   const resolve = () => {
     if (!run.length) return;
-    if (alive && run.length <= freezes + held) {
-      const fromEarned = Math.min(freezes, run.length);
-      freezes -= fromEarned;
-      held -= run.length - fromEarned;
+    // Earned freezes go to the first days: a bought freeze can only reach the days after its purchase.
+    const early = alive ? Math.min(freezes, run.length) : 0;
+    const left = run.slice(early);
+    const spare = pool;
+    let ok = alive;
+    const useBought = new Set<number>();
+    const usedRepair = new Set<number>();
+    for (const k of ok ? left : []) {
+      const r = k === run[0] ? repairs.findIndex((x, i) => !usedRepair.has(i) && (x === k || x === addDays(k, 1))) : -1;
+      if (r >= 0) { usedRepair.add(r); continue; }
+      const i = spare.findIndex((x, j) => !useBought.has(j) && x <= k);
+      if (i < 0) { ok = false; break; }
+      useBought.add(i);
+    }
+    if (ok) {
+      freezes -= early;
+      // Used repairs are gone for good, used plain freezes leave the pool.
+      [...useBought].sort((x, y) => y - x).forEach((i) => pool.splice(i, 1));
+      [...usedRepair].sort((x, y) => y - x).forEach((i) => repairs.splice(i, 1));
       for (const k of run) {
         status.set(k, 'frozen');
         frozen.push(k);
@@ -246,7 +270,7 @@ export function replay(snapshots: readonly DaySnapshot[], boughtList: readonly B
   }
   take(null);
   resolve();
-  const out: Replay = { status, frozen, freezes: freezes + held, earned: freezes, bought: held, litRun, best, current };
+  const out: Replay = { status, frozen, freezes: freezes + pool.length, earned: freezes, bought: pool.length, litRun, best, current };
   replays.set(snapshots as DaySnapshot[], { bought: boughtList, out });
   return out;
 }

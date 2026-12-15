@@ -116,7 +116,7 @@ describe('memories logic', () => {
 
 describe('evening nudge', () => {
   const page = (day: string): JournalEntry => create<JournalEntry>({ day, text: 'Fine day', mood: 'Good', promptId: 0 }, 0);
-  const snap = () => ({ journal: useJournal.getState(), nudges: useNudges.getState(), memories: useMemories.getState() });
+  const snap = () => ({ journal: useJournal.getState(), nudges: { ...useNudges.getState(), tone: 'Gentle' }, memories: useMemories.getState() });
 
   it('MEM-12 with no page and no memory today the one journal ping also offers a memory and opens Journal', () => {
     const r = planJournal(snap() as never, Date.now());

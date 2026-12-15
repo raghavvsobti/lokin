@@ -1,14 +1,9 @@
 import { dark as bodegaDark, light as bodegaLight, type Palette } from './palette';
+import { PAID_THEMES } from './paid';
+import { skin, type ThemeDef } from './skin';
 
-export type HeroSet = { pop: string; rose: string; sky: string; butter: string; sand: string; mint: string };
-export type ThemeDef = { label: string; blurb: string; light: Palette; dark: Palette; hero: HeroSet };
-
-/** The surface tokens a theme changes. Map, water and danger colours stay the same everywhere. */
-type Skin = Pick<Palette, 'paper' | 'card' | 'ink' | 'sub' | 'line' | 'fill' | 'tint' | 'onink' | 'pop'>;
-const skin = (base: Palette, s: Skin, isDark: boolean): Palette => ({
-  ...base, ...s,
-  pass: isDark ? s.fill : s.ink, seg: isDark ? base.seg : s.card, bar: isDark ? base.bar : s.card, road: isDark ? base.road : s.card,
-});
+export type { HeroSet } from './skin';
+export type { ThemeDef } from './skin';
 
 export const THEMES = {
   bodega: {
@@ -45,5 +40,5 @@ export const THEMES = {
 export type ThemeName = keyof typeof THEMES;
 export const THEME_NAMES = Object.keys(THEMES) as ThemeName[];
 
-/** The theme for a saved name. Anything unknown is Bodega. */
-export const themeOf = (name: string | null | undefined): ThemeDef => (name && name in THEMES ? THEMES[name as ThemeName] : THEMES.bodega);
+/** The theme for a saved name: one of the five free ones, or one bought in the Spark shop. Anything unknown is Bodega. */
+export const themeOf = (name: string | null | undefined): ThemeDef => (name && name in THEMES ? THEMES[name as ThemeName] : name && name in PAID_THEMES ? PAID_THEMES[name]! : THEMES.bodega);

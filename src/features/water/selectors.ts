@@ -1,7 +1,6 @@
-import { madeNear } from '@/features/spark/earn';
 import { defineStat, registerStats } from '@/lib/stats';
 import { formatTime } from '@/lib/format';
-import { dayKey, eachDay, type Day, type DayRange } from '@/lib/time';
+import { dayKey, eachDay, type Day, type DayRange, madeNear } from '@/lib/time';
 
 import { avgMl, goalOn, goalOr, reminderLine, waterOn } from './logic';
 

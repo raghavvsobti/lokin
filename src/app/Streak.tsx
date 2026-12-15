@@ -6,6 +6,7 @@ import { dayState, habitStreak, isDone, mainBest, mainCell, mainStreak, FREEZE_E
 import type { Target } from '@/features/habits/types';
 import { ChunkyArc } from '@/features/glow/ChunkyArc';
 import { FlameGlow } from '@/features/glow/FlameGlow';
+import { Mascot, useMood } from '@/features/flame';
 import { Lead, MonthCalendar, WeekFlames } from '@/features/today/parts';
 import { useToday } from '@/features/today/store';
 import { formatDay, plural } from '@/lib/format';
@@ -24,6 +25,7 @@ export default function Streak() {
   const setTarget = useHabits((s) => s.setTarget);
   const modeDays = useToday((s) => s.modeDays);
   const now = useDayKey();
+  const mood = useMood();
   const [picking, setPicking] = useState(false);
   const { n, since } = mainStreak(data, modeDays, now);
   const best = mainBest(data, modeDays, now);
@@ -49,7 +51,7 @@ export default function Streak() {
     <Screen tab="today" gap={12} header={<Header title="On fire" back={{ label: 'Today', to: 'Main' }} />}>
       <Hero bg="#fff0a8" style={{ paddingVertical: 18, paddingHorizontal: 14 }}>
         <View accessible accessibilityLabel={n ? `${n} day streak, since ${formatDay(since, 'short')}` : 'No streak yet'} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 18, marginBottom: 10 }}>
-          <FlameGlow size={104} lit={n > 0} />
+          <Mascot mood={mood} size={104} />
           <View style={{ flexShrink: 1 }}>
             <T size={72} lh={72} w={700} title em={-0.04}>{String(n)}</T>
             <T color="sub">day streak</T>

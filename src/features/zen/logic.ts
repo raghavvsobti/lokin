@@ -25,7 +25,11 @@ export type ZenSession = BaseRecord & {
 };
 
 /** Seconds listened on one day. The id is the day. */
-export type ZenLog = BaseRecord & { day: Day; secs: number };
+/** Listening on one day. `dnd` is set when Do Not Disturb was on while some of it was heard (Spark). */
+export type ZenLog = BaseRecord & { day: Day; secs: number; dnd?: boolean; /** The longest single listen of the day heard under Do Not Disturb, in seconds. Spark pays for 5 minutes. */ dndMax?: number };
+
+/** A session must run this long under Do Not Disturb to count for Spark. */
+export const DND_MIN_SECS = 300;
 
 export type GoalChange = { from: Day; goalMin: number };
 

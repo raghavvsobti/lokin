@@ -1,6 +1,5 @@
-import { madeNear } from '@/features/spark/earn';
 import { defineStat, registerStats } from '@/lib/stats';
-import { dayKey, eachDay, weekday, type Day, type DayRange } from '@/lib/time';
+import { dayKey, eachDay, weekday, type Day, type DayRange, madeNear } from '@/lib/time';
 
 import { daysTrained, gymBest, gymStreak, weekStats } from './logic';
 import { planDay, type PlanDay } from './store';

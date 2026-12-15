@@ -3,8 +3,8 @@ import { Pressable, View } from 'react-native';
 
 import { useGrindLook } from '@/features/habits/look';
 import { MarkGlyph } from '@/features/habits/Road';
-import { isOpen } from '@/features/spark/items';
-import { useSparkStore } from '@/features/spark/store';
+import { useStat } from '@/lib/stats';
+import { isOpen, NO_LOOKS } from '@/features/spark/items';
 import { pastDays, type PastDay } from '@/features/habits/past';
 import { stepCount, useStops } from '@/features/habits/stops';
 import { useHabits } from '@/features/habits/store';
@@ -20,7 +20,7 @@ const PAGE = 14;
 
 function DayCard({ d, open, onToggle }: { d: PastDay; open: boolean; onToggle: () => void }) {
   const { c } = useTheme();
-  const owned = useSparkStore((s) => s.owned);
+  const owned = useStat('spark.owned') ?? NO_LOOKS;
   const pickedMark = useGrindLook((s) => s.mark);
   const mark = isOpen(owned, pickedMark) ? pickedMark : 'flame';
   const stops = useStops();

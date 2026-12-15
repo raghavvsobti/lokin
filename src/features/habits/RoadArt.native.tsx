@@ -1,8 +1,8 @@
-import { BlurMask, Canvas, Circle, DashPathEffect, Group, LinearGradient, Oval, Path, RoundedRect, vec } from '@shopify/react-native-skia';
+import { BlurMask, Canvas, Circle, DashPathEffect, Group, Line, LinearGradient, Oval, Path, Rect, RoundedRect, vec } from '@shopify/react-native-skia';
 import { useEffect } from 'react';
 import { Easing, useDerivedValue, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
 
-import { ASPHALT, EDGE, LIT, ROAD_W, type Dot, type RoadArtProps } from './road-art';
+import { ASPHALT, EDGE, LIT, RAIN_GAP, ROAD_W, skyLayers, type Dot, type RoadArtProps, type SkyLayer } from './road-art';
 
 /** A star that breathes, each on its own beat. */
 function Star({ s, i, t }: { s: Dot; i: number; t: SharedValue<number> }) {
@@ -21,7 +21,26 @@ function Cloud({ c, i, t }: { c: { x: number; y: number; w: number }; i: number;
  * marks ahead march forward, the travelled road glows, and a light runs along it to where the
  * traveler is. Everything holds still when the phone asks for less motion.
  */
-export function RoadArt({ width, height, all, done, scene, line }: RoadArtProps) {
+/** A bought sky. Aurora ribbons breathe, rain falls and the city windows stay lit. Still when motion is reduced. */
+function SkyLook({ layers, slow, fall }: { layers: SkyLayer[]; slow: SharedValue<number>; fall: SharedValue<number> }) {
+  const breathe = useDerivedValue(() => 0.75 + 0.25 * Math.sin(slow.value * Math.PI * 2 * 14));
+  const drop = useDerivedValue(() => [{ translateY: fall.value * RAIN_GAP }]);
+  const rain = layers.filter((l) => l.t === 'line');
+  const rest = layers.filter((l) => l.t !== 'line');
+  return (
+    <Group>
+      <Group opacity={breathe}>
+        {rest.map((l, i) => (l.t === 'path' ? <Path key={i} path={l.d} style="stroke" strokeWidth={l.width} strokeCap="round" color={l.color} opacity={l.opacity}><BlurMask blur={5} style="normal" /></Path>
+          : l.t === 'rect' ? <Rect key={i} x={l.x} y={l.y} width={l.w} height={l.h} color={l.color} opacity={l.opacity} /> : null))}
+      </Group>
+      <Group transform={drop}>
+        {rain.map((l, i) => (l.t === 'line' ? <Line key={i} p1={vec(l.x1, l.y1)} p2={vec(l.x2, l.y2)} color={l.color} opacity={l.opacity} strokeWidth={l.width} strokeCap="round" /> : null))}
+      </Group>
+    </Group>
+  );
+}
+
+export function RoadArt({ width, height, all, done, scene, line, look }: RoadArtProps) {
   const reduce = useReducedMotion();
   /** Slow clock, one turn a minute: stars, clouds, the glow. */
   const slow = useSharedValue(0);
@@ -66,6 +85,8 @@ export function RoadArt({ width, height, all, done, scene, line }: RoadArtProps)
           <Circle cx={scene.moon.x + 4} cy={scene.moon.y - 3} r={scene.moon.r - 1} color="#141833" />
         </Group>
       ) : null}
+
+      {look ? <SkyLook layers={skyLayers(look, width, height)} slow={slow} fall={fast} /> : null}
 
       {/* The road: a soft shadow, a cream kerb, asphalt. */}
       <Path path={all} style="stroke" strokeWidth={ROAD_W + 8} strokeCap="round" color="#17140f" opacity={0.35}><BlurMask blur={5} style="normal" /></Path>

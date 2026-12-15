@@ -23,6 +23,8 @@ const clock = (day: string, min: number) => atMin(day, min, TZ);
 
 beforeEach(() => {
   registry.resetAll();
+  // The wording of these tests is the Gentle copy. Cheeky, the default, is held in tone.test.ts.
+  useNudges.setState({ tone: 'Gentle' });
   at(`${TODAY}T06:00`);
 });
 
@@ -34,13 +36,13 @@ describe('habit heads-up', () => {
     setHabits([gym()]);
     const [p] = ping('habit:gym:lead');
     expect(p.at).toBe(clock(TODAY, 410));
-    expect(p.title).toBe('Gym in 10 min');
+    expect(p.title).toBe('Gym starts in 10 minutes');
   });
 
   it('NUDGE-02 the body names the window and the target is Habit with the id', () => {
     setHabits([gym()]);
     const [r] = planHabitLeads({ habits: useHabits.getState(), nudges: useNudges.getState(), today: { modeDays: {} } }, Date.now());
-    expect(r.body).toBe('7:00 to 8:00 am. Tap to open.');
+    expect(r.body).toBe('7:00 to 8:00 am. Your flame is waiting.');
     expect(r.to).toBe('Habit');
     expect(r.params).toEqual({ id: 'gym' });
     expect(r.kind).toBe('habit');

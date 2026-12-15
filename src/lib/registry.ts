@@ -34,6 +34,8 @@ export type StoreEntry = {
 const IDENTITY_KEYS = ['name', 'mode', 'onboarded', 'onboarding', 'createdAt'] as const;
 /** Stores that never count as user data. */
 const NEVER_USER_DATA: readonly string[] = ['pings', 'inbox'];
+/** Keys a store writes on its own, just from looking around: they never make the app count as used. */
+const NOT_MADE_BY_USER: Record<string, readonly string[]> = { settings: IDENTITY_KEYS, discover: ['first'] };
 const DEFAULT_CAP_MS = 2000;
 
 const entries = new Map<string, StoreEntry>();
@@ -78,7 +80,7 @@ export const registry = {
   hasUserData(): boolean {
     return [...entries.values()].some((e) => {
       if (NEVER_USER_DATA.includes(e.name)) return false;
-      return !e.isEmpty(e.name === 'settings' ? IDENTITY_KEYS : []);
+      return !e.isEmpty(NOT_MADE_BY_USER[e.name] ?? []);
     });
   },
   /** Fill every store that has a seed. */

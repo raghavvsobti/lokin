@@ -11,6 +11,7 @@ import { useHydrated } from '@/features/manifest/hooks';
 import { clockOf } from '@/features/manifest/logic';
 import { NotHere } from '@/features/manifest/parts';
 import { audio } from '@/features/zen/audio';
+import { dndIsOn } from '@/features/zen/focus';
 import { ChunkyArc } from '@/features/glow/ChunkyArc';
 import { Spring } from '@/features/glow/fx';
 import { Orb } from '@/features/zen/Orb';
@@ -77,7 +78,7 @@ function Player({ id }: { id: string }) {
 
   const play = usePlayback({
     media: s?.media ?? null, sample: s?.sample, secs: s?.secs ?? 0, title: s?.name ?? 'Zen', profile: 'zen', autoPlay: true, fade: s?.fade,
-    onCredit: (secs, endMs) => { if (secs > 0) { setListened((n) => n + secs); useZen.getState().credit(endMs, secs); } },
+    onCredit: (secs, endMs) => { if (secs > 0) { setListened((n) => n + secs); useZen.getState().credit(endMs, secs, dndIsOn()); } },
   });
 
   useEffect(() => { if (s) useZen.getState().played(s.id); }, [s?.id]); // eslint-disable-line react-hooks/exhaustive-deps

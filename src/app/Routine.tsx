@@ -10,9 +10,9 @@ import { DaySky } from '@/features/habits/DaySky';
 import { MARKS, TRAVELERS, useGrindLook, type DoneMark, type Traveler } from '@/features/habits/look';
 import { Road } from '@/features/habits/Road';
 import { whereLine } from '@/features/habits/road';
-import { itemOf, isOpen } from '@/features/spark/items';
+import { itemOf, isOpen, NO_LOOKS } from '@/features/spark/items';
 import { LockedPills } from '@/features/spark/LockedPills';
-import { useSparkStore } from '@/features/spark/store';
+import { useStat } from '@/lib/stats';
 import { StopSheet } from '@/features/habits/StopSheet';
 import { stepCount, useStops } from '@/features/habits/stops';
 import { dayLine } from '@/features/habits/timeline';
@@ -48,7 +48,7 @@ export default function Routine() {
   const stopSteps = useStops((s) => s.steps);
   const stopNotes = useStops((s) => s.notes);
   const stopChecks = useStops((s) => s.checks);
-  const owned = useSparkStore((s) => s.owned);
+  const owned = useStat('spark.owned') ?? NO_LOOKS;
   const pickedTraveler = useGrindLook((s) => s.traveler);
   const pickedMark = useGrindLook((s) => s.mark);
   // A ride or a mark that is not bought (or not synced yet) falls back to the free one.

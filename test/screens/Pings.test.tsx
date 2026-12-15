@@ -128,6 +128,21 @@ describe('Pings', () => {
     expect(recon).toHaveBeenCalledTimes(2);
   });
 
+  it('TONE-70 the Tone section shows a sample line for each tone and saves the choice, Cheeky first', async () => {
+    await renderScreen(<Pings />);
+    expect(screen.getByText('Tone')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Cheeky' }).props.accessibilityState.selected).toBe(true);
+    expect(screen.getByText('Your flame is shivering 🥶')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Gentle' }));
+    expect(useNudges.getState().tone).toBe('Gentle');
+    expect(screen.getByText('Gym starts in 10 minutes')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Savage' }));
+    expect(useNudges.getState().tone).toBe('Savage');
+    expect(screen.getByText('The dumbbells filed a missing person report')).toBeTruthy();
+    expect(screen.getByText(/Savage only speaks on days you have ticked nothing/)).toBeTruthy();
+    expect(recon).toHaveBeenCalledTimes(2);
+  });
+
   it('PLATFORM-Pings-01 the test ping note talks about battery on Android and about Focus on iPhone', async () => {
     jest.replaceProperty(Platform, 'OS', 'android');
     const view = await renderScreen(<Pings />);

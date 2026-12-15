@@ -50,7 +50,7 @@ export function screenItems(off: readonly string[] = []): Item[] {
     out.push({ key: `screen:${to}:${title}`, kind: 'screen', title, body: `${sub} ${ALIASES[to] ?? ''} ${tour.get(to) ?? ''} ${extra}`.trim(), sub, icon, to, at: 0 });
   };
   for (const t of TABS) add(t.label, TAB_LINES[t.root] ?? '', t.icon, t.root);
-  for (const f of visible(off)) add(f.name, f.line, f.icon, f.id, f.words);
+  for (const f of visible(off)) if (!f.quiet) add(f.name, f.line, f.icon, f.id, f.words);
   // Tour rows that open a screen the catalog does not list (New habit, Brief) stay findable.
   const listed = new Set<string>([...FEATURES.map((f) => f.id), ...TAB_TARGETS]);
   const seen = new Set<string>();

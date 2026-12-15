@@ -86,6 +86,8 @@ export type RoadArtProps = {
   scene: Scene;
   /** The frame round the sky strip. */
   line: string;
+  /** A sky bought in the Spark shop, drawn over the plain sky. */
+  look?: SkyLook | null;
 };
 
 export const ROAD_W = 20;
@@ -167,4 +169,66 @@ const ICONS: readonly [RegExp, Picture][] = [
 export function pictureFor(name: string): Picture {
   for (const [re, pic] of ICONS) if (re.test(name)) return pic;
   return { name: 'tick' };
+}
+
+/* ---------- road skies bought in the Spark shop ---------- */
+
+/** A bought sky: aurora, rain or city lights, worn as `sky:aurora`. Null is the plain day to night sky. */
+export type SkyLook = 'aurora' | 'rain' | 'city';
+export const SKY_LOOKS: readonly SkyLook[] = ['aurora', 'rain', 'city'];
+
+/** The sky a worn id names, or null. */
+export const skyLookOf = (worn: string | null | undefined): SkyLook | null => {
+  const key = worn ? worn.slice(worn.indexOf(':') + 1) : '';
+  return (SKY_LOOKS as readonly string[]).includes(key) ? (key as SkyLook) : null;
+};
+
+/** One drawn thing of a sky look. Both the web SVG and the Skia drawing read the same list. */
+export type SkyLayer =
+  | { t: 'path'; d: string; color: string; opacity: number; width: number; /** Moves with the slow clock. */ sway?: boolean }
+  | { t: 'rect'; x: number; y: number; w: number; h: number; color: string; opacity: number }
+  | { t: 'line'; x1: number; y1: number; x2: number; y2: number; color: string; opacity: number; width: number; /** Falls with the fast clock. */ fall?: boolean };
+
+/** Rain streaks fall this far, then start over. The streaks repeat every `RAIN_GAP`. */
+export const RAIN_GAP = 22;
+
+/**
+ * Everything a bought sky draws over the sky colours and under the road, for a strip `width` by
+ * `height`. Fixed scatter, so nothing jumps between draws.
+ */
+export function skyLayers(look: SkyLook, width: number, height: number): SkyLayer[] {
+  const out: SkyLayer[] = [];
+  if (look === 'aurora') {
+    const hues = ['#5df0a8', '#7aa7ff', '#c08bff'];
+    for (let i = 0; i < Math.max(2, Math.floor(height / 150)); i++) {
+      const y = 40 + i * 150 + SCATTER[(i * 3) % 16]! * 40;
+      const col = hues[i % 3]!;
+      out.push({ t: 'path', d: `M0 ${y} C${width * 0.25} ${y - 34} ${width * 0.5} ${y + 30} ${width} ${y - 18}`, color: col, opacity: 0.5, width: 16, sway: true });
+      out.push({ t: 'path', d: `M0 ${y + 22} C${width * 0.3} ${y - 6} ${width * 0.6} ${y + 46} ${width} ${y + 8}`, color: hues[(i + 1) % 3]!, opacity: 0.32, width: 10, sway: true });
+    }
+  } else if (look === 'rain') {
+    for (let row = -1; row * RAIN_GAP < height + RAIN_GAP; row++) {
+      for (let k = 0; k < 4; k++) {
+        const x = 8 + ((k * 0.27 + SCATTER[(row + 5 + k * 3) & 15]! * 0.2) % 1) * (width - 16);
+        const y = row * RAIN_GAP + (k % 2) * 9;
+        out.push({ t: 'line', x1: x, y1: y, x2: x - 3, y2: y + 11, color: '#d6e8ff', opacity: 0.55, width: 1.4, fall: true });
+      }
+    }
+  } else {
+    for (let i = 0; i * 62 < height - 20; i++) {
+      for (const left of [true, false]) {
+        const w = 14 + SCATTER[(i * 5 + (left ? 0 : 7)) % 16]! * 10;
+        const h = 26 + SCATTER[(i * 3 + (left ? 2 : 9)) % 16]! * 22;
+        const x = left ? 6 : width - 6 - w;
+        const y = 18 + i * 62 + (left ? 0 : 14);
+        out.push({ t: 'rect', x, y: y + (48 - h), w, h, color: '#1b2140', opacity: 0.85 });
+        for (let r = 0; r < Math.floor(h / 9); r++) {
+          for (let cx = 0; cx < Math.floor(w / 7); cx++) {
+            if (SCATTER[(i + r * 3 + cx * 5 + (left ? 1 : 4)) % 16]! > 0.35) out.push({ t: 'rect', x: x + 3 + cx * 7, y: y + (48 - h) + 4 + r * 9, w: 3, h: 4, color: '#ffd978', opacity: 0.95 });
+          }
+        }
+      }
+    }
+  }
+  return out;
 }

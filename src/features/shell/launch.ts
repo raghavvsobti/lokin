@@ -1,8 +1,7 @@
-import * as Notifications from 'expo-notifications';
-
 import { missedRecap } from '@/features/recap/launch';
 import { closePeriods } from '@/features/recap/snapshot';
 import { sweepMedia } from '@/lib/media';
+import { launchedFromNotification } from '@/lib/notify';
 import { registry } from '@/lib/registry';
 import { go } from '@/lib/routes';
 import { isSignedIn, useSettings } from '@/lib/settings';
@@ -27,7 +26,7 @@ export async function onLaunch(at: Ms = now()): Promise<{ recap: boolean; swept:
   }
   const snaps = (registry.get('recap')?.snapshot() as { snapshots?: Parameters<typeof missedRecap>[0] } | undefined)?.snapshots ?? [];
   // A launch caused by tapping a notification opens that notification's screen, never the recap screen on top.
-  const fromNotification = await Notifications.getLastNotificationResponseAsync().then((r) => r != null).catch(() => false);
+  const fromNotification = await launchedFromNotification();
   const missed = missedRecap(snaps, at, { fromNotification });
   if (missed) go('RecapPing');
   return { recap: Boolean(missed), swept };

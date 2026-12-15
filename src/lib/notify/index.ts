@@ -10,7 +10,7 @@ export { expand, nextOccurrence, type ExpandOpts } from './expand';
 export { handleNotification, muteForeground } from './handler';
 export { ALL_KINDS, KINDS, PING_ROWS, type ChannelId, type KindInfo, type PingKind, type PingRow, type PingRowId } from './kinds';
 export { askPermission, cancel, parseTime, scheduleDaily } from './legacy';
-export { openFromNotification, resetOpenState, runPendingOpen } from './open';
+export { launchedFromNotification, openFromNotification, resetOpenState, runPendingOpen } from './open';
 export { openExactAlarmSettings, openNotifySettings, requestNotifyPermission, useNotifyStatus } from './permissions';
 export { usePings, type PingsData } from './pings';
 export { sendTestPing, type TestPing } from './testping';

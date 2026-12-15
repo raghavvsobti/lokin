@@ -110,3 +110,18 @@ describe('cold start tap', () => {
     spy.mockRestore();
   });
 });
+
+describe('launched from a notification', () => {
+  const notif = jest.requireMock('expo-notifications') as { __setLastResponse(r: unknown): void; getLastNotificationResponseAsync: jest.Mock };
+
+  it('START-Gate-40 the notify module says whether a tap started the app, and a failure reads as no', async () => {
+    const { launchedFromNotification } = require('../notify') as typeof import('../notify');
+    notif.__setLastResponse(null);
+    await expect(launchedFromNotification()).resolves.toBe(false);
+    notif.__setLastResponse({ actionIdentifier: 'default', notification: { date: 1, request: { identifier: 'x', content: { data: {} } } } });
+    await expect(launchedFromNotification()).resolves.toBe(true);
+    notif.getLastNotificationResponseAsync.mockRejectedValueOnce(new Error('no'));
+    await expect(launchedFromNotification()).resolves.toBe(false);
+    notif.__setLastResponse(null);
+  });
+});

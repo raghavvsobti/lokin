@@ -1,7 +1,9 @@
 import { registerPlanner, type PingRequest } from '@/lib/notify';
 import { live } from '@/lib/record';
 import { addDays, atMin, dayKey, parseDay, type Ms } from '@/lib/time';
-import { dayIn, daysUntil, dueIn, firstName, wishOf } from './logic';
+import { callDue, type Tone } from '@/features/nudges/tone';
+import { nothingTicked, toneOf } from '@/features/nudges/read';
+import { dayIn, daysUntil, daysSinceCall, dueIn, firstName, wishOf } from './logic';
 import type { Birthday, SquadData } from './store';
 
 /** True when the evening before moves between years (a 29 February birthday, or 1 March after a leap day). */
@@ -14,7 +16,7 @@ export const CALL_MIN = 18 * 60;
  * Wish pings for every birthday (9 pm the evening before, 12 am, 8 am unless the user already wished)
  * and a `squad` ping on the day a keep-in-touch call falls due.
  */
-export function planSquad(s: SquadData, at: Ms): PingRequest[] {
+export function planSquad(s: SquadData, at: Ms, tone: Tone = 'Gentle', savageOk = false): PingRequest[] {
   const out: PingRequest[] = [];
   for (const p of live(s.people)) {
     const n = firstName(p.name);
@@ -53,9 +55,11 @@ export function planSquad(s: SquadData, at: Ms): PingRequest[] {
       if (due != null && due >= 0) {
         const ring = atMin(addDays(today, due), CALL_MIN);
         if (ring > at) {
+          // The ring is today and nothing is ticked: Savage may speak. Any other day it reads as Cheeky.
+          const text = callDue(tone, { name: n, since: daysSinceCall(s.calls, p.id, today), every: p.everyDays, savage: savageOk && due === 0 });
           out.push({
             key: `squad:${p.id}:call`, kind: 'squad', ownerId: p.id, when: { type: 'once', at: ring },
-            title: `Call ${n}?`, body: p.everyDays === 1 ? 'You set every day.' : `You set every ${p.everyDays} days.`, to: 'Person', params: { id: p.id },
+            title: text.title, body: text.body, to: 'Person', params: { id: p.id },
           });
         }
       }
@@ -64,4 +68,4 @@ export function planSquad(s: SquadData, at: Ms): PingRequest[] {
   return out;
 }
 
-registerPlanner('squad', ['squad'], (snap, at) => planSquad(snap.squad as SquadData, at));
+registerPlanner('squad', ['squad', 'nudges', 'habits', 'today'], (snap, at) => planSquad(snap.squad as SquadData, at, toneOf(snap), nothingTicked(snap, at)));

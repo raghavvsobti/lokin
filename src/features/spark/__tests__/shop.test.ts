@@ -9,7 +9,7 @@ import { addDays } from '@/lib/time';
 import { useTestClock } from '../../../../test/clock';
 import { balanceNow, buy, rollWindow, whyNot } from '../actions';
 import { FREEZE_CAP, isOpen, ITEMS } from '../items';
-import { boostDaysOf, useSparkStore } from '../store';
+import { boostDaysOf, ownedOf, useSparkStore } from '../store';
 
 const d = (n: number) => addDays(TODAY, n);
 const summary = () => stat('spark.summary')!;
@@ -67,15 +67,15 @@ describe('Spark from real data', () => {
 describe('the shop', () => {
   it('SPARK-50 a buy is refused when the balance is short, and nothing is taken', () => {
     useSparkStore.setState({ before: 100 });
-    expect(whyNot('freeze')).toBe('You need 150 more Spark.');
+    expect(whyNot('freeze')).toBe('You need 300 more Spark.');
     const r = buy('freeze');
-    expect(r).toEqual({ ok: false, reason: 'You need 150 more Spark.' });
+    expect(r).toEqual({ ok: false, reason: 'You need 300 more Spark.' });
     expect(useSparkStore.getState().spent).toEqual([]);
     expect(useHabits.getState().boughtFreezes ?? []).toEqual([]);
     expect(balanceNow()).toBe(100);
   });
 
-  it('SPARK-51 a bought freeze takes its price and saves a missed day in the streak replay', () => {
+  it('SPARK-51 a bought freeze takes its price and waits for a future missed day, it does not revive yesterday', () => {
     // Lit three days, then yesterday missed. Today is still open.
     setHabits([-4, -3, -2]);
     useSparkStore.setState({ before: 1000 });
@@ -88,11 +88,11 @@ describe('the shop', () => {
     const s = useHabits.getState();
     expect(s.boughtFreezes).toHaveLength(1);
     const rep = replay(s.snapshots, s.boughtFreezes);
-    expect(rep.status.get(d(-1))).toBe('frozen');
-    expect(rep.frozen).toEqual([d(-1)]);
-    expect(rep.bought).toBe(0);
-    expect(mainStreak(s, {}, TODAY).n).toBe(3);
-    expect(balanceNow()).toBe(had - 250);
+    expect(rep.status.get(d(-1))).toBe('missed');
+    expect(rep.frozen).toEqual([]);
+    expect(rep.bought).toBe(1);
+    expect(mainStreak(s, {}, TODAY).n).toBe(0);
+    expect(balanceNow()).toBe(had - 400);
   });
 
   it('SPARK-52 a freeze bought with nothing to save waits in hand and does not expire', () => {
@@ -152,14 +152,15 @@ describe('the shop', () => {
     for (const id of ['bike', 'rocket', 'auto', 'star', 'heart']) expect(isOpen([], id)).toBe(false);
     useSparkStore.setState({ before: 2000 });
     expect(buy('bike').ok).toBe(true);
-    expect(isOpen(useSparkStore.getState().owned, 'bike')).toBe(true);
-    expect(isOpen(useSparkStore.getState().owned, 'rocket')).toBe(false);
+    expect(isOpen(ownedOf(useSparkStore.getState()), 'bike')).toBe(true);
+    expect(isOpen(ownedOf(useSparkStore.getState()), 'rocket')).toBe(false);
     expect(buy('bike')).toEqual({ ok: false, reason: 'You already have it.' });
     expect(balanceNow()).toBe(1600);
   });
 
-  it('SPARK-58 the shop sells what was promised at the promised price', () => {
-    expect(Object.fromEntries(ITEMS.map((i) => [i.id, i.cost]))).toEqual({ freeze: 250, boost: 150, bike: 400, rocket: 800, auto: 600, star: 200, heart: 200 });
+  it('SPARK-58 the shop sells what was promised at the promised price (the freeze is 400 since round 2)', () => {
+    const price = Object.fromEntries(ITEMS.map((i) => [i.id, i.cost]));
+    expect({ freeze: price.freeze, boost: price.boost, bike: price.bike, rocket: price.rocket, auto: price.auto, star: price.star, heart: price.heart }).toEqual({ freeze: 400, boost: 150, bike: 400, rocket: 800, auto: 600, star: 200, heart: 200 });
   });
 });
 

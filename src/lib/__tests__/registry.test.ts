@@ -47,6 +47,14 @@ describe('registry', () => {
     expect(registry.hasUserData()).toBe(true);
   });
 
+  it('FOUND-Registry-06 opening a place for the first time is not user data, so sample data stays on offer', async () => {
+    const { registry } = await load();
+    const { useDiscover } = require('@/features/discover/store') as typeof import('@/features/discover/store');
+    useDiscover.getState().markOpened('Settings');
+    expect(useDiscover.getState().first).toHaveProperty('Settings');
+    expect(registry.hasUserData()).toBe(false);
+  });
+
   it('seedAll fills every store with a seed and snapshotAll reads them', async () => {
     const { persisted, registry } = await load();
     persisted('zen' as never, spec(['s1']));

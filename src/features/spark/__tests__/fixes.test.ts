@@ -59,7 +59,7 @@ describe('Spark fixes', () => {
     useTestClock(`${TODAY}T10:20`);
     expect(stat('spark.summary')!.lifetime).toBe(110);
     expect(balanceNow()).toBe(110);
-    expect(whyNot('freeze')).toBe('You need 140 more Spark.');
+    expect(whyNot('freeze')).toBe('You need 290 more Spark.');
     expect(windowOf(TODAY, useSparkStore.getState().rolled).from).toBe(d(-363));
     expect(windowOf(TODAY).from).toBe(d(-364));
   });

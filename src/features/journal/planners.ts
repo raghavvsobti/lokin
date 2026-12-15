@@ -1,6 +1,8 @@
 /** One evening ping when today has no journal page. With no memory saved today either, it also offers a memory. */
 import { live } from '@/lib/record';
 import { registerPlanner, type PingRequest, type Snap } from '@/lib/notify';
+import { journal } from '@/features/nudges/tone';
+import { toneOf } from '@/features/nudges/read';
 import { dayKey, type Ms } from '@/lib/time';
 import type { JournalData } from './store';
 
@@ -16,10 +18,11 @@ export function planJournal(snap: Snap, at: Ms): PingRequest[] {
   const today = dayKey(at);
   const written = live(j.entries).some((e) => e.day === today);
   const kept = !!mem && mem.memories.some((m) => m.deletedAt === null && m.day === today);
+  const text = journal(toneOf(snap), { offerMemory: !written && !kept });
   return [{
     key: 'journal:evening', kind: 'journal', ownerId: 'evening', when: { type: 'daily', min },
     ...(written ? { skip: [today] } : {}),
-    title: "Write today's page", body: written || kept ? 'Two lines is enough.' : 'Two lines is enough. Or save one memory.', to: 'Journal',
+    title: text.title, body: text.body, to: 'Journal',
   }];
 }
 

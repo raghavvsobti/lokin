@@ -321,3 +321,11 @@ export function useNow(everyMs: number = MIN_MS): Ms {
   return at;
 }
 
+/**
+ * A record earns Spark only when it was made within a day of the day it is logged for. Backdating
+ * a month of calls, water, Zen or gym days at once would otherwise farm Spark.
+ */
+export const madeNear = (day: Day, createdAt: Ms): boolean => {
+  const made = dayKey(createdAt);
+  return made >= addDays(day, -1) && made <= addDays(day, 1);
+};

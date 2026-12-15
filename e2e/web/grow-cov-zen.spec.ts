@@ -55,7 +55,9 @@ test('GROW-MeditatePlay-22 playing a session for a few seconds moves the time an
   await app.waitForTimeout(4500);
   await app.getByLabel('Pause').click();
   await expect(app.getByLabel('Play')).toBeVisible();
-  const spoken = await app.getByLabel(/ of 30 seconds$/).getAttribute('aria-label');
+  // The seek bar says where playback is, for screen readers: "4 seconds of 30 seconds".
+  const seek = app.getByLabel('Seek');
+  const spoken = (await seek.getAttribute('aria-valuetext')) ?? (await seek.getAttribute('aria-label'));
   expect(spoken).not.toMatch(/^0 seconds/);
   await expect.poll(() => logSecs(app)).toBeGreaterThanOrEqual(3);
 });

@@ -225,3 +225,9 @@ Each stop card carries a picture guessed from its name, on a tile in the sky col
 | GRIND-Look-01 | P2 | unit | A stop name | Picture | Guessed from the name, a tick when nothing fits |
 | GRIND-Look-02 | P1 | unit | A sky colour | Text on it | Ink by day, cream by night |
 | GRIND-Look-10 | P1 | component | A stop on now | Tap Tick it | The stop is ticked |
+
+## Wait a minute before locking (15 Dec 2026)
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| LOCK-Wait-01 | P1 | component | App lock on | Toggle Wait a minute before locking | Locks after 1 minute away, or at once when off |

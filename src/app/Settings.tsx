@@ -165,6 +165,7 @@ export default function Settings() {
       <Section title="Locked down" />
       <Group rows={[
         ...(web ? [] : [{ lead: ic('finger'), title: 'App lock', sub: `${Bio()} or phone ${pin()} when you open lokin`, trail: s.appLock ? 'On' : 'Off', onPress: () => void toggleLock() }]),
+        ...(!web && s.appLock ? [{ lead: ic('clock'), title: 'Wait a minute before locking', sub: s.lockAfterSec ? 'Locks after 1 minute away' : 'Locks the moment you leave', trail: s.lockAfterSec ? 'On' : 'Off', onPress: () => setSettings({ lockAfterSec: s.lockAfterSec ? 0 : 60 }) }] : []),
         { lead: ic('clock'), title: 'Travel time', sub: 'Reminders follow the phone clock', trail: s.travelTime ? 'On' : 'Off', onPress: () => setSettings({ travelTime: !s.travelTime }) },
         { lead: <Icon name="save" size={22} />, title: 'Permissions', onPress: () => go('Setup', { from: 'Settings' }) },
       ]} />

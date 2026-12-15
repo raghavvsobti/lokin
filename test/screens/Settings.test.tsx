@@ -67,6 +67,18 @@ describe('Settings', () => {
     expect(auth.authenticateAsync).toHaveBeenCalledTimes(1);
   });
 
+  it('LOCK-Wait-01 the wait toggle shows only with app lock on, and switches between at once and one minute', async () => {
+    await renderScreen(<Settings />);
+    expect(screen.queryByText('Wait a minute before locking')).toBeNull();
+    await act(async () => { useSettings.getState().set({ appLock: true }); });
+    expect(screen.getByText('Locks the moment you leave')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Wait a minute before locking'));
+    expect(useSettings.getState().lockAfterSec).toBe(60);
+    expect(screen.getByText('Locks after 1 minute away')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Wait a minute before locking'));
+    expect(useSettings.getState().lockAfterSec).toBe(0);
+  });
+
   it('START-Settings-07 says what to do when the phone has no lock', async () => {
     setAuth({ enrolled: false });
     await renderScreen(<Settings />);

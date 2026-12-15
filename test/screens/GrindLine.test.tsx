@@ -177,3 +177,12 @@ describe('Stop sheet and past days', () => {
     expect(screen.getAllByText('Missed').length).toBeGreaterThan(0);
   });
 });
+
+describe('Stop looks', () => {
+  it('GRIND-Look-10 the card on now has its own Tick it button', async () => {
+    setup();
+    await renderScreen(<Routine />);
+    await fireEvent.press(screen.getByLabelText('Mark Office done'));
+    expect(screen.getByLabelText('Untick Office')).toBeTruthy();
+  });
+});

@@ -6,6 +6,7 @@ import { DragRows } from '@/features/habits/DragRows';
 import { phases } from '@/features/habits/span';
 import { useHabits } from '@/features/habits/store';
 import { dayState, habitStreak, isDone, isPaused, isSkipped, scheduledOn } from '@/features/habits/streak';
+import { DaySky } from '@/features/habits/DaySky';
 import { MARKS, TRAVELERS, useGrindLook, type DoneMark, type Traveler } from '@/features/habits/look';
 import { Road } from '@/features/habits/Road';
 import { whereLine } from '@/features/habits/road';
@@ -117,16 +118,7 @@ export default function Routine() {
 
   return (
     <Screen tab="today" header={header}>
-      <Hero bg={HERO.pop}>
-        <View accessible accessibilityLabel={`${doneIds.size} of ${today.length} done. ${dayLine(today, phase, nowMin, lit)}`} style={{ gap: 8 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-            <T size={44} lh={48} w={800} title em={-0.02}>{`${doneIds.size} of ${today.length}`}</T>
-            <T size={15} lh={20}>done today</T>
-          </View>
-          <Track pct={today.length ? (doneIds.size / today.length) * 100 : 0} h={8} />
-          <T size={16} lh={21} w={600}>{dayLine(today, phase, nowMin, lit)}</T>
-        </View>
-      </Hero>
+      <DaySky done={doneIds.size} total={today.length} line={dayLine(today, phase, nowMin, lit)} nowMin={nowMin} phases={today.map((h) => phase.get(h.id) ?? 'later')} />
 
       {today.length ? (
         <Road stops={today.map((h) => ({ h, phase: phase.get(h.id) ?? 'later', days: habitStreak(hist, h, modes, day), extra: extraOf(h.id) }))} nowMin={nowMin} traveler={traveler} mark={mark}

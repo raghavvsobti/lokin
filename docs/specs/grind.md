@@ -215,3 +215,13 @@ The road runs down a strip of sky that follows the clock: dawn at a 6 am start, 
 | GRIND-Sky-01 | P1 | unit | Stops with times | A height on the road | Maps to a minute of the day |
 | GRIND-Sky-02 | P1 | unit | A minute of the day | Sky colour | Dark at night, blue at noon, warm at sunset |
 | GRIND-Sky-03 | P2 | unit | A 6 am to 10 pm day | Scene | Sun, clouds, stars and a moon in their hours |
+
+## The look of the stops and the sky hero (15 Dec 2026)
+
+Each stop card carries a picture guessed from its name, on a tile in the sky colour of its own hour. Done stops draw small so the road is short and what is on now sits high. The card on now is the big one: it fills from the left as its time runs and has its own Tick it button. The grind opens with the sky as it is right now, with a sun or a moon, and the day as one segment per stop.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| GRIND-Look-01 | P2 | unit | A stop name | Picture | Guessed from the name, a tick when nothing fits |
+| GRIND-Look-02 | P1 | unit | A sky colour | Text on it | Ink by day, cream by night |
+| GRIND-Look-10 | P1 | component | A stop on now | Tap Tick it | The stop is ticked |

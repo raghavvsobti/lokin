@@ -33,3 +33,19 @@ describe('the sky behind the road', () => {
     expect(office.stars).toEqual([]);
   });
 });
+
+describe('stop looks', () => {
+  const { iconFor, onSky, skyAt: sky } = require('../road-art');
+  it('GRIND-Look-01 a stop gets a picture from its name', () => {
+    expect(iconFor('Wake up')).toBe('today');
+    expect(iconFor('Gym')).toBe('walk');
+    expect(iconFor('Head to office')).toBe('laptop');
+    expect(iconFor('Paath pooja')).toBe('grow');
+    expect(iconFor('Read')).toBe('learn');
+    expect(iconFor('Something else')).toBe('tick');
+  });
+  it('GRIND-Look-02 text on the sky is ink by day and cream by night', () => {
+    expect(onSky(sky(780))).toBe('#17140f');
+    expect(onSky(sky(1380))).toBe('#fbf8f1');
+  });
+});

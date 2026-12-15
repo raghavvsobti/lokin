@@ -6,11 +6,12 @@ import { endOf, spanOf, type Phase } from '@/features/habits/span';
 import type { Habit } from '@/features/habits/types';
 import { formatTime, plural } from '@/lib/format';
 import { useTheme } from '@/theme';
-import { Art, Flame, Icon, T, Track } from '@/ui';
+import { Art, Flame, Icon, T } from '@/ui';
+import type { IconName } from '@/ui/icon';
 
 import type { DoneMark, Traveler } from './look';
 import { at, head, pathOf, segments, travel, type Pt } from './road';
-import { scene as sceneOf, type Anchor } from './road-art';
+import { iconFor, LIT, onSky, scene as sceneOf, skyAt, type Anchor } from './road-art';
 import { RoadArt } from './RoadArt';
 import { rangeText, spanText } from './timeline';
 
@@ -19,11 +20,13 @@ const COL = 102;
 const LEFT = 32;
 const RIGHT = 70;
 /** How far below a row's top its stop sits: level with the name. */
-const STOP_Y = 30;
+const STOP_Y = 28;
 const GATE = 34;
 const FINISH = 76;
 /** A row's height until it has been measured. */
 const GUESS = 104;
+/** The same for a done stop, which draws smaller. */
+const DONE_GUESS = 72;
 
 const RUNNER = '<circle cx="36" cy="12" r="8" fill="#17140f"/><path d="M33 23 26 40l10 8-4 15" fill="none" stroke="#17140f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 40 14 46 8 60" fill="none" stroke="#17140f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 26l11 7 9-5" fill="none" stroke="#ff5c39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M31 26 19 29l-4-9" fill="none" stroke="#ff5c39" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>';
 // Seen from above, nose down, so it can turn with the road.
@@ -121,14 +124,17 @@ function StopDot({ h, phase, mark, p, onTick }: { h: Habit; phase: Phase; mark: 
 }
 
 /** The card beside a stop. Opens the habit. */
-function StopCard({ h, i, phase, nowMin, days, extra, onOpen, onHold, onHeight }: { h: Habit; i: number; phase: Phase; nowMin: number; days: number; extra?: string; onOpen: () => void; onHold?: () => void; onHeight: (v: number) => void }) {
+function StopCard({ h, i, phase, nowMin, days, extra, onOpen, onHold, onTick, onHeight }: { h: Habit; i: number; phase: Phase; nowMin: number; days: number; extra?: string; onOpen: () => void; onHold?: () => void; onTick: () => void; onHeight: (v: number) => void }) {
   const { c } = useTheme();
   const done = phase === 'done';
   const now = phase === 'now';
   const range = rangeText(h);
   const len = spanText(spanOf(h));
   const status = phase === 'missed' ? 'Missed. Still counts if you tick it.' : now ? `ends in ${spanText(endOf(h) - nowMin)}` : phase === 'next' ? `in ${spanText(h.time - nowMin)}` : null;
-  const pct = ((nowMin - h.time) / Math.max(1, spanOf(h))) * 100;
+  const pct = Math.min(100, Math.max(0, ((nowMin - h.time) / Math.max(1, spanOf(h))) * 100));
+  // The tile wears the sky of the stop's own hour, so the cards read like the strip beside them.
+  const sky = skyAt(h.time);
+  const tile = done ? 34 : now ? 48 : 40;
   // Cards slide in one after another the first time the road shows.
   const reduce = useReducedMotion();
   const inn = useSharedValue(reduce ? 1 : 0);
@@ -136,28 +142,40 @@ function StopCard({ h, i, phase, nowMin, days, extra, onOpen, onHold, onHeight }
   const enter = useAnimatedStyle(() => ({ opacity: inn.value, transform: [{ translateX: (1 - inn.value) * 28 }] }));
   const label = `${h.name}, ${range}, ${len}${extra ? `, ${extra}` : ''}, ${plural(days, 'day')} streak${done ? ', done' : phase === 'missed' ? ', missed' : now ? ', now' : phase === 'next' ? ', next' : ''}`;
   return (
-    <View onLayout={(e) => onHeight(e.nativeEvent.layout.height)} style={{ paddingLeft: COL + 6, paddingBottom: 12, minHeight: GUESS, opacity: phase === 'missed' ? 0.7 : 1 }}>
+    <View onLayout={(e) => onHeight(e.nativeEvent.layout.height)} style={{ paddingLeft: COL + 6, paddingBottom: done ? 8 : 12, minHeight: done ? DONE_GUESS : GUESS, opacity: phase === 'missed' ? 0.72 : 1 }}>
       <Animated.View style={enter}>
       <Pressable onPress={onOpen} onLongPress={onHold} accessibilityHint={onHold ? 'Hold for more' : undefined} accessibilityRole="button" accessibilityLabel={label}
-        style={({ pressed }) => ({ minHeight: 64, padding: 12, borderRadius: 22, gap: 4, backgroundColor: now ? c.card : done ? c.fill : c.card,
-          borderWidth: now ? 2.5 : 1.5, borderColor: now ? c.ink : c.line, transform: [{ scale: pressed ? 0.98 : 1 }],
-          ...(now ? { boxShadow: `3px 3px 0px ${c.ink}` } : null) })}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        style={({ pressed }) => ({ minHeight: done ? 56 : 64, padding: done ? 9 : now ? 14 : 12, borderRadius: now ? 26 : 22, gap: now ? 10 : 6, overflow: 'hidden',
+          backgroundColor: done ? c.fill : c.card, borderWidth: now ? 2.5 : 1.5, borderColor: now ? c.ink : c.line, transform: [{ scale: pressed ? 0.98 : 1 }],
+          ...(now ? { boxShadow: `4px 4px 0px ${c.ink}` } : null) })}>
+        {/* The card on now fills from the left as its time runs. */}
+        {now ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pct}%`, backgroundColor: LIT, opacity: 0.22 }} /> : null}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ width: tile, height: tile, borderRadius: tile * 0.34, backgroundColor: sky, borderWidth: 1.5, borderColor: c.ink, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name={iconFor(h.name) as IconName} size={tile * 0.52} color={onSky(sky)} sw={2} />
+          </View>
+          <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 }}>
               {now ? <Chip label="Now" strong /> : phase === 'next' ? <Chip label="Next" /> : null}
-              <T size={now ? 19 : 17} lh={now ? 24 : 22} w={now || phase === 'next' ? 700 : 600} style={{ flexShrink: 1 }}>{h.name}</T>
+              <T size={now ? 21 : done ? 16 : 17} lh={now ? 26 : done ? 21 : 22} w={now || phase === 'next' ? 700 : 600} title={now} style={{ flexShrink: 1 }}>{h.name}</T>
             </View>
-            <T size={14} lh={19} color="sub">{`${range}, ${len}`}</T>
-            {extra ? <T size={14} lh={19} w={600} color="sub">{extra}</T> : null}
+            <T size={done ? 13 : 14} lh={done ? 18 : 19} color="sub">{`${range}, ${len}`}</T>
+            {extra ? <T size={done ? 13 : 14} lh={done ? 18 : 19} w={600} color="sub">{extra}</T> : null}
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Flame size={22} lit={done} />
+            <Flame size={done ? 20 : 22} lit={done} />
             <T w={600} color={done ? 'ink' : 'sub'} style={{ minWidth: 20 }}>{String(days)}</T>
           </View>
         </View>
-        {now ? <Track pct={pct} color={c.tint} h={6} /> : null}
-        {status ? <T size={14} lh={19} w={now ? 600 : 400} color={now ? 'ink' : 'sub'}>{status}</T> : null}
+        {now ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+            <View style={{ flex: 1, minWidth: 110 }}><T size={15} lh={20} w={700}>{status}</T></View>
+            <Pressable onPress={onTick} accessibilityRole="button" accessibilityLabel={`Mark ${h.name} done`}
+              style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+              <T w={700} color={c.onink}>Tick it</T>
+            </Pressable>
+          </View>
+        ) : status ? <T size={14} lh={19} color="sub">{status}</T> : null}
       </Pressable>
       </Animated.View>
     </View>
@@ -184,7 +202,7 @@ export function Road({ stops, nowMin, traveler, mark, onTick, onOpen, onHold, on
     const pts: Pt[] = [{ x: COL / 2, y: 10 }];
     stops.forEach((s, i) => {
       pts.push({ x: i % 2 === 0 ? LEFT : RIGHT, y: y + STOP_Y });
-      y += heights[s.h.id] ?? GUESS;
+      y += heights[s.h.id] ?? (s.phase === 'done' ? DONE_GUESS : GUESS);
     });
     pts.push({ x: COL / 2, y: y + FINISH - 34 });
     const total = y + FINISH;
@@ -213,7 +231,7 @@ export function Road({ stops, nowMin, traveler, mark, onTick, onOpen, onHold, on
         <T size={13} lh={18} w={700} color="sub">{stops[0] ? `Start, ${formatTime(stops[0].h.time)}` : 'Start'}</T>
       </View>
       {stops.map((s, i) => (
-        <StopCard key={s.h.id} i={i} h={s.h} phase={s.phase} nowMin={nowMin} days={s.days} extra={s.extra} onOpen={() => onOpen(s.h.id)} onHold={onHold ? () => onHold(s.h.id) : undefined} onHeight={(v) => setHeight(s.h.id, v)} />
+        <StopCard key={s.h.id} i={i} h={s.h} phase={s.phase} nowMin={nowMin} days={s.days} extra={s.extra} onTick={() => onTick(s.h.id)} onOpen={() => onOpen(s.h.id)} onHold={onHold ? () => onHold(s.h.id) : undefined} onHeight={(v) => setHeight(s.h.id, v)} />
       ))}
       <View style={{ height: FINISH, paddingLeft: COL + 6, justifyContent: 'center' }}>
         <T w={700}>{allDone ? 'Finish. Every stop done.' : 'Finish'}</T>

@@ -102,24 +102,69 @@ export function lum(color: string): number {
 /** The text colour that reads on a sky colour: ink by day, cream by night. */
 export const onSky = (color: string): string => (lum(color) > 0.5 ? '#17140f' : '#fbf8f1');
 
-const ICONS: readonly [RegExp, string][] = [
-  [/\b(wake|rise|morning)\b/i, 'today'],
-  [/\b(sleep|bed|night|lights out)\b/i, 'moon'],
-  [/\b(gym|workout|work out|lift\w*|run|walk|jog|yoga|stretch\w*|exercise)\b/i, 'walk'],
-  [/\b(meditat\w*|zen|pooja|puja|paath|pray\w*|breath\w*)\b/i, 'grow'],
-  [/\b(office|work|study|class|college|school|code|meeting)\b/i, 'laptop'],
-  [/\b(read\w*|book|learn\w*)\b/i, 'learn'],
-  [/\b(commute|drive|head to|travel|to home|to office)\b/i, 'car'],
-  [/\b(breakfast|lunch|dinner|eat|meal|tea|coffee|water)\b/i, 'cup'],
-  [/\b(bath|shower|fresh\w*|brush|skin\w*|shave)\b/i, 'face'],
-  [/\b(journal|write|diary|plan)\b/i, 'pen'],
-  [/\b(home|clean\w*|laundry|cook\w*|chores?)\b/i, 'house'],
-  [/\b(call|family|friends?|kids?|feed)\b/i, 'heart'],
-  [/\b(medicine|pills?|vitamins?)\b/i, 'pill'],
+/** A picture is one of the app's icons by name, or a drawing of its own (24 by 24, line style). */
+export type Picture = { name: string } | { d: string };
+
+const D = {
+  dumbbell: '<path d="M6.5 8v8M3.5 10v4M17.5 8v8M20.5 10v4M6.5 12h11"/>',
+  sit: '<circle cx="12" cy="5.5" r="2.2"/><path d="M12 9.5c-2.4 0-3.9 1.4-4.4 3.700L5 17h14l-2.6-3.800C15.9 10.9 14.4 9.5 12 9.500z"/><path d="M4 20h16"/>',
+  diya: '<path d="M4 13.500h16c0 3.8-3.5 6.5-8 6.500s-8-2.7-8-6.500z"/><path d="M12 3.500c1.5 1.9 2.5 3.1 2.5 4.600a2.5 2.5 0 01-5 0c0-1.5 1-2.7 2.5-4.600z"/>',
+  bird: '<path d="M16 6.500a3 3 0 00-3 3v1.200l-8 5.300c2 2.4 5 3.4 8 2.900a7 7 0 006-6.900V9.500l2-1.5-2.1-.4A3 3 0 0016 6.500z"/><path d="M10.5 19l-1 2.500M14 19l.5 2.5"/>',
+  plate: '<circle cx="13.5" cy="12" r="6"/><circle cx="13.5" cy="12" r="2.5"/><path d="M4 3.500v17M2.5 3.500v4a1.5 1.5 0 003 0v-4"/>',
+  bed: '<path d="M3 18.500V6.500M3 14.500h18v4M21 14.500v-2a3 3 0 00-3-3h-7v5"/><circle cx="7" cy="11.5" r="1.8"/>',
+  shower: '<path d="M5 20.500V8a4 4 0 018 0"/><path d="M9.5 9h7"/><path d="M11 12.500V14M13.5 12.500v2.500M16 12.500V14"/>',
+  case: '<rect x="3" y="7.5" width="18" height="12" rx="2.5"/><path d="M9 7.500V6a2 2 0 012-2h2a2 2 0 012 2v1.500M3 13h18"/>',
+  music: '<path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/>',
+  tv: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 20.500h8"/>',
+  pot: '<path d="M5 10h14v6a3 3 0 01-3 3H8a3 3 0 01-3-3z"/><path d="M3 10h18M9.5 6.500c0-1 1-1 1-2M14 6.500c0-1 1-1 1-2"/>',
+  drop: '<path d="M12 3s6 6.2 6 10.500a6 6 0 01-12 0C6 9.2 12 3 12 3z"/>',
+  mug: '<path d="M5 9h11v6a4 4 0 01-4 4H9a4 4 0 01-4-4z"/><path d="M16 10.500h1.200a2.4 2.4 0 010 4.800H16"/><path d="M8.5 3v2.500M12.5 3v2.5"/>',
+  paw: '<circle cx="7" cy="9" r="1.7"/><circle cx="12" cy="6.5" r="1.7"/><circle cx="17" cy="9" r="1.7"/><path d="M12 12c-2.8 0-5 2.2-5 4.5 0 1.5 1.2 2.5 2.7 2.5.9 0 1.5-.5 2.3-.5s1.4.5 2.3.5c1.5 0 2.7-1 2.7-2.5 0-2.3-2.2-4.5-5-4.500z"/>',
+  cart: '<path d="M3 4h2.500l2.2 10.500h10L20 7H7"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
+  brush: '<path d="M14 3l7 7-9 4-2-2z"/><path d="M10 12l-6.5 6.500a2 2 0 002.8 2.800L12.8 15"/>',
+  money: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.7"/>',
+  plant: '<path d="M12 21v-8"/><path d="M12 13c0-4-2.5-6-6.5-6 0 4 2.5 6 6.5 6z"/><path d="M12 10.500c0-3.5 2.2-5.5 6-5.5 0 3.5-2.2 5.5-6 5.500z"/>',
+  kid: '<circle cx="12" cy="7" r="3.2"/><path d="M6 20c.5-4 2.7-6 6-6s5.5 2 6 6"/>',
+};
+
+// The first match wins, so the more exact words come first.
+const ICONS: readonly [RegExp, Picture][] = [
+  [/\b(car|park\w*|drive|driving|commute|cab|fuel|petrol)\b/i, { name: 'car' }],
+  [/\b(back home|reach home|go home|to home|home)\b/i, { name: 'house' }],
+  [/\b(birds?|pigeons?)\b/i, { d: D.bird }],
+  [/\b(dog|cat|pet|pets)\b/i, { d: D.paw }],
+  [/\b(aarti|arti|aarati|pooja|puja|paath|path|pray\w*|mandir|temple|namaz|church|sandhya|diya|jaap|chant\w*|bhajan)\b/i, { d: D.diya }],
+  [/\b(meditat\w*|zen|dhyan\w*|breath\w*|mindful\w*|pranayam\w*)\b/i, { d: D.sit }],
+  [/\b(gym|workout|work out|lift\w*|weights?|push ?ups?|strength)\b/i, { d: D.dumbbell }],
+  [/\b(run|running|walk\w*|jog\w*|yoga|stretch\w*|exercise|steps|cycle|cycling|swim\w*)\b/i, { name: 'walk' }],
+  [/\b(wake|rise|morning|sunrise)\b/i, { name: 'today' }],
+  [/\b(sleep|bed|bedtime|nap|lights out)\b/i, { d: D.bed }],
+  [/\b(night|wind down)\b/i, { name: 'moon' }],
+  [/\b(breakfast|lunch|dinner|eat|meal|snack|supper|tiffin)\b/i, { d: D.plate }],
+  [/\b(cook\w*|kitchen)\b/i, { d: D.pot }],
+  [/\b(tea|coffee|chai)\b/i, { d: D.mug }],
+  [/\b(water|hydrate)\b/i, { d: D.drop }],
+  [/\b(bath|shower|fresh\w*)\b/i, { d: D.shower }],
+  [/\b(brush|teeth|floss|skin\w*|shave|groom\w*)\b/i, { d: D.brush }],
+  [/\b(office|work|job|meeting|standup|stand up)\b/i, { d: D.case }],
+  [/\b(study|class|college|school|code|coding|homework|course)\b/i, { name: 'laptop' }],
+  [/\b(read\w*|book|learn\w*)\b/i, { name: 'learn' }],
+  [/\b(journal|write|writing|diary|plan|planning)\b/i, { name: 'pen' }],
+  [/\b(music|guitar|piano|sing\w*|practice)\b/i, { d: D.music }],
+  [/\b(call|phone|text|message)\b/i, { d: D.phone }],
+  [/\b(tv|movie|show|netflix|game|gaming|play)\b/i, { d: D.tv }],
+  [/\b(shop\w*|grocer\w*|market|buy)\b/i, { d: D.cart }],
+  [/\b(clean\w*|laundry|chores?|dishes|tidy)\b/i, { name: 'shirt' }],
+  [/\b(plants?|garden\w*)\b/i, { d: D.plant }],
+  [/\b(kids?|family|parents?|mom|dad|friends?)\b/i, { d: D.kid }],
+  [/\b(medicine|pills?|vitamins?|meds|supplements?)\b/i, { name: 'pill' }],
+  [/\b(budget|money|expenses?|invest\w*|bills?)\b/i, { d: D.money }],
+  [/\b(feed)\b/i, { name: 'heart' }],
 ];
 
 /** A picture for a stop, guessed from its name. A plain tick when nothing fits. */
-export function iconFor(name: string): string {
-  for (const [re, icon] of ICONS) if (re.test(name)) return icon;
-  return 'tick';
+export function pictureFor(name: string): Picture {
+  for (const [re, pic] of ICONS) if (re.test(name)) return pic;
+  return { name: 'tick' };
 }

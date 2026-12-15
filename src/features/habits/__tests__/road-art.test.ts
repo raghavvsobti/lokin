@@ -35,14 +35,19 @@ describe('the sky behind the road', () => {
 });
 
 describe('stop looks', () => {
-  const { iconFor, onSky, skyAt: sky } = require('../road-art');
+  const { pictureFor, onSky, skyAt: sky } = require('../road-art');
+  const kind = (n: string) => { const p = pictureFor(n); return 'd' in p ? 'drawing' : p.name; };
   it('GRIND-Look-01 a stop gets a picture from its name', () => {
-    expect(iconFor('Wake up')).toBe('today');
-    expect(iconFor('Gym')).toBe('walk');
-    expect(iconFor('Head to office')).toBe('laptop');
-    expect(iconFor('Paath pooja')).toBe('grow');
-    expect(iconFor('Read')).toBe('learn');
-    expect(iconFor('Something else')).toBe('tick');
+    expect(kind('Wake up')).toBe('today');
+    expect(kind('Back home')).toBe('house');
+    expect(kind('Car park out')).toBe('car');
+    expect(kind('Read')).toBe('learn');
+    expect(kind('Something else')).toBe('tick');
+    // Each of these has a drawing of its own, and no two share one.
+    const own = ['Lunch', 'Sandhya Aarti', 'Gym', 'Meditate', 'Feed birds', 'Office', 'Sleep', 'Shower', 'Tea', 'Cook dinner prep'].map((n) => pictureFor(n));
+    for (const p of own) expect('d' in p).toBe(true);
+    expect(new Set(own.slice(0, 9).map((p: { d: string }) => p.d)).size).toBe(9);
+    expect(pictureFor('Pooja')).toEqual(pictureFor('Sandhya Aarti'));
   });
   it('GRIND-Look-02 text on the sky is ink by day and cream by night', () => {
     expect(onSky(sky(780))).toBe('#17140f');

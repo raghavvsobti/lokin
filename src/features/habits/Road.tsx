@@ -11,7 +11,7 @@ import type { IconName } from '@/ui/icon';
 
 import type { DoneMark, Traveler } from './look';
 import { at, head, pathOf, segments, travel, type Pt } from './road';
-import { iconFor, LIT, onSky, scene as sceneOf, skyAt, type Anchor } from './road-art';
+import { pictureFor, LIT, onSky, scene as sceneOf, skyAt, type Anchor } from './road-art';
 import { RoadArt } from './RoadArt';
 import { rangeText, spanText } from './timeline';
 
@@ -134,6 +134,7 @@ function StopCard({ h, i, phase, nowMin, days, extra, onOpen, onHold, onTick, on
   const pct = Math.min(100, Math.max(0, ((nowMin - h.time) / Math.max(1, spanOf(h))) * 100));
   // The tile wears the sky of the stop's own hour, so the cards read like the strip beside them.
   const sky = skyAt(h.time);
+  const pic = pictureFor(h.name);
   const tile = done ? 34 : now ? 48 : 40;
   // Cards slide in one after another the first time the road shows.
   const reduce = useReducedMotion();
@@ -152,7 +153,7 @@ function StopCard({ h, i, phase, nowMin, days, extra, onOpen, onHold, onTick, on
         {now ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pct}%`, backgroundColor: LIT, opacity: 0.22 }} /> : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ width: tile, height: tile, borderRadius: tile * 0.34, backgroundColor: sky, borderWidth: 1.5, borderColor: c.ink, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name={iconFor(h.name) as IconName} size={tile * 0.52} color={onSky(sky)} sw={2} />
+            {'d' in pic ? <Icon d={pic.d} size={tile * 0.56} color={onSky(sky)} sw={2} /> : <Icon name={pic.name as IconName} size={tile * 0.56} color={onSky(sky)} sw={2} />}
           </View>
           <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 }}>

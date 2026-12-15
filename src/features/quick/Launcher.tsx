@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { findAction } from './actions';
+import { repaintWidgets } from './repaint';
 import { shortcutItems } from './shortcuts';
 
 /** Opens the Do screen for a shortcut the person pressed on the app icon. Unknown ids are ignored. */
@@ -20,6 +21,7 @@ export function openShortcut(action: { params?: Record<string, unknown> | null }
 export function Launcher() {
   useEffect(() => {
     if (Platform.OS === 'web') return undefined;
+    repaintWidgets();
     let sub: { remove: () => void } | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {

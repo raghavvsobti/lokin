@@ -1,3 +1,6 @@
+'use no memo';
+// The widget library calls these components as plain functions, outside React. The React Compiler
+// would add hooks to them, and a hook outside React throws, which leaves the widget blank.
 import { FlexWidget, SvgWidget, TextWidget } from 'react-native-android-widget';
 
 import { ICONS } from '@/ui/icon-paths';

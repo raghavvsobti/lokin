@@ -33,7 +33,7 @@ test('PLATFORM-Stats-20 adding a habit, ticking it and adding a task and a skill
   await app.goto('/');
   await expect(app.getByLabel(/^0 of 1 done/)).toBeVisible({ timeout: 15_000 });
   await expect(app.getByRole('link', { name: /^Streak, 0 days/ })).toBeVisible();
-  await app.getByRole('checkbox', { name: /^Gym/ }).first().click();
+  await app.getByRole('checkbox', { name: 'Tick Gym' }).first().click();
   await expect(app.getByLabel(/^1 of 1 done/)).toBeVisible();
   await app.goto('/TodoEdit');
   await app.getByLabel('Task', { exact: true }).fill('Pay rent');

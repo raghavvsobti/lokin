@@ -10,18 +10,21 @@ import { Rise, Springy } from './motion';
 import { firstName, initial } from './logic';
 import { SpokeRing } from './spokering';
 import type { Person } from './store';
+import { focusLayout } from './focus';
 import { tintOf, type StripFace } from './vibe';
 
 /** Sticker avatar: the photo, or the initial on a color picked from the name (same name, same color). */
-export function Face({ p, size = 40, bg, font }: { p: Pick<Person, 'name' | 'photo' | 'photoUri'>; size?: number; bg?: string; font?: number }) {
+export function Face({ p, size = 40, bg, font }: { p: Pick<Person, 'name' | 'photo' | 'photoUri'> & { photoFocus?: Person['photoFocus'] }; size?: number; bg?: string; font?: number }) {
   const uri = p.photo ? uriOf(p.photo) : p.photoUri;
+  // A saved focus frames the face. Without one, or without the picture's shape, it is the plain cover crop as always.
+  const framed = p.photo && p.photoFocus && p.photo.w && p.photo.h ? focusLayout({ w: p.photo.w, h: p.photo.h }, size, p.photoFocus) : null;
   // The initial always sits underneath. A contact photo the phone no longer lets lokin read
   // fails to load, and the face must not go blank when it does.
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
       style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg ?? tintOf(p.name), alignItems: 'center', justifyContent: 'center', overflow: 'hidden', transform: [{ rotate: uri ? '0deg' : '-4deg' }] }}>
       <T size={font ?? Math.round(size * 0.4)} lh={Math.round((font ?? size * 0.4) * 1.25)} w={700} title color="#17140f">{initial(p.name)}</T>
-      {uri ? <Image source={{ uri }} style={{ position: 'absolute', top: 0, left: 0, width: size, height: size }} contentFit="cover" accessibilityIgnoresInvertColors /> : null}
+      {uri ? <Image testID="face-photo" source={{ uri }} style={{ position: 'absolute', top: framed?.top ?? 0, left: framed?.left ?? 0, width: framed?.width ?? size, height: framed?.height ?? size }} contentFit="cover" accessibilityIgnoresInvertColors /> : null}
     </View>
   );
 }

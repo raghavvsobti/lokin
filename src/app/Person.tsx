@@ -1,21 +1,23 @@
 import '@/features/squad/selectors';
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
+import { metaLine } from '@/features/memories/logic';
+import { liveMemories, useMemories } from '@/features/memories/store';
 import { openBotim } from '@/features/squad/apps';
 import { callWays, instaUrl, type CallWay } from '@/features/squad/links';
 import { daysSinceCall, firstName, fmtDM, heroSub, lastSpokeLabel, midnightLine, openWhatsApp, turnsLabel, wishOf, wishYear } from '@/features/squad/logic';
 import { Springy } from '@/features/squad/motion';
 import { RingFace, NotFound } from '@/features/squad/parts';
 import { spokeFrac } from '@/features/squad/vibe';
-import { usePerson, useSquad, type CallLog } from '@/features/squad/store';
+import { finishedTalk, openTalk, usePerson, useSquad, type CallLog, type TalkPoint } from '@/features/squad/store';
 import { formatDay, relDay } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { go } from '@/lib/routes';
 import { addDays, atMin, dayKey, now as clockNow, useDayKey } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
-import { Btn, ConfirmSheet, DateField, Group, Header, Hero, Icon, NavBtn, Screen, Section, Sheet, T, toast, type IconName } from '@/ui';
+import { Btn, Card, Check, Checks, ConfirmSheet, DateField, Field, Group, Header, Hero, Icon, IconBtn, NavBtn, Screen, Section, Sheet, T, toast, type IconName } from '@/ui';
 
 /** Artboard: design/screens/Person.dc.html */
 
@@ -29,10 +31,21 @@ export default function Person() {
   const p = usePerson(id);
   const allCalls = useSquad((s) => s.calls);
   const today = useDayKey();
-  const [sheet, setSheet] = useState<'call' | 'ways' | 'when' | null>(null);
+  const [sheet, setSheet] = useState<'call' | 'ways' | 'when' | 'spoke' | null>(null);
   const [pickDay, setPickDay] = useState<string | null>(null);
   const [all, setAll] = useState(false);
   const [drop, setDrop] = useState<CallLog | null>(null);
+  const allMemories = useMemories((s) => s.memories);
+  const [talkText, setTalkText] = useState('');
+  const [doneOpen, setDoneOpen] = useState(false);
+  const [dropTalk, setDropTalk] = useState<TalkPoint | null>(null);
+  /** The talking points that were open when the "Spoke to" sheet opened. They stay in its list as they are ticked. */
+  const [spokeIds, setSpokeIds] = useState<string[]>([]);
+  const [remember, setRemember] = useState('');
+  const pid = p?.id;
+  const withThem = useMemo(() => liveMemories({ memories: allMemories }).filter((m) => !!pid && m.people.includes(pid)), [allMemories, pid]);
+  const squadPeople = useSquad((s) => s.people);
+  const named = useMemo(() => squadPeople.filter((x) => x.deletedAt === null).map((x) => ({ id: x.id, name: x.name })), [squadPeople]);
 
   if (!p) return <NotFound body="This person isn't here." back={{ label: 'Squad', to: 'People' }} />;
 
@@ -46,6 +59,9 @@ export default function Person() {
     const logId = useSquad.getState().logCall(p.id, at);
     haptic.success();
     toast('Logged.', { ms: 6000, action: { label: 'Undo', onPress: () => useSquad.getState().removeCall(logId) } });
+    setSpokeIds(openTalk(useSquad.getState().people.find((x) => x.id === p.id) ?? p).map((t) => t.id));
+    setRemember('');
+    setSheet('spoke');
   };
 
   const ways = callWays(p.phone);
@@ -65,6 +81,27 @@ export default function Person() {
   const turns = p.birthday ? turnsLabel(p.birthday, today) : null;
   const bdaySub = p.birthday ? [midnightLine(p), turns].filter(Boolean).join(', ') : undefined;
   const shown = all ? calls : calls.slice(0, RECENT);
+  const first = firstName(p.name);
+  const pending = openTalk(p);
+  const finished = finishedTalk(p);
+  const addTalk = () => {
+    if (useSquad.getState().addTalk(p.id, talkText)) { setTalkText(''); haptic.select(); }
+  };
+  const spokeRows = (p.talk ?? []).filter((t) => spokeIds.includes(t.id));
+  const afterCall = (kind: 'memory' | 'next') => {
+    const t = remember.trim();
+    if (!t) { toast('Write a line first.'); return; }
+    if (kind === 'memory') {
+      useMemories.getState().add({ text: t, people: [p.id], day: dayKey() });
+      toast('Memory saved.');
+    } else {
+      useSquad.getState().addTalk(p.id, t);
+      toast('Added for next time.');
+    }
+    haptic.success();
+    setRemember('');
+    setSheet(null);
+  };
 
   return (
     <Screen tab="people" header={<Header title={p.name} sub={p.note ?? p.rel} back={{ label: 'Squad', to: 'People' }} right={<NavBtn label="Edit" onPress={() => edit()} />} />}>
@@ -111,6 +148,54 @@ export default function Person() {
         { lead: ic('gift'), title: 'Last gift', ...add(p.lastGift, 'gifts') },
         { lead: ic('shirt'), title: 'Sizes', ...add(p.sizes, 'gifts') },
       ]} />
+      <Section title="Talking points" />
+      <Card padH={16} padV={4}>
+        {pending.map((t, i) => (
+          <Pressable key={t.id} onPress={() => { haptic.select(); useSquad.getState().doneTalk(p.id, t.id, true); }} onLongPress={() => setDropTalk(t)}
+            accessibilityRole="checkbox" accessibilityState={{ checked: false }} accessibilityLabel={t.text} accessibilityHint="Hold to remove"
+            style={{ minHeight: 52, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+            <Check on={false} />
+            <T lh={22} style={{ flex: 1, minWidth: 0 }}>{t.text}</T>
+          </Pressable>
+        ))}
+        {finished.length ? (
+          <Pressable onPress={() => setDoneOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: doneOpen }}
+            style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderTopWidth: pending.length ? 1 : 0, borderTopColor: c.line }}>
+            <T size={15} lh={20} color="sub">{`${finished.length} done`}</T>
+            <T size={15} lh={20} color="sub">{doneOpen ? 'Hide' : 'Show'}</T>
+          </Pressable>
+        ) : null}
+        {doneOpen ? finished.map((t) => (
+          <Pressable key={t.id} onPress={() => useSquad.getState().doneTalk(p.id, t.id, false)} onLongPress={() => setDropTalk(t)}
+            accessibilityRole="checkbox" accessibilityState={{ checked: true }} accessibilityLabel={t.text} accessibilityHint="Hold to remove"
+            style={{ minHeight: 48, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: 0.55, borderTopWidth: 1, borderTopColor: c.line }}>
+            <Check on />
+            <T lh={22} color="sub" style={{ flex: 1, minWidth: 0 }}>{t.text}</T>
+          </Pressable>
+        )) : null}
+        <View style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: pending.length || finished.length ? 1 : 0, borderTopColor: c.line }}>
+          <Field value={talkText} onChangeText={setTalkText} placeholder="Add a talking point" accessibilityLabel="Add a talking point" onSubmitEditing={addTalk} returnKeyType="done" style={{ flex: 1, minHeight: 44 }} />
+          <IconBtn icon="plus" label="Add" onPress={addTalk} />
+        </View>
+      </Card>
+      <Section title={`Memories with ${first}`} />
+      <Group rows={[
+        ...withThem.slice(0, 3).map((m) => ({ key: m.id, title: m.text, sub: metaLine(m, named), onPress: () => go('MemoryEdit', { id: m.id }) })),
+        ...(withThem.length ? [{ key: 'all', title: 'See all', trail: String(withThem.length), onPress: () => go('Memories', { person: p.id }) }] : []),
+        { key: 'new', lead: ic('heart'), title: `Save a memory with ${first}`, onPress: () => go('MemoryEdit', { person: p.id }) },
+      ]} />
+      <Sheet open={sheet === 'spoke'} onClose={() => setSheet(null)} title={`Spoke to ${first}`}>
+        {spokeRows.length ? (
+          <Checks rows={spokeRows.map((t) => ({ title: t.text, on: t.doneAt !== undefined, onChange: (v) => useSquad.getState().doneTalk(p.id, t.id, v) }))} />
+        ) : null}
+        <T size={15} lh={20} color="sub">Anything to remember?</T>
+        <Field value={remember} onChangeText={setRemember} placeholder="A line is enough" multiline accessibilityLabel="Anything to remember?" style={{ minHeight: 72 }} />
+        <Btn label="Save as memory" onPress={() => afterCall('memory')} />
+        <Btn label="Ask next time" kind="s" onPress={() => afterCall('next')} />
+        <Btn label="Done" kind="s" onPress={() => setSheet(null)} />
+      </Sheet>
+      <ConfirmSheet open={!!dropTalk} title="Remove this talking point?" body={dropTalk?.text} confirmLabel="Remove" danger
+        onConfirm={() => { if (dropTalk) useSquad.getState().removeTalk(p.id, dropTalk.id); setDropTalk(null); }} onCancel={() => setDropTalk(null)} />
       <Sheet open={sheet === 'ways'} onClose={() => setSheet(null)} title={`Call ${firstName(p.name)}`}>
         {ways.map((w, i) => (
           <View key={w.key} style={{ gap: 4 }}>

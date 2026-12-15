@@ -29,6 +29,7 @@ export const QUICK_META: readonly QuickMeta[] = [
   { id: 'note', label: 'Write a note', short: 'Note', icon: 'pen', kind: 'open', tone: '#ffd447' },
   { id: 'task', label: 'Add a task', short: 'Task', icon: 'check', kind: 'open', tone: '#8fe0b0' },
   { id: 'reminder', label: 'Add a reminder', short: 'Reminder', icon: 'bell', kind: 'open', tone: '#f6a9bd' },
+  { id: 'memory', label: 'Save a memory', short: 'Memory', icon: 'heart', kind: 'open', tone: '#d9c2f0' },
   { id: 'manifest', label: 'Manifest', short: 'Manifest', icon: 'grow', kind: 'open', tone: '#f0c892' },
   { id: 'zen', label: 'Start Zen', short: 'Zen', icon: 'moon', kind: 'open', tone: '#b9e3a1' },
   { id: 'water', label: 'Log water', short: 'Water', icon: 'cup', kind: 'log', tone: '#92c7ff', d: DROP },

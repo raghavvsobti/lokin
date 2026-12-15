@@ -108,7 +108,7 @@ describe('journal reminder', () => {
 
   it('NUDGE-11 body and target', () => {
     const [r] = planJournal({ journal: useJournal.getState(), nudges: useNudges.getState() }, Date.now());
-    expect(r.body).toBe('Two lines is enough.');
+    expect(r.body).toBe('Two lines is enough. Or save one memory.');
     expect(r.to).toBe('Journal');
     expect(r.kind).toBe('journal');
   });

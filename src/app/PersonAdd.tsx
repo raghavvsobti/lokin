@@ -1,12 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 
 import { CALLING_CODES, firstName, fmtDM, looksLikePhone, normalizePhone } from '@/features/squad/logic';
+import { AdjustPhoto } from '@/features/squad/AdjustPhoto';
 import { EditRow, Face, NotFound } from '@/features/squad/parts';
 import { findZones, zoneByName, zoneOf, type Zone } from '@/features/squad/zones';
 import { livePeople, PRONOUNS, RELS, usePerson, useSquad, type Birthday, type DayMonth, type Pronoun, type Rel } from '@/features/squad/store';
-import { pickPhotos, removeMedia, type MediaRef } from '@/lib/media';
+import { pickPhotos, removeMedia, takePhoto, type MediaRef } from '@/lib/media';
 import { back, go } from '@/lib/routes';
 import { useLocalePrefs } from '@/lib/settings';
 import { dayKey } from '@/lib/time';
@@ -49,6 +50,7 @@ export default function PersonAdd() {
 
   const initial = useMemo(() => ({
     photo: existing?.photo,
+    photoFocus: existing?.photoFocus,
     name: existing?.name ?? '',
     rel: existing?.rel ?? ('Friend' as Rel),
     pronoun: existing?.pronoun,
@@ -78,6 +80,7 @@ export default function PersonAdd() {
   const [triedEvery, setTriedEvery] = useState(false);
   const nameBox = useRef<NudgeRef>(null);
   const everyBox = useRef<NudgeRef>(null);
+  const [adjusting, setAdjusting] = useState(false);
   const [ask, setAsk] = useState<'discard' | 'delete' | 'duplicate' | null>(null);
 
   const code = CALLING_CODES[region];
@@ -89,10 +92,20 @@ export default function PersonAdd() {
 
   const toggle = (k: Exclude<Open, null>) => setOpen((o) => (o === k ? null : k));
 
+  /** A new photo starts with no framing. One the system crop left square needs none, any other goes to Adjust photo. */
+  const gotPhoto = (m: MediaRef) => {
+    setF((o) => ({ ...o, photo: m, photoFocus: undefined }));
+    if (!m.w || !m.h || Math.abs(m.w / m.h - 1) > 0.02) setAdjusting(true);
+  };
   const pick = async () => {
-    const r = await pickPhotos({ feature: 'squad', max: 1 });
-    if (r.ok && r.value[0]) set('photo', r.value[0] as MediaRef);
+    const r = await pickPhotos({ feature: 'squad', max: 1, crop: 'square' });
+    if (r.ok && r.value[0]) gotPhoto(r.value[0] as MediaRef);
     else if (!r.ok && r.reason !== 'cancelled') toast(r.reason === 'denied' ? 'Allow photos in settings to add one.' : 'That photo could not be added.');
+  };
+  const shoot = async () => {
+    const r = await takePhoto({ feature: 'squad', crop: 'square' });
+    if (r.ok) gotPhoto(r.value);
+    else if (r.reason !== 'cancelled') toast(r.reason === 'denied' || r.reason === 'blocked' ? 'Allow the camera in settings to take one.' : 'That photo could not be added.');
   };
 
   const pickBirthday = (day: string) => {
@@ -131,7 +144,7 @@ export default function PersonAdd() {
 
   const write = () => {
     const data = {
-      name: f.name.trim(), rel: f.rel, pronoun: f.pronoun, photo: f.photo, birthday: f.birthday, anniversary: f.anniversary, everyDays: gap,
+      name: f.name.trim(), rel: f.rel, pronoun: f.pronoun, photo: f.photo, photoFocus: f.photo ? f.photoFocus : undefined, birthday: f.birthday, anniversary: f.anniversary, everyDays: gap,
       city: f.city.trim() || undefined, tz: f.city.trim() ? f.tz : undefined,
       phone: f.phone.trim() ? normalizePhone(f.phone, code) : undefined,
       insta: instaHandle(f.insta) ?? undefined,
@@ -182,11 +195,13 @@ export default function PersonAdd() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
         <Pressable onPress={pick} accessibilityRole="button" accessibilityLabel={f.photo ? 'Change photo' : 'Add photo'}
           style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: HERO.rose, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-          {f.photo ? <Face p={{ name: f.name, photo: f.photo }} size={96} /> : <Icon name="plus" size={32} sw={2} color="#17140f" />}
+          {f.photo ? <Face p={{ name: f.name, photo: f.photo, photoFocus: f.photoFocus }} size={96} /> : <Icon name="plus" size={32} sw={2} color="#17140f" />}
         </Pressable>
         <View style={{ flex: 1, gap: 8 }}>
           <Btn label={f.photo ? 'Change photo' : 'Add photo'} kind="s" onPress={pick} />
-          {f.photo ? <Btn label="Remove photo" kind="s" onPress={() => set('photo', undefined)} /> : null}
+          {Platform.OS !== 'web' ? <Btn label="Take a photo" kind="s" onPress={() => void shoot()} /> : null}
+          {f.photo ? <Btn label="Adjust photo" kind="s" onPress={() => setAdjusting(true)} /> : null}
+          {f.photo ? <Btn label="Remove photo" kind="s" onPress={() => setF((o) => ({ ...o, photo: undefined, photoFocus: undefined }))} /> : null}
         </View>
       </View>
       {canPickContact ? <Btn label="Pick from contacts" kind="s" onPress={() => void fromPhone()} /> : null}
@@ -278,6 +293,7 @@ export default function PersonAdd() {
           <T w={600} color={c.danger}>Delete person</T>
         </Pressable>
       ) : null}
+      {f.photo ? <AdjustPhoto open={adjusting} photo={f.photo} focus={f.photoFocus} onClose={() => setAdjusting(false)} onUse={(focus) => { set('photoFocus', focus); setAdjusting(false); }} /> : null}
       <ConfirmSheet open={ask === 'discard'} title="Discard changes?" confirmLabel="Discard" cancelLabel="Keep editing" danger
         onConfirm={() => { setAsk(null); back('People'); }} onCancel={() => setAsk(null)} />
       <ConfirmSheet open={ask === 'delete'} title={`Delete ${existing?.name ?? ''}?`} body="Their call history goes too." confirmLabel="Delete" danger

@@ -1,5 +1,5 @@
 /**
- * Photos, audio and files the user brings in (D20). Files live in `documentDirectory/media/<feature>/`
+ * Photos, videos, audio and files the user brings in (D20). Files live in `documentDirectory/media/<feature>/`
  * (never the cache), stores keep a `MediaRef` with a relative path, and nothing here uploads anything.
  * Write order is file first, record second, so call `sweepMedia` at launch or when no form is open.
  */
@@ -12,7 +12,7 @@ import { registry } from './registry';
 import { now, type Ms } from './time';
 
 /** What a store keeps for one stored file. */
-export type MediaKind = 'photo' | 'audio' | 'file';
+export type MediaKind = 'photo' | 'video' | 'audio' | 'file';
 export type MediaRef = {
   id: Id;
   /** Relative: `media/<feature>/<id>.<ext>`, or `media/tmp/<draftId>/<id>.<ext>` before commit. */
@@ -23,6 +23,8 @@ export type MediaRef = {
   w?: number;
   h?: number;
   secs?: number;
+  /** Length of a video in milliseconds, from the picker. */
+  durationMs?: number;
   /** Original file name, never logged. */
   name?: string;
   createdAt: Ms;
@@ -32,9 +34,11 @@ export type MediaFail = 'cancelled' | 'denied' | 'blocked' | 'too-big' | 'no-spa
 /** The result of anything that can be refused or cancelled. */
 export type MediaResult<T> = { ok: true; value: T } | { ok: false; reason: MediaFail };
 type Opts = { feature: string; draftId?: string };
+/** `square` asks the system picker for a 1:1 crop (used for faces). */
+type Crop = { crop?: 'square' };
 
 const MB = 1024 * 1024;
-const LIMITS: Record<MediaKind, number> = { photo: 25 * MB, audio: 500 * MB, file: 50 * MB };
+const LIMITS: Record<MediaKind, number> = { photo: 25 * MB, video: 200 * MB, audio: 500 * MB, file: 50 * MB };
 const SPARE_BYTES = 50 * MB;
 const LONG_EDGE = 1600;
 const DRAFT_MAX_AGE = 24 * 3_600_000;
@@ -42,6 +46,7 @@ const SIDECAR = 'draft.json';
 
 const MIME_BY_EXT: Record<string, string> = {
   jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', gif: 'image/gif',
+  mp4: 'video/mp4', m4v: 'video/x-m4v', mov: 'video/quicktime', webm: 'video/webm', '3gp': 'video/3gpp',
   m4a: 'audio/mp4', mp3: 'audio/mpeg', wav: 'audio/wav', aac: 'audio/aac', ogg: 'audio/ogg', flac: 'audio/flac',
   pdf: 'application/pdf', txt: 'text/plain', csv: 'text/csv', json: 'application/json', zip: 'application/zip',
   doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -106,7 +111,7 @@ const writeDraft = (draftId: string, d: Draft) => backend.writeText(`${draftDir(
 
 // --- import --------------------------------------------------------------------------------
 
-type Hint = { size?: number; name?: string; w?: number; h?: number };
+type Hint = { size?: number; name?: string; w?: number; h?: number; durationMs?: number };
 
 async function processPhoto(uri: string, hint: Hint): Promise<{ uri: string; w: number; h: number }> {
   const ctx = ImageManipulator.manipulate(uri);
@@ -127,6 +132,7 @@ async function importOne(uri: string, o: Opts & { kind: MediaKind; mime?: string
   const dir = o.draftId ? draftDir(o.draftId) : `media/${feature}`;
   const mimeIn = o.mime ?? MIME_BY_EXT[extOf(hint.name ?? uri)] ?? 'application/octet-stream';
   if (o.kind === 'photo' && o.mime && !o.mime.startsWith('image/')) throw new Refuse('unsupported');
+  if (o.kind === 'video' && o.mime && !o.mime.startsWith('video/')) throw new Refuse('unsupported');
   const size = hint.size ?? (await backend.sizeOf(uri));
   if (size > LIMITS[o.kind]) throw new Refuse('too-big');
   if ((await backend.freeBytes()) < size + SPARE_BYTES) throw new Refuse('no-space');
@@ -136,12 +142,15 @@ async function importOne(uri: string, o: Opts & { kind: MediaKind; mime?: string
   let w: number | undefined;
   let h: number | undefined;
   if (o.kind === 'photo') ({ uri: source, w, h } = await processPhoto(uri, hint));
-  const path = `${dir}/${id}.${o.kind === 'photo' ? 'jpg' : extOf(hint.name ?? uri)}`;
+  else if (o.kind === 'video') ({ w, h } = hint);
+  const ext = o.kind === 'photo' ? 'jpg' : o.kind === 'video' && extOf(hint.name ?? uri) === 'bin' ? 'mp4' : extOf(hint.name ?? uri);
+  const path = `${dir}/${id}.${ext}`;
   const bytes = await backend.put(source, path, o.kind === 'photo' ? 'move' : 'copy');
   await backend.discardSource(uri);
   const ref: MediaRef = {
     id, path, kind: o.kind, mime: o.kind === 'photo' ? 'image/jpeg' : mimeIn, bytes, createdAt: now(),
-    ...(w ? { w, h } : {}), ...(hint.name ? { name: hint.name } : {}),
+    ...(w ? { w, h } : {}), ...(o.kind === 'video' && hint.durationMs ? { durationMs: hint.durationMs } : {}),
+    ...(hint.name ? { name: hint.name } : {}),
   };
   if (o.draftId) {
     const draftId = o.draftId;
@@ -166,11 +175,13 @@ async function importAll(items: { uri: string; hint: Hint }[], o: Opts & { kind:
 
 type Launched = { ok: true; assets: ImagePicker.ImagePickerAsset[] } | { ok: false; reason: MediaFail };
 
-/** Opens the system photo picker. A refusal of the photo permission is `denied`, any other failure `io`. */
-async function launchPhotos(max: number): Promise<Launched> {
+/** Opens the system picker. A refusal of the photo permission is `denied`, any other failure `io`. */
+async function launchPhotos(max: number, o: Crop & { videos?: boolean } = {}): Promise<Launched> {
   try {
+    const square = o.crop === 'square';
     const picked = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'], allowsMultipleSelection: max > 1, selectionLimit: max, quality: 1,
+      mediaTypes: o.videos ? ['images', 'videos'] : ['images'], allowsMultipleSelection: max > 1 && !square, selectionLimit: square ? 1 : max, quality: 1,
+      ...(square ? { allowsEditing: true, aspect: [1, 1] as [number, number] } : {}),
     });
     return picked.canceled ? { ok: false, reason: 'cancelled' } : { ok: true, assets: picked.assets };
   } catch (e) {
@@ -181,9 +192,17 @@ async function launchPhotos(max: number): Promise<Launched> {
 const photoHint = (a: ImagePicker.ImagePickerAsset): { uri: string; hint: Hint } =>
   ({ uri: a.uri, hint: { size: a.fileSize, name: a.fileName ?? undefined, w: a.width, h: a.height } });
 
+const isVideo = (a: ImagePicker.ImagePickerAsset) => a.type === 'video' || !!a.mimeType?.startsWith('video/');
+const mediaItem = (a: ImagePicker.ImagePickerAsset) => {
+  const item = photoHint(a);
+  return isVideo(a)
+    ? { ...item, kind: 'video' as const, mime: a.mimeType ?? undefined, hint: { ...item.hint, durationMs: a.duration ?? undefined } }
+    : { ...item, kind: 'photo' as const, mime: undefined };
+};
+
 /** Opens the system photo picker (no storage permission) and stores the picks as 1,600 px JPEGs. All or nothing. */
-export async function pickPhotos(o: Opts & { max?: number }): Promise<MediaResult<MediaRef[]>> {
-  const launched = await launchPhotos(o.max ?? 1);
+export async function pickPhotos(o: Opts & Crop & { max?: number }): Promise<MediaResult<MediaRef[]>> {
+  const launched = await launchPhotos(o.max ?? 1, o);
   if (!launched.ok) return fail(launched.reason);
   return importAll(launched.assets.map(photoHint), { ...o, kind: 'photo' });
 }
@@ -205,12 +224,44 @@ export async function pickPhotosSome(o: Opts & { max?: number }): Promise<PhotoP
   return { ok: true, value: stored, failed: launched.assets.length - stored.length, picked: launched.assets.length };
 }
 
-/** Asks for the camera, takes one photo and stores it. */
-export async function takePhoto(o: Opts): Promise<MediaResult<MediaRef>> {
+/**
+ * Opens the system picker for photos and videos together. Photos become 1,600 px JPEGs, videos are copied
+ * as they are (up to 200 MB each). All or nothing: one failure removes what was already stored.
+ */
+export async function pickMedia(o: Opts & { max?: number }): Promise<MediaResult<MediaRef[]>> {
+  const launched = await launchPhotos(o.max ?? 10, { videos: true });
+  if (!launched.ok) return fail(launched.reason);
+  const done: MediaRef[] = [];
+  const result = await attempt(async () => {
+    for (const it of launched.assets.map(mediaItem)) done.push(await importOne(it.uri, { ...o, kind: it.kind, mime: it.mime }, it.hint));
+    return done;
+  });
+  if (!result.ok) await removeMedia(done);
+  return result;
+}
+
+/** Like `pickMedia`, but a file that cannot be stored does not stop the others. */
+export async function pickMediaSome(o: Opts & { max?: number }): Promise<PhotoPick> {
+  const launched = await launchPhotos(o.max ?? 10, { videos: true });
+  if (!launched.ok) return { ok: false, reason: launched.reason };
+  const stored: MediaRef[] = [];
+  let first: MediaFail = 'io';
+  for (const it of launched.assets.map(mediaItem)) {
+    const r = await attempt(() => importOne(it.uri, { ...o, kind: it.kind, mime: it.mime }, it.hint));
+    if (r.ok) stored.push(r.value); else first = r.reason;
+  }
+  if (stored.length === 0) return { ok: false, reason: first };
+  return { ok: true, value: stored, failed: launched.assets.length - stored.length, picked: launched.assets.length };
+}
+
+/** Asks for the camera, takes one photo and stores it. `crop: 'square'` asks the camera app for a 1:1 crop. */
+export async function takePhoto(o: Opts & Crop): Promise<MediaResult<MediaRef>> {
   try {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) return fail(perm.canAskAgain ? 'denied' : 'blocked');
-    const shot = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 });
+    const shot = await ImagePicker.launchCameraAsync({
+      mediaTypes: ['images'], quality: 1, ...(o.crop === 'square' ? { allowsEditing: true, aspect: [1, 1] as [number, number] } : {}),
+    });
     if (shot.canceled) return fail('cancelled');
     const a = shot.assets[0];
     return attempt(() => importOne(a.uri, { ...o, kind: 'photo' }, { size: a.fileSize, name: a.fileName ?? undefined, w: a.width, h: a.height }));

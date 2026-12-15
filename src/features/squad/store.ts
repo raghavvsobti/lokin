@@ -22,6 +22,8 @@ export type Person = BaseRecord & {
   rel: Rel;
   /** A photo copied into the app's own folder. */
   photo?: MediaRef;
+  /** How `photo` is framed in its circle: the point of the picture in the middle and the zoom. Unset is the plain middle crop. */
+  photoFocus?: { x: number; y: number; zoom: number };
   /** A photo uri from before photos were copied (build apk-141bb7b). Shown when `photo` is absent. */
   photoUri?: string;
   /** E.164 when it could be worked out, else what was typed. */
@@ -52,7 +54,12 @@ export type Person = BaseRecord & {
   nudgeAt?: Ms;
   /** P2: the squad link to a lokin account. */
   linkId?: string | null;
+  /** Things to bring up next time you talk. Optional, so older saved people need no migration. */
+  talk?: TalkPoint[];
 };
+
+/** One thing to bring up. `doneAt` is set once it was talked about. */
+export type TalkPoint = { id: string; text: string; addedAt: Ms; doneAt?: Ms };
 
 export type CallSource = 'manual' | 'quickadd' | 'mutual' | 'import';
 export type CallLog = BaseRecord & { personId: Id; at: Ms; source: CallSource };
@@ -94,6 +101,11 @@ type SquadActions = {
   /** Swipe left: this contact is not offered again. */
   skipContact: (contactId: string) => void;
   unskipContact: (contactId: string) => void;
+  /** Add a talking point. Blank text adds nothing. Returns the new id, or null. */
+  addTalk: (personId: Id, text: string) => string | null;
+  /** Tick a talking point done, or put it back. */
+  doneTalk: (personId: Id, talkId: string, done: boolean) => void;
+  removeTalk: (personId: Id, talkId: string) => void;
   /** @deprecated Use `logCall`. Kept for Quick add until it moves to `squad/actions.ts`. */
   spoke: (id: Id) => void;
 };
@@ -116,8 +128,9 @@ export const seed = (at: Ms = clockNow()): SquadData => {
   return {
     people: [
       p('rohan', { name: 'Rohan Mehta', rel: 'Friend', birthday: { d: tomorrow.d, m: tomorrow.m - 1 }, city: 'Dubai', tz: 'Asia/Dubai', everyDays: null, wish: 'Happy birthday, Rohan. Have a great year. Dinner is on me this weekend.' }),
-      p('asha', { name: 'Asha', note: 'Bestie since college', rel: 'Friend', birthday: { d: 3, m: 2 }, anniversary: { d: 18, m: 10 }, pronoun: 'her', everyDays: 14, ideas: 'Pottery class', lastGift: 'Blue scarf', sizes: 'M, shoe 38' }),
-      p('nani', { name: 'Nani', rel: 'Family', everyDays: 3 }),
+      p('asha', { name: 'Asha', note: 'Bestie since college', rel: 'Friend', birthday: { d: 3, m: 2 }, anniversary: { d: 18, m: 10 }, pronoun: 'her', everyDays: 14, ideas: 'Pottery class', lastGift: 'Blue scarf', sizes: 'M, shoe 38',
+        talk: [{ id: seedId('squad', 'talk-asha-1'), text: 'Ask how the pottery class is going', addedAt: at }, { id: seedId('squad', 'talk-asha-2'), text: 'Plan the Dubai weekend', addedAt: at }] }),
+      p('nani', { name: 'Nani', rel: 'Family', everyDays: 3, talk: [{ id: seedId('squad', 'talk-nani-1'), text: 'Ask for the mango pickle recipe', addedAt: at }] }),
       p('kabir', { name: 'Kabir', rel: 'Friend', everyDays: 30 }),
       p('papa', { name: 'Papa', rel: 'Family', everyDays: null }),
     ],
@@ -234,6 +247,18 @@ export const useSquad = persisted('squad', {
     setSpan: (span) => set({ span }),
     seeExactNote: () => set({ exactNoteSeen: true }),
     spoke: (id) => get().logCall(id, clockNow(), 'quickadd'),
+    addTalk: (personId, text) => {
+      const t = text.trim().slice(0, 500);
+      if (!t) return null;
+      const id = newId();
+      set((s) => ({ people: patchOne(s.people, personId, (p) => touch(p, { talk: [...(p.talk ?? []), { id, text: t, addedAt: clockNow() }] })) }));
+      return id;
+    },
+    doneTalk: (personId, talkId, done) =>
+      set((s) => ({
+        people: patchOne(s.people, personId, (p) => touch(p, { talk: (p.talk ?? []).map((t) => (t.id !== talkId ? t : done ? { ...t, doneAt: clockNow() } : { id: t.id, text: t.text, addedAt: t.addedAt })) })),
+      })),
+    removeTalk: (personId, talkId) => set((s) => ({ people: patchOne(s.people, personId, (p) => touch(p, { talk: (p.talk ?? []).filter((t) => t.id !== talkId) })) })),
   }),
 });
 
@@ -248,3 +273,9 @@ export { newId };
 
 /** One live person by id. Undefined when missing or deleted. */
 export const usePerson = (id: string | undefined): Person | undefined => useSquad((s) => findPerson(s, id));
+
+/** Talking points not yet talked about, oldest first. */
+export const openTalk = (p: Pick<Person, 'talk'>): TalkPoint[] => (p.talk ?? []).filter((t) => t.doneAt === undefined);
+
+/** Talking points already talked about, newest first. */
+export const finishedTalk = (p: Pick<Person, 'talk'>): TalkPoint[] => (p.talk ?? []).filter((t) => t.doneAt !== undefined).sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0));

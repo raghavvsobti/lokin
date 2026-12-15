@@ -18,14 +18,14 @@ import { Glyph } from '@/features/zen/parts';
 import { usePlayback } from '@/features/zen/playback';
 import { quietMem, quietPlan } from '@/features/zen/quiet';
 import { GoQuietSheet, QuietRestoreSheet, readQuiet } from '@/features/zen/QuietSheets';
-import { breath, fileError, goalFor, minutesLabel, spokenTime, zenStreak } from '@/features/zen/logic';
+import { breath, fileError, goalFor, minutesLabel, zenStreak } from '@/features/zen/logic';
 import { useZen } from '@/features/zen/store';
 import { haptic } from '@/lib/haptics';
 import { pickAudio, removeMedia, uriOf } from '@/lib/media';
 import { back } from '@/lib/routes';
 import { useDayKey } from '@/lib/time';
 import { useTheme } from '@/theme';
-import { Btn, Header, Screen, T, toast } from '@/ui';
+import { Btn, Header, Scrubber, Screen, T, toast } from '@/ui';
 
 /** Artboard: design/screens/MeditatePlay.dc.html */
 
@@ -165,12 +165,7 @@ function Player({ id }: { id: string }) {
       <Breath />
       {s.sample ? <T size={14} lh={19} color="sub" center>Sample, no sound</T> : null}
       {play.interrupted ? <T size={15} lh={20} color="sub" center accessibilityRole="alert">Paused. Another app took over</T> : null}
-      <View style={{ alignSelf: 'stretch' }}>
-        <View accessible accessibilityLabel={spokenTime(play.time, play.duration)} style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}>
-          <T size={14} color="sub">{clockOf(play.time)}</T>
-          <T size={14} color="sub">{clockOf(play.duration)}</T>
-        </View>
-      </View>
+      <Scrubber time={play.time} duration={play.duration} onSeek={play.seek} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
         <SkipBtn label="−15" a11y="Back 15 seconds" onPress={() => play.skip(-15)} />
         <ChunkyArc size={104} stroke={10} pct={pct / 100} color={c.tint}>

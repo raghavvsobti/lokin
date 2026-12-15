@@ -6,7 +6,7 @@ import { featureOf, tipFor } from '@/features/discover/catalog';
 import { empty as discoverEmpty, useDiscover } from '@/features/discover/store';
 import { registry } from '@/lib/registry';
 import { advance, useTestClock } from '../clock';
-import { act, fireEvent, renderScreen, screen } from '../render';
+import { act, fireEvent, renderScreen, screen, within } from '../render';
 
 jest.mock('react-native-reanimated', () => {
   const { View, Text } = require('react-native');
@@ -62,7 +62,8 @@ describe('Today shortcuts and tip', () => {
     expect(screen.getByText('Try this')).toBeTruthy();
     expect(screen.getByText(want.name)).toBeTruthy();
     expect(screen.getByText(want.line)).toBeTruthy();
-    await fireEvent.press(screen.getByText('Open'));
+    // The sample memory from this day last year has an Open button too, so look inside the tip card.
+    await fireEvent.press(within(screen.getByText('Try this').parent!.parent!).getByText('Open'));
     expect(push).toHaveBeenLastCalledWith({ pathname: `/${want.id}`, params: undefined });
   });
 

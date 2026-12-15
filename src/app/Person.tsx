@@ -1,10 +1,12 @@
 import '@/features/squad/selectors';
 import { useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
 import { metaLine } from '@/features/memories/logic';
 import { liveMemories, useMemories } from '@/features/memories/store';
+import { liveStories, useStories } from '@/features/stories/store';
+import { sortStories } from '@/features/stories/logic';
 import { openBotim } from '@/features/squad/apps';
 import { callWays, instaUrl, type CallWay } from '@/features/squad/links';
 import { daysSinceCall, firstName, fmtDM, heroSub, lastSpokeLabel, midnightLine, openWhatsApp, turnsLabel, wishOf, wishYear } from '@/features/squad/logic';
@@ -36,6 +38,8 @@ export default function Person() {
   const [all, setAll] = useState(false);
   const [drop, setDrop] = useState<CallLog | null>(null);
   const allMemories = useMemories((s) => s.memories);
+  const allStories = useStories((s) => s.stories);
+  const loggedCall = useRef<string | null>(null);
   const [talkText, setTalkText] = useState('');
   const [doneOpen, setDoneOpen] = useState(false);
   const [dropTalk, setDropTalk] = useState<TalkPoint | null>(null);
@@ -44,6 +48,7 @@ export default function Person() {
   const [remember, setRemember] = useState('');
   const pid = p?.id;
   const withThem = useMemo(() => liveMemories({ memories: allMemories }).filter((m) => !!pid && m.people.includes(pid)), [allMemories, pid]);
+  const storiesWith = useMemo(() => sortStories(liveStories({ stories: allStories })).filter((s) => !!pid && s.people.includes(pid)), [allStories, pid]);
   const squadPeople = useSquad((s) => s.people);
   const named = useMemo(() => squadPeople.filter((x) => x.deletedAt === null).map((x) => ({ id: x.id, name: x.name })), [squadPeople]);
 
@@ -57,6 +62,7 @@ export default function Person() {
     setSheet(null);
     const at = day >= dayKey() ? clockNow() : Math.min(atMin(day, 12 * 60), clockNow());
     const logId = useSquad.getState().logCall(p.id, at);
+    loggedCall.current = logId;
     haptic.success();
     toast('Logged.', { ms: 6000, action: { label: 'Undo', onPress: () => useSquad.getState().removeCall(logId) } });
     setSpokeIds(openTalk(useSquad.getState().people.find((x) => x.id === p.id) ?? p).map((t) => t.id));
@@ -184,6 +190,15 @@ export default function Person() {
         ...(withThem.length ? [{ key: 'all', title: 'See all', trail: String(withThem.length), onPress: () => go('Memories', { person: p.id }) }] : []),
         { key: 'new', lead: ic('heart'), title: `Save a memory with ${first}`, onPress: () => go('MemoryEdit', { person: p.id }) },
       ]} />
+      {storiesWith.length ? (
+        <>
+          <Section title={`Stories with ${first}`} />
+          <Group rows={[
+            ...storiesWith.slice(0, 3).map((s) => ({ key: s.id, title: s.title, onPress: () => go('Story', { id: s.id }) })),
+            { key: 'all-stories', title: 'See all', trail: String(storiesWith.length), onPress: () => go('Stories', { person: p.id }) },
+          ]} />
+        </>
+      ) : null}
       <Sheet open={sheet === 'spoke'} onClose={() => setSheet(null)} title={`Spoke to ${first}`}>
         {spokeRows.length ? (
           <Checks rows={spokeRows.map((t) => ({ title: t.text, on: t.doneAt !== undefined, onChange: (v) => useSquad.getState().doneTalk(p.id, t.id, v) }))} />
@@ -193,6 +208,12 @@ export default function Person() {
         <Btn label="Save as memory" onPress={() => afterCall('memory')} />
         <Btn label="Ask next time" kind="s" onPress={() => afterCall('next')} />
         <Btn label="Done" kind="s" onPress={() => setSheet(null)} />
+        <Btn label="Undo call" kind="s" onPress={() => {
+          if (loggedCall.current) useSquad.getState().removeCall(loggedCall.current);
+          loggedCall.current = null;
+          setSheet(null);
+          toast('Call removed.');
+        }} />
       </Sheet>
       <ConfirmSheet open={!!dropTalk} title="Remove this talking point?" body={dropTalk?.text} confirmLabel="Remove" danger
         onConfirm={() => { if (dropTalk) useSquad.getState().removeTalk(p.id, dropTalk.id); setDropTalk(null); }} onCancel={() => setDropTalk(null)} />

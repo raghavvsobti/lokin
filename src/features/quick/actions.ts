@@ -19,6 +19,7 @@ const RUN: Record<string, () => QuickResult> = {
   task: () => open('TodoEdit'),
   reminder: () => open('RemindEdit'),
   memory: () => open('MemoryEdit'),
+  story: () => open('StoryEdit'),
   manifest: () => {
     const next = nextSessionParams();
     return next ? open('ManifestSession', next) : { toast: 'No manifest session left today.', to: 'Manifest' };

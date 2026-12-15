@@ -93,4 +93,22 @@ describe('SCRUB scrubber', () => {
     expect(onSeek).not.toHaveBeenCalled();
     expect(screen.getAllByText('0:00').length).toBeGreaterThan(0);
   });
+
+  it('SCRUB-10 with no length the step actions do nothing and the value max is a number', async () => {
+    const { onSeek } = await setup({ time: 0, duration: 0 });
+    await fireEvent(bar(), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    expect(onSeek).not.toHaveBeenCalled();
+    expect(bar().props.accessibilityValue.max).toBe(0);
+    await screen.unmount();
+    await setup({ time: Number.NaN, duration: Number.NaN });
+    const v = bar().props.accessibilityValue;
+    expect(Number.isNaN(v.max) || Number.isNaN(v.now)).toBe(false);
+  });
+
+  it('SCRUB-11 a time that is not a number reads as zero', () => {
+    expect(clockText(Number.NaN)).toBe('0:00');
+    expect(clockText(Infinity)).toBe('0:00');
+    expect(spokenClock(Number.NaN)).toBe('0 seconds');
+    expect(spokenClock(Infinity)).toBe('0 seconds');
+  });
 });

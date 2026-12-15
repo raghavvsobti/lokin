@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useVideoPlayer, VideoView } from 'expo-video';
 
 import { audio, type PlayerHandle } from '@/features/zen/audio';
-import { uriOf, type MediaRef } from '@/lib/media';
+import { mediaExists, uriOf, type MediaRef } from '@/lib/media';
 import { useTheme } from '@/theme';
 import { Icon } from './icon';
 import { clockText, Scrubber } from './scrubber';
@@ -16,6 +16,22 @@ const MIN_TILE = 72;
 const DARK = '#17140f';
 const LIGHT = '#fbf8f1';
 const X = '<path d="M6 6l12 12M18 6L6 18"/>';
+
+/**
+ * The uri of a stored file once it can be shown, else null. On the web `uriOf` is empty until `mediaExists` has loaded
+ * the file, so nothing draws before that. On the phone it resolves at once.
+ */
+export function useMediaUri(media: MediaRef | undefined): string | null {
+  const [ready, setReady] = useState<string | null>(null);
+  const key = media ? `${media.id}:${media.path}` : '';
+  useEffect(() => {
+    let live = true;
+    setReady(null);
+    if (media) mediaExists(media).then((ok) => { if (live && ok) setReady(uriOf(media)); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return ready;
+}
 
 const secsOf = (m: MediaRef): number => (m.durationMs ? m.durationMs / 1000 : (m.secs ?? 0));
 
@@ -39,6 +55,7 @@ function PauseShape({ size, color }: { size: number; color: string }) {
 function Tile({ media, size, label, onPress }: { media: MediaRef; size: number; label: string; onPress: () => void }) {
   const { c } = useTheme();
   const video = media.kind === 'video';
+  const uri = useMediaUri(video ? undefined : media);
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
       style={({ pressed }) => ({ width: size, height: size, borderRadius: 14, overflow: 'hidden', backgroundColor: video ? DARK : c.fill, opacity: pressed ? 0.8 : 1, alignItems: 'center', justifyContent: 'center' })}>
@@ -53,9 +70,9 @@ function Tile({ media, size, label, onPress }: { media: MediaRef; size: number; 
             </View>
           ) : null}
         </>
-      ) : (
-        <Image source={{ uri: uriOf(media) }} style={{ width: size, height: size }} contentFit="cover" accessibilityIgnoresInvertColors />
-      )}
+      ) : uri ? (
+        <Image source={{ uri }} style={{ width: size, height: size }} contentFit="cover" accessibilityIgnoresInvertColors />
+      ) : null}
     </Pressable>
   );
 }

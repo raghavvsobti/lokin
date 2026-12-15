@@ -29,6 +29,7 @@ import { dueCards, useCards, type FlashCard } from '@/features/cards/store';
 import { isOn } from '@/features/discover/catalog';
 import { useDiscover } from '@/features/discover/store';
 import { useMemories } from '@/features/memories/store';
+import { useStories } from '@/features/stories/store';
 import { hm } from '@/features/screentime/store';
 import { HERO } from '@/theme';
 import { Btn, Group, Hero, Icon, IconBtn, Pills, Screen, Section, Sheet, T, TabHeader, toast, type IconName } from '@/ui';
@@ -161,6 +162,8 @@ export default function Brain() {
   const screen = useStat('screentime.today');
   const memories = useMemories((s) => s.memories);
   const kept = useMemo(() => live(memories).length, [memories]);
+  const stories = useStories((s) => s.stories);
+  const told = useMemo(() => live(stories).length, [stories]);
 
   const off = useDiscover((s) => s.off);
   // A place that is switched off leaves its row out. A section with no rows left leaves out too.
@@ -169,6 +172,7 @@ export default function Brain() {
       { lead: lead('learn'), title: 'Word drop', trail: first ? <Strong color="ink">{first}</Strong> : 'Set up', to: 'Words' },
       { lead: lead('pen'), title: 'Journal', trail: streak == null ? 'Start' : plural(streak, 'day'), to: 'Journal' },
       { lead: lead('heart'), title: 'Memories', trail: kept ? `${kept} kept` : 'Save one', to: 'Memories' },
+      { lead: lead('pen'), title: 'Stories', trail: told ? plural(told, 'story', 'stories') : 'Write one', to: 'Stories' },
       { lead: lead('moon'), title: 'Zen mode', trail: zen == null ? 'Start' : plural(zen, 'day'), to: 'Meditate' },
       { lead: lead('flag'), title: 'Manifest it', trail: said == null ? 'Start' : `Said ${plural(said, 'day')}`, to: 'Manifest' },
     ] },

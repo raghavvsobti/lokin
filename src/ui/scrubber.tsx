@@ -25,7 +25,7 @@ export const remainingText = (duration: number, time: number): string => `-${clo
 
 /** `1 minute 5 seconds`, for screen readers. */
 export function spokenClock(sec: number): string {
-  const s = Math.max(0, Math.round(sec));
+  const s = Math.max(0, Math.round(Number.isFinite(sec) ? sec : 0));
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   const r = s % 60;
@@ -68,8 +68,11 @@ export function Scrubber({ time, duration, onSeek, onScrubStart, onScrubEnd }: S
   const frac = duration > 0 ? clamp(shown / duration, 0, 1) : 0;
   const thumbX = clamp(frac * width - THUMB / 2, 0, Math.max(0, width - THUMB));
   const dragging = drag !== null;
+  const safeDur = Number.isFinite(duration) && duration > 0 ? duration : 0;
+  const safeNow = Number.isFinite(time) ? clamp(time, 0, safeDur) : 0;
 
   const step = (e: AccessibilityActionEvent) => {
+    if (!(duration > 0)) return;
     const dir = e.nativeEvent.actionName === 'increment' ? 1 : e.nativeEvent.actionName === 'decrement' ? -1 : 0;
     if (dir) onSeek(clamp(time + dir * STEP, 0, duration));
   };
@@ -81,7 +84,7 @@ export function Scrubber({ time, duration, onSeek, onScrubStart, onScrubEnd }: S
         accessible
         accessibilityRole="adjustable"
         accessibilityLabel="Seek"
-        accessibilityValue={{ min: 0, max: duration, now: time, text: `${spokenClock(time)} of ${spokenClock(duration)}` }}
+        accessibilityValue={{ min: 0, max: safeDur, now: safeNow, text: `${spokenClock(time)} of ${spokenClock(duration)}` }}
         accessibilityActions={[{ name: 'increment', label: 'Forward 15 seconds' }, { name: 'decrement', label: 'Back 15 seconds' }]}
         onAccessibilityAction={step}
         onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}

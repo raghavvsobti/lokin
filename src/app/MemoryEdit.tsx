@@ -1,31 +1,31 @@
-import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
 
 import { failLine, useDraft } from '@/features/care/media';
 import { useJournal } from '@/features/journal/store';
 import { MAX_TEXT, findMemory, useMemories } from '@/features/memories/store';
+import { useDiscard } from '@/features/stash/parts';
 import { useSquad } from '@/features/squad/store';
+import { deletableMedia } from '@/features/stories/logic';
+import { useStories } from '@/features/stories/store';
 import { haptic } from '@/lib/haptics';
-import { pickPhotosSome, removeMedia, uriOf, type MediaRef } from '@/lib/media';
+import { pickMediaSome, removeMedia, type MediaRef } from '@/lib/media';
 import { back } from '@/lib/routes';
 import { dayKey, useDayKey, type Day } from '@/lib/time';
-import { useTheme } from '@/theme';
-import { Btn, Card, Chips, ConfirmSheet, DateField, EmptyState, Field, Header, IconBtn, Labeled, Nudge, type NudgeRef, Screen, T, Toggles, toast, refuse } from '@/ui';
+import { Btn, Card, Chips, ConfirmSheet, DateField, EmptyState, Field, Header, Labeled, MediaStrip, Nudge, type NudgeRef, Screen, T, Toggles, toast, refuse } from '@/ui';
 
 /** Artboard: design/screens/MemoryEdit.dc.html */
 
-const MAX_PHOTOS = 10;
+const MAX_MEDIA = 10;
 /** More people than this and a search field appears over the chips. */
 const SEARCH_AT = 12;
 
 export default function MemoryEdit() {
   const { id, person } = useLocalSearchParams<{ id?: string; person?: string }>();
-  const { c } = useTheme();
   const memories = useMemories((s) => s.memories);
   const squad = useSquad((s) => s.people);
   const entries = useJournal((s) => s.entries);
+  const stories = useStories((s) => s.stories);
   const today = useDayKey();
   const draft = useDraft();
   const existing = useMemo(() => (id ? findMemory({ memories }, id) : undefined), [memories, id]);
@@ -43,6 +43,11 @@ export default function MemoryEdit() {
   const [ask, setAsk] = useState(false);
   const saving = useRef(false);
   const box = useRef<NudgeRef>(null);
+
+  const snap = JSON.stringify([text, day, who, place, photos.map((m) => m.id), link]);
+  const first = useRef(snap);
+  const done = useRef(false);
+  const discard = useDiscard(!done.current && snap !== first.current, 'Discard this memory?', () => back('Memories'));
 
   const hasPage = useMemo(() => entries.some((e) => e.deletedAt === null && e.day === day), [entries, day]);
 
@@ -67,15 +72,14 @@ export default function MemoryEdit() {
   }
 
   const addPhotos = async () => {
-    if (photos.length >= MAX_PHOTOS) { toast(`That is ${MAX_PHOTOS} photos. Remove one first.`); return; }
-    // video: pickMedia
-    const r = await pickPhotosSome({ feature: 'memories', draftId: draft.draftId, max: MAX_PHOTOS - photos.length });
+    if (photos.length >= MAX_MEDIA) { toast(`That is ${MAX_MEDIA} items. Remove one first.`); return; }
+    const r = await pickMediaSome({ feature: 'memories', draftId: draft.draftId, max: MAX_MEDIA - photos.length });
     if (!r.ok) {
       const line = failLine(r.reason);
       if (line) toast(line);
       return;
     }
-    setPhotos((p) => [...p, ...r.value].slice(0, MAX_PHOTOS));
+    setPhotos((p) => [...p, ...r.value].slice(0, MAX_MEDIA));
     if (r.failed > 0) toast(`${r.failed} could not be added.`);
   };
 
@@ -98,11 +102,13 @@ export default function MemoryEdit() {
       const journalDay = link && hasPage ? day : undefined;
       if (existing) {
         useMemories.getState().update(existing.id, { text, day, people: who, place, media: kept, journalDay });
-        const gone = existing.media.filter((o) => !kept.some((k) => k.id === o.id));
+        // A file a story still uses stays.
+        const gone = deletableMedia(existing.media.filter((o) => !kept.some((k) => k.id === o.id)), kept, stories.flatMap((st) => st.media));
         if (gone.length) void removeMedia(gone).catch(() => undefined);
       } else {
         useMemories.getState().add({ text, day, people: who, place, media: kept, journalDay });
       }
+      done.current = true;
       haptic.success();
       toast('Memory saved.');
       back('Memories');
@@ -115,13 +121,14 @@ export default function MemoryEdit() {
     if (!existing) return;
     const gone = existing.id;
     setAsk(false);
+    done.current = true;
     useMemories.getState().remove(gone);
     toast('Memory deleted.', { action: { label: 'Undo', onPress: () => useMemories.getState().restore(gone) } });
     back('Memories');
   };
 
   return (
-    <Screen header={<Header title={existing ? 'Memory' : 'New memory'} back={{ label: 'Memories', to: 'Memories' }} />}>
+    <Screen header={<Header title={existing ? 'Memory' : 'New memory'} back={{ label: 'Memories', to: 'Memories' }} onBack={discard.ask} />}>
       <Nudge ref={box}>
         <Card padH={20} padV={16}>
           <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>What happened?</T>
@@ -145,20 +152,8 @@ export default function MemoryEdit() {
         <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>Place</T>
         <Field value={place} onChangeText={(s: string) => setPlace(s.slice(0, 120))} placeholder="Optional" accessibilityLabel="Place" style={{ minHeight: 44 }} />
       </Card>
-      <Labeled label="Photos">
-        {photos.length ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-            {photos.map((m) => (
-              <View key={m.id} style={{ width: 96, height: 96, borderRadius: 16, overflow: 'hidden', backgroundColor: c.fill }}>
-                {m.kind === 'photo' ? <Image source={{ uri: uriOf(m) }} style={{ width: '100%', height: '100%' }} contentFit="cover" accessibilityLabel="Photo" /> : null}
-                <View style={{ position: 'absolute', top: 0, right: 0 }}>
-                  <IconBtn icon="bin" label="Remove photo" size={18} onPress={() => dropPhoto(m)} />
-                </View>
-              </View>
-            ))}
-          </View>
-        ) : null}
-        <Btn label="Add photos" kind="s" onPress={() => void addPhotos()} />
+      <Labeled label="Photos and videos">
+        <MediaStrip items={photos} onAdd={() => void addPhotos()} onRemove={dropPhoto} />
       </Labeled>
       {hasPage ? (
         <Labeled label="Link a journal day">
@@ -167,6 +162,7 @@ export default function MemoryEdit() {
       ) : null}
       <Btn label="Save" onPress={() => void save()} />
       {existing ? <Btn label="Delete" kind="s" onPress={() => setAsk(true)} /> : null}
+      {discard.node}
       <ConfirmSheet open={ask} title="Delete this memory?" body="You can undo it for a few seconds." confirmLabel="Delete" danger onConfirm={del} onCancel={() => setAsk(false)} />
     </Screen>
   );

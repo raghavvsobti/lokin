@@ -52,6 +52,7 @@ export const FEATURES: readonly Feature[] = [
   { id: 'Emergency', area: 'health', icon: 'cross', name: 'Emergency card', line: 'Blood group, allergies, who to call.', words: 'sos blood' },
 
   { id: 'Journal', area: 'learn', icon: 'pen', name: 'Journal', line: 'A page a day.', words: 'diary' },
+  { id: 'Stories', area: 'learn', icon: 'pen', name: 'Stories', line: 'The stories you keep telling.', words: 'kisse kissa stories tell share' },
   { id: 'Memories', area: 'learn', icon: 'heart', name: 'Memories', line: 'Small moments worth keeping.', words: 'moments remember photos' },
   { id: 'Mood', area: 'learn', icon: 'face', name: 'Mood', line: 'Your mood month at a glance.', words: 'feelings' },
   { id: 'Words', area: 'learn', icon: 'doc', name: 'Word drop', line: 'A new word each day.', words: 'vocabulary' },

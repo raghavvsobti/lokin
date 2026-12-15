@@ -22,7 +22,7 @@ jest.mock('react-native-reanimated', () => ({ ...require('../reanimated-stub'), 
 jest.mock('@/features/squad/logic', () => ({ ...jest.requireActual('@/features/squad/logic'), openWhatsApp: jest.fn(async () => 'app') }));
 jest.mock('@/lib/media', () => ({
   ...jest.requireActual('@/lib/media'),
-  pickPhotosSome: jest.fn(),
+  pickMediaSome: jest.fn(),
   removeMedia: jest.fn(async () => undefined),
   commitDraft: jest.fn(async () => ({})),
   discardDraft: jest.fn(async () => undefined),
@@ -32,7 +32,7 @@ jest.setTimeout(60_000);
 
 const r = jest.requireMock('expo-router') as { router: { push: jest.Mock; back: jest.Mock }; useLocalSearchParams: jest.Mock };
 const wa = (jest.requireMock('@/features/squad/logic') as { openWhatsApp: jest.Mock }).openWhatsApp;
-const media = jest.requireMock('@/lib/media') as { pickPhotosSome: jest.Mock; removeMedia: jest.Mock };
+const media = jest.requireMock('@/lib/media') as { pickMediaSome: jest.Mock; removeMedia: jest.Mock };
 const params = (p: Record<string, string>) => r.useLocalSearchParams.mockReturnValue(p);
 const ASHA = seedId('squad', 'asha');
 const NANI = seedId('squad', 'nani');
@@ -163,22 +163,46 @@ describe('MemoryEdit', () => {
     expect(screen.queryByText("Link to that day's journal page")).toBeNull();
   });
 
-  it('MEM-37 Add photos adds thumbnails that can be removed, and Save keeps the picks', async () => {
+  it('MEM-37 Add photo or video adds thumbnails that can be removed, and Save keeps the picks', async () => {
     const ref = { id: 'p1', kind: 'photo', mime: 'image/jpeg', path: 'media/tmp/d/p1.jpg', bytes: 10 };
-    media.pickPhotosSome.mockResolvedValue({ ok: true, value: [ref], failed: 0, picked: 1 });
+    media.pickMediaSome.mockResolvedValue({ ok: true, value: [ref], failed: 0, picked: 1 });
     await renderScreen(<MemoryEdit />);
-    await fireEvent.press(screen.getByText('Add photos'));
+    await fireEvent.press(screen.getByLabelText('Add photo or video'));
     await waitFor(() => expect(screen.getAllByLabelText('Remove photo')).toHaveLength(1));
-    expect(media.pickPhotosSome).toHaveBeenCalledWith(expect.objectContaining({ feature: 'memories' }));
+    expect(media.pickMediaSome).toHaveBeenCalledWith(expect.objectContaining({ feature: 'memories' }));
     await fireEvent.press(screen.getByLabelText('Remove photo'));
     expect(screen.queryByLabelText('Remove photo')).toBeNull();
     expect(media.removeMedia).toHaveBeenCalled();
-    await fireEvent.press(screen.getByText('Add photos'));
+    await fireEvent.press(screen.getByLabelText('Add photo or video'));
     await waitFor(() => expect(screen.getAllByLabelText('Remove photo')).toHaveLength(1));
     await fireEvent.changeText(screen.getByLabelText('What happened?'), 'With a photo');
     await fireEvent.press(screen.getByText('Save'));
     await waitFor(() => expect(live()).toHaveLength(1));
     expect(live()[0]!.media.map((m) => m.id)).toEqual(['p1']);
+  });
+
+  it('MEM-39 a memory takes a video too, and Save keeps it', async () => {
+    const video = { id: 'v1', kind: 'video', mime: 'video/mp4', path: 'media/tmp/d/v1.mp4', bytes: 10, durationMs: 42_000, createdAt: 1 };
+    media.pickMediaSome.mockResolvedValue({ ok: true, value: [video], failed: 0, picked: 1 });
+    await renderScreen(<MemoryEdit />);
+    await fireEvent.press(screen.getByLabelText('Add photo or video'));
+    await waitFor(() => expect(screen.getByLabelText('Video, 0:42')).toBeTruthy());
+    await fireEvent.changeText(screen.getByLabelText('What happened?'), 'A clip');
+    await fireEvent.press(screen.getByText('Save'));
+    await waitFor(() => expect(live()).toHaveLength(1));
+    expect(live()[0]!.media.map((m) => m.kind)).toEqual(['video']);
+  });
+
+  it('MEM-41 leaving with unsaved changes asks first, and leaving clean does not', async () => {
+    await renderScreen(<MemoryEdit />);
+    await fireEvent.press(screen.getByLabelText('Back to Memories'));
+    expect(r.router.back).toHaveBeenCalledTimes(1);
+    await fireEvent.changeText(screen.getByLabelText('What happened?'), 'Half a line');
+    await fireEvent.press(screen.getByLabelText('Back to Memories'));
+    expect(screen.getByText('Discard this memory?')).toBeTruthy();
+    expect(r.router.back).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByText('Discard'));
+    expect(r.router.back).toHaveBeenCalledTimes(2);
   });
 
   it('MEM-38 more than 12 people adds a search over the chips', async () => {
@@ -202,7 +226,7 @@ describe('Person: memories and talking points', () => {
     expect(screen.getByText('Memories with Asha')).toBeTruthy();
     expect(screen.getByText(/lopsided/)).toBeTruthy();
     expect(screen.queryByText(/Papa fixed/)).toBeNull();
-    await fireEvent.press(screen.getByText('See all'));
+    await fireEvent.press(screen.getAllByText('See all')[0]!);
     expect(r.router.push).toHaveBeenCalledWith({ pathname: '/Memories', params: { person: ASHA } });
     await fireEvent.press(screen.getByText('Save a memory with Asha'));
     expect(r.router.push).toHaveBeenCalledWith({ pathname: '/MemoryEdit', params: { person: ASHA } });
@@ -277,6 +301,18 @@ describe('Person: memories and talking points', () => {
     const sheetTicks = screen.getAllByLabelText('Ask how the pottery class is going');
     await fireEvent.press(sheetTicks[sheetTicks.length - 1]!);
     expect(finishedTalk(useSquad.getState().people.find((p) => p.id === ASHA)!).map((t) => t.text)).toEqual(['Ask how the pottery class is going']);
+  });
+
+  it('TALK-20 Undo call in the Spoke to sheet removes the logged call and closes the sheet', async () => {
+    await open();
+    const calls = () => useSquad.getState().calls.filter((c) => c.personId === ASHA && c.deletedAt === null).length;
+    const before = calls();
+    await fireEvent.press(screen.getByText('We spoke'));
+    expect(calls()).toBe(before + 1);
+    await fireEvent.press(screen.getByText('Undo call'));
+    expect(calls()).toBe(before);
+    expect(screen.queryByText('Spoke to Asha')).toBeNull();
+    expect(screen.getByText('Call removed.')).toBeTruthy();
   });
 
   it('TALK-08 "Save as memory" saves a memory with that person for today and closes', async () => {

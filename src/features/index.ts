@@ -29,6 +29,7 @@ import './lists/store';
 import './manifest/store';
 import './medicine/store';
 import './memories/store';
+import './stories/store';
 import './notes/store';
 import './nudges/store';
 import './reading/store';

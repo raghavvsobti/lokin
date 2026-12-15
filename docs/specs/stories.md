@@ -118,4 +118,55 @@ A memory is a small moment: a line of text, a day, the people who were there, an
 
 ## Stories
 
-<!-- agent C: rows STORY-NN -->
+A story is a longer piece you write once and come back to. It has a title, a body, a day or a stretch, people, a place, tags, photos and videos. It may link to memories and journal days but needs neither. The list searches and filters by tag, a story opens as a reading page, and it can be shared as text, sent on WhatsApp or shared as a photo or video. From memories starts a story from the ones you pick. Removing a story never deletes a file a memory still uses. P is the priority.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| STORY-01 | P0 | unit | A new story | add with blank, then real, values | Blank title or body saves nothing. Else it is trimmed, people and tags are de-duplicated and a stretch of one day is a day |
+| STORY-02 | P1 | unit | A saved story | update with new fields, blanks, a media list without the cover, a reversed stretch | Fields change, a blank title or body is refused, a cover that is no longer in the media is dropped, the stretch is put in order |
+| STORY-03 | P0 | unit | A saved story | remove, then restore | Soft delete: the list and the reading view leave it out, restore brings it back |
+| STORY-04 | P0 | unit | First run | seed | Four stories with sample people, one made from two sample memories, no media, differing from empty, every id real |
+| STORY-05 | P0 | unit | Several stories | search by title, body, place, a person name or a tag | Every word must match, any case. A blank query keeps all |
+| STORY-06 | P1 | unit | Stories with tags | filter by one tag, read tags in use | The tag matches in any case. Tags in use are most used first |
+| STORY-07 | P1 | unit | Stories on several dates | sort | Newest by when it happened, then newest saved. No date goes by the day it was saved |
+| STORY-08 | P0 | unit | Each kind of date | whenText | `22 Nov 2025`, `Nov 2025`, `2019`, `Dec 2024 to Jan 2025`, a free stretch with both days, and nothing for no date |
+| STORY-09 | P1 | unit | Long text | excerpt | Cut after a whole word with an ellipsis, on one line. Short text is kept |
+| STORY-10 | P0 | unit | A story | shareText | Title, blank line, when and place (and who), blank line, body, blank line, `Saved in lokin` |
+| STORY-11 | P2 | unit | A tag | card colour | The same tag always gets the same colour, and no tag has none |
+| STORY-12 | P1 | unit | A story with people and media | card bottom line | `with Asha, Kabir · 3 photos · 1 video`, parts that are missing leave out |
+| STORY-13 | P0 | unit | Two or more memories picked | fromMemories | Body is their texts oldest first with blank lines, people are the union, the dates run first to last |
+| STORY-14 | P0 | unit | Memories with photos and a video | fromMemories | The story holds the same refs, not copies, and a file two memories share comes once |
+| STORY-15 | P0 | unit | A story lets go of media | deletableMedia | A file a memory or another story still uses is kept. Only a file nobody else uses is deleted |
+| STORY-20 | P0 | screen | No stories | open Stories | Says to write the first one, Write a story and From memories open StoryEdit |
+| STORY-21 | P0 | screen | The sample stories | open Stories | Cards show tag and when, title, excerpt and who, newest first, with the count in the header |
+| STORY-22 | P0 | screen | The sample stories | tap a card | Opens Story with its id |
+| STORY-23 | P0 | screen | The sample stories | type in search | Narrows by title, body, place, a person and a tag. No match says so |
+| STORY-24 | P1 | screen | The sample stories | press a tag chip, then All | Only that tag shows, then all again |
+| STORY-25 | P1 | screen | Opened for one person | open, then Show all | Only their stories show, then all of them |
+| STORY-30 | P0 | screen | A story | open Story | Shows the title, when and place, people and the body |
+| STORY-31 | P0 | screen | A story made from two memories | open Story, press a memory chip | `Made from 2 memories` and the chip opens that memory |
+| STORY-32 | P1 | screen | A story with journal days | open Story, press a day | Days with a journal page show and open Journal on that day |
+| STORY-33 | P0 | screen | A story | Share, then Share as text | The system share gets the share text |
+| STORY-34 | P0 | screen | One person in the story has a phone | Share, then Send to | Only people with a phone get a button, and WhatsApp opens with the share text |
+| STORY-35 | P1 | screen | A story with photos and a video | Share, then Share the cover photo | Shares the cover photo, or the first photo. The button is hidden when sharing is unavailable or there is no photo |
+| STORY-36 | P1 | screen | A story, then a missing id | press Edit, open a bad id | Edit opens StoryEdit with the id. A bad id says it is gone with Back |
+| STORY-40 | P0 | screen | An empty form | press Save | Asks for a title and for the story inline and saves nothing |
+| STORY-41 | P0 | screen | An empty form and a picker that returns a photo and a video | fill the form, add a tag, add media, Save | The story is saved with its title, body, day, people, tags and both files, the toast shows and the story opens |
+| STORY-42 | P1 | screen | Two photos picked | open the Cover row and choose Photo 2 | Cover shows only with photos and the choice is saved |
+| STORY-43 | P0 | screen | A saved story | edit, Save, then Delete and confirm | The change is saved. Delete asks first, then removes it with Undo |
+| STORY-44 | P1 | screen | A missing id | open StoryEdit | Says it is gone with Back |
+| STORY-45 | P1 | screen | The form | go back clean, then with changes | A clean form leaves. A changed one asks Discard this story? first |
+| STORY-46 | P0 | screen | From memories | pick two memories and Use these memories | Search narrows the picker. The body, people, dates and media come from them, the title is empty and nothing is copied |
+| STORY-47 | P0 | screen | A story whose photo a memory also holds | remove both photos and Save | The shared file stays, the one nobody else uses is deleted |
+| STORY-48 | P1 | screen | A story and a journal page | use Linked memories and Linked journal days | Picked memories and days are saved on the story |
+| STORY-50 | P1 | screen | Stories with Kabir | open Kabir, then a person with none | Lists up to three titles and See all opens Stories for him. No stories hides the section |
+| STORY-51 | P1 | screen | A story from this day last year | open Today | A small card names it and Open goes to the story |
+| STORY-52 | P2 | screen | A story from today | open Today | No card |
+| STORY-60 | P1 | screen | The sample | open Brain | The Stories row opens Stories. Discover and Quick add list it |
+| STORY-61 | P0 | screen | A deleted story and a memory share a photo | remove the photo from the memory and Save | The file is kept, because a deleted record can still be restored |
+| MEM-41 | P1 | screen | The memory form | go back clean, then with changes | A clean form leaves. A changed one asks Discard this memory? first |
+| TALK-20 | P0 | screen | Asha's page | press We spoke, then Undo call in the sheet | The logged call is removed, the sheet closes and Call removed. shows |
+| SCRUB-10 | P1 | unit | A seek bar with no length or a NaN | use the step actions, read the value | No seek happens and the value max is never NaN |
+| SCRUB-11 | P2 | unit | A time that is NaN or infinite | clockText and spokenClock | Both read as zero |
+| MEDIA-16 | P0 | screen | A photo whose file is not loaded yet (web) | render a tile, a story card cover or the Today picture | A neutral tile shows until mediaExists resolves true, then the picture |
+| MEM-39 | P1 | screen | A picker that returns a video | add it in a memory and Save | The memory keeps the video |

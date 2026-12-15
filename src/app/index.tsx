@@ -32,11 +32,11 @@ import { isOn } from '@/features/discover/catalog';
 import { Shortcuts } from '@/features/discover/Shortcuts';
 import { TipCard } from '@/features/discover/TipCard';
 import { PendingCard } from '@/features/links/PendingCard';
-import { onThisDay, onThisDayLabel } from '@/features/memories/logic';
+import { onThisDay, onThisDayLabel, yearsAgo } from '@/features/memories/logic';
+import { liveStories, useStories } from '@/features/stories/store';
 import { liveMemories, useMemories } from '@/features/memories/store';
 import { firstName, openWhatsApp } from '@/features/squad/logic';
 import { useSquad } from '@/features/squad/store';
-import { uriOf } from '@/lib/media';
 import { PingHealth } from '@/features/shell/PingHealth';
 import { useDiscover } from '@/features/discover/store';
 import { AftercareCard } from '@/features/aftercare/Card';
@@ -51,7 +51,7 @@ import { useSettings } from '@/lib/settings';
 import { useStat } from '@/lib/stats';
 import { addDays, dayKey, minOf, parseDay, useDayKey, useNow } from '@/lib/time';
 import { HERO, ON_HERO, useTheme } from '@/theme';
-import { Btn, Card, DayRing, EmptyState, Flame, Group, Hero, Icon, IconBtn, Screen, Section, T, TabHeader, toast, useShake, type RowSpec } from '@/ui';
+import { Btn, Card, DayRing, EmptyState, Flame, Group, Hero, Icon, IconBtn, Screen, Section, T, TabHeader, toast, useMediaUri, useShake, type RowSpec } from '@/ui';
 
 /** Artboard: design/screens/Main.dc.html */
 
@@ -104,20 +104,40 @@ function OnThisDay() {
   const squad = useSquad((st) => st.people);
   const off = useDiscover((st) => st.off);
   const hit = useMemo(() => onThisDay(liveMemories({ memories: all }), today)[0], [all, today]);
+  const photoUri = useMediaUri(hit?.memory.media.find((x) => x.kind === 'photo'));
   if (!hit || !isOn(off, 'Memories')) return null;
   const { memory: m, years } = hit;
   const phoned = squad.filter((p) => p.deletedAt === null && m.people.includes(p.id) && !!p.phone?.trim());
   const to = phoned.length === 1 ? phoned[0] : undefined;
-  const photo = m.media.find((x) => x.kind === 'photo');
   return (
     <Card style={{ gap: 10 }}>
       <T size={14} lh={19} w={600} color="sub">{onThisDayLabel(years)}</T>
       <T lh={23}>{m.text}</T>
-      {photo ? <Image source={{ uri: uriOf(photo) }} style={{ width: '100%', height: 160, borderRadius: 16 }} contentFit="cover" accessibilityLabel="Photo from that day" /> : null}
+      {photoUri ? <Image source={{ uri: photoUri }} style={{ width: '100%', height: 160, borderRadius: 16 }} contentFit="cover" accessibilityLabel="Photo from that day" /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Btn label="Open" kind="s" onPress={() => go('MemoryEdit', { id: m.id })} style={{ flexGrow: 1, flexBasis: 120 }} />
         {to ? <Btn label={`Send to ${firstName(to.name)}`} onPress={() => void openWhatsApp(m.text, to.phone)} style={{ flexGrow: 1, flexBasis: 120 }} /> : null}
       </View>
+    </Card>
+  );
+}
+
+/** A story that happened on this day in an earlier year. A small card under the memory one, and it leaves when Stories is switched off. */
+function StoryOnThisDay() {
+  const today = useDayKey();
+  const all = useStories((st) => st.stories);
+  const off = useDiscover((st) => st.off);
+  const hit = useMemo(
+    () => liveStories({ stories: all }).flatMap((story) => { const years = story.when ? yearsAgo(story.when.from, today) : null; return years === null ? [] : [{ story, years }]; })
+      .sort((a, b) => b.years - a.years || a.story.createdAt - b.story.createdAt)[0],
+    [all, today],
+  );
+  if (!hit || !isOn(off, 'Stories')) return null;
+  return (
+    <Card style={{ gap: 10 }}>
+      <T size={14} lh={19} w={600} color="sub">{`A story from this day, ${plural(hit.years, 'year')} ago`}</T>
+      <T lh={23}>{hit.story.title}</T>
+      <Btn label="Open" kind="s" onPress={() => go('Story', { id: hit.story.id })} />
     </Card>
   );
 }
@@ -323,6 +343,7 @@ export default function Main() {
             <Shortcuts />
             <PingHealth only />
             <OnThisDay />
+            <StoryOnThisDay />
             <PendingCard />
             <Rise i={1} style={{ gap: 12 }}>
               <Section title={nextId ? 'Next up' : active.length ? 'All ticked' : list.length ? 'All skipped' : 'Today'} right={active.length ? 'The grind' : undefined} onRight={() => go('Routine')} />

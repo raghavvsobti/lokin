@@ -1,3 +1,4 @@
+import { UsageCard } from '@/features/usage/UsageCard';
 import '@/features/shell/selectors';
 import { Bio, bio, pin, unlockWays } from '@/lib/bio';
 import { cloudConfigured, deleteAccount, signOut as cloudSignOut, syncNow, useCloud } from '@/lib/cloud';
@@ -147,6 +148,7 @@ export default function Settings() {
         onPress: () => { setDraft(s.name); setErr(undefined); setOpen('name'); },
       }]} />
       </Rise>
+      <UsageCard />
       <Section title="Nudges" />
       <Group rows={[
         { lead: ic('bell'), title: 'Pings', sub: 'What notifies you, and when', trail: pingsOn > 0 ? `${pingsOn} on` : 'All off', to: 'Pings' },

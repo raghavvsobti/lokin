@@ -53,6 +53,8 @@ import { HERO, ON_HERO, useTheme } from '@/theme';
 import { SparkBadge } from '@/features/spark/SparkBadge';
 import { DayScene } from '@/features/today/DayScene';
 import { FlameLit } from '@/features/today/FlameLit';
+import { isMilestone } from '@/features/today/litLines';
+import { StreakPop, type Streaked } from '@/features/today/StreakPop';
 import { Mascot, useMood } from '@/features/flame';
 import { useShowing } from '@/features/security/focused';
 import { Btn, Card, DayRing, EmptyState, Flame, Group, Hero, Icon, IconBtn, Screen, Section, T, TabHeader, toast, useMediaUri, useShake, type RowSpec } from '@/ui';
@@ -227,6 +229,9 @@ export default function Main() {
   const ringRef = useRef<ElementRef<typeof Pressable>>(null);
   const [burstKey, setBurstKey] = useState(0);
   const [litOpen, setLitOpen] = useState(false);
+  // Every tick shows the habit's own run. A milestone run takes the full screen.
+  const [streaked, setStreaked] = useState<Streaked | null>(null);
+  const [mile, setMile] = useState<{ name: string; run: number } | null>(null);
   const [origin, setOrigin] = useState({ x: width * 0.28, y: 300 });
 
   // One thing: shake the phone, or tap the row, and lokin picks one small thing to do now.
@@ -265,6 +270,7 @@ export default function Main() {
 
   const press = (h: Habit) => {
     const wasLit = lit;
+    let full = false;
     const r = tickHabit(h.id, now);
     const nowLit = dayState(useHabits.getState(), now, modeDays) === 'lit';
     if (r && r.on && !wasLit && nowLit) {
@@ -274,7 +280,14 @@ export default function Main() {
         ringRef.current?.measureInWindow?.((x, y, w, hh) => setOrigin({ x: x + w / 2, y: y + hh / 2 }));
         setBurstKey((k) => k + 1);
         setLitOpen(true);
+        full = true;
       }
+    }
+    if (r && r.on) {
+      const days = habitStreak(useHabits.getState(), h, modeDays, now);
+      // The day's flame already has the screen for this tick.
+      if (full) { /* nothing more */ } else if (isMilestone(days)) setMile({ name: h.name, run: days });
+      else setStreaked((p) => ({ key: (p?.key ?? 0) + 1, name: h.name, days }));
     }
     if (r && !r.on && wasLit && !nowLit) {
       toast('Flame unlit.', { action: { label: 'Undo', onPress: () => { tickHabit(h.id, now); } } });
@@ -423,7 +436,9 @@ export default function Main() {
         <OneThingSheet open={one.open} pick={pickOne(things, one.n)} more={things.length > 1} onClose={closeOne} onDo={doOne} onAnother={() => { haptic.select(); setOne((o) => ({ open: true, n: o.n + 1 })); }} />
       </Screen>
       <Confetti burstKey={burstKey} origin={origin} />
+      <StreakPop pop={streaked} />
       <FlameLit open={litOpen} day={now} run={streak} onClose={() => setLitOpen(false)} />
+      <FlameLit open={mile !== null} day={now} run={mile?.run ?? 0} name={mile?.name} onClose={() => setMile(null)} />
     </>
   );
 }

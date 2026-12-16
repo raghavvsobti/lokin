@@ -41,3 +41,27 @@ describe('the flame-lit moment', () => {
     }
   });
 });
+
+describe('a tick shows the habit run', () => {
+  const { StreakPop, streakWords } = require('@/features/today/StreakPop') as typeof import('@/features/today/StreakPop');
+  const { isMilestone } = require('@/features/today/litLines') as typeof import('@/features/today/litLines');
+
+  it('LIT-05 the card names the habit and its run', async () => {
+    await renderScreen(<StreakPop pop={{ key: 1, name: 'Gym', days: 5 }} />);
+    expect(screen.getByText('Gym')).toBeTruthy();
+    expect(screen.getByText('5 days in a row.')).toBeTruthy();
+    expect(screen.getByLabelText('Gym. 5 days in a row.')).toBeTruthy();
+  });
+  it('LIT-06 nothing shows before a tick, and day one has its own words', async () => {
+    await renderScreen(<StreakPop pop={null} />);
+    expect(screen.queryByTestId('streak-pop')).toBeNull();
+    expect(streakWords(1)).toBe('Day one. It starts here.');
+  });
+  it('LIT-07 milestone runs take the full screen, with the habit name on top', async () => {
+    expect([3, 7, 14, 21, 30, 50, 100, 365].every(isMilestone)).toBe(true);
+    expect([1, 2, 4, 8, 99].some(isMilestone)).toBe(false);
+    await renderScreen(<FlameLit open day="2026-12-16" run={7} name="Gym" onClose={() => {}} />);
+    expect(screen.getByText('GYM')).toBeTruthy();
+    expect(screen.queryByText('+20 Spark')).toBeNull();
+  });
+});

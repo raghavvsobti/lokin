@@ -33,7 +33,7 @@ export type StoreEntry = {
 /** Settings keys that say who the user is, not what they have made. */
 const IDENTITY_KEYS = ['name', 'mode', 'onboarded', 'onboarding', 'createdAt'] as const;
 /** Stores that never count as user data. */
-const NEVER_USER_DATA: readonly string[] = ['pings', 'inbox'];
+const NEVER_USER_DATA: readonly string[] = ['pings', 'inbox', 'usage'];
 /** Keys a store writes on its own, just from looking around: they never make the app count as used. */
 const NOT_MADE_BY_USER: Record<string, readonly string[]> = { settings: IDENTITY_KEYS, discover: ['first'] };
 const DEFAULT_CAP_MS = 2000;

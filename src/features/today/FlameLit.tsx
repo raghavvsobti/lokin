@@ -22,7 +22,7 @@ const FLAME_SPARK = 20;
  * The moment the day's flame lights: a calm full screen with the flame, the run, the Spark it paid
  * and one line to keep. It shows once a day. A tap anywhere, or "Keep going", closes it.
  */
-export function FlameLit({ open, day, run, onClose }: { open: boolean; day: string; run: number; onClose: () => void }) {
+export function FlameLit({ open, day, run, name, onClose }: { open: boolean; day: string; run: number; /** Set for one habit's milestone. Missing means the day's flame. */ name?: string; onClose: () => void }) {
   const { width, height } = useWindowDimensions();
   const reduce = useReducedMotion();
   const spark = useStat('spark.summary');
@@ -49,7 +49,7 @@ export function FlameLit({ open, day, run, onClose }: { open: boolean; day: stri
   const big = Math.min(260, width * 0.66);
   return (
     <Modal visible={open} animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-      <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={`Flame lit. ${plural(run, 'day')}. Close`} testID="flame-lit" style={{ flex: 1, backgroundColor: '#141833' }}>
+      <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={`${name ?? 'Flame lit'}. ${plural(run, 'day')}. Close`} testID="flame-lit" style={{ flex: 1, backgroundColor: '#141833' }}>
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
           <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
             <Defs>
@@ -71,11 +71,11 @@ export function FlameLit({ open, day, run, onClose }: { open: boolean; day: stri
             <Animated.View style={reduce ? undefined : flame}><Mascot mood="blazing" size={big * 0.56} /></Animated.View>
           </View>
           <Animated.View style={[{ alignItems: 'center', gap: 6 }, reduce ? undefined : text]}>
-            <T size={15} lh={20} w={700} color={GOLD} em={0.08}>{litTitle(run).toUpperCase()}</T>
+            <T size={15} lh={20} w={700} color={GOLD} em={0.08}>{(name ?? litTitle(run)).toUpperCase()}</T>
             <T size={64} lh={66} w={800} title em={-0.03} color={CREAM}>{`Day ${shown}`}</T>
             {quiet ? null : (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 8, marginTop: 4 }}>
-                <View style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: 18, backgroundColor: GOLD }}><T size={16} lh={20} w={800} color="#17140f">{`+${FLAME_SPARK} Spark`}</T></View>
+                {name ? null : <View style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: 18, backgroundColor: GOLD }}><T size={16} lh={20} w={800} color="#17140f">{`+${FLAME_SPARK} Spark`}</T></View>}
                 <View style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: 18, borderWidth: 1.5, borderColor: 'rgba(251,248,241,0.5)' }}><T size={16} lh={20} w={700} color={CREAM}>{`${count(spark.earnedToday)} today`}</T></View>
               </View>
             )}

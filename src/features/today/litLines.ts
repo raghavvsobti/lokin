@@ -48,3 +48,6 @@ export const litTitle = (run: number): string => (run <= 1 ? 'Flame lit' : run i
 
 export const LIT_LINES = LINES;
 export const LIT_MILESTONES = MILESTONES;
+
+/** Runs of one habit that earn the full screen. */
+export const isMilestone = (run: number): boolean => run > 1 && run in MILESTONES;

@@ -19,6 +19,8 @@ import { dayLine } from '@/features/habits/timeline';
 import { daysText } from '@/features/today/dates';
 import { shouldBurst } from '@/features/today/confetti';
 import { FlameLit } from '@/features/today/FlameLit';
+import { isMilestone } from '@/features/today/litLines';
+import { StreakPop, type Streaked } from '@/features/today/StreakPop';
 import { useToday } from '@/features/today/store';
 import { formatTime, plural } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
@@ -91,6 +93,8 @@ export default function Routine() {
   };
 
   const [litOpen, setLitOpen] = useState(false);
+  const [streaked, setStreaked] = useState<Streaked | null>(null);
+  const [mile, setMile] = useState<{ name: string; run: number } | null>(null);
   const tick = (id: string) => {
     const was = dayState(useHabits.getState(), day, modes) === 'lit';
     const r = tickHabit(id, day);
@@ -100,7 +104,15 @@ export default function Routine() {
       if (day === dayKey() && shouldBurst({ burstDay: useToday.getState().burstDay, today: day, wasLit: was, nowLit: true })) {
         useToday.getState().markBurst(day);
         setLitOpen(true);
+        return;
       }
+    }
+    if (r?.on && day === dayKey()) {
+      const h = habits.find((x) => x.id === id);
+      if (!h) return;
+      const days = habitStreak(useHabits.getState(), h, modes, day);
+      if (isMilestone(days)) setMile({ name: h.name, run: days });
+      else setStreaked((p) => ({ key: (p?.key ?? 0) + 1, name: h.name, days }));
     }
   };
 
@@ -172,7 +184,9 @@ export default function Routine() {
         </View>
       </Sheet>
       {archived.length ? <ArchivedList archived={archived} restore={restore} /> : null}
+      <StreakPop pop={streaked} />
       <FlameLit open={litOpen} day={day} run={mainStreak(hist, modes, day).n} onClose={() => setLitOpen(false)} />
+      <FlameLit open={mile !== null} day={day} run={mile?.run ?? 0} name={mile?.name} onClose={() => setMile(null)} />
     </Screen>
   );
 }

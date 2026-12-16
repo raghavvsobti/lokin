@@ -52,6 +52,7 @@ import { addDays, dayKey, minOf, parseDay, useDayKey, useNow } from '@/lib/time'
 import { HERO, ON_HERO, useTheme } from '@/theme';
 import { SparkBadge } from '@/features/spark/SparkBadge';
 import { DayScene } from '@/features/today/DayScene';
+import { FlameLit } from '@/features/today/FlameLit';
 import { Mascot, useMood } from '@/features/flame';
 import { useShowing } from '@/features/security/focused';
 import { Btn, Card, DayRing, EmptyState, Flame, Group, Hero, Icon, IconBtn, Screen, Section, T, TabHeader, toast, useMediaUri, useShake, type RowSpec } from '@/ui';
@@ -225,6 +226,7 @@ export default function Main() {
   // The flame confetti: once a day, from the ring.
   const ringRef = useRef<ElementRef<typeof Pressable>>(null);
   const [burstKey, setBurstKey] = useState(0);
+  const [litOpen, setLitOpen] = useState(false);
   const [origin, setOrigin] = useState({ x: width * 0.28, y: 300 });
 
   // One thing: shake the phone, or tap the row, and lokin picks one small thing to do now.
@@ -271,6 +273,7 @@ export default function Main() {
         useToday.getState().markBurst(now);
         ringRef.current?.measureInWindow?.((x, y, w, hh) => setOrigin({ x: x + w / 2, y: y + hh / 2 }));
         setBurstKey((k) => k + 1);
+        setLitOpen(true);
       }
     }
     if (r && !r.on && wasLit && !nowLit) {
@@ -420,6 +423,7 @@ export default function Main() {
         <OneThingSheet open={one.open} pick={pickOne(things, one.n)} more={things.length > 1} onClose={closeOne} onDo={doOne} onAnother={() => { haptic.select(); setOne((o) => ({ open: true, n: o.n + 1 })); }} />
       </Screen>
       <Confetti burstKey={burstKey} origin={origin} />
+      <FlameLit open={litOpen} day={now} run={streak} onClose={() => setLitOpen(false)} />
     </>
   );
 }

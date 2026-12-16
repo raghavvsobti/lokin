@@ -5,7 +5,7 @@ import { tickHabit } from '@/features/habits/actions';
 import { DragRows } from '@/features/habits/DragRows';
 import { phases } from '@/features/habits/span';
 import { useHabits } from '@/features/habits/store';
-import { dayState, habitStreak, isDone, isPaused, isSkipped, scheduledOn } from '@/features/habits/streak';
+import { dayState, habitStreak, isDone, mainStreak, isPaused, isSkipped, scheduledOn } from '@/features/habits/streak';
 import { DaySky } from '@/features/habits/DaySky';
 import { MARKS, TRAVELERS, useGrindLook, type DoneMark, type Traveler } from '@/features/habits/look';
 import { Road } from '@/features/habits/Road';
@@ -17,11 +17,13 @@ import { StopSheet } from '@/features/habits/StopSheet';
 import { stepCount, useStops } from '@/features/habits/stops';
 import { dayLine } from '@/features/habits/timeline';
 import { daysText } from '@/features/today/dates';
+import { shouldBurst } from '@/features/today/confetti';
+import { FlameLit } from '@/features/today/FlameLit';
 import { useToday } from '@/features/today/store';
 import { formatTime, plural } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { go } from '@/lib/routes';
-import { minOf, useDayKey, useNow } from '@/lib/time';
+import { dayKey, minOf, useDayKey, useNow } from '@/lib/time';
 import { HERO } from '@/theme';
 import { Btn, Card, EmptyState, Group, Header, Hero, IconBtn, Note, Screen, Section, Sheet, T, Track, toast } from '@/ui';
 
@@ -88,10 +90,18 @@ export default function Routine() {
     return `Not today. ${daysText(h.days)}`;
   };
 
+  const [litOpen, setLitOpen] = useState(false);
   const tick = (id: string) => {
     const was = dayState(useHabits.getState(), day, modes) === 'lit';
     const r = tickHabit(id, day);
-    if (r?.on && !was && dayState(useHabits.getState(), day, modes) === 'lit') haptic.success();
+    if (r?.on && !was && dayState(useHabits.getState(), day, modes) === 'lit') {
+      haptic.success();
+      // The lit moment shows once a day, here or on Today, whichever sees the flame light first.
+      if (day === dayKey() && shouldBurst({ burstDay: useToday.getState().burstDay, today: day, wasLit: was, nowLit: true })) {
+        useToday.getState().markBurst(day);
+        setLitOpen(true);
+      }
+    }
   };
 
   const extraOf = (id: string): string | undefined => {
@@ -162,6 +172,7 @@ export default function Routine() {
         </View>
       </Sheet>
       {archived.length ? <ArchivedList archived={archived} restore={restore} /> : null}
+      <FlameLit open={litOpen} day={day} run={mainStreak(hist, modes, day).n} onClose={() => setLitOpen(false)} />
     </Screen>
   );
 }

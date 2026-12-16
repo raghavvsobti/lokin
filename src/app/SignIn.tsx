@@ -1,8 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
-import { View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Platform, View } from 'react-native';
 
-import { ApiError, cloudConfigured, googleReady, signIn, signInWithGoogle, signUp } from '@/lib/cloud';
+import { ApiError, cloudConfigured, googleReady, renderGoogleButton, signIn, signInWithGoogle, signInWithGoogleToken, signUp } from '@/lib/cloud';
 import { useSettings } from '@/lib/settings';
 import { useTheme } from '@/theme';
 import { Btn, Card, EmptyState, Field, Header, inputStyle, Nudge, refuse, Screen, Seg, T, type NudgeRef } from '@/ui';
@@ -72,6 +72,17 @@ export default function SignIn() {
     }
   };
 
+  // On the web, Google's own button: it always opens Google's window, where One Tap is often hidden.
+  const [gsi, setGsi] = useState(false);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !cloudConfigured() || !googleReady()) return;
+    void renderGoogleButton('gsi-button', (token) => {
+      setBusy(true); setMsg(null);
+      signInWithGoogleToken(token).then(done, (err) => setMsg(say(err))).finally(() => setBusy(false));
+    }, 360).then(setGsi, () => setGsi(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const field = { ...inputStyle(c.ink, 17, 24, false), borderRadius: 14, backgroundColor: c.fill, paddingHorizontal: 14, minHeight: 50 };
 
   if (!cloudConfigured()) {
@@ -86,7 +97,12 @@ export default function SignIn() {
     <Screen header={<Header title={mode === 'Sign in' ? 'Sign in' : 'Create account'} sub="Use lokin on your phone and the web. Your data syncs to your account." back={back} />} gap={16}>
       {googleReady() ? (
         <>
-          <Btn label={busy ? 'One moment…' : 'Continue with Google'} onPress={() => { void google(); }} disabled={busy} />
+          {Platform.OS === 'web' ? (
+            <View style={{ alignItems: 'center', minHeight: 48, justifyContent: 'center' }}>
+              <View nativeID="gsi-button" testID="gsi-button" />
+              {gsi ? null : <Btn label={busy ? 'One moment…' : 'Continue with Google'} onPress={() => { void google(); }} disabled={busy} />}
+            </View>
+          ) : <Btn label={busy ? 'One moment…' : 'Continue with Google'} onPress={() => { void google(); }} disabled={busy} />}
           <T size={14} lh={19} color="sub" center>or with email</T>
         </>
       ) : null}

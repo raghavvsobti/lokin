@@ -18,3 +18,8 @@ export async function googleIdToken(): Promise<string | null> {
 export async function googleSignOut(): Promise<void> {
   try { await GoogleSignin.signOut(); } catch { /* not signed in with Google */ }
 }
+
+/** Web only: Google's own button. Phones use the account picker instead. */
+export async function renderGoogleButton(_elementId: string, _onToken: (idToken: string) => void, _width = 320): Promise<boolean> {
+  return false;
+}

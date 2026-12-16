@@ -63,6 +63,7 @@ export default function Login() {
     }
   };
 
+  const web = Platform.OS === 'web';
   // Keep the name field and Continue in view when the keyboard opens.
   const scroll = useRef<ScrollViewInstance>(null);
   useEffect(() => {
@@ -72,7 +73,7 @@ export default function Login() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.paper }} behavior={keyboardBehavior()}>
-      <ScrollView ref={scroll} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + (step === 'start' ? 176 : 48), paddingHorizontal: 28, paddingBottom: insets.bottom + 48 }} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scroll} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + (web ? 64 : step === 'start' ? 176 : 48), paddingHorizontal: 28, paddingBottom: insets.bottom + 48, width: '100%', maxWidth: 520, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
         <Rise i={0}>
           <View accessible accessibilityRole="image" accessibilityLabel="lokin" style={{ transform: [{ rotate: '-6deg' }], alignSelf: 'flex-start' }}>
             <BrandMark size={112} tile />
@@ -98,13 +99,22 @@ export default function Login() {
             </>
           ) : (
             <>
-              <BigBtn label="Start on this phone" onPress={() => setStep('name')} />
-              {cloudConfigured() ? <Btn label="Sign in or create an account" kind="s" onPress={() => router.push('/SignIn')} /> : null}
+              {web && cloudConfigured() ? (
+                <>
+                  <BigBtn label="Sign in" onPress={() => router.push('/SignIn')} />
+                  <Btn label="Use it here without an account" kind="s" onPress={() => setStep('name')} />
+                </>
+              ) : (
+                <>
+                  <BigBtn label="Start on this phone" onPress={() => setStep('name')} />
+                  {cloudConfigured() ? <Btn label="Sign in or create an account" kind="s" onPress={() => router.push('/SignIn')} /> : null}
+                </>
+              )}
               <TextBtn label="Try with sample data" onPress={sample} />
             </>
           )}
           {msg ? <T size={14} lh={19} color="danger" center accessibilityLiveRegion="polite">{msg}</T> : null}
-          <T size={14} lh={19} color="sub" center style={{ marginTop: 8 }}>{cloudConfigured() ? 'No account needed. Sign in to sync with the web.' : 'Your data stays on this phone.'}</T>
+          <T size={14} lh={19} color="sub" center style={{ marginTop: 8 }}>{web ? (cloudConfigured() ? 'Sign in to see what you saved on your phone.' : 'Your data stays in this browser.') : cloudConfigured() ? 'No account needed. Sign in to sync with the web.' : 'Your data stays on this phone.'}</T>
         </Rise>
       </ScrollView>
     </KeyboardAvoidingView>

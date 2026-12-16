@@ -1,6 +1,6 @@
 import { useLockCover } from '@/lib/lock';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, PanResponder, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -25,6 +25,9 @@ const LEAVE_MS = 180;
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const lockCover = useLockCover();
   const insets = useSafeAreaInsets();
+  // A desktop browser shows the sheet as a centred dialog.
+  const win = useWindowDimensions();
+  const wide = Platform.OS === 'web' && win.width >= 960;
   const { c } = useTheme();
   const reduce = useReducedMotion();
   const { height } = useWindowDimensions();
@@ -89,7 +92,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     <Modal visible={open && !lockCover} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <KeyboardAvoidingView behavior={keyboardBehavior()} style={{ flex: 1 }}>
         <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.4)' }, scrim]} />
-        <Pressable onPress={onClose} accessibilityLabel="Close" style={{ flex: 1, justifyContent: 'flex-end', padding: 12, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }}>
+        <Pressable onPress={onClose} accessibilityLabel="Close" style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end', padding: 12, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }}>
           <Animated.View style={[{ width: '100%', maxWidth: 480, maxHeight: '100%', alignSelf: 'center' }, lift]}>
             <Pressable onPress={() => undefined} accessible={false} style={{ width: '100%', flexShrink: 1 }}>
               <Card shell padH={20} padV={12} style={{ gap: 8, flexShrink: 1 }}>

@@ -28,6 +28,9 @@ export async function signInWithGoogle(): Promise<CloudUser | null> {
   return begin(await api<Session>('POST', '/auth/google', { idToken }, null));
 }
 
+/** Web: the ID token came from Google's own button. */
+export const signInWithGoogleToken = (idToken: string) => api<Session>('POST', '/auth/google', { idToken }, null).then(begin);
+
 /** Ends the session here and on the server. This phone keeps its data; it just stops syncing. */
 export async function signOut(): Promise<void> {
   const t = await readToken();

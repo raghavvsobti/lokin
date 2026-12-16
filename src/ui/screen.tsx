@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { keyboardBehavior } from './keyboard';
 import * as Router from 'expo-router';
-import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle, useWindowDimensions } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -18,6 +18,57 @@ import { SandText } from './sand-text';
 import { Icon } from './icon';
 import { BrandMark } from './brand';
 import { T } from './text';
+
+/* ---------- wide web ---------- */
+
+/** A browser window wide enough for a desktop layout: a side menu and a centred column. */
+export const WIDE_AT = 960;
+/** The reading column on wide screens. */
+export const COLUMN = 760;
+export function useWide(): boolean {
+  const { width } = useWindowDimensions();
+  return Platform.OS === 'web' && width >= WIDE_AT;
+}
+
+/** The desktop side menu: the six tabs, then search, notifications and your profile. */
+function SideNav({ active }: { active?: TabKey }) {
+  const { c, dark } = useTheme();
+  const unread = useInbox(selectUnread);
+  const name = useSettings((s) => s.name);
+  const initial = initialOf(name);
+  const dots = useTabDots();
+  const item = (key: string, label: string, icon: Parameters<typeof Icon>[0]['name'], on: boolean, onPress: () => void, badge?: number | boolean) => (
+    <Pressable key={key} onPress={onPress} accessibilityRole={on !== undefined ? 'tab' : 'button'} accessibilityState={{ selected: on }} accessibilityLabel={label}
+      style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => ({ minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, borderRadius: 16,
+        backgroundColor: on ? HERO.pop : hovered || pressed ? c.fill : 'transparent', borderWidth: on ? 1.5 : 0, borderColor: '#17140f' })}>
+      <Icon name={icon} size={22} color={on ? '#17140f' : c.ink} sw={on ? 2.1 : 1.7} />
+      <T size={16} lh={22} w={on ? 700 : 500} color={on ? '#17140f' : undefined} style={{ flex: 1 }}>{label}</T>
+      {typeof badge === 'number' && badge > 0 ? <View style={{ minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 11, backgroundColor: BADGE, alignItems: 'center', justifyContent: 'center' }}><T size={12} lh={16} w={700} color="#ffffff">{badge > 99 ? '99+' : String(badge)}</T></View> : badge === true ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: HERO.pop }} /> : null}
+    </Pressable>
+  );
+  return (
+    <View testID="side-nav" accessibilityRole="tablist" style={{ width: 244, paddingTop: 22, paddingBottom: 18, paddingHorizontal: 14, gap: 4, borderRightWidth: 1.5, borderRightColor: dark ? 'rgba(246,240,228,0.12)' : 'rgba(23,20,15,0.12)', backgroundColor: c.paper }}>
+      <View style={{ paddingHorizontal: 6, marginBottom: 14 }}><Logo /></View>
+      {TABS.map((t) => {
+        const dotKey = DOT_OF[t.key];
+        return item(t.key, t.label, t.icon, t.key === active, () => (t.key === active ? goTabRoot(t.root) : go(t.root)), Boolean(dotKey && dots?.[dotKey]));
+      })}
+      <View style={{ flex: 1 }} />
+      {item('search', 'Search', 'find', false, () => go('Search'))}
+      {item('inbox', 'Notifications', 'bell', false, () => go('Inbox'), unread)}
+      <Pressable onPress={() => go('Settings')} accessibilityRole="button" accessibilityLabel="Profile and settings"
+        style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => ({ minHeight: 52, marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 10, borderRadius: 16, backgroundColor: hovered || pressed ? c.fill : 'transparent' })}>
+        <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: HERO.sky, alignItems: 'center', justifyContent: 'center' }}>
+          {initial ? <T w={700} color="#17140f">{initial}</T> : <Icon name="people" size={20} color="#17140f" />}
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <T size={15} lh={20} w={600}>{name || 'You'}</T>
+          <T size={13} lh={17} color="sub">Settings</T>
+        </View>
+      </Pressable>
+    </View>
+  );
+}
 
 /* ---------- scroll feel ---------- */
 
@@ -90,6 +141,7 @@ export function TabHeader({ title, sub, mid, right }: { title: string; sub?: Rea
   const feel = useContext(ScrollCtx);
   const reduce = useReducedMotion();
   const shrink = useSharedValue(0);
+  const wide = useWide();
   // The large title shrinks a little as the body scrolls (to 86 percent over the first 80 px).
   const title_ = useAnimatedStyle(() => ({ transform: [{ scale: 1 - 0.14 * Math.min(1, Math.max(0, (feel && !reduce ? feel.y.value : shrink.value) / 80)) }] }));
   // The title row comes first in the tree so screen readers read the page name before the bell and
@@ -103,7 +155,7 @@ export function TabHeader({ title, sub, mid, right }: { title: string; sub?: Rea
         </Animated.View>
         {right}
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+      {wide ? (mid ? <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginBottom: 6 }}>{mid}</View> : <View style={{ height: 12 }} />) : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
         {/* Today adds a streak chip and + to this row. With them, the word would slide under the
             buttons on a narrow or large-font phone, so the mark stands alone there, and on the very
             tightest screens it steps aside: the big title below already says where you are. */}
@@ -126,7 +178,7 @@ export function TabHeader({ title, sub, mid, right }: { title: string; sub?: Rea
           style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: HERO.sky, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
           {initial ? <T w={700} color="#17140f">{initial}</T> : <View testID="avatar-glyph"><Icon name="people" size={22} color="#17140f" /></View>}
         </Pressable>
-      </View>
+      </View>}
     </View>
   );
 }
@@ -294,6 +346,31 @@ export function Screen({ header, children, gap = 16, tab, scroll = true, bg, sty
     last.current = at;
   };
   const rest = () => { pull.value = withSpring(0, SCROLL_SPRING); };
+  const wide = useWide();
+  if (wide) {
+    // Desktop browser: the side menu on the left, the screen in a centred reading column.
+    const col = { width: '100%' as const, maxWidth: COLUMN, alignSelf: 'center' as const };
+    return (
+      <ScrollCtx.Provider value={feel}>
+      <View style={{ flex: 1, flexDirection: 'row', backgroundColor: bg ?? c.paper }}>
+        <SideNav active={tab} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          {bg ? null : <Backdrop />}
+          <View style={[col, { paddingHorizontal: 12 }]}>{header}</View>
+          {scroll ? (
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={[pad, { paddingHorizontal: 28, paddingBottom: 48 }, col, style]} keyboardShouldPersistTaps="handled"
+              scrollEventThrottle={16} onScroll={onScroll}>
+              {children}
+            </ScrollView>
+          ) : (
+            <View style={[{ flex: 1 }, pad, { paddingHorizontal: 28 }, col, style]}>{children}</View>
+          )}
+          {footer ? <View style={col}>{footer}</View> : null}
+        </View>
+      </View>
+      </ScrollCtx.Provider>
+    );
+  }
   return (
     <ScrollCtx.Provider value={feel}>
     <KeyboardAvoidingView behavior={keyboardBehavior()} style={{ flex: 1, backgroundColor: bg ?? c.paper, paddingTop: insets.top }}>

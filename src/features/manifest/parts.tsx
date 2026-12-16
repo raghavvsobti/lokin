@@ -29,13 +29,21 @@ export function usePictureUri(p: Pick<Picture, 'media'>): string | null | false 
  * A vision board picture: the user's photo, or the sample drawing in demo. A photo whose file is
  * gone shows a neutral tile with the title and "Photo missing", never a blank.
  */
-export function PictureFill({ p, art, showTitle = true }: { p: Picture; art: number; showTitle?: boolean }) {
+export function PictureFill({ p, art, showTitle = true, fit = 'cover' }: { p: Picture; art: number; showTitle?: boolean; /** `contain` shows the whole photo, over a soft blurred copy of itself. */ fit?: 'cover' | 'contain' }) {
   const { c } = useTheme();
   const uri = usePictureUri(p);
   if (p.art && !p.media) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <Art xml={ART[p.art]} size={art} />
+      </View>
+    );
+  }
+  if (uri && fit === 'contain') {
+    return (
+      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#000000' }}>
+        <Image source={{ uri }} contentFit="cover" blurRadius={28} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.55 }} accessible={false} />
+        <Image source={{ uri }} contentFit="contain" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} accessibilityLabel={p.title} testID="picture-whole" />
       </View>
     );
   }

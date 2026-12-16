@@ -76,7 +76,7 @@ function Slideshow({ pics, onClose }: { pics: Picture[]; onClose: () => void }) 
         </View>
         <Pressable onPressIn={() => setHeld(true)} onPressOut={() => setHeld(false)} accessibilityRole="button" accessibilityLabel={`${p.title}. Hold to pause. Swipe for the next picture`}
           style={{ flex: 1, marginVertical: 16, borderRadius: 28, overflow: 'hidden' }}>
-          <PictureFill p={p} art={280} showTitle={false} />
+          <PictureFill p={p} art={280} showTitle={false} fit="contain" />
         </Pressable>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <View style={{ flexShrink: 1, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 16, backgroundColor: 'rgba(255,255,255,.85)' }}>

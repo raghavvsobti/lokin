@@ -32,7 +32,7 @@ export const QUESTIONS: readonly { id: Question; from: Min; ask: string; short: 
   { id: 'breakfast', from: 10 * 60, ask: 'What was breakfast?', short: 'breakfast' },
   { id: 'lunch', from: 15 * 60, ask: 'What was lunch?', short: 'lunch' },
   { id: 'groom', from: 18 * 60, ask: 'Haircut or beard trim today?', short: 'haircut or trim' },
-  { id: 'dinner', from: 21 * 60, ask: 'What was dinner?', short: 'dinner' },
+  { id: 'dinner', from: 19 * 60, ask: 'What was dinner?', short: 'dinner' },
 ];
 
 export const MEAL_TITLE: Record<Meal, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner' };

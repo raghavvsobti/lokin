@@ -42,7 +42,7 @@ Without `MONGODB_URI` (and outside production) the server uses a throwaway in-me
 ## Deploy on Render
 
 1. Push the repo to GitHub.
-2. In Render choose New, Blueprint, and pick the repo. It reads `render.yaml` at the repo root. (Or create a Web Service by hand: root directory `server`, build `npm ci && npm run build`, start `npm start`, health check `/health`.)
+2. In Render choose New, Blueprint, and pick the repo. It reads `render.yaml` at the repo root. (Or create a Web Service by hand: root directory `server`, build `npm ci --include=dev && npm run build`, start `npm start`, health check `/health`.)
 3. Fill in the variables marked as secrets: `MONGODB_URI`, `GOOGLE_CLIENT_IDS`, `WEB_ORIGINS`.
 4. Deploy. Check `https://<service>.onrender.com/health` returns `{"ok":true}`.
 5. Set `EXPO_PUBLIC_API_URL` in the app to that URL.

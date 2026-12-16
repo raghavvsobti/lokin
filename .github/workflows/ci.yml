@@ -287,7 +287,7 @@ jobs:
       - name: Publish the update
         run: |
           if [ -z "$EXPO_TOKEN" ]; then echo "OTA SKIPPED: no EXPO_TOKEN secret"; exit 0; fi
-          echo "RUNTIME $(npx expo-updates runtimeversion:resolve --platform android 2>/dev/null | tail -1)"
+          echo "RUNTIME $(npx expo-updates runtimeversion:resolve --platform android 2>/dev/null | tail -1 | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).runtimeVersion)}catch{console.log("?")}})')"
           npx --yes eas-cli@latest update --branch production --platform android --non-interactive \
             --message "$(git log -1 --pretty=%s | head -c 200)"
           echo "OTA PUBLISHED"

@@ -34,3 +34,4 @@ export * from './refuse';
 export * from './brand';
 export { MediaView, MediaStrip, mediaLabel, useMediaUri, type MediaViewProps, type MediaStripProps } from './media-view';
 export { Scrubber, clockText, spokenClock, type ScrubberProps } from './scrubber';
+export * from './bento';

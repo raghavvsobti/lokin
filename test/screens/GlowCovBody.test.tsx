@@ -39,13 +39,13 @@ describe('Body', () => {
     expect(screen.getByText('avg, 7 nights')).toBeTruthy();
     expect(screen.queryByText('steps')).toBeNull();
     expect(screen.getByText('gym')).toBeTruthy();
-    expect(screen.getByText('Tap a day under the stars to change it. A night you log by hand keeps your number.')).toBeTruthy();
+    expect(screen.getByText('Tap a day under the bars to change it. A night you log by hand keeps your number.')).toBeTruthy();
   });
 
   it('GLOW-Body-01b on iPhone the note does not promise Health Connect', async () => {
     jest.replaceProperty(Platform, 'OS', 'ios');
     await renderScreen(<Body />);
-    expect(screen.getByText('Log sleep by hand. Tap a day under the stars to change it.')).toBeTruthy();
+    expect(screen.getByText('Log sleep by hand. Tap a day under the bars to change it.')).toBeTruthy();
     expect(screen.queryByText(/Health Connect/)).toBeNull();
     expect(screen.queryByText('Connect Health Connect')).toBeNull();
   });
@@ -74,7 +74,7 @@ describe('Body', () => {
     expect(screen.getByText('Change last night')).toBeTruthy();
   });
 
-  it('GLOW-Body-21 tapping a day under the stars edits that night; a preset sets whole hours; Clear removes it', async () => {
+  it('GLOW-Body-21 tapping a day under the bars edits that night; a preset sets whole hours; Clear removes it', async () => {
     useGlow.getState().logSleep(dayKey(), 420);
     await renderScreen(<Body />);
     const before = addDays(dayKey(), -1);

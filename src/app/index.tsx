@@ -21,7 +21,6 @@ import { HabitSheet } from '@/features/today/HabitSheet';
 import { Lead } from '@/features/today/parts';
 import { Press } from '@/features/today/Press';
 import { Rise } from '@/features/today/Rise';
-import { SkyArc } from '@/features/today/SkyArc';
 import { skyPosition } from '@/features/today/sky';
 import { MODE_CHIP, useMode, useToday } from '@/features/today/store';
 import { useCountUp } from '@/features/today/useCountUp';
@@ -52,6 +51,7 @@ import { useStat } from '@/lib/stats';
 import { addDays, dayKey, minOf, parseDay, useDayKey, useNow } from '@/lib/time';
 import { HERO, ON_HERO, useTheme } from '@/theme';
 import { SparkBadge } from '@/features/spark/SparkBadge';
+import { DayScene } from '@/features/today/DayScene';
 import { Mascot, useMood } from '@/features/flame';
 import { useShowing } from '@/features/security/focused';
 import { Btn, Card, DayRing, EmptyState, Flame, Group, Hero, Icon, IconBtn, Screen, Section, T, TabHeader, toast, useMediaUri, useShake, type RowSpec } from '@/ui';
@@ -321,7 +321,7 @@ export default function Main() {
         <TabHeader
           title={hello.head}
           mid={<><StreakChip n={streak} lit={lit} />{narrow ? null : <IconBtn icon="plus" label="Quick add" to="QuickAdd" />}</>}
-          sub={<View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}><T size={16} lh={22} color="sub" style={{ flexGrow: 1, flexShrink: 1, flexBasis: 160 }}>{hello.line}</T><SparkBadge /></View>}
+          sub={<T size={17} lh={23} color="sub" style={{ marginTop: 4 }}>{hello.line}</T>}
         />
       }>
         {empty ? (
@@ -329,33 +329,34 @@ export default function Main() {
         ) : (
           <>
             <Rise i={0}>
-              <Hero bg={heroBg} pad={18}>
-                <View style={{ alignItems: 'center', marginBottom: 10 }}>
-                  <SkyArc body={sky.body} t={sky.t} width={Math.max(220, width - 76)} height={52} line="#17140f" bg={heroBg} />
-                </View>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16 }}>
-                  <Pressable ref={ringRef} onPress={() => go('Routine')} accessibilityRole="link" accessibilityLabel={`${done} of ${active.length} done, open routine`} style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}>
-                    <View>
-                      {/* The ring's own track is the theme fill, which vanishes on a hero colour. This one is always readable. */}
-                      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: RING, height: RING, borderRadius: RING / 2, borderWidth: 9, borderColor: 'rgba(23,20,15,0.16)' }} />
-                      <DayRing size={RING} stroke={9} done={done} total={active.length}>
-                        <T size={38} lh={42} w={800} title em={-0.03}>{String(shownDone)}</T>
-                        <T size={14} lh={16} color="sub">{`of ${active.length}`}</T>
-                      </DayRing>
-                    </View>
-                  </Pressable>
-                  <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 0, gap: 8 }}>
-                    <T size={20} lh={25} w={700} title em={-0.01}>{story.line}</T>
-                    {up ? <T size={15} lh={20} w={600} accessibilityLabel={upNextLine(up)}>{upNextLine(up)}</T> : null}
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 }}>
-                      <T size={15} lh={20} color="sub">{`${formatDay(now, 'long')}.`}</T>
-                      {on('Modes') ? (
+              <Hero bg={heroBg} pad={0}>
+                <DayScene body={sky.body} t={sky.t} nowMin={nowMin} width={width - 44} height={92} ground={heroBg} />
+                <View style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 14 }}>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 8, marginTop: -6 }}>
+                    <T size={14} lh={20} w={600} color="sub">{`${formatDay(now, 'long')}.`}</T>
+                    {on('Modes') ? (
                       <Pressable onPress={() => go('Modes')} accessibilityRole="link" accessibilityLabel={`Day mode, ${MODE_CHIP[mode]}`} hitSlop={8} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center' }}>
-                        <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14, backgroundColor: ON_HERO }}><T size={14} lh={18} w={600} color="#fbf8f1">{MODE_CHIP[mode]}</T></View>
+                        <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14, backgroundColor: ON_HERO }}><T size={13} lh={18} w={700} color="#fbf8f1">{MODE_CHIP[mode]}</T></View>
                       </Pressable>
-                      ) : null}
+                    ) : null}
+                  </View>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16 }}>
+                    <Pressable ref={ringRef} onPress={() => go('Routine')} accessibilityRole="link" accessibilityLabel={`${done} of ${active.length} done, open routine`} style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}>
+                      <View>
+                        {/* The ring's own track is the theme fill, which vanishes on a hero colour. This one is always readable. */}
+                        <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: RING, height: RING, borderRadius: RING / 2, borderWidth: 9, borderColor: 'rgba(23,20,15,0.16)' }} />
+                        <DayRing size={RING} stroke={9} done={done} total={active.length}>
+                          <T size={38} lh={42} w={800} title em={-0.03}>{String(shownDone)}</T>
+                          <T size={14} lh={16} color="sub">{`of ${active.length}`}</T>
+                        </DayRing>
+                      </View>
+                    </Pressable>
+                    <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 0, gap: 6 }}>
+                      <T size={21} lh={26} w={700} title em={-0.01}>{story.line}</T>
+                      {up ? <T size={15} lh={20} w={600} color="sub" accessibilityLabel={upNextLine(up)}>{upNextLine(up)}</T> : null}
                     </View>
                   </View>
+                  <SparkBadge wide />
                 </View>
               </Hero>
             </Rise>

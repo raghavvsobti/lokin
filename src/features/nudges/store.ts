@@ -29,6 +29,10 @@ export type NudgesData = {
   manifestAt: Min | null;
   /** Vocabulary reminders a day. 1 is the single drop. */
   wordTimes: WordTimes;
+  /** Pings at 1:11, 4:44 and 11:11 with an affirmation. */
+  angel: boolean;
+  /** Extra affirmation pings a day. */
+  affirmPerDay: 0 | 3 | 6;
   /** Gentle, Cheeky or Savage. Missing on an older save: it reads as Cheeky. */
   tone: Tone;
   /** Pings acted on within 30 minutes, newest last. At most `ANSWERED_KEEP`. */
@@ -50,7 +54,7 @@ declare module '@/lib/store' {
 
 /** A fresh account: a heads-up 10 minutes ahead, journal at 9 pm, manifest at 7:30 am. */
 export const empty = (): NudgesData => ({
-  habitLead: 10, journalAt: 1260, manifestAt: 450, wordTimes: 3,
+  habitLead: 10, journalAt: 1260, manifestAt: 450, wordTimes: 3, angel: true, affirmPerDay: 3,
   tone: 'Cheeky', answered: [], iconOn: false, iconPick: 'default', iconDay: '', iconSwitches: 0,
 });
 
@@ -69,6 +73,8 @@ export const useNudges = persisted('nudges', {
     setWordTimes: (wordTimes: WordTimes) => set({ wordTimes }),
     setManifestAt: (manifestAt: Min | null) => set({ manifestAt }),
     setTone: (tone: Tone) => set({ tone }),
+    setAngel: (angel: boolean) => set({ angel }),
+    setAffirmPerDay: (affirmPerDay: 0 | 3 | 6) => set({ affirmPerDay }),
     setIconOn: (iconOn: boolean) => set({ iconOn }),
     /** Note that the icon was switched to `pick` on `day`. The count restarts each day. Going back to the plain icon is not counted. */
     noteIcon: (pick: IconPick, day: Day, counted = true) =>

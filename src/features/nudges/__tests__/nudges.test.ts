@@ -184,7 +184,8 @@ describe('water and manifest arrive on their own', () => {
 
   it('NUDGE-22 session times the person set replace the default, and null turns it off', () => {
     useNudges.getState().setManifestAt(null);
-    expect(ping('manifest:')).toEqual([]);
+    // Angel numbers and affirmations share the manifest kind; this test is about the session ping only.
+    expect(ping('manifest:').filter((p) => !/^manifest:(angel|affirm)/.test(p.key))).toEqual([]);
     useNudges.getState().setManifestAt(450);
     registry.get('manifest')!.applySeed(Date.now());
     expect(ping('manifest:').some((p) => p.key === 'manifest:default:daily')).toBe(false);

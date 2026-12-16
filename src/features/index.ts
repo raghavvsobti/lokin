@@ -66,6 +66,7 @@ import './grow/selectors';
 import './manifest/selectors';
 import './grow/planners';
 import './manifest/planners';
+import './manifest/affirmPlanner';
 import './manifest/boot';
 import './zen/selectors';
 import './links/selectors';

@@ -97,7 +97,7 @@ describe('Pings', () => {
     expect(screen.getByText('Heads-up before a habit')).toBeTruthy();
     await fireEvent.press(screen.getByRole('radio', { name: '5 min' }));
     expect(useNudges.getState().habitLead).toBe(5);
-    await fireEvent.press(screen.getByRole('radio', { name: 'Off' }));
+    await fireEvent.press(screen.getAllByRole('radio', { name: 'Off' })[0]!);
     expect(useNudges.getState().habitLead).toBe(0);
     await fireEvent.press(screen.getByRole('radio', { name: '10 min' }));
     expect(useNudges.getState().habitLead).toBe(10);
@@ -153,5 +153,19 @@ describe('Pings', () => {
     expect(screen.queryByText(/Battery/)).toBeNull();
     expect(screen.getByText(/Focus is not hiding it/)).toBeTruthy();
     jest.restoreAllMocks();
+  });
+});
+
+describe('angel numbers and affirmations on Pings', () => {
+  it('AFF-06 the switch and the pills write the settings', async () => {
+    await renderScreen(<Pings />);
+    expect(useNudges.getState()).toMatchObject({ angel: true, affirmPerDay: 3 });
+    await waitFor(() => expect(screen.getByText('Angel numbers')).toBeTruthy());
+    await fireEvent.press(screen.getByLabelText('Angel numbers, on'));
+    expect(useNudges.getState().angel).toBe(false);
+    await fireEvent.press(screen.getByRole('radio', { name: '6' }));
+    expect(useNudges.getState().affirmPerDay).toBe(6);
+    await fireEvent.press(screen.getAllByRole('radio', { name: 'Off' }).at(-1)!);
+    expect(useNudges.getState().affirmPerDay).toBe(0);
   });
 });

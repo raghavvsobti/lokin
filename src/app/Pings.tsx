@@ -65,6 +65,8 @@ export default function Pings() {
   const journalAt = useNudges((s) => s.journalAt);
   const wordTimes = useNudges((s) => s.wordTimes);
   const tone = useNudges((s) => s.tone);
+  const angel = useNudges((s) => s.angel);
+  const affirmPerDay = useNudges((s) => s.affirmPerDay);
   const { setHabitLead, setJournalAt, setWordTimes, setTone } = useNudges.getState();
   const status = useNotifyStatus();
   const [battery, setBattery] = useState(() => { const b = readBattery(); return b === 'blocked' ? 'denied' as const : b; });
@@ -189,6 +191,23 @@ export default function Pings() {
             <T size={14} lh={19} color="sub">New word, recall, sentence, check</T>
           </View>
           <Pills options={TIMES_NAMES} value={String(wordTimes) as (typeof TIMES_NAMES)[number]} onChange={(v) => void retime(() => setWordTimes(Number(v) as WordTimes))} />
+        </Card>
+        <Card padH={16} padV={2}>
+          <Pressable onPress={() => void retime(() => useNudges.getState().setAngel(!angel))} accessibilityRole="switch" accessibilityLabel={`Angel numbers, ${angel ? 'on' : 'off'}`} accessibilityState={{ checked: angel }}
+            style={{ minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T lh={22}>Angel numbers</T>
+              <T size={14} lh={19} color="sub">An affirmation at 1:11, 4:44 and 11:11, day and night. Quiet hours skip the night ones.</T>
+            </View>
+            <Switch on={angel} />
+          </Pressable>
+        </Card>
+        <Card padH={16} padV={12} style={{ gap: 10 }}>
+          <View>
+            <T lh={22}>Affirmations a day</T>
+            <T size={14} lh={19} color="sub">I am blessed. I am lucky. I attract money. And over a hundred more.</T>
+          </View>
+          <Pills options={['Off', '3', '6'] as const} value={affirmPerDay ? (String(affirmPerDay) as '3' | '6') : 'Off'} onChange={(v) => void retime(() => useNudges.getState().setAffirmPerDay(v === 'Off' ? 0 : (Number(v) as 3 | 6)))} />
         </Card>
         <Card padH={16} padV={2}>
           <Pressable onPress={() => void retime(() => setJournalAt(journalAt === null ? 1260 : null))} accessibilityRole="switch" accessibilityLabel={`Journal reminder, ${journalAt === null ? 'off' : 'on'}`} accessibilityState={{ checked: journalAt !== null }}

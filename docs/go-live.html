@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Put lokin online: 7 missions</title>
-<meta name="claude:search" content="A step by step checklist for putting the lokin app online, written for a ten year old. Seven missions: make the database on MongoDB Atlas, put the web app on Vercel, set up Google sign-in, start the server on Render, connect them, tell GitHub, and test. Tick boxes, copy buttons and a place to keep the addresses you collect. Deploy guide, setup steps, go live.">
+<title>Put lokin everywhere: 7 missions</title>
+<meta name="claude:search" content="A step by step checklist for putting the lokin app fully online, written for a ten year old: the database on MongoDB Atlas, Google sign-in, the backend server on Render, the web app on Vercel, GitHub variables, the iPhone app through the Apple Developer Program and TestFlight, and a final test. Costs, tick boxes, copy buttons. Deploy guide, go live, iOS, backend, database, website.">
 <style>
 :root{color-scheme:light dark;--paper:#efe8da;--card:#fbf8f1;--ink:#17140f;--sub:#5f574a;--line:#17140f;--pop:#ff5c39;--butter:#ffd447;--mint:#8fe0b0;--sky:#92c7ff;--rose:#f6a9bd;--fill:#e7dfcd}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#14110d;--card:#1f1b15;--ink:#f3ecdf;--sub:#b3a993;--line:#f3ecdf;--fill:#2a251d}}
@@ -18,7 +18,7 @@ h1{font-size:clamp(34px,8vw,54px);line-height:1.02;letter-spacing:-.03em;margin:
 h2{font-size:26px;line-height:1.15;margin:0}
 p{margin:0 0 10px}
 .lead{color:var(--sub);font-size:19px}
-.map{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:22px 0 8px}
+.map{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:22px 0 8px}
 .map div{padding:12px 8px;border:2px solid var(--line);border-radius:16px;text-align:center;font-weight:700;font-size:15px;line-height:1.25;color:#17140f}
 .map small{display:block;font-weight:500;font-size:13px}
 .bar{position:sticky;top:0;z-index:5;margin:18px -18px;padding:10px 18px;background:var(--paper);border-bottom:2px solid var(--line);display:flex;align-items:center;gap:12px;font-weight:700}
@@ -52,126 +52,57 @@ a{color:inherit;font-weight:700;text-decoration-thickness:2px;text-underline-off
 .done.on{display:block}
 @media (max-width:560px){.map{grid-template-columns:repeat(2,1fr)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.cost{width:100%;border-collapse:collapse;margin:8px 0;font-size:16px}
+.cost td{padding:8px 6px;border-bottom:2px dashed var(--fill);vertical-align:top}
+.cost td:last-child{text-align:right;font-weight:800;white-space:nowrap}
+.tag{display:inline-block;padding:2px 9px;border-radius:10px;border:2px solid var(--line);font-size:13px;font-weight:800;color:#17140f;vertical-align:2px}
+.tag.ok{background:var(--mint)}
+.donebox{border-style:dashed;box-shadow:none;background:var(--paper)}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>Put lokin online in 7 missions</h1>
-  <p class="lead">Right now lokin lives only on your phone. After these missions it also lives on the internet. Then your phone and the website show the same things, and you sign in with Google.</p>
-  <p class="lead">Everything here is free. It takes about 40 minutes. Use a laptop.</p>
-
-  <div class="map" aria-label="The four helpers">
-    <div style="background:var(--mint)">MongoDB<small>the memory box</small></div>
-    <div style="background:var(--sky)">Vercel<small>the website's home</small></div>
-    <div style="background:var(--rose)">Google<small>the doorman</small></div>
-    <div style="background:var(--butter)">Render<small>the messenger</small></div>
+  <h1>Put lokin everywhere in 7 missions</h1>
+  <p class="lead">Today lokin lives on your Android phone. After these missions it also has a memory box on the internet, a doorman, a website and an iPhone app. All of them show the same habits, notes and streaks, and you sign in with Google.</p>
+  <div class="map">
+    <div style="background:var(--mint)">Memory box<small>database</small></div>
+    <div style="background:var(--sky)">Google badge<small>sign-in</small></div>
+    <div style="background:var(--butter)">Doorman<small>backend</small></div>
+    <div style="background:var(--rose)">Website<small>web app</small></div>
+    <div style="background:var(--sky)">iPhone<small>iOS app</small></div>
   </div>
-  <p class="why">The messenger carries your stuff between the phone, the website and the memory box. The doorman checks it is really you.</p>
 
-  <div class="bar" aria-live="polite"><span id="count">0 of 0 done</span><i><b id="fill"></b></i></div>
-
-  <section class="m">
-    <header><span class="n" style="background:var(--mint)">1</span><div><h2>Make the memory box</h2><span class="time">MongoDB Atlas, 8 minutes</span></div></header>
-    <p class="why">This is where lokin keeps your habits and notes, so they are safe if you lose your phone.</p>
-    <ol>
-      <li><label><input type="checkbox"><span>Open <a href="https://cloud.mongodb.com" target="_blank" rel="noopener">cloud.mongodb.com</a> and sign up with Google.</span></label></li>
-      <li><label><input type="checkbox"><span>Press <b>Create</b> a cluster. Pick the one that says <b>Free</b> (M0). Press Create.</span></label></li>
-      <li><label><input type="checkbox"><span>It asks you to make a database user. Type the username <code>lokin</code>. Press <b>Autogenerate Secure Password</b>, then <b>Copy</b>. Paste the password into your Notes app. Press Create User.</span></label></li>
-      <li><label><input type="checkbox"><span>In the left menu open <b>Network Access</b>. Press <b>Add IP Address</b>, then <b>Allow access from anywhere</b>, then Confirm.</span></label></li>
-      <li><label><input type="checkbox"><span>Go back to your cluster. Press <b>Connect</b>, then <b>Drivers</b>. Copy the long line that starts with <code>mongodb+srv://</code>.</span></label></li>
-      <li><label><input type="checkbox"><span>Paste that line into your Notes app. Swap <code>&lt;db_password&gt;</code> for the password you saved. Remove the pointy brackets too. Call this line <b>the secret address</b>.</span></label></li>
-    </ol>
-    <p class="tip"><b>Keep it secret.</b> The secret address is like a house key. Do not post it anywhere. Do not paste it on this page.</p>
+  <section class="m donebox">
+    <header><div class="n" style="background:var(--mint)">✓</div><div><h2>Already done</h2></div></header>
+    <p class="why">You do not need to touch these.</p>
+    <p><span class="tag ok">Done</span> The Android app, built on GitHub.</p>
+    <p><span class="tag ok">Done</span> Over-the-air updates through Expo. New code reaches phones in minutes.</p>
+    <p><span class="tag ok">Done</span> The landing page on Vercel.</p>
+    <p><span class="tag ok">Done</span> The code for the database, doorman, website and iPhone. It only needs homes.</p>
   </section>
 
   <section class="m">
-    <header><span class="n" style="background:var(--sky)">2</span><div><h2>Give the website a home</h2><span class="time">Vercel, 5 minutes</span></div></header>
-    <p class="why">You already put the lokin landing page on Vercel. This is a second project, for the app itself.</p>
-    <ol>
-      <li><label><input type="checkbox"><span>Open <a href="https://vercel.com/new" target="_blank" rel="noopener">vercel.com/new</a>.</span></label></li>
-      <li><label><input type="checkbox"><span>Find <b>lokin</b> in the list of repos and press <b>Import</b>.</span></label></li>
-      <li><label><input type="checkbox"><span>Project Name: type <code>lokin-app</code>. Leave Root Directory empty. Leave everything else alone.</span></label></li>
-      <li><label><input type="checkbox"><span>Press <b>Deploy</b>. Wait for the confetti, about 3 minutes.</span></label></li>
-      <li><label><input type="checkbox"><span>Press <b>Continue to Dashboard</b>. Copy the address under <b>Domains</b>. It looks like <code>lokin-app.vercel.app</code>. Paste it in the box below.</span></label></li>
-    </ol>
-    <div class="keep"><label for="k-web">Your website address</label><input id="k-web" data-k="web" placeholder="https://lokin-app.vercel.app" autocomplete="off" spellcheck="false"></div>
+    <header><div class="n" style="background:var(--butter)">$</div><div><h2>What it costs</h2></div></header>
+    <table class="cost">
+      <tr><td>Memory box (MongoDB Atlas, free tier)</td><td>Free</td></tr>
+      <tr><td>Doorman (Render, free tier, naps when idle)</td><td>Free</td></tr>
+      <tr><td>Website (Vercel, hobby plan)</td><td>Free</td></tr>
+      <tr><td>Updates over the air (Expo, up to 1,000 users a month)</td><td>Free</td></tr>
+      <tr><td>Google sign-in</td><td>Free</td></tr>
+      <tr><td>iPhone app (Apple Developer Program)</td><td>$99 a year</td></tr>
+      <tr><td>Later, if you want lokin on Google Play</td><td>$25 once</td></tr>
+    </table>
   </section>
 
-  <section class="m">
-    <header><span class="n" style="background:var(--rose)">3</span><div><h2>Hire the doorman</h2><span class="time">Google Cloud, 12 minutes</span></div></header>
-    <p class="why">This makes the "Continue with Google" button work. You will get two ID cards: one for the website, one for the Android app.</p>
-    <ol>
-      <li><label><input type="checkbox"><span>Open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">console.cloud.google.com/projectcreate</a>. Name the project <code>lokin</code>. Press Create. Wait, then select it at the top.</span></label></li>
-      <li><label><input type="checkbox"><span>Open <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">Google Auth Platform</a>. Press <b>Get started</b>. App name: <code>lokin</code>. Pick your email. Audience: <b>External</b>. Type your email again. Agree and press Create.</span></label></li>
-      <li><label><input type="checkbox"><span>In the left menu open <b>Audience</b>. Under Test users press <b>Add users</b> and add your own Gmail.</span></label></li>
-      <li><label><input type="checkbox"><span>In the left menu open <b>Clients</b>. Press <b>Create client</b>. Type: <b>Web application</b>. Name: <code>lokin web</code>.</span></label></li>
-      <li><label><input type="checkbox"><span>Under <b>Authorised JavaScript origins</b> press Add URI twice and paste these two:<br><button class="copy" data-from="web"></button><br><button class="copy" data-v="http://localhost:8081">http://localhost:8081</button></span></label></li>
-      <li><label><input type="checkbox"><span>Press Create. Copy the <b>Client ID</b>. It ends with <code>.apps.googleusercontent.com</code>. Paste it in the first box below.</span></label></li>
-      <li><label><input type="checkbox"><span>Press <b>Create client</b> again. Type: <b>Android</b>. Name: <code>lokin android</code>. Package name:<br><button class="copy" data-v="app.lokin">app.lokin</button><br>SHA-1 fingerprint:<br><button class="copy" data-v="5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25">5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25</button></span></label></li>
-      <li><label><input type="checkbox"><span>Press Create. Copy this Client ID too. Paste it in the second box below.</span></label></li>
-    </ol>
-    <div class="keep"><label for="k-wid">Web client ID</label><input id="k-wid" data-k="wid" placeholder="1234-abc.apps.googleusercontent.com" autocomplete="off" spellcheck="false"></div>
-    <div class="keep"><label for="k-aid">Android client ID</label><input id="k-aid" data-k="aid" placeholder="1234-xyz.apps.googleusercontent.com" autocomplete="off" spellcheck="false"></div>
-    <p class="tip"><b>Good to know.</b> While the doorman is in "Testing", only the test users you added get in. To let everyone in later, open Audience and press Publish app.</p>
-  </section>
-
-  <section class="m">
-    <header><span class="n" style="background:var(--butter)">4</span><div><h2>Wake up the messenger</h2><span class="time">Render, 8 minutes</span></div></header>
-    <p class="why">The messenger is a small program that runs on the internet all day. It carries your stuff to the memory box.</p>
-    <ol>
-      <li><label><input type="checkbox"><span>Open <a href="https://dashboard.render.com/blueprints" target="_blank" rel="noopener">dashboard.render.com/blueprints</a> and sign up with GitHub.</span></label></li>
-      <li><label><input type="checkbox"><span>Press <b>New Blueprint Instance</b>. Pick the <b>lokin</b> repo. If you do not see it, press Configure account and allow lokin.</span></label></li>
-      <li><label><input type="checkbox"><span>It asks for three values. <code>MONGODB_URI</code>: paste <b>the secret address</b> from your Notes app.</span></label></li>
-      <li><label><input type="checkbox"><span><code>GOOGLE_CLIENT_IDS</code>: paste this. It is your two IDs with a comma between.<br><button class="copy" data-from="ids"></button></span></label></li>
-      <li><label><input type="checkbox"><span><code>WEB_ORIGINS</code>: paste this.<br><button class="copy" data-from="web"></button></span></label></li>
-      <li><label><input type="checkbox"><span>Press <b>Apply</b>. Wait until it says <b>Live</b>, about 4 minutes.</span></label></li>
-      <li><label><input type="checkbox"><span>Open the service <b>lokin-api</b>. Copy its address from the top. It looks like <code>https://lokin-api.onrender.com</code>. Paste it in the box below.</span></label></li>
-      <li><label><input type="checkbox"><span>Test it. Open this link. You should see <code>{"ok":true}</code>.<br><a id="health" href="#" target="_blank" rel="noopener">Fill in the box below first</a></span></label></li>
-    </ol>
-    <div class="keep"><label for="k-api">Your messenger address</label><input id="k-api" data-k="api" placeholder="https://lokin-api.onrender.com" autocomplete="off" spellcheck="false"></div>
-    <p class="tip"><b>Sleepy messenger.</b> The free messenger naps after 15 quiet minutes. The first sync after a nap takes up to a minute. That is normal.</p>
-  </section>
-
-  <section class="m">
-    <header><span class="n" style="background:var(--sky)">5</span><div><h2>Tell the website where the messenger lives</h2><span class="time">Vercel again, 4 minutes</span></div></header>
-    <ol>
-      <li><label><input type="checkbox"><span>On Vercel open your <b>lokin-app</b> project. Go to <b>Settings</b>, then <b>Environment Variables</b>.</span></label></li>
-      <li><label><input type="checkbox"><span>Add one. Key:<br><button class="copy" data-v="EXPO_PUBLIC_API_URL">EXPO_PUBLIC_API_URL</button><br>Value:<br><button class="copy" data-from="api"></button><br>Press Save.</span></label></li>
-      <li><label><input type="checkbox"><span>Add another. Key:<br><button class="copy" data-v="EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID">EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID</button><br>Value:<br><button class="copy" data-from="wid"></button><br>Press Save.</span></label></li>
-      <li><label><input type="checkbox"><span>Go to <b>Deployments</b>. Press the three dots on the top one, then <b>Redeploy</b>. Wait 3 minutes.</span></label></li>
-    </ol>
-  </section>
-
-  <section class="m">
-    <header><span class="n" style="background:var(--mint)">6</span><div><h2>Tell the Android app too</h2><span class="time">GitHub, 3 minutes</span></div></header>
-    <p class="why">The app is built on GitHub. It needs the same two facts.</p>
-    <ol>
-      <li><label><input type="checkbox"><span>Open <a href="https://github.com/raghavvsobti/lokin/settings/variables/actions" target="_blank" rel="noopener">the lokin Variables page</a>. Make sure the <b>Variables</b> tab is picked, not Secrets.</span></label></li>
-      <li><label><input type="checkbox"><span>Press <b>New repository variable</b>. Name:<br><button class="copy" data-v="API_URL">API_URL</button><br>Value:<br><button class="copy" data-from="api"></button></span></label></li>
-      <li><label><input type="checkbox"><span>Press New repository variable again. Name:<br><button class="copy" data-v="GOOGLE_WEB_CLIENT_ID">GOOGLE_WEB_CLIENT_ID</button><br>Value:<br><button class="copy" data-from="wid"></button></span></label></li>
-      <li><label><input type="checkbox"><span>Go back to Claude and say: <b>"build apk"</b>. Install the new file it sends you.</span></label></li>
-    </ol>
-  </section>
-
-  <section class="m">
-    <header><span class="n" style="background:var(--rose)">7</span><div><h2>The big test</h2><span class="time">5 minutes</span></div></header>
-    <ol>
-      <li><label><input type="checkbox"><span>On the laptop open your website address. Press <b>Continue with Google</b>. Pick your account.</span></label></li>
-      <li><label><input type="checkbox"><span>Add a habit on the website. Call it <code>Test</code>.</span></label></li>
-      <li><label><input type="checkbox"><span>On the phone open the new lokin. Go to Settings, then <b>Sync and web</b>. Sign in with the same Google account.</span></label></li>
-      <li><label><input type="checkbox"><span>Wait a few seconds. The habit <code>Test</code> shows up on the phone. You did it.</span></label></li>
-    </ol>
-    <p class="tip"><b>Stuck?</b> Copy the exact words of the error and send them to Claude. "developer error" on the phone means the SHA-1 or the package name in mission 3 has a typo.</p>
-  </section>
-
-  <div class="done" id="done">All 7 missions done. lokin is online.</div>
+  <div class="bar"><span id="count">0 done</span><i><b id="fill"></b></i></div>
+  <section class="m" id="m1"><header><div class="n" style="background:var(--mint)">1</div><div><h2>Build the memory box</h2><div class="time">About 10 minutes</div></div></header><p class="why">The database. It is a giant locked cupboard on the internet where lokin keeps your habits, notes and streaks, so a new phone or the website can find them. We use MongoDB Atlas. The small one is free forever.</p><ol><li><label><input type="checkbox"><span>Open <a href="https://www.mongodb.com/cloud/atlas/register" target="_blank" rel="noopener">mongodb.com/cloud/atlas</a> and sign up with Google.</span></label></li><li><label><input type="checkbox"><span>Tap <b>Build a database</b> and pick the <b>Free</b> one (M0). Cloud: AWS. Region: the closest to you, like <b>Mumbai</b> or <b>Bahrain</b>. Name it <button class="copy" data-v="lokin">lokin</button>.</span></label></li><li><label><input type="checkbox"><span>It asks for a database user. Username: <button class="copy" data-v="lokin">lokin</button>. Tap <b>Autogenerate secure password</b> and save that password in your notes app. Tap <b>Create user</b>.</span></label></li><li><label><input type="checkbox"><span>Under "Where would you like to connect from", add the address <button class="copy" data-v="0.0.0.0/0">0.0.0.0/0</button>. This lets the doorman in mission 3 reach the cupboard from anywhere. The password still keeps everyone else out.</span></label></li><li><label><input type="checkbox"><span>Tap <b>Connect</b>, then <b>Drivers</b>. Copy the long line that starts with <code>mongodb+srv://</code>.</span></label></li><li><label><input type="checkbox"><span>In that line, swap <code>&lt;db_password&gt;</code> for the password you saved. Paste the whole line in the box below.</span></label></li></ol><div class="keep"><label for="k-uri">Your memory box address (secret, saved only in this browser)</label><input id="k-uri" data-k="uri" placeholder="mongodb+srv://lokin:...@lokin.xxxxx.mongodb.net/" autocomplete="off" spellcheck="false"></div><p class="tip"><b>Secret!</b> This line is a key to your data. Never post it in a chat or on social media. Only paste it into Render in mission 3.</p></section><section class="m" id="m2"><header><div class="n" style="background:var(--sky)">2</div><div><h2>Get the Google badge</h2><div class="time">About 15 minutes</div></div></header><p class="why">Google sign-in needs a badge for each place lokin lives: the website, the Android app and the iPhone app. You make all three in one place.</p><ol><li><label><input type="checkbox"><span>Open <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">console.cloud.google.com</a>. Make a new project called <button class="copy" data-v="lokin">lokin</button>.</span></label></li><li><label><input type="checkbox"><span>Go to <b>APIs and Services</b>, then <b>OAuth consent screen</b>. Pick <b>External</b>. App name <button class="copy" data-v="lokin">lokin</button>, and your email for support and contact. Save.</span></label></li><li><label><input type="checkbox"><span>Go to <b>Credentials</b>, tap <b>Create credentials</b>, then <b>OAuth client ID</b>. Type: <b>Web application</b>. Name: <button class="copy" data-v="lokin web">lokin web</button>. Leave the addresses empty for now. Create it and paste the <b>Client ID</b> below.</span></label></li><li><label><input type="checkbox"><span>Create another one. Type: <b>Android</b>. Package name: <button class="copy" data-v="app.lokin">app.lokin</button>. SHA-1: <button class="copy" data-v="5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25">5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25</button>. Create it and paste its Client ID below.</span></label></li><li><label><input type="checkbox"><span>Create one more. Type: <b>iOS</b>. Bundle ID: <button class="copy" data-v="app.lokin">app.lokin</button>. Create it and paste its Client ID below.</span></label></li><li><label><input type="checkbox"><span>Back on the consent screen, under <b>Test users</b>, add your own Gmail. While the app is "in testing", only test users can sign in.</span></label></li></ol><div class="keep"><label for="k-wid">Web client ID</label><input id="k-wid" data-k="wid" placeholder="1234-abc.apps.googleusercontent.com" autocomplete="off" spellcheck="false"></div><div class="keep"><label for="k-aid">Android client ID</label><input id="k-aid" data-k="aid" placeholder="1234-def.apps.googleusercontent.com" autocomplete="off" spellcheck="false"></div><div class="keep"><label for="k-iid">iOS client ID</label><input id="k-iid" data-k="iid" placeholder="1234-ghi.apps.googleusercontent.com" autocomplete="off" spellcheck="false"></div><p class="tip">Client IDs are not secret. It is fine to send them to me in the chat.</p></section><section class="m" id="m3"><header><div class="n" style="background:var(--butter)">3</div><div><h2>Hire the doorman</h2><div class="time">About 10 minutes</div></div></header><p class="why">The backend, also called the server. It stands at the door of the memory box. It checks who you are with Google, then lets your phone and the website save and load. We use Render. The free one naps when nobody visits and wakes up in about a minute.</p><ol><li><label><input type="checkbox"><span>Open <a href="https://dashboard.render.com/register" target="_blank" rel="noopener">render.com</a> and sign up with GitHub.</span></label></li><li><label><input type="checkbox"><span>Tap <b>New</b>, then <b>Blueprint</b>. Pick the repo <b>raghavvsobti/lokin</b>. Render finds the plan file and shows a service called <b>lokin-api</b>.</span></label></li><li><label><input type="checkbox"><span>Fill in <code>MONGODB_URI</code> with your memory box address from mission 1.</span></label></li><li><label><input type="checkbox"><span>Fill in <code>GOOGLE_CLIENT_IDS</code> with this line: <button class="copy" data-from="ids"></button></span></label></li><li><label><input type="checkbox"><span>Leave <code>WEB_ORIGINS</code> empty for now. You fill it in mission 4. Tap <b>Apply</b> and wait for the green <b>Live</b> dot.</span></label></li><li><label><input type="checkbox"><span>Copy the address at the top of the page, like <code>https://lokin-api.onrender.com</code>, and paste it below.</span></label></li><li><label><input type="checkbox"><span>Open this link. It should say <code>ok</code>: <a id="health" target="_blank" rel="noopener">Fill in the box below first</a></span></label></li></ol><div class="keep"><label for="k-api">Your doorman address</label><input id="k-api" data-k="api" placeholder="https://lokin-api.onrender.com" autocomplete="off" spellcheck="false"></div></section><section class="m" id="m4"><header><div class="n" style="background:var(--rose)">4</div><div><h2>Give the website a home</h2><div class="time">About 10 minutes</div></div></header><p class="why">The web app is lokin in a browser, on a laptop or any phone. Vercel hosts it for free and rebuilds it by itself every time I push new code.</p><ol><li><label><input type="checkbox"><span>Open <a href="https://vercel.com/new" target="_blank" rel="noopener">vercel.com/new</a> and sign in with GitHub. Import <b>raghavvsobti/lokin</b>.</span></label></li><li><label><input type="checkbox"><span>Framework: <b>Other</b>. Leave the root folder as it is. The settings file in the repo tells Vercel how to build.</span></label></li><li><label><input type="checkbox"><span>Open <b>Environment Variables</b> and add two. Name <button class="copy" data-v="EXPO_PUBLIC_API_URL">EXPO_PUBLIC_API_URL</button> with value <button class="copy" data-from="api"></button>. Name <button class="copy" data-v="EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID">EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID</button> with value <button class="copy" data-from="wid"></button></span></label></li><li><label><input type="checkbox"><span>Tap <b>Deploy</b>. When the confetti shows, copy the website address and paste it below.</span></label></li><li><label><input type="checkbox"><span>Back in Render, open lokin-api, then <b>Environment</b>. Set <code>WEB_ORIGINS</code> to <button class="copy" data-from="web"></button> and save. Render restarts by itself.</span></label></li><li><label><input type="checkbox"><span>Back in Google, open the <b>lokin web</b> client. Under <b>Authorized JavaScript origins</b>, add <button class="copy" data-from="web"></button> and save.</span></label></li></ol><div class="keep"><label for="k-web">Your website address</label><input id="k-web" data-k="web" placeholder="https://lokin.vercel.app" autocomplete="off" spellcheck="false"></div><p class="tip">The landing page in your <b>lokin-site</b> project is already online. This mission is the real app that people sign in to.</p></section><section class="m" id="m5"><header><div class="n" style="background:var(--mint)">5</div><div><h2>Tell GitHub the addresses</h2><div class="time">About 5 minutes</div></div></header><p class="why">The Android app is built on GitHub. It needs the same addresses, so the app on your phone knows where the doorman lives.</p><ol><li><label><input type="checkbox"><span>Open <a href="https://github.com/raghavvsobti/lokin/settings/variables/actions" target="_blank" rel="noopener">your repo variables page</a>. Make sure you are on the <b>Variables</b> tab, not Secrets.</span></label></li><li><label><input type="checkbox"><span>New variable: name <button class="copy" data-v="API_URL">API_URL</button>, value <button class="copy" data-from="api"></button></span></label></li><li><label><input type="checkbox"><span>New variable: name <button class="copy" data-v="GOOGLE_WEB_CLIENT_ID">GOOGLE_WEB_CLIENT_ID</button>, value <button class="copy" data-from="wid"></button></span></label></li><li><label><input type="checkbox"><span>New variable: name <button class="copy" data-v="GOOGLE_IOS_CLIENT_ID">GOOGLE_IOS_CLIENT_ID</button>, value <button class="copy" data-from="iid"></button></span></label></li><li><label><input type="checkbox"><span>Tell me <b>"variables done"</b> in the chat. I build one new APK with the addresses inside. Updates after that come over the air as usual.</span></label></li></ol><p class="tip">These are variables, not secrets. They end up inside the app anyway, so anyone could see them. That is normal and safe.</p></section><section class="m" id="m6"><header><div class="n" style="background:var(--sky)">6</div><div><h2>Bring lokin to the iPhone</h2><div class="time">A few days, because Apple checks you first</div></div></header><p class="why">Apple only lets an app onto an iPhone through its own gate. You need an Apple Developer membership. It costs 99 US dollars a year, about 365 dirhams. Then Apple TestFlight puts lokin on your iPhone, and on the phones of people you invite.</p><ol><li><label><input type="checkbox"><span>On an iPhone or a Mac, open <a href="https://developer.apple.com/programs/enroll/" target="_blank" rel="noopener">developer.apple.com/programs/enroll</a>. Sign in with your Apple ID. It must have two-step sign-in turned on.</span></label></li><li><label><input type="checkbox"><span>Enroll as an <b>Individual</b>. Pay the 99 dollars. Apple checks who you are. This takes 1 or 2 days.</span></label></li><li><label><input type="checkbox"><span>When Apple says yes, open <a href="https://appstoreconnect.apple.com/" target="_blank" rel="noopener">App Store Connect</a>. Tap <b>Apps</b>, the plus button, then <b>New App</b>. Platform iOS. Name <button class="copy" data-v="lokin">lokin</button>. Bundle ID: <button class="copy" data-v="app.lokin">app.lokin</button>. If it is not in the list, add it on the developer site under <b>Identifiers</b> first. SKU <button class="copy" data-v="lokin">lokin</button>.</span></label></li><li><label><input type="checkbox"><span>Go to <b>Users and Access</b>, then <b>Integrations</b>, then <b>App Store Connect API</b>. Make a <b>Team key</b> named <button class="copy" data-v="expo">expo</button> with the <b>App Manager</b> role. Download the <code>.p8</code> file. Apple lets you download it only once, so keep it safe.</span></label></li><li><label><input type="checkbox"><span>Note the <b>Issuer ID</b> and the <b>Key ID</b> on that page.</span></label></li><li><label><input type="checkbox"><span>Tell me <b>"Apple ready"</b>. We set up the last part together: Expo stores the key, then a robot builds the iPhone app and sends it to TestFlight.</span></label></li><li><label><input type="checkbox"><span>Install <b>TestFlight</b> from the App Store on your iPhone. lokin shows up there after the first build.</span></label></li></ol><p class="tip"><b>Secret!</b> The .p8 key file is like a password for your Apple account. Never send it in a chat. I will show you where to upload it on expo.dev.</p></section><section class="m" id="m7"><header><div class="n" style="background:var(--butter)">7</div><div><h2>The big test</h2><div class="time">About 5 minutes</div></div></header><p class="why">Make sure every piece talks to every other piece.</p><ol><li><label><input type="checkbox"><span>On the website, tap <b>Continue with Google</b>. You land on Today.</span></label></li><li><label><input type="checkbox"><span>On your Android phone, after the new APK from mission 5, sign in with the same Google account.</span></label></li><li><label><input type="checkbox"><span>Tick a habit on the phone. Refresh the website. It shows ticked there too.</span></label></li><li><label><input type="checkbox"><span>Write a note on the website. Open lokin on the phone. The note is there.</span></label></li><li><label><input type="checkbox"><span>If anything says it can&rsquo;t reach the server, wait one minute and try again. The free doorman was napping.</span></label></li></ol><p class="tip">Stuck on a step? Send me a screenshot of the screen you are on. That is the fastest way for me to help.</p></section>
+  <div class="done" id="done">All 7 missions done. lokin is everywhere.</div>
 </div>
-
 <script>
 {
 const $$ = (s) => [...document.querySelectorAll(s)];
-const KEY = 'lokin.golive';
-let state = { ticks: [], web: '', wid: '', aid: '', api: '' };
+const KEY = 'lokin.golive2';
+let state = { ticks: [], web: '', wid: '', aid: '', iid: '', api: '', uri: '' };
 try { state = { ...state, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { /* the page works without storage */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* the page works without storage */ } };
 const clean = (v) => { const t = v.trim().replace(/\/+$/, ''); return t && !/^https?:\/\//.test(t) && /\.(app|com)$/.test(t) && !t.includes('googleusercontent') ? `https://${t}` : t; };
@@ -179,12 +110,12 @@ const clean = (v) => { const t = v.trim().replace(/\/+$/, ''); return t && !/^ht
 const boxes = $$('li input[type=checkbox]');
 const paint = () => {
   const n = boxes.filter((b) => b.checked).length;
-  document.getElementById('count').textContent = `${n} of ${boxes.length} done`;
+  document.getElementById('count').textContent = `${n} of ${boxes.length} steps`;
   document.getElementById('fill').style.width = `${(n / boxes.length) * 100}%`;
   document.getElementById('done').classList.toggle('on', n === boxes.length);
-  const val = { web: clean(state.web), wid: state.wid.trim(), aid: state.aid.trim(), api: clean(state.api) };
-  val.ids = val.wid && val.aid ? `${val.wid},${val.aid}` : '';
-  const need = { web: 'Fill in your website address in mission 2', wid: 'Fill in the Web client ID in mission 3', api: 'Fill in your messenger address in mission 4', ids: 'Fill in both client IDs in mission 3' };
+  const val = { web: clean(state.web), wid: state.wid.trim(), aid: state.aid.trim(), iid: state.iid.trim(), api: clean(state.api) };
+  val.ids = val.wid && val.aid ? [val.wid, val.aid, val.iid].filter(Boolean).join(',') : '';
+  const need = { web: 'Fill in your website address in mission 4', wid: 'Fill in the Web client ID in mission 2', iid: 'Fill in the iOS client ID in mission 2', api: 'Fill in your doorman address in mission 3', ids: 'Fill in the client IDs in mission 2' };
   $$('.copy[data-from]').forEach((b) => { const v = val[b.dataset.from]; b.textContent = v || need[b.dataset.from]; b.dataset.v = v; b.classList.toggle('empty', !v); });
   const h = document.getElementById('health');
   if (val.api) { h.href = `${val.api}/health`; h.textContent = `${val.api}/health`; } else { h.removeAttribute('href'); h.textContent = 'Fill in the box below first'; }

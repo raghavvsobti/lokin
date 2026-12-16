@@ -274,15 +274,15 @@ describe('NoteEdit blocks', () => {
     expect(router.router.push).toHaveBeenCalledWith({ pathname: '/NoteDraw', params: { id: n.id, s: 's2' } });
   });
 
-  it('SQUAD-NoteEdit-40 a huge paste is cut at 1 MB with a warning and stays a few blocks', async () => {
+  it('SQUAD-NoteEdit-40 a huge paste is kept whole and stays a few blocks', async () => {
     await fresh();
     const big = Array.from({ length: 5000 }, (_, i) => `line ${i} ${'x'.repeat(300)}`).join('\n');
     expect(big.length).toBeGreaterThan(1_000_000);
     await fireEvent.changeText(block(0), big);
     const chars = stored()[0].blocks.reduce((k, b) => k + (b.type === 'text' ? b.text.length : 0), 0);
-    expect(chars).toBeLessThanOrEqual(1_000_000);
+    expect(chars).toBeGreaterThan(1_000_000);
     expect(stored()[0].blocks.length).toBeLessThan(100);
-    expect(screen.getByText('This note is very large. It may sync slowly.')).toBeTruthy();
+    expect(screen.queryByText('This note is very large. It may sync slowly.')).toBeNull();
   });
 });
 

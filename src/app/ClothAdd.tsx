@@ -17,8 +17,6 @@ import { Btn, Card, EmptyState, Field, Header, Labeled, Nudge, Pills, refuse, Sc
 /** Artboard: design/screens/ClothAdd.dc.html */
 
 const MAX_PHOTOS = 4;
-const NAME_MAX = 60;
-const BRAND_MAX = 40;
 
 function SizeSheet({ open, cat, value, onPick, onClose }: { open: boolean; cat: ClothCat; value: string; onPick: (v: string) => void; onClose: () => void }) {
   const { c } = useTheme();
@@ -54,7 +52,7 @@ function SizeSheet({ open, cat, value, onPick, onClose }: { open: boolean; cat: 
 }
 
 function FreeSize({ value, onChange }: { value: string; onChange: (s: string) => void }) {
-  return <Field value={value} onChangeText={onChange} placeholder="Size" maxLength={20} accessibilityLabel="Size" />;
+  return <Field value={value} onChangeText={onChange} placeholder="Size" accessibilityLabel="Size" />;
 }
 
 export default function ClothAdd() {
@@ -147,7 +145,7 @@ function Form({ editing }: { editing?: ReturnType<typeof useWardrobe.getState>['
     try {
       const committed = await commitDraft(draftId);
       const finalPhotos = photos.map((p) => committed[p.id] ?? p);
-      const piece = { name: trimmed.slice(0, NAME_MAX), cat, color, size, count, season, brand: brand.trim().slice(0, BRAND_MAX), photos: finalPhotos };
+      const piece = { name: trimmed, cat, color, size, count, season, brand: brand.trim(), photos: finalPhotos };
       saved.current = true;
       useClothDraft.getState().clear();
       if (editing) {
@@ -194,7 +192,7 @@ function Form({ editing }: { editing?: ReturnType<typeof useWardrobe.getState>['
         <T size={15} color="sub" style={{ marginTop: 8 }}>{caption}</T>
         {problem ? <T size={14} lh={19} color="danger" accessibilityRole="alert">{problem}</T> : null}
       </Card>
-      <Nudge ref={nameBox}><NameField label="Name" value={name} onChangeText={(s) => { setName(s); if (error) setError(null); }} placeholder="Name" maxLength={NAME_MAX} error={error} focusNonce={nonce} /></Nudge>
+      <Nudge ref={nameBox}><NameField label="Name" value={name} onChangeText={(s) => { setName(s); if (error) setError(null); }} placeholder="Name" error={error} focusNonce={nonce} /></Nudge>
       <Labeled label="Type">
         <Pills options={CATS} value={cat} onChange={changeCat} wrap />
       </Labeled>
@@ -222,7 +220,7 @@ function Form({ editing }: { editing?: ReturnType<typeof useWardrobe.getState>['
         <ValueRow title="How many">
           <Stepper value={count} onChange={setCount} min={1} max={99} label="how many" />
         </ValueRow>
-        <InputRow title="Brand" value={brand} onChangeText={setBrand} placeholder="Add" maxLength={BRAND_MAX} />
+        <InputRow title="Brand" value={brand} onChangeText={setBrand} placeholder="Add" />
       </RowsCard>
       <Labeled label="Season">
         <Pills options={SEASONS} value={season} onChange={setSeason} wrap />

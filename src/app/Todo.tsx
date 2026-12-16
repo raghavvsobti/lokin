@@ -66,7 +66,7 @@ export default function Todo() {
   const quickAdd = () => {
     const title = draft.trim();
     if (!title) return;
-    const id = addTodo({ title: title.slice(0, 120) });
+    const id = addTodo({ title: title });
     setDraft('');
     setSeg('To do');
     haptic.tap();
@@ -91,7 +91,7 @@ export default function Todo() {
       ) : null}
       <Card padH={16} padV={4}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Field value={draft} onChangeText={(t) => setDraft(t.replace(/[\r\n]+/g, ' '))} placeholder="Add a task" accessibilityLabel="Task title" returnKeyType="done" blurOnSubmit onSubmitEditing={quickAdd} maxLength={120} style={{ flex: 1, minHeight: 44 }} />
+          <Field value={draft} onChangeText={(t) => setDraft(t.replace(/[\r\n]+/g, ' '))} placeholder="Add a task" accessibilityLabel="Task title" returnKeyType="done" blurOnSubmit onSubmitEditing={quickAdd} style={{ flex: 1, minHeight: 44 }} />
           <IconBtn icon="plus" label="Add task" onPress={quickAdd} />
         </View>
       </Card>

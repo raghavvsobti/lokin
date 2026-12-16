@@ -93,7 +93,7 @@ export default function SignIn() {
       <Seg options={MODES} value={mode} onChange={(m) => { setMode(m); setMsg(null); }} />
       <Card padH={16} padV={14} style={{ gap: 10 }}>
         {mode === 'Create account' ? (
-          <Field value={name} onChangeText={setName} placeholder="Your name" accessibilityLabel="Name" autoComplete="name" textContentType="name" maxLength={40} style={field} />
+          <Field value={name} onChangeText={setName} placeholder="Your name" accessibilityLabel="Name" autoComplete="name" textContentType="name" style={field} />
         ) : null}
         <Nudge ref={emailBox}>
           <Field value={email} onChangeText={(s) => { setEmail(s); setMsg(null); }} placeholder="Email" accessibilityLabel="Email" autoCapitalize="none" autoCorrect={false}

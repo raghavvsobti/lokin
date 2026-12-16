@@ -43,8 +43,9 @@ describe('login', () => {
     expect(useSettings.getState().mode).toBe('none');
   });
 
-  it('START-Login-05 refuses 41 characters and keeps emoji as one', () => {
-    expect(nameError('x'.repeat(41))).not.toBeNull();
+  it('START-Login-05 accepts 41 characters and more, keeps emoji as one', () => {
+    expect(nameError('x'.repeat(41))).toBeNull();
+    expect(nameError('x'.repeat(2000))).toBeNull();
     expect(nameError('x'.repeat(40))).toBeNull();
     expect(nameError('🙂'.repeat(40))).toBeNull();
     expect(cleanName('Sam\nLee')).toBe('Sam Lee');

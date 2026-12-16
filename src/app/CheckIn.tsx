@@ -41,7 +41,7 @@ function MealCard({ meal, day, onDone }: { meal: Meal; day: Day; onDone: () => v
       <Card padH={16} padV={14}>
         <T w={600} lh={22}>{QUESTIONS.find((q) => q.id === meal)!.ask}</T>
         {cur ? null : <T size={14} lh={19} color="sub" style={{ marginTop: 2 }}>One tap saves. Say what it was if you like.</T>}
-        <Field value={what} onChangeText={setWhat} placeholder={HINT[meal]} accessibilityLabel={`What you had for ${meal}`} maxLength={120}
+        <Field value={what} onChangeText={setWhat} placeholder={HINT[meal]} accessibilityLabel={`What you had for ${meal}`}
           style={[inputStyle(c.ink, 17, 24, false), { marginTop: 8, marginBottom: 10, borderRadius: 14, backgroundColor: c.fill, paddingHorizontal: 14, minHeight: 48 }]} />
         <Chips single options={FOODS} values={food ? [food] : []} onToggle={(v) => { setFood(v); save(false, v); }} />
         {fault ? <T size={14} lh={19} color="danger" style={{ marginTop: 8 }}>{fault}</T> : null}

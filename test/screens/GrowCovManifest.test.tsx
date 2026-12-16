@@ -141,13 +141,14 @@ describe('ManifestSession layout and reading (coverage)', () => {
 });
 
 describe('ManifestAdd (coverage)', () => {
-  it('GROW-ManifestAdd-09 a 300 character statement stops at 280 and the counter says so', async () => {
+  it('GROW-ManifestAdd-09 a 300 character statement is kept whole and shows no counter', async () => {
     await renderScreen(<ManifestAdd />);
     const field = screen.getByLabelText('I am');
-    expect(field.props.maxLength).toBe(280);
+    expect(field.props.maxLength).toBeUndefined();
     await fireEvent.changeText(field, 'a'.repeat(300));
-    expect(screen.getByText('280/280')).toBeTruthy();
-    expect(screen.getByLabelText('I am').props.value).toHaveLength(280);
+    expect(screen.queryByText('300/280')).toBeNull();
+    expect(screen.queryByText(/^\d+\/\d+$/)).toBeNull();
+    expect(screen.getByLabelText('I am').props.value).toHaveLength(300);
   });
 
   it('GROW-ManifestAdd-11 a recording that reaches 10 minutes stops, says so, and the file is kept', async () => {

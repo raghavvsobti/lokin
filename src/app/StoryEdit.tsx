@@ -8,7 +8,7 @@ import { useMemories } from '@/features/memories/store';
 import { useSquad } from '@/features/squad/store';
 import { DEFAULT_TAGS, deletableMedia, fromMemories, tagsInUse } from '@/features/stories/logic';
 import { DayPicker, MemoryPicker } from '@/features/stories/parts';
-import { MAX_BODY, MAX_TITLE, findStory, useStories, type StoryWhen } from '@/features/stories/store';
+import { findStory, useStories, type StoryWhen } from '@/features/stories/store';
 import { useDiscard } from '@/features/stash/parts';
 import { haptic } from '@/lib/haptics';
 import { pickMediaSome, removeMedia, type MediaRef } from '@/lib/media';
@@ -121,7 +121,7 @@ export default function StoryEdit() {
   };
 
   const addTag = () => {
-    const t = newTag.trim().slice(0, 30);
+    const t = newTag.trim();
     setNewTag('');
     setAdding(false);
     if (!t) return;
@@ -201,14 +201,14 @@ export default function StoryEdit() {
       <Nudge ref={boxTitle}>
         <Card padH={20} padV={16}>
           <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>Title</T>
-          <Field value={title} onChangeText={(s: string) => setTitle(s.slice(0, MAX_TITLE))} placeholder="The day we flew off a mountain" size={20} lh={26} accessibilityLabel="Title" style={{ minHeight: 44 }} />
+          <Field value={title} onChangeText={(s: string) => setTitle(s)} placeholder="The day we flew off a mountain" size={20} lh={26} accessibilityLabel="Title" style={{ minHeight: 44 }} />
           {tried && !title.trim() ? <T size={15} lh={20} w={700} color="danger" accessibilityLiveRegion="polite" style={{ marginTop: 8 }}>Give it a title.</T> : null}
         </Card>
       </Nudge>
       <Nudge ref={boxBody}>
         <Card padH={20} padV={16}>
           <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>Story</T>
-          <Field value={body} onChangeText={(s: string) => setBody(s.slice(0, MAX_BODY))} placeholder="Start anywhere. Who was there, what happened, how it felt." multiline size={18} lh={28} accessibilityLabel="Story" style={{ minHeight: 220 }} />
+          <Field value={body} onChangeText={(s: string) => setBody(s)} placeholder="Start anywhere. Who was there, what happened, how it felt." multiline size={18} lh={28} accessibilityLabel="Story" style={{ minHeight: 220 }} />
           {tried && !body.trim() ? <T size={15} lh={20} w={700} color="danger" accessibilityLiveRegion="polite" style={{ marginTop: 8 }}>Write the story first.</T> : null}
         </Card>
       </Nudge>
@@ -235,7 +235,7 @@ export default function StoryEdit() {
       ) : null}
       <Card padH={16} padV={14}>
         <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>Place</T>
-        <Field value={place} onChangeText={(s: string) => setPlace(s.slice(0, 120))} placeholder="Optional" accessibilityLabel="Place" style={{ minHeight: 44 }} />
+        <Field value={place} onChangeText={(s: string) => setPlace(s)} placeholder="Optional" accessibilityLabel="Place" style={{ minHeight: 44 }} />
       </Card>
       <Labeled label="Tags">
         <Chips options={tagChoices} values={tags} onToggle={(t) => setTags((l) => (l.includes(t) ? l.filter((x) => x !== t) : [...l, t]))} />

@@ -22,7 +22,6 @@ const FILTERS = ['All', ...AREAS] as const;
 type Filter = (typeof FILTERS)[number];
 const SLIDE_MS = 4000;
 const MAX_PICK = 20;
-const MAX_TITLE = 60;
 
 function Tile({ p, i, n, onOpen, onRemove }: { p: Picture; i: number; n: number; onOpen: () => void; onRemove: () => void }) {
   return (
@@ -145,7 +144,7 @@ export default function VisionBoard() {
 
   const saveDraft = async () => {
     if (!draft) return;
-    const title = draft.title.trim().slice(0, MAX_TITLE) || 'My dream';
+    const title = draft.title.trim() || 'My dream';
     const stored = await commitDraft(draft.id);
     const base = Math.max(-1, ...pictures.map((p) => p.sort)) + 1;
     store.addPictures(draft.refs.map((ref, i) => {
@@ -170,7 +169,7 @@ export default function VisionBoard() {
 
   const saveEdit = () => {
     if (!current) return;
-    store.editPicture(current.id, { title: edit.title.trim().slice(0, MAX_TITLE) || current.title, area: edit.area });
+    store.editPicture(current.id, { title: edit.title.trim() || current.title, area: edit.area });
     setOpen(null);
   };
 
@@ -208,7 +207,7 @@ export default function VisionBoard() {
       {draft ? (
         <Card>
           <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>{draft.refs.length === 1 ? 'New picture' : `${draft.refs.length} new pictures`}</T>
-          <Field value={draft.title} onChangeText={(t) => setDraft({ ...draft, title: t.slice(0, MAX_TITLE) })} placeholder="What is this dream?" size={22} lh={28} accessibilityLabel="What is this dream?" />
+          <Field value={draft.title} onChangeText={(t) => setDraft({ ...draft, title: t })} placeholder="What is this dream?" size={22} lh={28} accessibilityLabel="What is this dream?" />
           <View style={{ height: 12 }} />
           <Pills options={AREAS} value={draft.area} onChange={(a) => setDraft({ ...draft, area: a })} wrap />
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
@@ -232,7 +231,7 @@ export default function VisionBoard() {
       {shown.length ? <Btn label="Play slideshow" onPress={() => setShow(true)} /> : null}
 
       <Sheet open={!!current} title="Picture" onClose={() => setOpen(null)}>
-        <Field value={edit.title} onChangeText={(t) => setEdit({ ...edit, title: t.slice(0, MAX_TITLE) })} placeholder="Title" accessibilityLabel="Title" size={20} lh={26}
+        <Field value={edit.title} onChangeText={(t) => setEdit({ ...edit, title: t })} placeholder="Title" accessibilityLabel="Title" size={20} lh={26}
           style={{ minHeight: 44 }} />
         <Pills options={AREAS} value={edit.area} onChange={(a) => setEdit({ ...edit, area: a })} wrap />
         <Btn label="Save" onPress={saveEdit} />

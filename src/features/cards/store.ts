@@ -88,11 +88,10 @@ export type CardsActions = {
   setFilter: (deckId: string | null) => void;
 };
 
-/** A deck name is 1 to 40 characters and unique ignoring case among the same owner's decks (yours, or one kid's). */
+/** A deck name is not empty and unique ignoring case among the same owner's decks (yours, or one kid's). */
 export function deckNameError(name: string, decks: readonly Deck[], kidId: string | null = null): string | null {
   const n = name.trim();
   if (!n) return 'Add a deck name';
-  if (Array.from(n).length > 40) return 'Deck names are up to 40 characters';
   if (live(decks).some((d) => (d.kidId ?? null) === kidId && d.name.trim().toLowerCase() === n.toLowerCase())) return 'You already have that deck';
   return null;
 }

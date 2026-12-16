@@ -2,7 +2,7 @@ import { newId } from '@/lib/id';
 import { create, purgeTombstones, remove, touch, unremove } from '@/lib/record';
 import { dropSeedStep, persisted, type Migration } from '@/lib/store';
 import { addDays, dayKey, now, type Day, type Ms } from '@/lib/time';
-import { MAX_NAME, MAX_TOPIC, type PracticeLog, type Skill, type SkillNudge, type Topic } from './logic';
+import { type PracticeLog, type Skill, type SkillNudge, type Topic } from './logic';
 
 export type { PracticeLog, Skill, Topic } from './logic';
 
@@ -123,14 +123,14 @@ export const useGrow = persisted('grow', {
     return {
       addSkill: (name, targetHours, extra = {}) => {
         const s = create<Skill>({
-          name: name.trim().slice(0, MAX_NAME), targetHours, priorMinutes: 0, perWeek: Math.max(0, Math.round(extra.perWeek ?? 0)), nudge: extra.nudge ?? null,
+          name: name.trim(), targetHours, priorMinutes: 0, perWeek: Math.max(0, Math.round(extra.perWeek ?? 0)), nudge: extra.nudge ?? null,
         });
         set((d) => ({ skills: [...d.skills, s] }));
         return s.id;
       },
       editSkill: (id, patch) =>
         set((d) => ({
-          skills: d.skills.map((s) => (s.id === id ? touch(s, { ...patch, ...(patch.name !== undefined ? { name: patch.name.trim().slice(0, MAX_NAME) } : {}) }) : s)),
+          skills: d.skills.map((s) => (s.id === id ? touch(s, { ...patch, ...(patch.name !== undefined ? { name: patch.name.trim() } : {}) }) : s)),
         })),
       removeSkill: (id) => set((d) => ({ skills: purgeTombstones(d.skills.map((s) => (s.id === id ? remove(s) : s)), now()) })),
       restoreSkill: (id) => set((d) => ({ skills: d.skills.map((s) => (s.id === id ? unremove(s) : s)) })),
@@ -143,7 +143,7 @@ export const useGrow = persisted('grow', {
       restoreLog: (id) => set((d) => ({ logs: d.logs.map((l) => (l.id === id ? unremove(l) : l)) })),
       addTopic: (title, mins, extra = {}) => {
         const t = create<Topic>({
-          title: title.trim().slice(0, MAX_TOPIC), mins, link: extra.link?.trim() || null, note: extra.note?.trim() ?? '', learnedOn: null, learnedAt: null, sort: nextSort(),
+          title: title.trim(), mins, link: extra.link?.trim() || null, note: extra.note?.trim() ?? '', learnedOn: null, learnedAt: null, sort: nextSort(),
         });
         set((d) => ({ topics: [...d.topics, t] }));
         return t.id;
@@ -153,7 +153,7 @@ export const useGrow = persisted('grow', {
           topics: d.topics.map((t) =>
             t.id === id
               ? touch(t, {
-                  ...(patch.title !== undefined ? { title: patch.title.trim().slice(0, MAX_TOPIC) } : {}),
+                  ...(patch.title !== undefined ? { title: patch.title.trim() } : {}),
                   ...(patch.mins !== undefined ? { mins: patch.mins } : {}),
                   ...(patch.link !== undefined ? { link: patch.link?.trim() || null } : {}),
                   ...(patch.note !== undefined ? { note: patch.note.trim() } : {}),

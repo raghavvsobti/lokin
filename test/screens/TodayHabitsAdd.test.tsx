@@ -159,13 +159,13 @@ describe('HabitAdd', () => {
     expect(useHabits.getState().habits).toHaveLength(0);
   });
 
-  it('TODAY-HabitAdd-15 typing 9 characters in Short name keeps 8', async () => {
+  it('TODAY-HabitAdd-15 typing 9 characters in Short name keeps all 9', async () => {
     await renderScreen(<HabitAdd />);
     await fireEvent.changeText(screen.getByLabelText('Short name'), 'abcdefghi');
-    expect(screen.getByLabelText('Short name').props.value).toBe('abcdefgh');
+    expect(screen.getByLabelText('Short name').props.value).toBe('abcdefghi');
     await type('Gym');
     await save();
-    expect(useHabits.getState().habits[0].short).toBe('abcdefgh');
+    expect(useHabits.getState().habits[0].short).toBe('abcdefghi');
   });
 });
 

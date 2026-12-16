@@ -20,8 +20,6 @@ import { Btn, Checks, Chips, ConfirmSheet, Field, Group, Header, NameCard, NavBt
 /** Artboard: design/screens/HabitAdd.dc.html. Add and edit. */
 
 const PAUSE: readonly Exclude<Mode, 'Normal'>[] = ['Sick', 'Travel', 'Fasting', 'Holiday'];
-export const NAME_MAX = 40;
-export const SHORT_MAX = 8;
 const ALARM_CHOICES = ['No alarm', 'At start', '5 min before', '10 min before', '30 min before'] as const;
 type AlarmChoice = (typeof ALARM_CHOICES)[number];
 const OFFSET: Record<AlarmChoice, number | null> = { 'No alarm': null, 'At start': 0, '5 min before': 5, '10 min before': 10, '30 min before': 30 };
@@ -33,7 +31,7 @@ const CHOICE_OF = (l: HabitLink | null): LinkChoice => (l === 'zen' ? 'Zen mode'
 /** A new habit is 30 minutes long until the person says otherwise. */
 const NEW_SPAN = 30;
 
-const shortOf = (name: string) => name.trim().split(' ')[0].slice(0, SHORT_MAX);
+const shortOf = (name: string) => name.trim().split(' ')[0];
 
 export default function HabitAdd() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -88,9 +86,8 @@ export default function HabitAdd() {
   const history = h ? new Set(ticks.filter((t) => t.habitId === h.id && t.deletedAt === null).map((t) => t.day)).size : 0;
 
   const onName = (v: string) => {
-    const next = v.slice(0, NAME_MAX);
-    setName(next);
-    if (!shortTouched) setShort(shortOf(next));
+    setName(v);
+    if (!shortTouched) setShort(shortOf(v));
   };
   // Moving the start moves the end with it, so the habit keeps its length.
   const onStart = (v: number) => {
@@ -99,7 +96,7 @@ export default function HabitAdd() {
   };
   const save = async () => {
     if (!ok) return;
-    const p = { name: trimmed, short: (short.trim() || shortOf(trimmed)).slice(0, SHORT_MAX), time, days, pauseIn, counts, icon, end, link: LINK_OF[linkChoice] };
+    const p = { name: trimmed, short: short.trim() || shortOf(trimmed), time, days, pauseIn, counts, icon, end, link: LINK_OF[linkChoice] };
     let hid = id;
     if (h) update(h.id, p);
     else hid = add(p);
@@ -150,7 +147,7 @@ export default function HabitAdd() {
       <Group rows={[
         { lead: <Lead name="bell" />, title: 'Alarm', trail: h ? (alarm ? 'Edit' : 'Add') : choice, chevron: true,
           onPress: h ? () => go('AlarmEdit', alarm ? { id: alarm.id } : { habit: h.id }) : () => setPicking(true) },
-        { title: 'Short name', trail: <Field value={short} onChangeText={(v) => { setShortTouched(true); setShort(v.slice(0, SHORT_MAX)); }} accessibilityLabel="Short name" placeholder="Gym" style={{ minWidth: 80, minHeight: 44, textAlign: 'right' }} /> },
+        { title: 'Short name', trail: <Field value={short} onChangeText={(v) => { setShortTouched(true); setShort(v); }} accessibilityLabel="Short name" placeholder="Gym" style={{ minWidth: 80, minHeight: 44, textAlign: 'right' }} /> },
         { title: 'Pause in', trail: pauseIn.length ? PAUSE.filter((m) => pauseIn.includes(m)).join(', ') : 'Never', onPress: () => setShowPause((v) => !v) },
         { title: 'Counts toward day streak', trail: counts ? 'Yes' : 'No', onPress: () => setCounts((v) => !v) },
         { title: 'Icon', trail: icon, onPress: () => setIcon(ICONS[(ICONS.indexOf(icon) + 1) % ICONS.length]) },

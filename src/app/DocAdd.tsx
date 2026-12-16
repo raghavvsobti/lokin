@@ -181,7 +181,7 @@ export default function DocAdd() {
               </View>
               {editing?.file && keepFile && !source ? <Btn label="Remove file" kind="s" onPress={() => setKeepFile(false)} style={{ marginTop: 8 }} /> : null}
             </Card>
-            <Nudge ref={nameBox}><NameField label="Name" focusNonce={focusNonce} value={name} onChangeText={(t) => { setName(t); if (error) setError(null); }} placeholder="Passport" maxLength={60} error={error} hint={type === 'Ticket' && !route ? 'Add the route like DEL to BOM to get a boarding pass.' : carHint ?? undefined} /></Nudge>
+            <Nudge ref={nameBox}><NameField label="Name" focusNonce={focusNonce} value={name} onChangeText={(t) => { setName(t); if (error) setError(null); }} placeholder="Passport" error={error} hint={type === 'Ticket' && !route ? 'Add the route like DEL to BOM to get a boarding pass.' : carHint ?? undefined} /></Nudge>
             <Labeled label="Type">
               <Pills options={DOC_TYPES} value={type} onChange={pickType} />
             </Labeled>

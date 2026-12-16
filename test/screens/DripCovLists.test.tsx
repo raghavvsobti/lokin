@@ -198,13 +198,13 @@ describe('ListAdd', () => {
     expect(screen.queryByLabelText('Photo, Added')).toBeNull();
   });
 
-  it('DRIP-ListAdd-14 a 200 character name is capped at 80', async () => {
+  it('DRIP-ListAdd-14 a 200 character name is kept whole', async () => {
     await renderScreen(<ListAdd />);
-    expect(screen.getByLabelText('Item').props.maxLength).toBe(80);
+    expect(screen.getByLabelText('Item').props.maxLength).toBeUndefined();
     await fireEvent.changeText(screen.getByLabelText('Item'), 'x'.repeat(200));
     await fireEvent.press(screen.getByLabelText('Save'));
     await act(async () => {});
-    expect(useLists.getState().shop[0].name).toHaveLength(80);
+    expect(useLists.getState().shop[0].name).toHaveLength(200);
   });
 
   it('DRIP-ListAdd-15 pressing Save twice quickly adds one item', async () => {

@@ -6,7 +6,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { clockOf } from '@/features/manifest/logic';
 import { NotHere } from '@/features/manifest/parts';
 import { audio } from '@/features/zen/audio';
-import { fileError, goalFor, GOAL_MAX, GOAL_MIN, GOAL_STEP, KINDS, MAX_NAME, nameFromFile, reminderLine, sizeLabel, type Kind } from '@/features/zen/logic';
+import { fileError, goalFor, GOAL_MAX, GOAL_MIN, GOAL_STEP, KINDS, nameFromFile, reminderLine, sizeLabel, type Kind } from '@/features/zen/logic';
 import { useZen } from '@/features/zen/store';
 import { formatTime } from '@/lib/format';
 import { commitDraft, discardDraft, mediaExists, pickAudio, removeMedia, uriOf, type MediaFail, type MediaRef } from '@/lib/media';
@@ -110,7 +110,7 @@ export default function MeditateAdd() {
     const st = useZen.getState();
     let media = file;
     if (fresh) media = (await commitDraft(draftId))[fresh.id] ?? fresh;
-    const fields = { name: name.trim().slice(0, MAX_NAME), kind, fade, secs, media, origin, bytes: media.bytes };
+    const fields = { name: name.trim(), kind, fade, secs, media, origin, bytes: media.bytes };
     if (existing) {
       const old = existing.media;
       st.editSession(existing.id, { ...fields, missing: false });
@@ -160,7 +160,7 @@ export default function MeditateAdd() {
 
       <Nudge ref={nameBox} testID="name-box"><Card padH={20} padV={16}>
         <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>Name</T>
-        <Field value={name} onChangeText={(s) => { setName(s.slice(0, MAX_NAME)); setError(''); }} placeholder="Morning calm" size={22} lh={32} accessibilityLabel="Name" maxLength={MAX_NAME} />
+        <Field value={name} onChangeText={(s) => { setName(s); setError(''); }} placeholder="Morning calm" size={22} lh={32} accessibilityLabel="Name" />
         {duplicate ? <T size={14} lh={19} color="sub" style={{ marginTop: 6 }}>You already have a session with this name</T> : null}
       </Card></Nudge>
       {err('name')}

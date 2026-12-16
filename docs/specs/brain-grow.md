@@ -490,7 +490,7 @@ type Recording = {
   10. Title: editable "Short name" field, hidden under "More" (default derived). Name max 60.
   11. "Count today" toggle appears when creating after some of today's times have passed.
   12. Accessibility: field has label "I am", mic buttons have labels "Start recording" and "Stop recording, 0:12 so far" (live region off, updated each 5 s). Buttons 44 pt minimum. Time rows read "6:30 am, morning, double tap to change". Remove reads "Remove 6:30 am".
-  13. Edge cases: 500 character statement (limit 280 with counter), emoji, RTL, pasted text with line breaks (collapse to spaces), recording while a call comes in (stops and keeps the partial), recording with low storage (check free space before record, minimum 50 MB), app killed while recording (partial file is orphaned and swept at next launch), permission revoked in settings mid-session, edit of an item that was deleted on another device (P2) shows "This was deleted".
+  13. Edge cases: 500 character statement (no limit, no counter), emoji, RTL, pasted text with line breaks (collapse to spaces), recording while a call comes in (stops and keeps the partial), recording with low storage (check free space before record, minimum 50 MB), app killed while recording (partial file is orphaned and swept at next launch), permission revoked in settings mid-session, edit of an item that was deleted on another device (P2) shows "This was deleted".
   14. Offline: fully local.
 - Data model: writes `Manifestation`, `Slot`, `Recording` (see above). Staged picture links:
 
@@ -514,7 +514,7 @@ type DraftManifestation = Omit<Manifestation, 'createdAt' | 'updatedAt' | 'delet
 | GROW-ManifestAdd-06 | P1 | component | A time row | Tap it | Native time picker opens. Picking 1:15 pm updates the row. No stepper buttons exist |
 | GROW-ManifestAdd-07 | P1 | unit | Statement "I am calm" and "calm" | Normalise | Both give "I am calm" |
 | GROW-ManifestAdd-08 | P1 | unit | Title from "strong, calm." | `titleFrom` | "Strong, calm" |
-| GROW-ManifestAdd-09 | P1 | component | Statement of 300 characters | Type | Counter shows 280 limit and blocks more |
+| GROW-ManifestAdd-09 | P1 | component | Statement of 300 characters | Type | Kept whole, no counter, no limit |
 | GROW-ManifestAdd-10 | P1 | component | Microphone denied | Tap Record | "Microphone is off" and an "Open settings" button |
 | GROW-ManifestAdd-11 | P1 | component | Recording | Reach 10 min | Stops, note shows, file kept |
 | GROW-ManifestAdd-12 | P1 | component | Existing recording | Tap Record | Confirm "Replace your recording?". Old file kept until Save |
@@ -874,7 +874,7 @@ type ZenDraft = {
 | GROW-MeditateAdd-14 | P1 | component | Edits made | Cancel | Discard confirm. Discard deletes the temp copy |
 | GROW-MeditateAdd-15 | P1 | component | Duplicate name | Save | Soft warning, save still works |
 | GROW-MeditateAdd-16 | P1 | unit | Low storage (mock) | Pick a 100 MB file | "Not enough space" |
-| GROW-MeditateAdd-17 | P1 | component | Name 200 characters | Render | Limited to 60 by the field. Existing long names wrap |
+| GROW-MeditateAdd-17 | P1 | component | Name 200 characters | Render | Kept whole, no limit. Long names wrap |
 | GROW-MeditateAdd-18 | P1 | component | Screen reader | Traverse | Labels as in requirement 9 |
 | GROW-MeditateAdd-19 | P1 | e2e (Maestro) | Device | Pick a file, Save, reboot app | Session plays from the document dir |
 | GROW-MeditateAdd-20 | P1 | e2e (Playwright) | Web | Choose a fixture mp3 through the file input, Save | Row in Meditate after reload |

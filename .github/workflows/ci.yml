@@ -266,6 +266,32 @@ jobs:
           done
           exit 1
 
+  # Over the air. Every push to main without "apk" in the message publishes the JavaScript as an
+  # update. The runtime version is a fingerprint of the native parts, so an update only reaches APKs
+  # built from the same native code. A change that needs a new APK lands on no phone until one is built.
+  ota:
+    if: github.event_name == 'push' && !contains(github.event.head_commit.message, 'apk')
+    needs: check
+    runs-on: ubuntu-latest
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EXPO_PUBLIC_API_URL: ${{ vars.API_URL }}
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Publish the update
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then echo "OTA SKIPPED: no EXPO_TOKEN secret"; exit 0; fi
+          echo "RUNTIME $(npx expo-updates runtimeversion:resolve --platform android 2>/dev/null | tail -1)"
+          npx --yes eas-cli@latest update --branch production --platform android --non-interactive \
+            --message "$(git log -1 --pretty=%s | head -c 200)"
+          echo "OTA PUBLISHED"
+
   e2e-android:
     needs: apk
     if: contains(github.event.head_commit.message, 'maestro')

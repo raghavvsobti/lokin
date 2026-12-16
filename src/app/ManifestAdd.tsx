@@ -5,7 +5,7 @@ import { Linking, Pressable, View } from 'react-native';
 
 import { ART } from '@/features/manifest/art';
 import {
-  MAX_SLOTS, MAX_STATEMENT, MAX_TITLE, MODES, bodyOf, clockOf, countsFromFor, defaultTime, hasPassedSlot, partOfDay, statementOf, suggestTime, titleFrom,
+  MAX_SLOTS, MODES, bodyOf, clockOf, countsFromFor, defaultTime, hasPassedSlot, partOfDay, statementOf, suggestTime, titleFrom,
   type Manifestation, type Mode, type Recording, type Slot,
 } from '@/features/manifest/logic';
 import { NotHere } from '@/features/manifest/parts';
@@ -193,7 +193,7 @@ export default function ManifestAdd() {
     const store = useManifest.getState();
     const statement = statementOf(text);
     const sorted = [...slots].sort((a, b) => a.minutes - b.minutes);
-    const manual = title.trim().slice(0, MAX_TITLE);
+    const manual = title.trim();
 
     let recordingId: string | null = existing?.recordingId ?? null;
     let oldRecording: Recording | undefined;
@@ -245,9 +245,8 @@ export default function ManifestAdd() {
         onBack={() => (changed || recording ? setConfirm('discard') : void discard())} right={<NavBtn label="Save" onPress={() => void onSave()} />} />}>
       <Nudge ref={bodyBox}><Hero bg={HERO.sky} pad={0} style={{ paddingHorizontal: 20, paddingVertical: 16 }}>
         <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>I am</T>
-        <Field value={body} onChangeText={(s) => { setBody(s.slice(0, MAX_STATEMENT)); setError(''); }} placeholder={placeholder} size={22} lh={32} multiline maxLength={MAX_STATEMENT}
+        <Field value={body} onChangeText={(s) => { setBody(s); setError(''); }} placeholder={placeholder} size={22} lh={32} multiline
           accessibilityLabel="I am" style={{ minHeight: 64 }} />
-        <T size={14} lh={19} color="sub" style={{ marginTop: 6, textAlign: 'right' }}>{`${body.length}/${MAX_STATEMENT}`}</T>
       </Hero></Nudge>
       {line('body')}
 
@@ -325,7 +324,7 @@ export default function ManifestAdd() {
       {more ? (
         <Card padH={16} padV={14}>
           <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>Short name</T>
-          <Field value={title} onChangeText={(s) => setTitle(s.slice(0, MAX_TITLE))} placeholder={titleFrom(body) || 'Shown in lists'} maxLength={MAX_TITLE} accessibilityLabel="Short name" />
+          <Field value={title} onChangeText={(s) => setTitle(s)} placeholder={titleFrom(body) || 'Shown in lists'} accessibilityLabel="Short name" />
         </Card>
       ) : null}
 

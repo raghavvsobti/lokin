@@ -17,7 +17,6 @@ import { Btn, ConfirmSheet, EmptyState, Field, Header, Nudge, Pills, refuse, Scr
 /** Artboard: design/screens/ListAdd.dc.html */
 
 const SEGS: readonly ListSeg[] = ['Shopping', 'Wishlist'];
-const NAME_MAX = 80;
 const NEW_AISLE = '__new__';
 
 export default function ListAdd() {
@@ -88,7 +87,7 @@ export default function ListAdd() {
     if (saving.current) return;
     saving.current = true;
     try {
-      const n = name.trim().slice(0, NAME_MAX);
+      const n = name.trim();
       const lk = w ? cleanLink(link) : { link: '', error: null };
       const committed = await commitDraft(draftId);
       const ph = photo ? committed[photo.id] ?? photo : null;
@@ -130,7 +129,7 @@ export default function ListAdd() {
   return (
     <Screen tab="stuff" gap={12} header={<Header title="Add to list" back={{ label: 'Cancel', to: 'Lists' }} onBack={ask} right={<HeadBtn label="Save" onPress={save} />} />}>
       {!editing ? <Seg options={SEGS} value={seg} onChange={setSeg} /> : null}
-      <Nudge ref={nameBox}><NameField label="Item" value={name} onChangeText={(s) => { setDirty(true); setName(s); if (error) setError(null); }} placeholder={w ? 'Running shoes' : 'Milk'} size={26} lh={32} lines={2} maxLength={NAME_MAX} error={error} focusNonce={nonce} /></Nudge>
+      <Nudge ref={nameBox}><NameField label="Item" value={name} onChangeText={(s) => { setDirty(true); setName(s); if (error) setError(null); }} placeholder={w ? 'Running shoes' : 'Milk'} size={26} lh={32} lines={2} error={error} focusNonce={nonce} /></Nudge>
       {suggestions.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {suggestions.map((s) => (
@@ -157,7 +156,7 @@ export default function ListAdd() {
           <ValueRow title="Aisle" value={aisle} onPress={() => setAisleOpen(true)} chevron />
         )}
         <ValueRow title="Photo" value={photo ? 'Added' : 'Add'} onPress={() => setPhotoOpen(true)} chevron />
-        <InputRow title="Note" value={note} onChangeText={mark(setNote)} placeholder={w ? 'Size 9' : 'Full cream'} maxLength={120} />
+        <InputRow title="Note" value={note} onChangeText={mark(setNote)} placeholder={w ? 'Size 9' : 'Full cream'} />
       </RowsCard></Nudge>
       {linkError ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" accessibilityRole="alert">{linkError}</T> : null}
       {problem ? <T size={14} lh={19} color="danger" accessibilityRole="alert">{problem}</T> : null}
@@ -166,7 +165,7 @@ export default function ListAdd() {
         onPick={(v) => { if (v === NEW_AISLE) setTimeout(() => setNewAisle(' '), 0); else { setDirty(true); setAisle(v); } }} onClose={() => setAisleOpen(false)} />
       <Sheet open={newAisle !== ''} onClose={() => setNewAisle('')} title="New aisle">
         <View style={{ gap: 10 }}>
-          <Field value={newAisle.trimStart()} onChangeText={setNewAisle} placeholder="Pharmacy" maxLength={24} autoFocus accessibilityLabel="New aisle" style={{ minHeight: 44 }} />
+          <Field value={newAisle.trimStart()} onChangeText={setNewAisle} placeholder="Pharmacy" autoFocus accessibilityLabel="New aisle" style={{ minHeight: 44 }} />
           <Btn label="Add aisle" onPress={() => { const t = newAisle.trim(); if (t) { useLists.getState().addAisle(t); setAisle(t); setDirty(true); } setNewAisle(''); }} />
         </View>
       </Sheet>

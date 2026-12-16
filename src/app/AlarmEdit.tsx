@@ -28,7 +28,7 @@ export default function AlarmEdit() {
   const [a, setA] = useState<NewAlarm>(() => {
     if (stored) { const { id: _i, createdAt: _c, updatedAt: _u, deletedAt: _d, ...rest } = stored; return rest; }
     if (habit) return newAlarm({ label: habit.name, timeMin: habit.time, days: [...habit.days], habitId: habit.id, ping: 'habit', to: 'Main' });
-    return newAlarm(preLabel ? { label: preLabel.slice(0, 40) } : {});
+    return newAlarm(preLabel ? { label: preLabel } : {});
   });
   const [error, setError] = useState<string | null>(null);
   const [madeId, setMadeId] = useState<string | undefined>(undefined);
@@ -91,7 +91,7 @@ export default function AlarmEdit() {
 
   return (
     <Screen tab="today" gap={12} header={<Header title={stored || habit ? a.label || 'Alarm' : 'New alarm'} sub={sum} back={{ label: 'Wake-up calls', to: 'Alarms' }} onBack={cancel} right={<NavBtn label="Save" onPress={ok ? () => { void save(); } : refuseSave} />} />}>
-      <NameCard label="Alarm" value={a.label} onChangeText={(v) => set({ label: v.slice(0, 40) })} placeholder="Wake up" bg={HERO.pop} multiline={false} />
+      <NameCard label="Alarm" value={a.label} onChangeText={(v) => set({ label: v })} placeholder="Wake up" bg={HERO.pop} multiline={false} />
       {interval ? (
         <>
           <TimeField label="Start" value={a.timeMin} onChange={(m) => set({ timeMin: m })} minuteStep={5} />

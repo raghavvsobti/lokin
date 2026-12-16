@@ -172,7 +172,7 @@ describe('search', () => {
   it('SQUAD-Notes-11 tags normalise to lower case with no hash or spaces', () => {
     expect(['Work', ' work ', '#work', '##Work'].map(normTag)).toEqual(['work', 'work', 'work', 'work']);
     expect(normTag('Side project')).toBe('side-project');
-    expect(normTag('x'.repeat(40))).toHaveLength(30);
+    expect(normTag('x'.repeat(40))).toHaveLength(40);
   });
 });
 

@@ -23,7 +23,7 @@ export type OnboardingState = {
 
 /** Everything lokin remembers about the person and the phone, in one record (D24). */
 export type SettingsData = {
-  /** '' by default, 1 to 40 characters when set. */
+  /** '' by default, at least 1 character when set. No upper limit. */
   name: string;
   /** 'cloud' is signed in to a lokin account (email or Google) and syncing. */
   mode: 'none' | 'local' | 'google' | 'cloud';
@@ -172,7 +172,7 @@ const name: Check<string> = (v) => {
   // eslint-disable-next-line no-control-regex
   const clean = v.replace(/[\u0000-\u001f\u007f-\u009f]/g, '').trim();
   const len = Array.from(clean).length;
-  return len >= 1 && len <= 40 ? clean : BAD;
+  return len >= 1 ? clean : BAD;
 };
 
 const CHECKS: { [K in keyof SettingsData]: Check<SettingsData[K]> } = {

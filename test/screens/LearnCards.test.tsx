@@ -243,10 +243,10 @@ describe('CardAdd', () => {
     await fireEvent.press(screen.getByText('Undo'));
     expect(useCards.getState().cards[0].deletedAt).toBeNull();
   });
-  it('LEARN-CardAdd-14 a front is capped at 500 characters', async () => {
+  it('LEARN-CardAdd-14 a front has no length limit', async () => {
     await renderScreen(<CardAdd />);
     await fireEvent.changeText(screen.getByLabelText('Front'), 'x'.repeat(600));
-    expect(screen.getByLabelText('Front').props.value).toHaveLength(500);
+    expect(screen.getByLabelText('Front').props.value).toHaveLength(600);
   });
   it('LEARN-CardAdd-16 there is no Read it aloud row before speech ships', async () => {
     await renderScreen(<CardAdd />);

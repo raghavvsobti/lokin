@@ -176,6 +176,23 @@
           "instagram"
         ]
       }
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/285f8e04-835c-483d-b331-d1d126292841",
+      "enabled": true,
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0,
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "285f8e04-835c-483d-b331-d1d126292841"
+      }
     }
   }
 }

@@ -197,8 +197,8 @@ type CardReview = Base & {
   - Cancel with typed text discards silently.
 - Spec for real behaviour:
   1. Entry. Opens from Brain plus button and from the card list. Route param `id` turns it into edit mode with title "Edit card" and a "Delete card" button below the form.
-  2. Deck row. Tapping opens a sheet listing existing decks plus "New deck". New deck asks for a name (1 to 40 chars, unique ignoring case). Default deck is the last used, or the first deck, or none. With no decks the sheet opens automatically on first Save.
-  3. Validation. Front and back must be non-empty after trim, max 500 chars each. Inline message under the field: "Add a front" or "Add a back". Haptic warn.
+  2. Deck row. Tapping opens a sheet listing existing decks plus "New deck". New deck asks for a name (any length, unique ignoring case). Default deck is the last used, or the first deck, or none. With no decks the sheet opens automatically on first Save.
+  3. Validation. Front and back must be non-empty after trim, no length limit. Inline message under the field: "Add a front" or "Add a back". Haptic warn.
   4. Save returns with `back('Cards')`. "Save and add another" clears front, back, picture and keeps deck, then focuses Front. A toast reads "Saved".
   5. Picture. On tap, request media permission through the picker. If denied, show "Photos are off for lokin" with a button "Open settings". The chosen image is resized to max 1024 px and copied into `documentDirectory/brain/cards/<id>.jpg`. A "Remove" action appears on the trail.
   6. Read it aloud row. Hidden until speech ships (P3). Then default off, and saved per card. Row label unchanged.
@@ -207,7 +207,7 @@ type CardReview = Base & {
   9. Card list. A group "All cards" under Cards lists cards by deck, newest first, with search. Swipe or menu offers Edit and Delete with undo. It is a bottom sheet on the Cards screen, not a new route.
   10. Offline. Fully offline.
   11. Limits. 20,000 cards per account soft cap. At the cap show "That is a lot of cards. Delete some first."
-  12. Long text. Front and back fields grow to 6 lines, then scroll. Nothing truncates.
+  12. Long text. Front and back fields grow with the text. Nothing truncates.
   13. Accessibility. Labels "Front", "Back", "Deck", "Picture". Save button 44 high. Error text is announced.
 - Data model: `FlashCard` and `Deck` from Cards.
 - Dependencies: expo-image-picker, expo-image-manipulator, expo-file-system, expo-speech (P3).
@@ -228,7 +228,7 @@ type CardReview = Base & {
 | LEARN-CardAdd-11 | P1 | unit | Picture chosen | Save | Stored URI starts with documentDirectory and file exists |
 | LEARN-CardAdd-12 | P1 | e2e (Maestro) | Photos permission denied | Tap Picture | "Photos are off for lokin" and Open settings button show |
 | LEARN-CardAdd-13 | P1 | component | Edit mode id | Delete card | Card `deletedAt` set, undo toast shows, Undo clears it |
-| LEARN-CardAdd-14 | P1 | component | 600 chars in front | Type | Capped at 500 |
+| LEARN-CardAdd-14 | P1 | component | 600 chars in front | Type | Kept whole, no limit |
 | LEARN-CardAdd-15 | P1 | e2e (Playwright) | Web export | Create deck, add card, open Brain | The card is the hero |
 | LEARN-CardAdd-16 | P1 | component | Read-aloud row | Render before P3 | Row absent |
 | LEARN-CardAdd-17 | P3 | component | Speech available | Toggle on and save | Card `readAloud` true |
@@ -477,7 +477,7 @@ type WordCache = Base & {
   9. Photo. Pick with permission handling as in CardAdd 5. Copy into `documentDirectory/brain/journal/<day>.jpg`. Remove action. Caption under the photo area: "Photos stay on this phone". If the file is missing: placeholder "Photo missing".
   10. Privacy note, one line under the question: "Only you see this. Promise." In P2 add "Text syncs encrypted. Photos stay here." once sync exists.
   11. Edge: midnight rollover while the screen is open. The form keeps the date it opened with and a banner says "It is a new day. Open today's page" with a button.
-  12. Edge: very long text (20,000 chars) stays smooth. The field scrolls. Hard cap 20,000 with message "That is a long page. Start a new one tomorrow."
+  12. Edge: very long text (20,000 chars) stays smooth. The field scrolls. No limit on length and no message.
   13. Edge: two quick saves. Last write wins per record (`updatedAt`).
   14. Edge: time zone change. The page belongs to the local day when it was started. Moving zones does not move it.
   15. Accessibility. Question is the field label. Mood Seg options are radio buttons with labels "Good", "Okay", "Low". Save is 44 high.
@@ -517,7 +517,7 @@ type JournalEntry = Base & {
 | LEARN-Journal-15 | P1 | component | Past midnight with screen open | AppState active | Banner "It is a new day" shows |
 | LEARN-Journal-16 | P1 | unit | Photo chosen | Save | URI in documentDirectory |
 | LEARN-Journal-17 | P1 | component | Photo file deleted | Render | Placeholder "Photo missing" |
-| LEARN-Journal-18 | P1 | component | 20,001 chars pasted | Type | Capped with message |
+| LEARN-Journal-18 | P1 | component | 20,001 chars pasted | Type | Kept whole, no message |
 | LEARN-Journal-19 | P1 | e2e (Playwright) | Web | Write, reload | Text persists |
 | LEARN-Journal-20 | P1 | e2e (Maestro) | Photos denied | Add photo | Settings prompt shows |
 | LEARN-Journal-21 | P1 | component | Screen reader | Focus mood Seg | Options announced as radio with state |
@@ -672,7 +672,7 @@ type GoalLog = Base & { goalId: string, day: string, delta: number }
   - Placeholders carry the run, guitar and book samples (`GoalAdd.tsx:18-22`). Fine as hints but the Book hint says "280".
 - Spec for real behaviour:
   1. Kinds. Goal, Skill, Book via the existing Seg. Add mode only. Edit mode hides it.
-  2. Goal fields: name (required, 1 to 80), Area (sheet: Body, Soul, Me), Target (number > 0, decimals allowed up to 2) and Unit (free text, 12 chars, optional), Progress source (Manual, a habit from the habits list, or Books), By (date picker, optional, not before today in add mode), Next step (optional), Nudge me (optional, a time picker plus day chips Mon to Sun, default every day).
+  2. Goal fields: name (required, any length), Area (sheet: Body, Soul, Me), Target (number > 0, decimals allowed up to 2) and Unit (free text, optional), Progress source (Manual, a habit from the habits list, or Books), By (date picker, optional, not before today in add mode), Next step (optional), Nudge me (optional, a time picker plus day chips Mon to Sun, default every day).
   3. Skill fields. Name, Target hours, Practice per week. Save writes to the Grow skill store through `grow.addSkill({name, targetHours, perWeek, nudge})` and not into Goals. Contract: Grow group exposes that action.
   4. Book fields. Title (required), Pages (required, 1 to 5,000, no silent default), Finish by (date picker, optional), Pages per day (derived and shown read-only when Finish by is set: `ceil(pagesLeft/daysLeft)`), Nudge me (time).
   5. Validation. Inline messages: "Add a name", "Target must be above 0", "Pages must be 1 to 5,000", "Pick a date from today". Save stays enabled and shows the first error and focuses the field.

@@ -13,7 +13,7 @@ async function begin(s: Session): Promise<CloudUser> {
   // A new account starts from this phone's data; the first sync merges it with the account's.
   saveCloud({ user: s.user, meta: {}, lastSyncAt: null, error: null });
   const cur = useSettings.getState();
-  setSettings({ mode: 'cloud', name: cur.name || s.user.name.slice(0, 40), createdAt: cur.createdAt ?? now() });
+  setSettings({ mode: 'cloud', name: cur.name || s.user.name, createdAt: cur.createdAt ?? now() });
   await syncNow();
   return s.user;
 }

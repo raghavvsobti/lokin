@@ -70,7 +70,7 @@ describe('private store', () => {
     const t = s.addTracker({ name: '  Vaping   today ', icon: 'leaf', goal: 'cut', weeklyLimit: 99 });
     expect(t).toMatchObject({ name: 'Vaping today', icon: 'leaf', goal: 'cut', weeklyLimit: 14, archived: false });
     expect(s.addTracker({ name: 'x'.repeat(50), icon: 'dot', goal: 'track', weeklyLimit: 0 })).toMatchObject({ weeklyLimit: 1 });
-    expect(usePrivate.getState().trackers.find((x) => x.id !== t.id && x.name.length > 3 && x.id !== DEFAULT_ID)!.name).toHaveLength(30);
+    expect(usePrivate.getState().trackers.find((x) => x.id !== t.id && x.name.length > 3 && x.id !== DEFAULT_ID)!.name).toHaveLength(50);
     usePrivate.getState().editTracker(t.id, { name: 'Sugar', icon: 'candy', weeklyLimit: 5 });
     expect(usePrivate.getState().trackers.find((x) => x.id === t.id)).toMatchObject({ name: 'Sugar', icon: 'candy', weeklyLimit: 5 });
     usePrivate.getState().editTracker(t.id, { name: '   ' });

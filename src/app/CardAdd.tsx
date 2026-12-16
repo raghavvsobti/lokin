@@ -14,13 +14,11 @@ import { Linking } from 'react-native';
 
 /** Artboard: design/screens/CardAdd.dc.html. Doubles as the edit screen: CardAdd?id=... */
 
-const MAX = 500;
-
 function Side({ label, bg, value, onChange, placeholder, error }: { label: string; bg: string; value: string; onChange: (s: string) => void; placeholder: string; error?: string }) {
   return (
     <Hero bg={bg} pad={0} style={{ paddingHorizontal: 20, paddingVertical: 16 }}>
       <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>{label}</T>
-      <Field value={value} onChangeText={(s: string) => onChange(Array.from(s).slice(0, MAX).join(''))} placeholder={placeholder} size={22} lh={32} multiline accessibilityLabel={label} style={{ maxHeight: 6 * 32 }} />
+      <Field value={value} onChangeText={(s: string) => onChange(s)} placeholder={placeholder} size={22} lh={32} multiline accessibilityLabel={label} />
       {error ? <T size={15} lh={20} w={700} color="danger" accessibilityLiveRegion="polite" style={{ marginTop: 8, alignSelf: 'flex-start', backgroundColor: '#fbf8f1', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 2, overflow: 'hidden' }}>{error}</T> : null}
     </Hero>
   );
@@ -159,7 +157,7 @@ export default function CardAdd() {
           </Pressable>
         ))}
         <View style={{ minHeight: 48, paddingHorizontal: 16, borderRadius: 16, backgroundColor: c.fill, justifyContent: 'center' }}>
-          <Field value={newDeck} onChangeText={(s) => { setNewDeck(s); setDeckErr(''); }} placeholder="New deck" accessibilityLabel="New deck" maxLength={40} />
+          <Field value={newDeck} onChangeText={(s) => { setNewDeck(s); setDeckErr(''); }} placeholder="New deck" accessibilityLabel="New deck" />
         </View>
         {deckErr ? <T size={15} lh={20} w={600} accessibilityLiveRegion="polite">{deckErr}</T> : null}
         <Btn label="Make deck" onPress={createDeck} />

@@ -102,9 +102,9 @@ export function subOf(n: Note, gallery = false, atts: readonly Attachment[] = []
   return 'No more text';
 }
 
-/** `Milk, Eggs` style tags: lower case, no leading #, spaces become hyphens, at most 30 characters. */
+/** `Milk, Eggs` style tags: lower case, no leading #, spaces become hyphens. */
 export function normTag(raw: string): string {
-  return raw.trim().replace(/^#+/, '').trim().toLowerCase().replace(/\s+/g, '-').slice(0, 30).replace(/-+$/, '');
+  return raw.trim().replace(/^#+/, '').trim().toLowerCase().replace(/\s+/g, '-').replace(/-+$/, '');
 }
 
 /** Tags used by live notes, most used first, ties by name. */

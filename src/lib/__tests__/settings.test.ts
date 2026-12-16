@@ -51,7 +51,7 @@ describe('settings', () => {
     (global as { __DEV__?: boolean }).__DEV__ = false;
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
-      setSettings({ name: 'x'.repeat(41) });
+      setSettings({ name: '   ' });
       setSettings({ quietFromMin: 1440 });
       setSettings({ currency: 'rupee' });
       expect(warn).toHaveBeenCalledTimes(3);

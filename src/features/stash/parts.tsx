@@ -82,10 +82,10 @@ export function ValueRow({ title, value, onPress, icon, first, chevron, bold, ch
 }
 
 /** Row with an inline text input on the right (Brand, Note, Link). */
-export function InputRow({ title, value, onChangeText, placeholder, first, maxLength }: { title: string; value: string; onChangeText: (s: string) => void; placeholder: string; first?: boolean; maxLength?: number }) {
+export function InputRow({ title, value, onChangeText, placeholder, first }: { title: string; value: string; onChangeText: (s: string) => void; placeholder: string; first?: boolean }) {
   return (
     <ValueRow title={title} first={first}>
-      <Field value={value} onChangeText={onChangeText} placeholder={placeholder} size={15} lh={20} maxLength={maxLength} accessibilityLabel={title}
+      <Field value={value} onChangeText={onChangeText} placeholder={placeholder} size={15} lh={20} accessibilityLabel={title}
         style={{ flexGrow: 1, flexBasis: 120, minHeight: 44, textAlign: 'right', paddingVertical: 12, marginVertical: -4 }} />
     </ValueRow>
   );
@@ -115,12 +115,11 @@ export function SwitchRow({ title, sub, on, onChange, first }: { title: string; 
 /* ---------- inputs ---------- */
 
 /** Card with a label over a big text input. Canvas `namec()`. An error line shows under it. */
-export function NameField({ label, value, onChangeText, placeholder, size = 22, lh = 32, lines = 1, error, maxLength, focusNonce = 0, hint }: { label: string; value: string; onChangeText: (s: string) => void; placeholder?: string; size?: number; lh?: number; lines?: number; error?: string | null; maxLength?: number; focusNonce?: number; hint?: string }) {
+export function NameField({ label, value, onChangeText, placeholder, size = 22, lh = 32, lines = 1, error, focusNonce = 0, hint }: { label: string; value: string; onChangeText: (s: string) => void; placeholder?: string; size?: number; lh?: number; lines?: number; error?: string | null; focusNonce?: number; hint?: string }) {
   return (
     <Card padH={20} padV={16}>
       <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>{label}</T>
-      <Field key={focusNonce} autoFocus={focusNonce > 0} value={value} onChangeText={onChangeText} placeholder={placeholder} size={size} lh={lh} multiline maxLength={maxLength} accessibilityLabel={label} accessibilityHint={error ?? hint} style={{ minHeight: lh * lines }} />
-      {maxLength && value.length >= maxLength - 10 ? <T size={13} lh={18} color="sub">{value.length} of {maxLength}</T> : null}
+      <Field key={focusNonce} autoFocus={focusNonce > 0} value={value} onChangeText={onChangeText} placeholder={placeholder} size={size} lh={lh} multiline accessibilityLabel={label} accessibilityHint={error ?? hint} style={{ minHeight: lh * lines }} />
       {error ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" accessibilityRole="alert" style={{ marginTop: 6 }}>{error}</T> : null}
       {hint && !error ? <T size={14} lh={19} color="sub" style={{ marginTop: 6 }}>{hint}</T> : null}
     </Card>

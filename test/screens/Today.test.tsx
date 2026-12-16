@@ -188,10 +188,10 @@ describe('Brief', () => {
 });
 
 describe('HabitAdd', () => {
-  it('TODAY-HabitAdd-02 the name is capped at 40 characters', async () => {
+  it('TODAY-HabitAdd-02 the name has no length limit', async () => {
     await renderScreen(<HabitAdd />);
     await fireEvent.changeText(screen.getByLabelText('Habit'), 'x'.repeat(50));
-    expect(screen.getByLabelText('Habit').props.value).toHaveLength(40);
+    expect(screen.getByLabelText('Habit').props.value).toHaveLength(50);
   });
   it('TODAY-HabitAdd-04 a duplicate name warns', async () => {
     addHabit('Gym', 420);

@@ -20,7 +20,6 @@ import { Btn, Card, Check, Chips, ConfirmSheet, DateField, EmptyState, Field, Gr
 /** Artboard: design/screens/TodoEdit.dc.html. Task detail with steps; also the new-task screen. */
 
 const ESTIMATES = [10, 15, 30, 45, 60, 120] as const;
-const TITLE_MAX = 120;
 
 type Draft = { title: string; project: string; estimateMin: number | null; due: Day | null; priority: Priority; main: boolean; steps: Step[] };
 const blank = (title = ''): Draft => ({ title, project: '', estimateMin: null, due: null, priority: 'Medium', main: false, steps: [] });
@@ -155,7 +154,7 @@ export default function TodoEdit() {
       <Header title={title} sub={prog} back={{ label: 'Tasks', to: 'Todo' }} onBack={cancel}
         right={isNew ? <NavBtn label="Save" onPress={save} /> : <NavBtn label={rename ? 'Done' : 'Rename'} onPress={() => setRename((v) => !v)} />} />
     }>
-      {isNew || rename ? <Nudge ref={nameBox} testID="name-box"><NameBox label="Task" value={t.title} onChangeText={(v) => patch({ title: v.slice(0, TITLE_MAX) })} placeholder="Plan Mumbai trip" bg={HERO.pop} /></Nudge> : null}
+      {isNew || rename ? <Nudge ref={nameBox} testID="name-box"><NameBox label="Task" value={t.title} onChangeText={(v) => patch({ title: v })} placeholder="Plan Mumbai trip" bg={HERO.pop} /></Nudge> : null}
       {isNew && tried && !draft.title.trim() ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>Name it first.</T> : null}
       {total ? <Track pct={(n / total) * 100} h={10} color={c.tint} /> : null}
       {total ? (

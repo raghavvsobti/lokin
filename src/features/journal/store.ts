@@ -39,7 +39,6 @@ export const PROMPTS = [
   'What are you proud of today?',
 ] as const;
 
-export const MAX_TEXT = 20_000;
 
 /** The question's number for a day. Counts days from a fixed day, so 31 Dec to 1 Jan keeps rolling. */
 export const promptIdFor = (day: Day): number => ((diffDays('1970-01-01', day) % PROMPTS.length) + PROMPTS.length) % PROMPTS.length;

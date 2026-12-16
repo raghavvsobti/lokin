@@ -587,7 +587,7 @@ type Sketch = Meta & { noteId: string, strokes: { d: string, color: string, widt
 5. "Shared" row is hidden until P2, then counts notes with `sharedWith.length > 0`.
 6. "Recently deleted" trail is the count of binned notes. "Gone after 30 days" stays.
 7. Purge runs at app start and once per day while the app is open, not on screen mount. It also deletes attachment files and sketches of purged notes.
-8. Tags. Stored lowercase, spaces become hyphens, leading # removed, max 30 characters. Merge tags that normalise to the same text. Counts exclude binned notes. Tag chips wrap.
+8. Tags. Stored lowercase, spaces become hyphens, leading # removed, no length limit. Merge tags that normalise to the same text. Counts exclude binned notes. Tag chips wrap.
 9. Header sub line "n notes" or "1 note", live. The Today tab row reads the same selector `noteCount` from `src/lib/stats.ts`, never its own filter.
 10. Loading and error. Local data, no spinner. If the store fails to hydrate show "Can't open your notes." with Try again and Export what's left (P4). 
 11. Offline works. P2 shows a small "Syncing" dot only while pushing.

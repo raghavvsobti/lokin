@@ -30,8 +30,6 @@ declare module '@/lib/store' {
   }
 }
 
-export const MAX_TITLE = 120;
-export const MAX_BODY = 20000;
 
 export const empty = (): StoriesData => ({ stories: [] });
 
@@ -115,8 +113,8 @@ export const useStories = persisted('stories', {
   media: (d) => d.stories.flatMap((s) => s.media),
   actions: (set): StoriesActions => ({
     add: (input) => {
-      const title = input.title.trim().slice(0, MAX_TITLE);
-      const body = input.body.trim().slice(0, MAX_BODY);
+      const title = input.title.trim();
+      const body = input.body.trim();
       if (!title || !body) return null;
       const media = input.media ?? [];
       const row = create<Story>({
@@ -131,12 +129,12 @@ export const useStories = persisted('stories', {
         if (st.id !== id || st.deletedAt !== null) return st;
         const next: Partial<Omit<Story, keyof BaseRecord>> = {};
         if (patch.title !== undefined) {
-          const title = patch.title.trim().slice(0, MAX_TITLE);
+          const title = patch.title.trim();
           if (!title) return st;
           next.title = title;
         }
         if (patch.body !== undefined) {
-          const body = patch.body.trim().slice(0, MAX_BODY);
+          const body = patch.body.trim();
           if (!body) return st;
           next.body = body;
         }

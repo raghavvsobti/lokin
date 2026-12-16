@@ -20,7 +20,7 @@ A private place to log things a person wants to quit, cut down or only track. Th
 | PRIV-08 | Cut down: weekly limit 1 to 14, shows room left (never below 0) and how far past it is. Weeks start on Monday. | `private.test.ts` |
 | PRIV-09 | Just track: no streak, no clean days, no judging copy. | `private.test.ts` |
 | PRIV-10 | Each tracker has its own goal, streak, freezes, week count, 4 week bars and days since last. Changing a goal applies from today and a second change the same day replaces the first. | `private.test.ts` |
-| PRIV-11 | Add a tracker (name 1 to 30 characters, one of 12 icons, a goal), edit, archive and bring back, delete (soft, with Undo and a confirm). | `private.test.ts`, `PrivateLog.test.tsx` |
+| PRIV-11 | Add a tracker (name of any length, one of 12 icons, a goal), edit, archive and bring back, delete (soft, with Undo and a confirm). | `private.test.ts`, `PrivateLog.test.tsx` |
 | PRIV-12 | The stat `private.quitDays` is a `Day[]`: days that fully passed, where the goal was Quit that day, with no entry. | `private.test.ts` |
 | PRIV-13 | `private.quitDays` lists a day once however many Quit trackers had it clean, so Spark pays at most +10 a day. | `private.test.ts` |
 | PRIV-14 | Archived and deleted trackers give no clean days from the day they went (see PRIV-33). `private.quitDays` is the only stat of this feature: no counts leave it. | `private.test.ts` |

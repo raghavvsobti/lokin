@@ -172,7 +172,7 @@ function NewTrip({ open, onClose, onCreated, today, templates }: { open: boolean
   return (
     <Sheet open={open} onClose={onClose} title="New trip">
       <View style={{ gap: 10, maxHeight: 520 }}>
-        <Field value={place} onChangeText={(s) => { setPlace(s); setError(null); }} placeholder="Where to" maxLength={40} accessibilityLabel="Place" style={{ minHeight: 48, backgroundColor: c.fill, borderRadius: 14, paddingHorizontal: 14 }} />
+        <Field value={place} onChangeText={(s) => { setPlace(s); setError(null); }} placeholder="Where to" accessibilityLabel="Place" style={{ minHeight: 48, backgroundColor: c.fill, borderRadius: 14, paddingHorizontal: 14 }} />
         <DateField label="Leaving" value={from} onChange={(d) => { setFrom(d); if (to < d) setTo(d); setError(null); }} min={today} />
         <DateField label="Back" value={to} onChange={(d) => { setTo(d); setError(null); }} />
         {error ? <T size={14} lh={19} color="danger" accessibilityRole="alert">{error}</T> : null}

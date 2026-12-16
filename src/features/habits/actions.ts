@@ -76,9 +76,9 @@ export function canFixYesterday(id: string, minutesNow: number): boolean {
 
 /** Cross-feature: make a habit (onboarding, First starters). Zero streak, no alarm. Returns its id. */
 export function addHabit(h: { name: string; short?: string; time: number; days?: boolean[]; pauseIn?: import('./types').Mode[]; counts?: boolean; icon?: import('./types').HabitIcon }): string {
-  const name = h.name.trim().slice(0, 40);
+  const name = h.name.trim();
   return useHabits.getState().add({
-    name, short: (h.short ?? name.split(/\s+/)[0] ?? name).slice(0, 8), time: Math.max(0, Math.min(1439, Math.round(h.time))),
+    name, short: h.short ?? name.split(/\s+/)[0] ?? name, time: Math.max(0, Math.min(1439, Math.round(h.time))),
     days: h.days && h.days.length === 7 ? h.days : [true, true, true, true, true, true, true], pauseIn: h.pauseIn ?? ['Sick'], counts: h.counts ?? true, icon: h.icon ?? 'Leaf',
   });
 }

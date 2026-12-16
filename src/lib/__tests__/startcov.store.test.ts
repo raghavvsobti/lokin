@@ -57,12 +57,10 @@ describe('Settings store', () => {
     expect(real.getState().name).toBe('Raghhav');
   });
 
-  it('START-Store-05 a name of 41 characters is rejected', async () => {
+  it('START-Store-05 a name has no upper limit', async () => {
     const { setSettings, useSettings } = await load();
-    setSettings({ name: 'x'.repeat(40) });
-    expect(() => setSettings({ name: 'x'.repeat(41) })).toThrow('SETTINGS_INVALID');
-    inRelease(() => setSettings({ name: 'y'.repeat(41) }));
-    expect(useSettings.getState().name).toBe('x'.repeat(40));
+    setSettings({ name: 'x'.repeat(500) });
+    expect(useSettings.getState().name).toBe('x'.repeat(500));
   });
 
   it('START-Store-06 quiet minutes above 1439 are rejected', async () => {

@@ -208,12 +208,25 @@ describe('ManifestAdd', () => {
   it('GROW-ManifestAdd-25 a valid Read manifestation is saved with its time and the count in the field', async () => {
     await renderScreen(<ManifestAdd />);
     await fireEvent.changeText(screen.getByLabelText('I am'), 'I am calm');
-    expect(screen.getByText('9/280')).toBeTruthy();
+    expect(screen.queryByText('9/280')).toBeNull();
     await fireEvent.press(screen.getByText('Save'));
     await waitFor(() => expect(useManifest.getState().items).toHaveLength(1));
     const m = useManifest.getState().items[0];
     expect(m.text).toBe('I am calm');
     expect(m.slots).toHaveLength(1);
+  });
+
+  it('LIMIT-01 2,000 typed characters in the statement are saved whole', async () => {
+    await renderScreen(<ManifestAdd />);
+    const long = 'a'.repeat(2000);
+    await fireEvent.changeText(screen.getByLabelText('I am'), long);
+    expect(screen.getByLabelText('I am').props.value).toHaveLength(2000);
+    await fireEvent.press(screen.getByText('Save'));
+    await waitFor(() => expect(useManifest.getState().items).toHaveLength(1));
+    const m = useManifest.getState().items[0];
+    expect(m.text).toBe(`I am ${long}`);
+    expect(m.text.length - 'I am '.length).toBe(2000);
+    expect(m.title.length).toBe(2000);
   });
 
   it('ManifestAdd: a missing id on edit says it is gone', async () => {

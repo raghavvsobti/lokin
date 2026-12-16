@@ -25,9 +25,9 @@ export default function QuickAdd() {
   const glass = useWater((s) => s.glass);
   const bottle = useWater((s) => s.bottle);
   const clock = useNow(30_000);
-  // Search hands over what was typed ("Add it instead"). Capped, and only ever used as starting text.
+  // Search hands over what was typed ("Add it instead"). Only ever used as starting text.
   const given = useLocalSearchParams<{ text?: string }>().text;
-  const [text, setText] = useState(() => (typeof given === 'string' ? given.slice(0, 200) : ''));
+  const [text, setText] = useState(() => (typeof given === 'string' ? given : ''));
   const [error, setError] = useState<string>();
   const [pick, setPick] = useState<Extract<QuickIntent, { kind: 'squad' }> | null>(null);
   // Set when Save was tapped with nothing to file, so the missing part turns red.
@@ -77,7 +77,7 @@ export default function QuickAdd() {
 
   // Plain text lands in notes. A thing to do should not need a trip to Tasks first.
   const asTask = () => {
-    const title = text.trim().slice(0, 120);
+    const title = text.trim();
     if (!title) return;
     const id = useTasks.getState().addTodo({ title });
     toast('Added to Tasks.', { action: { label: 'Undo', onPress: () => useTasks.getState().removeTodo(id) } });

@@ -148,7 +148,7 @@ export default function PersonAdd() {
       city: f.city.trim() || undefined, tz: f.city.trim() ? f.tz : undefined,
       phone: f.phone.trim() ? normalizePhone(f.phone, code) : undefined,
       insta: instaHandle(f.insta) ?? undefined,
-      note: f.note.trim() || undefined, callAs: f.callAs.trim().slice(0, 40) || undefined, ideas: f.ideas.trim() || undefined, lastGift: f.lastGift.trim() || undefined, sizes: f.sizes.trim() || undefined,
+      note: f.note.trim() || undefined, callAs: f.callAs.trim() || undefined, ideas: f.ideas.trim() || undefined, lastGift: f.lastGift.trim() || undefined, sizes: f.sizes.trim() || undefined,
     };
     if (existing) {
       updatePerson(existing.id, data);

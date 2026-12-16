@@ -62,7 +62,7 @@ describe('zen rules', () => {
 
   it('GROW-MeditateAdd-03 a file name becomes a title', () => {
     expect(nameFromFile('morning-calm.mp3')).toBe('Morning calm');
-    expect(nameFromFile('a'.repeat(100) + '.mp3')).toHaveLength(60);
+    expect(nameFromFile('a'.repeat(100) + '.mp3')).toHaveLength(100);
   });
 
   it('GROW-MeditateAdd-05 GROW-MeditateAdd-06 short, long and unreadable files are refused with their own copy', () => {

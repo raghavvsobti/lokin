@@ -41,12 +41,11 @@ declare module '@/lib/store' {
 export const LIMIT_MIN = 1;
 export const LIMIT_MAX = 14;
 export const LIMIT_DEFAULT = 3;
-export const NAME_MAX = 30;
 export const DEFAULT_ID = 'private:default';
 export const DEFAULT_NAME = 'Private log';
 
 export const clampLimit = (n: number): number => Math.max(LIMIT_MIN, Math.min(LIMIT_MAX, Math.round(n)));
-export const cleanName = (s: string): string => s.replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
+export const cleanName = (s: string): string => s.replace(/\s+/g, ' ').trim();
 
 const tracker = (id: string, at: Ms, o: Partial<Tracker> & Pick<Tracker, 'name' | 'icon' | 'goal'>, since: Day): Tracker => ({
   id, createdAt: at, updatedAt: at, deletedAt: null, weeklyLimit: LIMIT_DEFAULT, archived: false, history: [{ day: since, kind: o.goal }], ...o,

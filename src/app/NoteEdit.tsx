@@ -39,7 +39,6 @@ const LISTS: ListStyle[] = ['Bullets', 'Numbers', 'Quote'];
 const SAVE_MS = 500;
 const SETTLE_MS = 350;
 /** A note over 1 MB of text is cut and warned about. */
-const LIMIT = 1_000_000;
 /** A paste of more lines than this is split into blocks of this many lines, so every input stays small. */
 const CHUNK = 100;
 const MAX_FILE = 25 * 1024 * 1024;
@@ -47,7 +46,6 @@ const UNDO_MS = 6000;
 
 const blank = (): TextBlock => ({ id: newId(), type: 'text', text: '', style: 'Body', marks: [] });
 
-const totalChars = (bs: readonly Block[]) => bs.reduce((k, b) => k + (b.type === 'text' ? b.text.length : 0), 0);
 
 /** Index where exactly one new line character was typed, or -1 for any other edit. */
 function enterAt(old: string, next: string): number {
@@ -248,9 +246,7 @@ function Editor({ id, folder, tag }: { id: string; folder?: string; tag?: string
     const i = blocks.findIndex((b) => b.id === bid);
     const b = blocks[i];
     if (!b || b.type !== 'text' || ro || text === b.text) return;
-    const room = LIMIT - (totalChars(blocks) - b.text.length);
-    const t = text.length > room ? text.slice(0, Math.max(0, room)) : text;
-    const cut = t.length < text.length;
+    const t = text;
     const cutAt = enterAt(b.text, t);
     if (cutAt >= 0) {
       if (!b.text && b.list) { setBlocks((bs) => bs.map((x) => (x.id === bid ? { ...x, list: undefined } : x))); return; }
@@ -268,7 +264,6 @@ function Editor({ id, folder, tag }: { id: string; folder?: string; tag?: string
     } else {
       setBlocks((bs) => bs.map((x) => (x.id === bid ? { ...x, text: t } : x)));
     }
-    if (cut) toast('This note is very large. It may sync slowly.');
   };
 
   const mergeUp = (bid: string) => {
@@ -544,7 +539,6 @@ function Editor({ id, folder, tag }: { id: string; folder?: string; tag?: string
     () => (panel === 'link' ? allNotes.filter((n) => n.id !== id && n.deletedAt === null && !n.binnedAt && matches(n, linkQ)).sort((a, b) => b.updatedAt - a.updatedAt) : []),
     [panel, allNotes, id, linkQ],
   );
-  const bigNote = totalChars(note.blocks) >= LIMIT;
 
   /* ---------- locked and not found ---------- */
 
@@ -613,7 +607,6 @@ function Editor({ id, folder, tag }: { id: string; folder?: string; tag?: string
             ) : null}
             {note.tags.length ? <T size={14} lh={19} color="sub">{note.tags.map((t) => `#${t}`).join(' ')}</T> : null}
           </View>
-          {bigNote ? <T size={14} lh={19} color="sub">This note is very large. It may sync slowly.</T> : null}
           <TextInput value={note.title} onChangeText={(title) => update({ title })} placeholder="Title" placeholderTextColor={c.sub} multiline scrollEnabled={false} editable={!ro}
             accessibilityLabel="Title" onFocus={() => { setFocus(null); setCell(null); }} onBlur={() => { void flush(); }}
             style={{ marginTop: 2, fontFamily: F.heavy, fontSize: 38, lineHeight: 40, letterSpacing: -0.76, color: c.ink, padding: 0, backgroundColor: findHit('title') ? 'rgba(255,200,40,0.7)' : 'transparent' }} />

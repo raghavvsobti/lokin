@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useHydrated } from '@/features/manifest/hooks';
-import { learnState, totalHours, MAX_NAME, MAX_TOPIC, progressOf, skillError, skillStreak, todaysPick, topSkillId, type Skill, type Topic } from '@/features/grow/logic';
+import { learnState, totalHours, progressOf, skillError, skillStreak, todaysPick, topSkillId, type Skill, type Topic } from '@/features/grow/logic';
 import { useGrow } from '@/features/grow/store';
 import '@/features/grow/selectors';
 import { nextPending, picturesLine, statementOf } from '@/features/manifest/logic';
@@ -37,7 +37,7 @@ function SkillSheet({ skill, onClose }: { skill?: Skill; onClose: () => void }) 
   };
   return (
     <Sheet open title={skill ? 'Edit skill' : 'Add a skill'} onClose={onClose}>
-      <Field value={name} onChangeText={(s) => { setName(s.slice(0, MAX_NAME)); setError(''); }} placeholder="Skill, like Guitar" accessibilityLabel="Skill name" autoFocus
+      <Field value={name} onChangeText={(s) => { setName(s); setError(''); }} placeholder="Skill, like Guitar" accessibilityLabel="Skill name" autoFocus
         style={{ minHeight: 44, borderBottomWidth: 1, borderBottomColor: c.line }} />
       <Field value={target} onChangeText={(s) => { setTarget(s.replace(/[^0-9.,]/g, '')); setError(''); }} placeholder="Hours to reach" accessibilityLabel="Hours to reach" keyboardType="decimal-pad"
         style={{ minHeight: 44, borderBottomWidth: 1, borderBottomColor: c.line }} />
@@ -85,7 +85,7 @@ function TopicSheet({ topic, onClose }: { topic?: Topic; onClose: () => void }) 
   };
   return (
     <Sheet open title={topic ? 'Edit topic' : 'Add a topic'} onClose={onClose}>
-      <Field value={title} onChangeText={(s) => { setTitle(s.slice(0, MAX_TOPIC)); setError(''); }} placeholder="A question you are curious about" accessibilityLabel="Topic" multiline autoFocus
+      <Field value={title} onChangeText={(s) => { setTitle(s); setError(''); }} placeholder="A question you are curious about" accessibilityLabel="Topic" multiline autoFocus
         style={{ minHeight: 44, borderBottomWidth: 1, borderBottomColor: c.line }} />
       <Field value={mins} onChangeText={(s) => { setMins(s.replace(/[^0-9]/g, '')); setError(''); }} placeholder="Minutes" accessibilityLabel="Minutes" keyboardType="number-pad"
         style={{ minHeight: 44, borderBottomWidth: 1, borderBottomColor: c.line }} />

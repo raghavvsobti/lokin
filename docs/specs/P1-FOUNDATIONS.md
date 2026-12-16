@@ -201,7 +201,7 @@ export type OnboardingState = {
   finishedAt: Ms | null
 }
 export type SettingsData = {
-  name: string // '' by default, 1 to 40 chars when set
+  name: string // '' by default, 1 or more chars when set
   mode: 'none' | 'local' | 'google'
   onboarded: boolean
   onboarding: OnboardingState | null
@@ -236,7 +236,7 @@ export function localePrefs(s?: SettingsData): LocalePrefs // resolves 'system' 
 export function useLocalePrefs(): LocalePrefs
 ```
 
-Validation: name trimmed, control characters removed, 1 to 40 characters by `Array.from` length (emoji count as one), minutes integers 0 to 1439, enums checked, `region` two upper case letters, `currency` three. Invalid input throws in dev and is ignored with a `log.warn('SETTINGS_INVALID')` in release.
+Validation: name trimmed, control characters removed, at least 1 character, no upper limit, minutes integers 0 to 1439, enums checked, `region` two upper case letters, `currency` three. Invalid input throws in dev and is ignored with a `log.warn('SETTINGS_INVALID')` in release.
 
 Version 2 migration from today's shape (`src/lib/settings.ts:7-25`): `quietFrom` and `quietTo` strings to minutes with `parseClock` (fallback 1320 and 360), `signedIn: true` becomes `mode: 'local'` and `onboarded: true`, name `'Raghhav'` with empty email becomes `''`, `account.travelTime` and `account.briefTime` move in (brief time goes to `pings.briefMin`), `appLock` keeps its saved value.
 
@@ -1003,3 +1003,12 @@ The suite (`test/screens/conformance.test.tsx`) loops over `ROUTES` from `src/li
 | FOUND-Screen-05 | component | Every route with demo seed, a store action mocked to throw on the screen's primary save | Press the save control | Toast "Couldn't save. Try again." and the input value is unchanged |
 | FOUND-Screen-06 | component | Every route | Render with reduce motion on | No Reanimated animation starts (spy) |
 | FOUND-Screen-07 | unit | `src/app` files | Compare with `ROUTES` and the artboard list in `design/screens` | Every artboard has a route and every route a file |
+
+## No text limits
+
+Nothing the person types or saves has a length limit. Long text wraps, nothing truncates. File sizes, media counts, recording durations and page counts keep their limits.
+
+| ID | Level | Given | When | Then |
+|---|---|---|---|---|
+| LIMIT-01 | component | New manifestation | Type 2,000 characters in the statement and Save | The store holds all 2,000 characters and the title |
+| LIMIT-02 | unit | `src` files | Scan for `maxLength=` | None, except the sign-in code field |

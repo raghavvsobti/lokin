@@ -55,7 +55,7 @@ export default function Capsule() {
       <Nudge ref={box}>
         <Card padH={16} padV={14}>
           <T w={600}>Dear future me</T>
-          <Field value={text} onChangeText={(v) => { setText(v); setFault(''); }} multiline placeholder="What should you remember? What do you hope has changed?" accessibilityLabel="Your letter" maxLength={4000}
+          <Field value={text} onChangeText={(v) => { setText(v); setFault(''); }} multiline placeholder="What should you remember? What do you hope has changed?" accessibilityLabel="Your letter"
             style={[inputStyle(c.ink, 17, 24, true), { marginTop: 8, minHeight: 120, borderRadius: 14, backgroundColor: c.fill, padding: 14 }]} />
           <T size={15} lh={20} color="sub" style={{ marginTop: 12, marginBottom: 6 }}>Open it in</T>
           <Pills options={PICKS} value={when} onChange={(v) => { setWhen(v); setFault(''); }} wrap />

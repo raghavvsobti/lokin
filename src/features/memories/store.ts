@@ -23,7 +23,6 @@ declare module '@/lib/store' {
   }
 }
 
-export const MAX_TEXT = 4000;
 
 export const empty = (): MemoriesData => ({ memories: [] });
 
@@ -66,7 +65,7 @@ export const useMemories = persisted('memories', {
   media: (d) => d.memories.flatMap((m) => m.media),
   actions: (set): MemoriesActions => ({
     add: (input) => {
-      const text = input.text.trim().slice(0, MAX_TEXT);
+      const text = input.text.trim();
       if (!text) return null;
       const row = create<Memory>({
         text, day: input.day ?? dayKey(), people: [...new Set(input.people ?? [])], place: clean(input.place), media: input.media ?? [], journalDay: input.journalDay,
@@ -79,7 +78,7 @@ export const useMemories = persisted('memories', {
         if (m.id !== id || m.deletedAt !== null) return m;
         const next: Partial<Omit<Memory, keyof BaseRecord>> = { ...patch, place: 'place' in patch ? clean(patch.place) : m.place };
         if (patch.text !== undefined) {
-          const text = patch.text.trim().slice(0, MAX_TEXT);
+          const text = patch.text.trim();
           if (!text) return m;
           next.text = text;
         }

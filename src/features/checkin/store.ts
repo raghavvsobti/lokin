@@ -65,7 +65,7 @@ export const useCheckin = persisted('checkin', {
       return { days: trim([...s.days.filter((d) => d.day !== day), f(cur)]) };
     });
     return {
-      answerMeal: (day, meal, a) => edit(day, (d) => ({ ...d, meals: { ...d.meals, [meal]: { what: a.what.trim().slice(0, 120), food: a.skipped ? null : a.food, skipped: a.skipped, at: now() } } })),
+      answerMeal: (day, meal, a) => edit(day, (d) => ({ ...d, meals: { ...d.meals, [meal]: { what: a.what.trim(), food: a.skipped ? null : a.food, skipped: a.skipped, at: now() } } })),
       clearMeal: (day, meal) => edit(day, (d) => {
         const meals = { ...d.meals };
         delete meals[meal];

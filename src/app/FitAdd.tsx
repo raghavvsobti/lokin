@@ -167,7 +167,7 @@ export default function FitAdd() {
       </Labeled></Nudge>
       <Nudge ref={whereBox} testID="where-box"><Labeled label="Where to">
         <Pills options={[...OCCASIONS, OTHER]} value={occ} onChange={(v) => { setDirty(true); setOcc(v); setErrors((e) => ({ ...e, where: undefined })); }} wrap />
-        {occ === OTHER ? <Field value={other} onChangeText={touched(setOther)} placeholder="Where" maxLength={40} accessibilityLabel="Where" style={{ minHeight: 44, marginTop: 8 }} /> : null}
+        {occ === OTHER ? <Field value={other} onChangeText={touched(setOther)} placeholder="Where" accessibilityLabel="Where" style={{ minHeight: 44, marginTop: 8 }} /> : null}
         {errors.where ? <T size={14} lh={19} color="danger" accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ marginTop: 6 }}>{errors.where}</T> : null}
       </Labeled></Nudge>
       <Labeled label="Rate the fit">

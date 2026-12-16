@@ -176,9 +176,9 @@ describe('ClothAdd', () => {
     expect(useWardrobe.getState().items.map((i) => i.name)).toEqual(['Tee']);
   });
 
-  it('DRIP-ClothAdd-03 the name stops at 60', async () => {
+  it('DRIP-ClothAdd-03 the name has no length limit', async () => {
     await renderScreen(<ClothAdd />);
-    expect(screen.getByLabelText('Name').props.maxLength).toBe(60);
+    expect(screen.getByLabelText('Name').props.maxLength).toBeUndefined();
   });
 
   it('DRIP-ClothAdd-08 DRIP-ClothAdd-09 the count stops at 1 and 99', async () => {
@@ -456,11 +456,11 @@ describe('ListAdd', () => {
     expect(screen.getByLabelText('Item').props.value).toBe('Milk');
   });
 
-  it('DRIP-ListAdd-06 DRIP-ListAdd-14 quantity stops at 99 and the name at 80', async () => {
+  it('DRIP-ListAdd-06 DRIP-ListAdd-14 quantity stops at 99 and the name has no limit', async () => {
     await renderScreen(<ListAdd />);
     for (let i = 0; i < 120; i += 1) await fireEvent.press(screen.getByLabelText('More how many'));
     expect(screen.getByLabelText('how many 99')).toBeTruthy();
-    expect(screen.getByLabelText('Item').props.maxLength).toBe(80);
+    expect(screen.getByLabelText('Item').props.maxLength).toBeUndefined();
   });
 
   it('DRIP-ListAdd-08 DRIP-ListAdd-10 Paste takes the first line of the clipboard', async () => {

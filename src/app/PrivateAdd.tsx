@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { ICON_LABEL, ICON_PATH, SUGGESTION_ICON, SUGGESTIONS, TRACKER_ICONS } from '@/features/private/icons';
-import { cleanName, LIMIT_DEFAULT, NAME_MAX, usePrivate, type GoalKind } from '@/features/private/store';
+import { cleanName, LIMIT_DEFAULT, usePrivate, type GoalKind } from '@/features/private/store';
 import { GoalPicker, LimitStepper, PrivateFrame } from '@/features/private/ui';
 import { back } from '@/lib/routes';
 import { useTheme } from '@/theme';
@@ -68,10 +68,10 @@ function Form({ id }: { id?: string }) {
 
   return (
     <>
-      <T size={14} lh={19} color="sub">{`Pick a name only you will understand. Up to ${NAME_MAX} characters.`}</T>
+      <T size={14} lh={19} color="sub">{`Pick a name only you will understand.`}</T>
       <Card padH={16} padV={12}>
         <T size={13} lh={18} color="sub">Name</T>
-        <Field value={name} onChangeText={setName} maxLength={NAME_MAX} placeholder="Private log" accessibilityLabel="Name" style={{ minHeight: 44 }} />
+        <Field value={name} onChangeText={setName} placeholder="Private log" accessibilityLabel="Name" style={{ minHeight: 44 }} />
       </Card>
       {!t ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

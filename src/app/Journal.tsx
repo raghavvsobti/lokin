@@ -12,7 +12,7 @@ import { InkLine } from '@/features/fx/InkLine';
 import { Rise } from '@/features/fx/motion';
 import { AllPagesSheet } from '@/features/journal/AllPagesSheet';
 import { MoodSeg } from '@/features/journal/parts';
-import { MAX_TEXT, promptIdFor, promptText, useJournal, yearAgo, type Mood } from '@/features/journal/store';
+import { promptIdFor, promptText, useJournal, yearAgo, type Mood } from '@/features/journal/store';
 import { useTheme } from '@/theme';
 import { Btn, Card, ConfirmSheet, Field, Group, Header, IconBtn, Icon, Note, Screen, Section, T, toast, type RowSpec } from '@/ui';
 
@@ -74,8 +74,7 @@ function Page({ day, confirm, setConfirm }: { day: Day; confirm: boolean; setCon
   }, [photo]);
 
   const onText = (s: string) => {
-    const chars = Array.from(s);
-    setText(chars.length > MAX_TEXT ? chars.slice(0, MAX_TEXT).join('') : s);
+    setText(s);
     clearTimeout(timer.current);
     timer.current = setTimeout(flush, 800);
   };
@@ -107,7 +106,6 @@ function Page({ day, confirm, setConfirm }: { day: Day; confirm: boolean; setCon
     return e ? { key: label, title: label, sub: excerpt(e.text), to: undefined, onPress: () => go('Journal', { day: d }) } : null;
   };
   const rows: RowSpec[] = [old('One year ago', yearAgo(day)), old('Yesterday', addDays(day, -1)), old('Last week', addDays(day, -7))].filter((r): r is RowSpec => !!r);
-  const tooLong = Array.from(text).length >= MAX_TEXT;
 
   return (
     <>
@@ -116,7 +114,6 @@ function Page({ day, confirm, setConfirm }: { day: Day; confirm: boolean; setCon
           <InkLine width={Math.min(220, Array.from(promptText(promptId)).length * 7)} play={day.length} />
           <T size={14} lh={19} color="sub" style={{ marginTop: 4, marginBottom: 8 }}>Only you see this. Promise.</T>
           <Field value={text} onChangeText={onText} multiline size={20} lh={29} placeholder="Dump it here" accessibilityLabel={promptText(promptId)} style={{ minHeight: 145 }} onBlur={flush} />
-          {tooLong ? <T size={15} lh={20} w={600} accessibilityLiveRegion="polite">That is a long page. Start a new one tomorrow.</T> : null}
           {photo ? (
             photoOk ? <Image source={{ uri: uriOf(photo) }} style={{ marginTop: 12, width: '100%', aspectRatio: 4 / 3, borderRadius: 16 }} accessibilityLabel="Photo for this page" />
               : <View style={{ marginTop: 12, minHeight: 80, borderRadius: 16, alignItems: 'center', justifyContent: 'center' }}><T color="sub">Photo missing</T></View>

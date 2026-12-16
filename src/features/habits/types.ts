@@ -17,7 +17,7 @@ export type HabitLink = 'zen' | 'gym';
 
 export type Habit = BaseRecord & {
   name: string;
-  /** Short name under the flames on the Streak screen, up to 8 characters. */
+  /** Short name under the flames on the Streak screen. */
   short: string;
   /** When it starts. Minutes after local midnight. */
   time: Min;

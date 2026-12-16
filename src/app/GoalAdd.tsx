@@ -82,7 +82,7 @@ export default function GoalAdd() {
   const t = parseTarget(target);
   const problems = (): { name?: string; target?: string; pages?: string; date?: string } => {
     const e: { name?: string; target?: string; pages?: string; date?: string } = {};
-    if (!name.trim() || Array.from(name.trim()).length > 80) e.name = 'Add a name';
+    if (!name.trim()) e.name = 'Add a name';
     if (kind === 'Goal' && (t === null || t <= 0)) e.target = 'Target must be above 0';
     if (kind === 'Skill' && !((parseTarget(hours) ?? 0) > 0)) e.target = 'Target must be above 0';
     if (kind === 'Book' && !(Number.isInteger(pageCount) && pageCount >= 1 && pageCount <= MAX_PAGES)) e.pages = 'Pages must be 1 to 5,000';
@@ -104,9 +104,9 @@ export default function GoalAdd() {
     } else if (kind === 'Book') {
       useReading.getState().addBook({ title: name, pages: pageCount, finishByDay: by, nudgeMin: nudgeOn ? nudgeMin : null });
     } else if (existing) {
-      updateGoal(existing.id, { name: name.trim(), area, unit: unit.replace(/[0-9]/g, '').trim().slice(0, 12), target: t ?? existing.target, progress: source, dueDay: by, nextStep: next.trim(), nudge });
+      updateGoal(existing.id, { name: name.trim(), area, unit: unit.replace(/[0-9]/g, '').trim(), target: t ?? existing.target, progress: source, dueDay: by, nextStep: next.trim(), nudge });
     } else {
-      addGoal({ name: name.trim(), area, unit: unit.replace(/[0-9]/g, '').trim().slice(0, 12), target: t ?? 1, progress: source, dueDay: by, nextStep: next.trim(), nudge });
+      addGoal({ name: name.trim(), area, unit: unit.replace(/[0-9]/g, '').trim(), target: t ?? 1, progress: source, dueDay: by, nextStep: next.trim(), nudge });
     }
     haptic.success();
     askPermission().catch(() => undefined);

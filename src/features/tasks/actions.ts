@@ -11,7 +11,7 @@ export function addTodo(input: { title: string; project?: string; due?: Day | nu
     .slice(0, 50)
     .map((x) => ({ id: newId(), ...x }));
   return useTasks.getState().addTodo({
-    title: input.title.trim().slice(0, 120), project: input.project ?? '', due: input.due ?? null, estimateMin: input.estimateMin ?? null, steps, noteId: input.noteId ?? null,
+    title: input.title.trim(), project: input.project ?? '', due: input.due ?? null, estimateMin: input.estimateMin ?? null, steps, noteId: input.noteId ?? null,
   });
 }
 
@@ -26,7 +26,7 @@ export function removeTodo(id: string): void {
  */
 export function addTimedReminder(input: { title: string; date: Day; time: Min; source?: ReminderSource; sourceId?: string }): string {
   return useTasks.getState().saveReminder({
-    title: input.title.trim().slice(0, 120), from: '', trigger: 'Time', date: input.date, time: input.time, place: '', person: '', repeat: 'Never',
+    title: input.title.trim(), from: '', trigger: 'Time', date: input.date, time: input.time, place: '', person: '', repeat: 'Never',
     nudge: 'None', style: 'Notification', snooze: '10 min', list: 'Home', note: '', source: input.source ?? 'user', ...(input.sourceId ? { sourceId: input.sourceId } : {}),
   });
 }

@@ -95,14 +95,14 @@ Each item: what the user sees, why it is a problem, the fix, the phase.
   - No Try with sample data switch, as REVIEW.md S1 requires. No loading state, no offline state.
 - Spec for real behaviour:
   1. State machine with three modes: `new` (no account on device), `returning` (account exists and `onboarded`), `signedOut` (signed out but account remembered). `new` shows "Start on this phone" and the sample data switch. `returning` and `signedOut` show "Unlock with fingerprint" first and "Use another account" second. Unlock is hidden when no account exists.
-  2. P1 start flow: one button "Start on this phone". Next screen asks name only (no email). Name trimmed, 1 to 40 characters, no control characters, emoji allowed. Error copy: "Add a name to start." Saves `settings.name`, sets `settings.mode = 'local'` and `settings.createdAt`, sets `onboarding.step = 'wake'`, routes to Onboard (see Onboarding flow).
+  2. P1 start flow: one button "Start on this phone". Next screen asks name only (no email). Name trimmed, at least 1 character and no upper limit, no control characters, emoji allowed. Error copy: "Add a name to start." Saves `settings.name`, sets `settings.mode = 'local'` and `settings.createdAt`, sets `onboarding.step = 'wake'`, routes to Onboard (see Onboarding flow).
   3. P2 start flow: button "Continue with Google" uses `@react-native-google-signin/google-signin`. Name, email and photo come from the Google profile. Cancel returns to Login with no error. Network failure shows "Could not reach Google. Try again or start on this phone." Start on this phone stays available as a local-only account that can link Google later.
   4. Sample data switch: a text link under the buttons "Try with sample data" on `new` mode. It sets `settings.demo = true`, calls `applyDemo(true)`, sets `onboarded = true`, `signedIn = true`, name to "Sample", and routes to `/`. Demo mode shows a persistent chip "Sample data" in Settings only, not on every screen.
   5. Fingerprint: uses `LocalAuthentication.authenticateAsync` with device credential fallback allowed. Success sets `signedIn = true` and routes to `/` only if `onboarded`, otherwise routes to the saved onboarding step. Cancel shows nothing. Lockout shows "Too many tries. Try again in 30 seconds." Not enrolled shows "Set up a fingerprint or PIN in your phone settings first."
   6. Remove the false encryption line. P1 footer: "Your data stays on this phone." P2 footer: "Encrypted on this phone before it syncs." only after encryption ships.
   7. Offline: P1 fully offline. P2 Google sign-in needs network, show the offline message and keep the local option.
   8. Accessibility: both buttons 54 pt, role button, labels equal visible text. Name field label "Name", `autoComplete="name"`, `textContentType="name"`. Error is announced with `accessibilityLiveRegion="polite"`. Focus order: mark, title, tagline, fields, primary, secondary, footer. Keyboard Done submits.
-  9. Edge cases: a 200 character name is rejected at 40. Right-to-left names render. Pasted name with newline is flattened. Sign-in twice quickly is guarded by a `busy` flag. Biometric prompt interrupted by a phone call resolves as cancel.
+  9. Edge cases: a 200 character name is kept whole. Right-to-left names render. Pasted name with newline is flattened. Sign-in twice quickly is guarded by a `busy` flag. Biometric prompt interrupted by a phone call resolves as cancel.
   10. Never prefill name from a previous user after sign out unless `rememberAccount` is true, which the user chooses on sign out.
 - Data model:
 ```ts
@@ -127,7 +127,7 @@ type Account = {
 | START-Login-20 | P1 | component | First launch | Render Login | One line lists what the app holds (habits, birthdays, water, meds, notes, reminders) |
 | START-Login-03 | P1 | component | Name field empty | Tap Start | "Add a name to start." shows, no state change |
 | START-Login-04 | P1 | component | Name is "  Sam  " | Submit | `settings.name` is "Sam", `onboarding.step` is `wake` |
-| START-Login-05 | P1 | unit | Name of 41 characters | Validate | Result is invalid |
+| START-Login-05 | P1 | unit | Name of 41 characters | Validate | Result is valid, no length limit |
 | START-Login-06 | P1 | e2e (Playwright) | Fresh storage | Open `/` | Login shows with no Today flash, and the first frame is not Today |
 | START-Login-07 | P1 | e2e (Playwright) | Fresh storage | Tap "Try with sample data" | Today shows the sample habits and `settings.demo` is true |
 | START-Login-08 | P1 | e2e (Maestro) | Account exists, biometrics enrolled | Tap Unlock and approve | Today opens |
@@ -343,7 +343,7 @@ Starters are static data, so no sync fields. Created habits carry their own `id`
   - No demo switch, no "Clear sample data", no export, no About, no version, no feedback, no licence list.
 - Spec for real behaviour:
   1. Sections in order. Account: avatar, name, email (editable name sheet). Pings and sound: Pings, Quiet hours, Wake-up calls. Privacy: App lock, Recovery phrase, Permissions. Data: Sync, Export and restore, Sample data, Delete. App: Appearance, Time format, First day of week, Home screen widget, About.
-  2. Name: tap row opens a sheet with a field, 1 to 40 characters, Save. Updates avatar and greetings at once.
+  2. Name: tap row opens a sheet with a field, any length, Save. Updates avatar and greetings at once.
   3. Pings row trail: `N on` from `usePings` where N counts kinds on. Zero shows "All off". Wake-up calls trail: count of alarms with `on` from `useAlarms`. Zero alarms shows "None".
   4. Quiet hours row: trail "10 pm to 6 am" from `settings.quietFromMin` and `quietToMin`. Opens the new QuietHours sheet with two real time pickers (`@react-native-community/datetimepicker`), a switch "Medicine and wishes still ring" and an Off state. Wraps midnight. Same minute for both means off.
   5. App lock: toggling ON checks enrolled level (`getEnrolledLevelAsync`), prompts once, sets `appLock`. The Gate must not prompt again on that change. Not enrolled: "Set up a fingerprint or PIN in your phone settings first." Toggling OFF prompts once. Web: row hidden.
@@ -858,7 +858,7 @@ type StoreEntry = {
 | START-Store-02 | P1 | unit | v1 state `{ quietFrom: '10:00 pm', quietTo: '6:00 am' }` | Migrate | `quietFromMin 1320`, `quietToMin 360` |
 | START-Store-03 | P1 | unit | v1 state `signedIn true` | Migrate | `onboarded true` |
 | START-Store-04 | P1 | unit | v1 state with name "Raghhav" and no email | Migrate | `name` is '' and `demo` is false |
-| START-Store-05 | P1 | unit | `set({ name: 'x'.repeat(41) })` | Call | Rejected |
+| START-Store-05 | P1 | unit | `set({ name: 'x'.repeat(500) })` | Call | Kept whole, no upper limit |
 | START-Store-06 | P1 | unit | `set({ quietFromMin: 1500 })` | Call | Rejected |
 | START-Store-07 | P1 | unit | AsyncStorage returns invalid JSON | Rehydrate | State is `empty()`, raw copy saved under `.corrupt.`, `lastError` set |
 | START-Store-08 | P1 | unit | Five rapid writes in 100 ms | Wait 400 ms | One AsyncStorage write |

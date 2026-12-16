@@ -136,7 +136,7 @@ export function migrateHabitsV1(old: Raw, ctx: MigrateCtx): Raw {
   const back = usedSampleHabits(v1);
   const toHabit = (h: V1Habit, i: number, archivedAt: Ms | null): Habit => ({
     id: h.id, createdAt: ctx.now, updatedAt: ctx.now, deletedAt: null,
-    name: h.name, short: h.short.slice(0, 8), time: h.time, days: h.days, pauseIn: h.pauseIn, counts: h.counts, icon: h.icon,
+    name: h.name, short: h.short, time: h.time, days: h.days, pauseIn: h.pauseIn, counts: h.counts, icon: h.icon,
     order: i, activeFrom: h.since, flameFrom: h.since, archivedAt,
   });
   const habits: Habit[] = [...kept, ...back.active].map((h, i) => toHabit(h, i, null));

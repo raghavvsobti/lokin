@@ -84,8 +84,6 @@ export type Picture = BaseRecord & {
   sort: number;
 };
 
-export const MAX_STATEMENT = 280;
-export const MAX_TITLE = 60;
 export const MAX_SLOTS = 8;
 
 const live = <T extends BaseRecord>(l: readonly T[]) => l.filter((r) => r.deletedAt === null);

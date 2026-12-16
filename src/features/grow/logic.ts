@@ -18,8 +18,6 @@ export type Topic = BaseRecord & {
 };
 
 export const MAX_SKILL_TARGET = 10_000;
-export const MAX_NAME = 60;
-export const MAX_TOPIC = 160;
 
 const live = <T extends BaseRecord>(l: readonly T[]) => l.filter((r) => r.deletedAt === null);
 

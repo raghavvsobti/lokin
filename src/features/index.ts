@@ -121,6 +121,7 @@ import './nudges/planners';
 import './nudges/boot';
 import './usage/selectors';
 import './usage/boot';
+import './shell/ota';
 import './journal/planners';
 import './cards/selectors';
 import './goals/selectors';

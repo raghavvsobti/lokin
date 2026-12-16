@@ -189,9 +189,9 @@ describe('MeditateAdd', () => {
     await act(async () => undefined);
   });
 
-  it('GROW-MeditateAdd-17 a name over 60 characters is limited by the field', async () => {
+  it('GROW-MeditateAdd-17 a name over 60 characters is not limited by the field', async () => {
     await renderScreen(<MeditateAdd />);
-    expect(screen.getByLabelText('Name').props.maxLength).toBe(60);
+    expect(screen.getByLabelText('Name').props.maxLength).toBeUndefined();
   });
 });
 

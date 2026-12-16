@@ -63,7 +63,7 @@ export function createHabits(list: readonly { name: string; key: string | null }
     const st = key ? STARTER_HABITS[key] : null;
     return addHabit({
       name,
-      short: st?.short ?? Array.from(name).slice(0, 8).join(''),
+      short: st?.short ?? name.trim().split(/\s+/)[0] ?? name,
       time: st ? st.at(wake) : clamp(wakeOr(wake) + 120),
       days: EVERY_DAY,
       icon: st?.icon ?? 'Leaf',

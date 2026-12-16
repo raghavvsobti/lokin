@@ -39,7 +39,6 @@ export const GOAL_STEP = 5;
 export const MIN_SECS = 10;
 export const MAX_SECS = 3 * 3600;
 export const MAX_BYTES = 500 * 1024 * 1024;
-export const MAX_NAME = 60;
 const DAY_CAP = 24 * 3600;
 
 /** The goal in force on `day`: the last change that starts on or before it, else the base goal. */
@@ -107,7 +106,7 @@ export function sizeLabel(bytes: number): string {
 /** 'morning-calm.mp3' becomes 'Morning calm'. */
 export function nameFromFile(file: string): string {
   const s = file.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
-  return (s.charAt(0).toUpperCase() + s.slice(1)).slice(0, MAX_NAME);
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 /** 4 min 12 s of 12 min, for screen readers. */

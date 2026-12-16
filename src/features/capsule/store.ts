@@ -29,7 +29,7 @@ export const useCapsule = persisted('capsule', {
   seed,
   actions: (set) => ({
     seal: (text: string, openOn: Day): string => {
-      const row = create<Capsule>({ text: text.trim().slice(0, 4000), writtenOn: dayKey(), openOn, openedAt: null });
+      const row = create<Capsule>({ text: text.trim(), writtenOn: dayKey(), openOn, openedAt: null });
       set((s) => ({ capsules: [...s.capsules, row] }));
       return row.id;
     },

@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from 'react';
 
 import { failLine, useDraft } from '@/features/care/media';
 import { useJournal } from '@/features/journal/store';
-import { MAX_TEXT, findMemory, useMemories } from '@/features/memories/store';
+import { findMemory, useMemories } from '@/features/memories/store';
 import { useDiscard } from '@/features/stash/parts';
 import { useSquad } from '@/features/squad/store';
 import { deletableMedia } from '@/features/stories/logic';
@@ -132,7 +132,7 @@ export default function MemoryEdit() {
       <Nudge ref={box}>
         <Card padH={20} padV={16}>
           <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>What happened?</T>
-          <Field value={text} onChangeText={(s: string) => setText(s.slice(0, MAX_TEXT))} placeholder="What happened?" multiline size={19} lh={27} accessibilityLabel="What happened?" style={{ minHeight: 81 }} />
+          <Field value={text} onChangeText={(s: string) => setText(s)} placeholder="What happened?" multiline size={19} lh={27} accessibilityLabel="What happened?" style={{ minHeight: 81 }} />
           {tried && !text.trim() ? <T size={15} lh={20} w={700} color="danger" accessibilityLiveRegion="polite" style={{ marginTop: 8 }}>Write a line first.</T> : null}
         </Card>
       </Nudge>
@@ -150,7 +150,7 @@ export default function MemoryEdit() {
       ) : null}
       <Card padH={16} padV={14}>
         <T size={15} lh={20} color="sub" style={{ marginBottom: 6 }}>Place</T>
-        <Field value={place} onChangeText={(s: string) => setPlace(s.slice(0, 120))} placeholder="Optional" accessibilityLabel="Place" style={{ minHeight: 44 }} />
+        <Field value={place} onChangeText={(s: string) => setPlace(s)} placeholder="Optional" accessibilityLabel="Place" style={{ minHeight: 44 }} />
       </Card>
       <Labeled label="Photos and videos">
         <MediaStrip items={photos} onAdd={() => void addPhotos()} onRemove={dropPhoto} />

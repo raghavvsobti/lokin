@@ -99,13 +99,12 @@ describe('Journal', () => {
     await renderScreen(<Journal />);
     await waitFor(() => expect(screen.getByText('Photo missing')).toBeTruthy());
   });
-  it('LEARN-Journal-18 pasting 20,001 characters keeps 20,000 and says the page is long', async () => {
+  it('LEARN-Journal-18 pasting 20,001 characters keeps all of them and shows no message', async () => {
     await renderScreen(<Journal />);
     const field = screen.getByLabelText(/\?$/);
     await fireEvent.changeText(field, 'a'.repeat(20_001));
-    expect(screen.getByDisplayValue('a'.repeat(20_000))).toBeTruthy();
-    expect(screen.queryByDisplayValue('a'.repeat(20_001))).toBeNull();
-    expect(screen.getByText('That is a long page. Start a new one tomorrow.')).toBeTruthy();
+    expect(screen.getByDisplayValue('a'.repeat(20_001))).toBeTruthy();
+    expect(screen.queryByText('That is a long page. Start a new one tomorrow.')).toBeNull();
   });
   it('LEARN-Journal-21 the mood choice is three radios and the picked one is announced as selected', async () => {
     await renderScreen(<Journal />);

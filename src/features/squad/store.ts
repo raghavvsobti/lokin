@@ -261,7 +261,7 @@ export const useSquad = persisted('squad', {
     seeExactNote: () => set({ exactNoteSeen: true }),
     spoke: (id) => get().logCall(id, clockNow(), 'quickadd'),
     addTalk: (personId, text) => {
-      const t = text.trim().slice(0, 500);
+      const t = text.trim();
       if (!t) return null;
       const id = newId();
       set((s) => ({ people: patchOne(s.people, personId, (p) => touch(p, { talk: [...(p.talk ?? []), { id, text: t, addedAt: clockNow() }] })) }));

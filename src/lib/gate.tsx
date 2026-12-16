@@ -71,6 +71,8 @@ export function Gate({ children, lockExtra }: { children: ReactNode; /** Shown u
   const [noLock, setNoLock] = useState(false);
   const [bio, setBio] = useState(true);
   const [asking, setAsking] = useState(false);
+  // Unlocked, and the awakening is still playing over the app.
+  const [opening, setOpening] = useState(false);
   const lockedNow = useRef(locked);
   const seg = useSegments();
   const busy = useRef(false);
@@ -104,6 +106,7 @@ export function Gate({ children, lockExtra }: { children: ReactNode; /** Shown u
       const r = await authenticate('Unlock lokin', hasBio ? how : 'any');
       if (r === 'ok') {
         setNoLock(false);
+        if (lockedNow.current) setOpening(true);
         setLocked(false);
         runPendingOpen();
       } else if (r === 'none') setNoLock(true);
@@ -178,9 +181,9 @@ export function Gate({ children, lockExtra }: { children: ReactNode; /** Shown u
             <T w={600}>Turn off app lock</T>
           </Pressable>
         </View>
-      ) : showLock || (lockOn && peek) ? (
+      ) : showLock || (lockOn && peek) || opening ? (
         <LockScreen name={firstName(settings.name)} bio={bio} asking={asking} onBio={() => void unlock('bio')} onPin={() => void unlock('any')}
-          extra={showLock ? lockExtra : null} />
+          extra={showLock ? lockExtra : null} opening={opening && !showLock} onOpened={() => setOpening(false)} />
       ) : null}
     </View>
   );

@@ -7,7 +7,7 @@ import { AppState, Linking, Platform, Pressable, View } from 'react-native';
 import { HERO, useTheme } from '@/theme';
 import { LockScreen } from '@/ui/lock-screen';
 import { T } from '@/ui/text';
-import { setLockedState } from './lock';
+import { setLockCover, setLockedState } from './lock';
 import { runPendingOpen } from './notify/open';
 import { registry } from './registry';
 import { decideRoute } from './routes';
@@ -159,6 +159,8 @@ export function Gate({ children, lockExtra }: { children: ReactNode; /** Shown u
     return () => { void Promise.resolve(ScreenCapture.allowScreenCaptureAsync('gate')).catch(() => undefined); };
   }, [covered]);
   useEffect(() => setLockedState(showLock), [showLock]);
+  // Dialogs (every Modal) stay hidden while any of the lock shows, so none can open on top of it.
+  useEffect(() => { setLockCover(covered || opening); return () => setLockCover(false); }, [covered, opening]);
 
   const cover = !hydrated || target !== null;
   return (

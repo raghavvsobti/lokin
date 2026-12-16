@@ -1,3 +1,4 @@
+import { useLockCover } from '@/lib/lock';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image, Modal, Pressable, View } from 'react-native';
@@ -19,6 +20,7 @@ import { Btn, Card, ConfirmSheet, DateField, Field, Group, Header, Hero, NavBtn,
 /** Artboard: design/screens/GadgetItem.dc.html */
 
 export default function GadgetItem() {
+  const lockCover = useLockCover();
   const { c } = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const g = useGadget(id);
@@ -196,7 +198,7 @@ export default function GadgetItem() {
       </Sheet>
       <ConfirmSheet open={asking === 'gadget'} title={`Delete ${title}?`} body="Its photos and bill go too." confirmLabel="Delete" danger onConfirm={doDelete} onCancel={() => setAsking(null)} />
 
-      <Modal visible={viewer !== null} transparent animationType="fade" onRequestClose={() => setViewer(null)}>
+      <Modal visible={viewer !== null && !lockCover} transparent animationType="fade" onRequestClose={() => setViewer(null)}>
         <View style={{ flex: 1, backgroundColor: '#000', padding: 12, justifyContent: 'center', gap: 12 }}>
           {viewer !== null && g.photos[viewer] ? <Image source={{ uri: refUri(g.photos[viewer]) }} resizeMode="contain" accessibilityLabel={`Photo ${viewer + 1} of ${g.photos.length}`} style={{ width: '100%', height: '70%' }} /> : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>

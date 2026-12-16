@@ -1,3 +1,4 @@
+import { useLockCover } from '@/lib/lock';
 import { Image } from 'expo-image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, PanResponder, Pressable, View, useWindowDimensions } from 'react-native';
@@ -272,6 +273,7 @@ export type MediaViewProps = {
  * row with play and pause and a seek bar.
  */
 export function MediaView({ media, list, size = TILE }: MediaViewProps) {
+  const lockCover = useLockCover();
   const [open, setOpen] = useState(false);
   const all = list && list.length > 0 ? list : [media];
   const index = Math.max(0, all.findIndex((m) => m.id === media.id));
@@ -280,7 +282,7 @@ export function MediaView({ media, list, size = TILE }: MediaViewProps) {
   return (
     <>
       <Tile media={media} size={side} label={mediaLabel(media, index, all.length)} onPress={() => setOpen(true)} />
-      <Modal visible={open} animationType="fade" onRequestClose={() => setOpen(false)} statusBarTranslucent>
+      <Modal visible={open && !lockCover} animationType="fade" onRequestClose={() => setOpen(false)} statusBarTranslucent>
         {open ? <Viewer list={all.filter((m) => m.kind !== 'audio')} start={Math.max(0, all.filter((m) => m.kind !== 'audio').findIndex((m) => m.id === media.id))} onClose={() => setOpen(false)} /> : null}
       </Modal>
     </>
@@ -299,6 +301,7 @@ export type MediaStripProps = {
 
 /** A horizontal row of tiles for a list of refs, with an optional Add tile and a remove button per tile. */
 export function MediaStrip({ items, onAdd, onRemove, size = TILE, addLabel = 'Add photo or video' }: MediaStripProps) {
+  const lockCover = useLockCover();
   const { c } = useTheme();
   const side = Math.max(MIN_TILE, size);
   const visual = items.filter((m) => m.kind !== 'audio');
@@ -327,7 +330,7 @@ export function MediaStrip({ items, onAdd, onRemove, size = TILE, addLabel = 'Ad
           </Pressable>
         ) : null}
       </View>
-      <Modal visible={view !== null} animationType="fade" onRequestClose={() => setView(null)} statusBarTranslucent>
+      <Modal visible={view !== null && !lockCover} animationType="fade" onRequestClose={() => setView(null)} statusBarTranslucent>
         {view !== null ? <Viewer list={visual} start={view} onClose={() => setView(null)} /> : null}
       </Modal>
     </>

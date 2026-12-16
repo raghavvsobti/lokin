@@ -1,3 +1,4 @@
+import { useLockCover } from '@/lib/lock';
 import { useEffect } from 'react';
 import { Modal, Pressable, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -23,6 +24,7 @@ const FLAME_SPARK = 20;
  * and one line to keep. It shows once a day. A tap anywhere, or "Keep going", closes it.
  */
 export function FlameLit({ open, day, run, name, onClose }: { open: boolean; day: string; run: number; /** Set for one habit's milestone. Missing means the day's flame. */ name?: string; onClose: () => void }) {
+  const lockCover = useLockCover();
   const { width, height } = useWindowDimensions();
   const reduce = useReducedMotion();
   const spark = useStat('spark.summary');
@@ -48,7 +50,7 @@ export function FlameLit({ open, day, run, name, onClose }: { open: boolean; day
   const quiet = !spark || spark.quiet;
   const big = Math.min(260, width * 0.66);
   return (
-    <Modal visible={open} animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
+    <Modal visible={open && !lockCover} animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
       <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={`${name ?? 'Flame lit'}. ${plural(run, 'day')}. Close`} testID="flame-lit" style={{ flex: 1, backgroundColor: '#141833' }}>
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
           <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">

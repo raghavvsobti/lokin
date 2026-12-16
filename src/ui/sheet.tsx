@@ -1,3 +1,4 @@
+import { useLockCover } from '@/lib/lock';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, PanResponder, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
@@ -22,6 +23,7 @@ const LEAVE_MS = 180;
  * Used by `MonthField` and `ConfirmSheet`.
  */
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  const lockCover = useLockCover();
   const insets = useSafeAreaInsets();
   const { c } = useTheme();
   const reduce = useReducedMotion();
@@ -84,7 +86,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   const lift = useAnimatedStyle(() => ({ opacity: reduce ? fade.value : 1, transform: [{ translateY: y.value }] }));
 
   return (
-    <Modal visible={open} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+    <Modal visible={open && !lockCover} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <KeyboardAvoidingView behavior={keyboardBehavior()} style={{ flex: 1 }}>
         <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.4)' }, scrim]} />
         <Pressable onPress={onClose} accessibilityLabel="Close" style={{ flex: 1, justifyContent: 'flex-end', padding: 12, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }}>

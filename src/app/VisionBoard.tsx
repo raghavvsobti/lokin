@@ -1,7 +1,8 @@
+import { useLockCover } from '@/lib/lock';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, Modal, PanResponder, Pressable, View } from 'react-native';
+import { Linking, Modal, PanResponder, Pressable, useWindowDimensions, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -38,10 +39,13 @@ function Tile({ p, i, n, onOpen, onRemove }: { p: Picture; i: number; n: number;
 }
 
 function Slideshow({ pics, onClose }: { pics: Picture[]; onClose: () => void }) {
+  const lockCover = useLockCover();
   const insets = useSafeAreaInsets();
   const reduce = useReducedMotion();
   const [i, setI] = useState(0);
   const [held, setHeld] = useState(false);
+  // Tap the picture to hide the controls and see it alone.
+  const [chrome, setChrome] = useState(true);
   const n = pics.length;
   const step = (d: number) => setI((k) => (k + d + n) % n);
 
@@ -65,30 +69,40 @@ function Slideshow({ pics, onClose }: { pics: Picture[]; onClose: () => void }) 
   }), []);
 
   const p = pics[i % n];
+  const { width: W } = useWindowDimensions();
+  const ink = p.media ? '#ffffff' : '#17140f';
+  const chip = p.media ? 'rgba(0,0,0,.45)' : 'rgba(255,255,255,.85)';
   return (
-    <Modal visible animationType={reduce ? 'none' : 'fade'} onRequestClose={onClose} statusBarTranslucent>
-      <View {...pan.panHandlers} style={{ flex: 1, backgroundColor: p.media ? '#000000' : p.bg, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24, paddingHorizontal: 20 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
-          <T size={15} lh={20} w={600} color={p.media ? '#ffffff' : '#17140f'} accessibilityLabel={`Picture ${i + 1} of ${n}`}>{`${i + 1} of ${n}`}</T>
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close slideshow" style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 }}>
-            <T w={600} color={p.media ? '#ffffff' : '#17140f'}>Close</T>
-          </Pressable>
-        </View>
-        <Pressable onPressIn={() => setHeld(true)} onPressOut={() => setHeld(false)} accessibilityRole="button" accessibilityLabel={`${p.title}. Hold to pause. Swipe for the next picture`}
-          style={{ flex: 1, marginVertical: 16, borderRadius: 28, overflow: 'hidden' }}>
-          <PictureFill p={p} art={280} showTitle={false} fit="contain" />
+    <Modal visible={!lockCover} animationType={reduce ? 'none' : 'fade'} onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+      <View {...pan.panHandlers} style={{ flex: 1, backgroundColor: p.media ? '#000000' : p.bg }}>
+        {/* The picture fills the whole screen. A photo shows whole, over a blurred copy of itself. */}
+        <Pressable onPressIn={() => setHeld(true)} onPressOut={() => setHeld(false)} onPress={() => setChrome((v) => !v)} accessibilityRole="button" accessibilityLabel={`${p.title}. Tap to show or hide the controls. Hold to pause. Swipe for the next picture`}
+          style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}>
+          <PictureFill p={p} art={Math.min(W * 0.8, 360)} showTitle={false} fit="contain" />
         </Pressable>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <View style={{ flexShrink: 1, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 16, backgroundColor: 'rgba(255,255,255,.85)' }}>
-            <T size={26} lh={32} w={800} title color="#17140f">{p.title}</T>
-          </View>
-          {n > 1 ? (
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Pressable onPress={() => step(-1)} accessibilityRole="button" accessibilityLabel="Previous picture" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,.85)', alignItems: 'center', justifyContent: 'center' }}><T w={700} color="#17140f">{'<'}</T></Pressable>
-              <Pressable onPress={() => step(1)} accessibilityRole="button" accessibilityLabel="Next picture" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,.85)', alignItems: 'center', justifyContent: 'center' }}><T w={700} color="#17140f">{'>'}</T></Pressable>
+        {chrome ? (
+          <>
+            <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0, paddingTop: insets.top + 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <View style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: chip }}>
+                <T size={15} lh={20} w={600} color={ink} accessibilityLabel={`Picture ${i + 1} of ${n}`}>{`${i + 1} of ${n}`}</T>
+              </View>
+              <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close slideshow" style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14, borderRadius: 22, backgroundColor: chip }}>
+                <T w={600} color={ink}>Close</T>
+              </Pressable>
             </View>
-          ) : null}
-        </View>
+            <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: insets.bottom + 16, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 }}>
+              <View style={{ flexShrink: 1, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 16, backgroundColor: 'rgba(255,255,255,.85)' }}>
+                <T size={24} lh={30} w={800} title color="#17140f">{p.title}</T>
+              </View>
+              {n > 1 ? (
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <Pressable onPress={() => step(-1)} accessibilityRole="button" accessibilityLabel="Previous picture" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,.85)', alignItems: 'center', justifyContent: 'center' }}><T w={700} color="#17140f">{'<'}</T></Pressable>
+                  <Pressable onPress={() => step(1)} accessibilityRole="button" accessibilityLabel="Next picture" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,.85)', alignItems: 'center', justifyContent: 'center' }}><T w={700} color="#17140f">{'>'}</T></Pressable>
+                </View>
+              ) : null}
+            </View>
+          </>
+        ) : null}
       </View>
     </Modal>
   );

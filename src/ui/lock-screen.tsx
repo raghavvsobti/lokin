@@ -56,6 +56,8 @@ const STARS = Array.from({ length: 34 }, (_, i) => {
 // Motes of light that drift up through the scene.
 const MOTES = Array.from({ length: 16 }, (_, i) => ({ x: 0.08 + ((i * 0.618) % 1) * 0.84, s: 2 + (i % 3), ms: 7000 + (i % 5) * 1300, p: (i * 0.37) % 1 }));
 const RAYS = 18;
+// Sparks thrown out from the head at the moment of awakening.
+const SPARKS = Array.from({ length: 22 }, (_, i) => (i / 22) * Math.PI * 2 + (i % 2 ? 0.08 : 0));
 
 // The seated figure, in a 200 by 210 box. Its head centre is at (100, 50).
 const HEAD = { x: 100, y: 50 };
@@ -80,8 +82,8 @@ export function LockScreen({ name, bio, asking, onBio, onPin, extra, opening = f
 
   useEffect(() => {
     if (reduce) return;
-    // About five breaths a minute: in for 5.5 s, out for 5.5 s.
-    breath.value = withRepeat(withSequence(withTiming(1, { duration: 5500, easing: Easing.inOut(Easing.sin) }), withTiming(0, { duration: 5500, easing: Easing.inOut(Easing.sin) })), -1);
+    // About five breaths a minute: in for 5.5 s, out for 5.5 s. One linear clock drives the body, the halo and the words.
+    breath.value = withRepeat(withTiming(1, { duration: 11000, easing: Easing.linear }), -1);
     clock.value = withRepeat(withTiming(1, { duration: 120000, easing: Easing.linear }), -1);
     ring.value = withRepeat(withTiming(1, { duration: 2200, easing: Easing.out(Easing.quad) }), -1, false);
   }, [reduce, breath, clock, ring]);
@@ -102,10 +104,15 @@ export function LockScreen({ name, bio, asking, onBio, onPin, extra, opening = f
   const halo = size * 0.62;
 
   const root = useAnimatedStyle(() => ({ opacity: fade.value }));
+  const inhale = useAnimatedStyle(() => { const c = breath.value; return { opacity: (1 - wake.value) * Math.max(0, Math.sin(c * Math.PI * 2)) }; });
+  const exhale = useAnimatedStyle(() => { const c = breath.value; return { opacity: (1 - wake.value) * Math.max(0, -Math.sin(c * Math.PI * 2)) }; });
+  const mandala = useAnimatedStyle(() => ({ opacity: 0.35 + 0.15 * (0.5 - 0.5 * Math.cos(breath.value * Math.PI * 2)) + 0.5 * wake.value, transform: [{ rotate: `${-clock.value * 720}deg` }, { scale: 1 + 0.6 * wake.value }] }));
+  const mandala2 = useAnimatedStyle(() => ({ opacity: 0.3 + 0.5 * wake.value, transform: [{ rotate: `${clock.value * 1080}deg` }, { scale: 1 + 1.1 * wake.value }] }));
+  const pool = useAnimatedStyle(() => ({ opacity: 0.35 + 0.2 * (0.5 - 0.5 * Math.cos(breath.value * Math.PI * 2)) + 0.45 * wake.value, transform: [{ scaleX: 1 + 0.5 * wake.value }] }));
   const dawn = useAnimatedStyle(() => ({ opacity: wake.value }));
-  const haloA = useAnimatedStyle(() => ({ opacity: 0.55 + 0.25 * breath.value + 0.2 * wake.value, transform: [{ scale: 0.92 + 0.12 * breath.value + 9 * wake.value * wake.value }] }));
-  const raysA = useAnimatedStyle(() => ({ opacity: 0.18 + 0.1 * breath.value + 0.72 * wake.value, transform: [{ rotate: `${clock.value * 360 + wake.value * 70}deg` }, { scale: 1 + 2.2 * wake.value }] }));
-  const figure = useAnimatedStyle(() => ({ transform: [{ translateY: -6 * wake.value * k }, { scale: 1 + 0.018 * breath.value + 0.04 * wake.value }] }));
+  const haloA = useAnimatedStyle(() => ({ opacity: 0.55 + 0.25 * (0.5 - 0.5 * Math.cos(breath.value * Math.PI * 2)) + 0.2 * wake.value, transform: [{ scale: 0.92 + 0.12 * (0.5 - 0.5 * Math.cos(breath.value * Math.PI * 2)) + 9 * wake.value * wake.value }] }));
+  const raysA = useAnimatedStyle(() => ({ opacity: 0.18 + 0.1 * (0.5 - 0.5 * Math.cos(breath.value * Math.PI * 2)) + 0.72 * wake.value, transform: [{ rotate: `${clock.value * 360 + wake.value * 70}deg` }, { scale: 1 + 2.2 * wake.value }] }));
+  const figure = useAnimatedStyle(() => ({ transform: [{ translateY: -6 * wake.value * k }, { scale: 1 + 0.018 * (0.5 - 0.5 * Math.cos(breath.value * Math.PI * 2)) + 0.04 * wake.value }] }));
   const gilt = useAnimatedStyle(() => ({ opacity: Math.min(1, wake.value * 1.6) }));
   const lotus = useAnimatedStyle(() => ({ transform: [{ scaleX: 1 + 0.25 * wake.value }, { scaleY: 1 + 0.35 * wake.value }] }));
   const flash = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - Math.abs(wake.value - 0.78) / 0.22) * 0.9 }));
@@ -141,8 +148,19 @@ export function LockScreen({ name, bio, asking, onBio, onPin, extra, opening = f
             <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: headX - size, top: headY - size, width: size * 2, height: size * 2 }, raysA]}>
               <Rays size={size * 2} />
             </Animated.View>
+            <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: headX - size * 0.62, top: headY - size * 0.62, width: size * 1.24, height: size * 1.24 }, mandala2]}>
+              <Mandala size={size * 1.24} petals={24} dots />
+            </Animated.View>
+            <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: headX - size * 0.42, top: headY - size * 0.42, width: size * 0.84, height: size * 0.84 }, mandala]}>
+              <Mandala size={size * 0.84} petals={12} />
+            </Animated.View>
             <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: headX - halo, top: headY - halo, width: halo * 2, height: halo * 2 }, haloA]}>
               <Glow size={halo * 2} />
+            </Animated.View>
+            {reduce ? null : [0, 1, 2].map((r) => <Ripple key={r} n={r} x={headX} y={headY} size={size} wake={wake} />)}
+            {reduce ? null : SPARKS.map((a, i) => <Spark key={i} angle={a} i={i} x={headX} y={headY} reach={Math.max(W, H) * 0.6} wake={wake} />)}
+            <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: -size * 0.15, top: size * 1.02, width: size * 1.3, height: size * 0.16 }, pool]}>
+              <Pool w={size * 1.3} h={size * 0.16} />
             </Animated.View>
             <Animated.View style={[{ position: 'absolute', left: -size * 0.1, top: size * 0.66, width: size * 1.2, height: size * 0.42 }, lotus]}>
               <Lotus w={size * 1.2} h={size * 0.42} row="back" />
@@ -160,6 +178,12 @@ export function LockScreen({ name, bio, asking, onBio, onPin, extra, opening = f
           <Animated.View style={[{ alignItems: 'center', gap: 6, marginTop: 18 }, ui]}>
             <T size={20} lh={26} w={700} color={CREAM} center>{hello}</T>
             <T size={15} lh={21} color={SOFT} center>{line}</T>
+            {reduce ? null : (
+              <View style={{ height: 24, alignSelf: 'stretch', marginTop: 6 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                <Animated.View style={[{ position: 'absolute', left: 0, right: 0, alignItems: 'center' }, inhale]}><T size={15} lh={22} w={700} color={GOLD}>Breathe in</T></Animated.View>
+                <Animated.View style={[{ position: 'absolute', left: 0, right: 0, alignItems: 'center' }, exhale]}><T size={15} lh={22} w={700} color={GOLD}>Breathe out</T></Animated.View>
+              </View>
+            )}
           </Animated.View>
         </View>
 
@@ -316,6 +340,63 @@ function Lotus({ w, h, row }: { w: number; h: number; row: 'back' | 'front' }) {
       {tilts.map((t, i) => petal(mid + t * w * 0.0042, t * 0.9, h * 0.92, w * 0.07, 'url(#petalFront)', `f${i}`))}
     </Svg>
   );
+}
+
+function Mandala({ size, petals, dots = false }: { size: number; petals: number; dots?: boolean }) {
+  const c = size / 2;
+  const r = c * 0.92;
+  const leaf = (a: number, k: number) => {
+    const len = r * (dots ? 0.24 : 0.42);
+    const base = r - len;
+    const x = c + Math.cos(a) * base, y = c + Math.sin(a) * base;
+    const tx = c + Math.cos(a) * r, ty = c + Math.sin(a) * r;
+    const nx = -Math.sin(a) * len * 0.32, ny = Math.cos(a) * len * 0.32;
+    const mx = (x + tx) / 2, my = (y + ty) / 2;
+    return <Path key={k} d={`M${x.toFixed(1)} ${y.toFixed(1)} Q${(mx + nx).toFixed(1)} ${(my + ny).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)} Q${(mx - nx).toFixed(1)} ${(my - ny).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)} Z`} fill="none" stroke="#ffdf9a" strokeWidth={1.1} opacity={0.8} />;
+  };
+  return (
+    <Svg width={size} height={size}>
+      <Circle cx={c} cy={c} r={r} fill="none" stroke="#ffdf9a" strokeWidth={0.9} opacity={0.5} />
+      <Circle cx={c} cy={c} r={r * (dots ? 0.74 : 0.56)} fill="none" stroke="#ffdf9a" strokeWidth={0.8} opacity={0.4} />
+      {Array.from({ length: petals }, (_, k) => leaf((k / petals) * Math.PI * 2, k))}
+      {dots ? Array.from({ length: petals * 2 }, (_, k) => { const a = (k / (petals * 2)) * Math.PI * 2; return <Circle key={`d${k}`} cx={c + Math.cos(a) * r * 0.74} cy={c + Math.sin(a) * r * 0.74} r={1.6} fill="#ffe7b0" opacity={0.8} />; }) : null}
+    </Svg>
+  );
+}
+
+function Pool({ w, h }: { w: number; h: number }) {
+  return (
+    <Svg width={w} height={h}>
+      <Defs>
+        <RadialGradient id="pool" cx={w / 2} cy={h / 2} r={w / 2} gradientUnits="userSpaceOnUse">
+          <Stop offset="0" stopColor="#ffd98a" stopOpacity="0.75" />
+          <Stop offset="0.5" stopColor="#ff9f6b" stopOpacity="0.25" />
+          <Stop offset="1" stopColor="#ff9f6b" stopOpacity="0" />
+        </RadialGradient>
+      </Defs>
+      <Ellipse cx={w / 2} cy={h / 2} rx={w / 2} ry={h / 2} fill="url(#pool)" />
+    </Svg>
+  );
+}
+
+function Ripple({ n, x, y, size, wake }: { n: number; x: number; y: number; size: number; wake: SharedValue<number> }) {
+  const r = size * 0.3;
+  const style = useAnimatedStyle(() => {
+    const t = Math.max(0, Math.min(1, (wake.value - n * 0.12) / 0.6));
+    return { opacity: t > 0 ? (1 - t) * 0.9 : 0, transform: [{ scale: 0.4 + t * 6 }] };
+  });
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x - r, top: y - r, width: r * 2, height: r * 2, borderRadius: r, borderWidth: 2, borderColor: '#fff0c2' }, style]} />;
+}
+
+function Spark({ angle, i, x, y, reach, wake }: { angle: number; i: number; x: number; y: number; reach: number; wake: SharedValue<number> }) {
+  const d = 2.5 + (i % 3);
+  const far = reach * (0.55 + (i % 5) * 0.1);
+  const style = useAnimatedStyle(() => {
+    const t = Math.max(0, Math.min(1, (wake.value - 0.12) / 0.7));
+    const e = 1 - (1 - t) * (1 - t);
+    return { opacity: t > 0 ? (1 - t) : 0, transform: [{ translateX: Math.cos(angle) * far * e }, { translateY: Math.sin(angle) * far * e }, { scale: 1 + t }] };
+  });
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x - d / 2, top: y - d / 2, width: d, height: d, borderRadius: d, backgroundColor: i % 3 ? '#fff2c2' : '#ffb35c' }, style]} />;
 }
 
 function Star({ x, y, size, phase, clock, wake }: { x: number; y: number; size: number; phase: number; clock: SharedValue<number>; wake: SharedValue<number> }) {

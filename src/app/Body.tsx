@@ -78,6 +78,7 @@ export default function Body() {
 
   return (
     <Screen tab="health" gap={16} header={<Header title="Recharge" back={{ label: 'Glow', to: 'Health' }} />}>
+      {recovery ? <RecoveryCard r={recovery} clock={(m) => formatTime(m)} /> : null}
       <Card>
         <Stats items={[
           { value: sleepToday?.sleepMin ? hm(sleepToday.sleepMin).replace(' ', '\u00A0') : '–', label: 'last night' },
@@ -87,19 +88,18 @@ export default function Body() {
           { value: last ? `${minutesOf(last)}m` : '–', label: last ? `gym, ${DAYS[weekday(last.date)]}` : 'gym' },
         ]} />
       </Card>
-      {recovery ? <RecoveryCard r={recovery} /> : null}
       <HealthCard />
       <Card>
         {sleepToday?.sleepFeel ? <T size={14} lh={19} color="sub" style={{ marginBottom: 8 }}>{`You woke up feeling ${sleepToday.sleepFeel.toLowerCase()}.`}</T> : null}
         <T w={600}>Sleep, last 7 nights</T>
-        <T size={14} lh={19} color="sub">{avg ? `Average ${hm(avg)}. The outlined bar is last night.` : 'Taller bar, longer sleep.'}</T>
+        <T size={14} lh={19} color="sub">{avg ? `Average ${hm(avg)}. Outlined is last night.` : 'Taller bar, longer sleep.'}</T>
         {hasNights ? (
           <>
             <View style={{ marginTop: 12 }}>
-              <SleepBars nights={nights.map(sleepOn)} height={150}
+              <SleepBars nights={nights.map(sleepOn)} height={170}
                 label={`Sleep per night: ${nights.map((d) => `${DAYS[weekday(d)]} ${sleepOn(d) ? hm(sleepOn(d)) : 'no data'}`).join(', ')}`} />
             </View>
-            <View style={{ flexDirection: 'row', marginTop: 4 }}>
+            <View style={{ flexDirection: 'row', marginTop: 4, paddingRight: 30 }}>
               {nights.map((d) => (
                 <Pressable key={d} onPress={() => openLog(d)} accessibilityRole="button" accessibilityLabel={`${nightName(d)}, ${sleepOn(d) ? hm(sleepOn(d)) : 'not logged'}. Change`}
                   style={{ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>

@@ -14,6 +14,17 @@ function list(v: string | undefined): string[] {
     .filter(Boolean);
 }
 
+/** `https://Lokin.vercel.app/` and `lokin.vercel.app` both become `https://lokin.vercel.app`. */
+export function originOf(v: string): string {
+  const t = v.trim().replace(/\/+$/, '');
+  const withScheme = /^https?:\/\//i.test(t) ? t : `https://${t}`;
+  try {
+    return new URL(withScheme).origin;
+  } catch {
+    return t.toLowerCase();
+  }
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const production = env.NODE_ENV === 'production';
   const mongoUri = env.MONGODB_URI?.trim() || null;
@@ -32,6 +43,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     mongoUri,
     mongoDb: env.MONGODB_DB?.trim() || 'lokin',
     googleClientIds: list(env.GOOGLE_CLIENT_IDS),
-    webOrigins: list(env.WEB_ORIGINS),
+    // People paste addresses with a slash at the end or in capitals. A browser sends neither.
+    webOrigins: list(env.WEB_ORIGINS).map(originOf),
   };
 }

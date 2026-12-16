@@ -61,7 +61,7 @@ describe('a tick shows the habit run', () => {
     expect([3, 7, 14, 21, 30, 50, 100, 365].every(isMilestone)).toBe(true);
     expect([1, 2, 4, 8, 99].some(isMilestone)).toBe(false);
     await renderScreen(<FlameLit open day="2026-12-16" run={7} name="Gym" onClose={() => {}} />);
-    expect(screen.getByText('GYM')).toBeTruthy();
+    expect(screen.getByText('Gym')).toBeTruthy();
     expect(screen.queryByText('+20 Spark')).toBeNull();
   });
 });

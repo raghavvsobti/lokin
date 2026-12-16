@@ -71,7 +71,7 @@ export function FlameLit({ open, day, run, name, onClose }: { open: boolean; day
             <Animated.View style={reduce ? undefined : flame}><Mascot mood="blazing" size={big * 0.56} /></Animated.View>
           </View>
           <Animated.View style={[{ alignItems: 'center', gap: 6 }, reduce ? undefined : text]}>
-            <T size={15} lh={20} w={700} color={GOLD} em={0.08}>{(name ?? litTitle(run)).toUpperCase()}</T>
+            <T size={17} lh={22} w={700} color={GOLD}>{name ?? litTitle(run)}</T>
             <T size={64} lh={66} w={800} title em={-0.03} color={CREAM}>{`Day ${shown}`}</T>
             {quiet ? null : (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 8, marginTop: 4 }}>

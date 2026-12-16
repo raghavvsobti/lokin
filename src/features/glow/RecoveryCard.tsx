@@ -54,7 +54,7 @@ export function RecoveryCard({ r, clock }: { r: Recovery; /** Formats a minute o
           {STARS.map(([x, y], i) => <View key={i} style={{ position: 'absolute', left: `${x * 100}%`, top: `${y * 100}%`, width: i % 3 ? 3 : 4, height: i % 3 ? 3 : 4, borderRadius: 2, backgroundColor: '#fff8dc', opacity: i % 2 ? 0.8 : 0.5 }} />)}
         </View>
         <View accessible accessibilityLabel={`Recovery ${r.score} of 100. ${r.level}. ${r.line}`} style={{ paddingTop: 18, paddingHorizontal: 16, alignItems: 'center' }}>
-          <T size={14} lh={18} w={700} color={SOFT} em={0.06}>RECOVERY</T>
+          <T size={15} lh={20} w={700} color={SOFT}>Recovery</T>
           <View style={{ width: W, height: CY + 14, marginTop: 6 }}>
             <Svg width={W} height={CY + 14} viewBox={`0 0 ${W} ${CY + 14}`}>
               {BANDS.map(([from, to, col]) => <Path key={from} d={arc(from + 0.8, to - 0.8)} stroke={col} strokeWidth={SW} strokeLinecap="butt" fill="none" opacity={0.22} />)}

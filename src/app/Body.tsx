@@ -83,6 +83,7 @@ export default function Body() {
       </Card>
       <HealthCard />
       <Card>
+        {sleepToday?.sleepFeel ? <T size={14} lh={19} color="sub" style={{ marginBottom: 8 }}>{`You woke up feeling ${sleepToday.sleepFeel.toLowerCase()}.`}</T> : null}
         <T w={600}>Sleep, last 7 nights</T>
         <T size={14} lh={19} color="sub">Bigger star, longer sleep. The moon is last night.</T>
         {hasNights ? (

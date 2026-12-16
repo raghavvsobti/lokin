@@ -52,6 +52,8 @@ import { addDays, dayKey, minOf, parseDay, useDayKey, useNow } from '@/lib/time'
 import { HERO, ON_HERO, useTheme } from '@/theme';
 import { SparkBadge } from '@/features/spark/SparkBadge';
 import { DayScene } from '@/features/today/DayScene';
+import { SleepAsk } from '@/features/glow/SleepAsk';
+import { guessSleep, isBedHabit, shouldAskSleep } from '@/features/glow/sleepAsk';
 import { FlameLit } from '@/features/today/FlameLit';
 import { isMilestone } from '@/features/today/litLines';
 import { StreakPop, type Streaked } from '@/features/today/StreakPop';
@@ -232,6 +234,10 @@ export default function Main() {
   // Every tick shows the habit's own run. A milestone run takes the full screen.
   const [streaked, setStreaked] = useState<Streaked | null>(null);
   const [mile, setMile] = useState<{ name: string; run: number } | null>(null);
+  // Ticking the wake-up habit asks about last night, once the full screen (if any) has closed.
+  const [sleepDue, setSleepDue] = useState(false);
+  const sleepMin = useStat('glow.sleepLastNight');
+  const sleepAvg = useStat('glow.sleepAvg', 7);
   const [origin, setOrigin] = useState({ x: width * 0.28, y: 300 });
 
   // One thing: shake the phone, or tap the row, and lokin picks one small thing to do now.
@@ -283,6 +289,7 @@ export default function Main() {
         full = true;
       }
     }
+    if (r && shouldAskSleep({ name: h.name, on: r.on, isToday: true, loggedMin: sleepMin ?? null })) setSleepDue(true);
     if (r && r.on) {
       const days = habitStreak(useHabits.getState(), h, modeDays, now);
       // The day's flame already has the screen for this tick.
@@ -437,6 +444,7 @@ export default function Main() {
       </Screen>
       <Confetti burstKey={burstKey} origin={origin} />
       <StreakPop pop={streaked} />
+      <SleepAsk open={sleepDue && !litOpen && mile === null} day={now} guess={guessSleep({ nowMin, bedMin: list.find((x) => isBedHabit(x.name))?.time ?? null, lastMin: sleepAvg ?? null })} onClose={() => setSleepDue(false)} />
       <FlameLit open={litOpen} day={now} run={streak} onClose={() => setLitOpen(false)} />
       <FlameLit open={mile !== null} day={now} run={mile?.run ?? 0} name={mile?.name} onClose={() => setMile(null)} />
     </>

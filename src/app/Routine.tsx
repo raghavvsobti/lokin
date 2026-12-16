@@ -18,6 +18,8 @@ import { stepCount, useStops } from '@/features/habits/stops';
 import { dayLine } from '@/features/habits/timeline';
 import { daysText } from '@/features/today/dates';
 import { shouldBurst } from '@/features/today/confetti';
+import { SleepAsk } from '@/features/glow/SleepAsk';
+import { guessSleep, isBedHabit, shouldAskSleep } from '@/features/glow/sleepAsk';
 import { FlameLit } from '@/features/today/FlameLit';
 import { isMilestone } from '@/features/today/litLines';
 import { StreakPop, type Streaked } from '@/features/today/StreakPop';
@@ -95,9 +97,14 @@ export default function Routine() {
   const [litOpen, setLitOpen] = useState(false);
   const [streaked, setStreaked] = useState<Streaked | null>(null);
   const [mile, setMile] = useState<{ name: string; run: number } | null>(null);
+  const [sleepDue, setSleepDue] = useState(false);
+  const sleepMin = useStat('glow.sleepLastNight');
+  const sleepAvg = useStat('glow.sleepAvg', 7);
   const tick = (id: string) => {
     const was = dayState(useHabits.getState(), day, modes) === 'lit';
     const r = tickHabit(id, day);
+    const ticked = habits.find((x) => x.id === id);
+    if (r && ticked && shouldAskSleep({ name: ticked.name, on: r.on, isToday: day === dayKey(), loggedMin: sleepMin ?? null })) setSleepDue(true);
     if (r?.on && !was && dayState(useHabits.getState(), day, modes) === 'lit') {
       haptic.success();
       // The lit moment shows once a day, here or on Today, whichever sees the flame light first.
@@ -185,6 +192,7 @@ export default function Routine() {
       </Sheet>
       {archived.length ? <ArchivedList archived={archived} restore={restore} /> : null}
       <StreakPop pop={streaked} />
+      <SleepAsk open={sleepDue && !litOpen && mile === null} day={day} guess={guessSleep({ nowMin, bedMin: habits.find((x) => isBedHabit(x.name))?.time ?? null, lastMin: sleepAvg ?? null })} onClose={() => setSleepDue(false)} />
       <FlameLit open={litOpen} day={day} run={mainStreak(hist, modes, day).n} onClose={() => setLitOpen(false)} />
       <FlameLit open={mile !== null} day={day} run={mile?.run ?? 0} name={mile?.name} onClose={() => setMile(null)} />
     </Screen>

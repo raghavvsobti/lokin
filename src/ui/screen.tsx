@@ -6,10 +6,11 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSprin
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { back as goBack, go, goTabRoot, TABS, type TabKey } from '@/lib/routes';
-import { initialOf } from '@/lib/format';
+import { formatDay, initialOf } from '@/lib/format';
+import { dayKey } from '@/lib/time';
 import { haptic } from '@/lib/haptics';
 import { selectUnread, useInbox } from '@/lib/inbox';
-import { useSettings } from '@/lib/settings';
+import { setSettings, useSettings } from '@/lib/settings';
 import * as stats from '@/lib/stats';
 import { BADGE, HERO, useTheme } from '@/theme';
 import { Backdrop } from './backdrop';
@@ -30,8 +31,152 @@ export function useWide(): boolean {
   return Platform.OS === 'web' && width >= WIDE_AT;
 }
 
-/** The desktop side menu: the six tabs, then search, notifications and your profile. */
+/** The web layout the user picked (Settings, or the switch at the bottom of the side menu). */
+export function useLayoutTheme(): 'bento' | 'classic' {
+  // A synced settings doc is restored without validation, so anything but 'classic' reads as the default.
+  return useSettings((s) => (s.webLayout === 'classic' ? 'classic' : 'bento'));
+}
+/** Wide web in the Bento layout: the icon rail, the top bar, the new cards. False on phones and in Classic. */
+export function useBento(): boolean {
+  const wide = useWide();
+  const layout = useLayoutTheme();
+  return wide && layout === 'bento';
+}
+/** Tablet-width web (600 to 959) in the Bento layout: phone dock, content column centred. */
+export function useBentoTablet(): boolean {
+  const bp = useBreakpoint();
+  const layout = useLayoutTheme();
+  return bp === 'tablet' && layout === 'bento';
+}
+
+/** Flip between the Bento and Classic layouts. */
+function flipLayout() {
+  setSettings({ webLayout: useSettings.getState().webLayout === 'classic' ? 'bento' : 'classic' });
+}
+
+/** Window size class: phone (< 600, and every native device), tablet (600 to 959, web), desktop (960 to 1199, web), wide (1200+, web). */
+export type Breakpoint = 'phone' | 'tablet' | 'desktop' | 'wide';
+export function useBreakpoint(): Breakpoint {
+  const { width } = useWindowDimensions();
+  if (Platform.OS !== 'web' || width < 600) return 'phone';
+  return width < WIDE_AT ? 'tablet' : width < 1200 ? 'desktop' : 'wide';
+}
+
+const INK = '#17140f';
+const BUTTER = '#ffd447';
+
+/** Cmd/Ctrl+K opens Search on a wide browser. One listener for the whole app, however many screens are mounted; it goes when the last one unmounts. */
+let keyUsers = 0;
+function onSearchKey(e: KeyboardEvent) {
+  if ((e.metaKey || e.ctrlKey) && e.key?.toLowerCase() === 'k' && window.innerWidth >= WIDE_AT) {
+    e.preventDefault();
+    go('Search');
+  }
+}
+function useSearchKey() {
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    if (keyUsers++ === 0) document.addEventListener('keydown', onSearchKey);
+    return () => {
+      if (--keyUsers === 0) document.removeEventListener('keydown', onSearchKey);
+    };
+  }, []);
+}
+
+type HoverState = { hovered?: boolean; pressed: boolean };
+
+/** One 52x52 rail button: the active tab is an ink block with a butter icon; a label shows on hover. */
+function RailBtn({ label, icon, on, dot, onPress, role = 'tab' }: { label: string; icon: Parameters<typeof Icon>[0]['name']; on?: boolean; dot?: boolean; onPress: () => void; role?: 'tab' | 'button' }) {
+  const { c, dark } = useTheme();
+  const [tip, setTip] = useState(false);
+  const fg = on ? (dark ? c.paper : BUTTER) : c.ink;
+  return (
+    <View style={{ zIndex: tip ? 20 : 1 }}>
+      <Pressable onPress={onPress} accessibilityRole={role} accessibilityState={role === 'tab' ? { selected: !!on } : undefined} accessibilityLabel={`${label}${dot ? ', has updates' : ''}`}
+        onHoverIn={() => setTip(true)} onHoverOut={() => setTip(false)} onFocus={() => setTip(true)} onBlur={() => setTip(false)}
+        style={({ hovered, pressed }: HoverState) => ({ width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.ink : hovered || pressed ? c.fill : 'transparent' })}>
+        <Icon name={icon} size={22} color={fg} sw={on ? 2 : 1.8} />
+        {dot ? <View style={{ position: 'absolute', top: 11, right: 12, width: 9, height: 9, borderRadius: 5, backgroundColor: HERO.pop, borderWidth: 1.5, borderColor: on ? c.ink : c.paper }} /> : null}
+      </Pressable>
+      {tip ? (
+        <View pointerEvents="none" style={{ position: 'absolute', left: 60, top: 12, paddingHorizontal: 10, height: 28, borderRadius: 8, backgroundColor: c.ink, justifyContent: 'center' }}>
+          <T size={13} lh={18} w={600} color={c.paper} style={{ whiteSpace: 'nowrap' } as object}>{label}</T>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** The desktop icon rail: lokin tile, the six tabs, then your avatar. */
 function SideNav({ active }: { active?: TabKey }) {
+  const { c, dark } = useTheme();
+  const name = useSettings((s) => s.name);
+  const initial = initialOf(name);
+  const dots = useTabDots();
+  const edge = dark ? 'rgba(246,240,228,0.12)' : 'rgba(23,20,15,0.1)';
+  return (
+    <View testID="side-nav" accessibilityRole="tablist" style={{ width: 84, alignItems: 'center', paddingVertical: 22, gap: 6, borderRightWidth: 1.5, borderRightColor: edge, backgroundColor: c.paper, zIndex: 5 }}>
+      <Pressable onPress={() => go('Main')} accessibilityRole="button" accessibilityLabel="lokin home"
+        style={({ hovered }: HoverState) => ({ width: 44, height: 44, borderRadius: 14, backgroundColor: HERO.pop, borderWidth: 2, borderColor: INK, alignItems: 'center', justifyContent: 'center', marginBottom: 18, transform: [{ scale: hovered ? 1.06 : 1 }] })}>
+        <Icon name="lock" size={22} color={INK} sw={2.2} />
+      </Pressable>
+      {TABS.map((t) => {
+        const dotKey = DOT_OF[t.key];
+        return <RailBtn key={t.key} label={t.label} icon={t.icon} on={t.key === active} dot={Boolean(dotKey && dots?.[dotKey])} onPress={() => (t.key === active ? goTabRoot(t.root) : go(t.root))} />;
+      })}
+      <View style={{ flex: 1 }} />
+      <RailBtn label="Switch layout" icon="stuff" role="button" onPress={flipLayout} />
+      <Pressable onPress={() => go('Settings')} accessibilityRole="button" accessibilityLabel="Profile and settings"
+        style={({ hovered }: HoverState) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: HERO.sky, borderWidth: 2, borderColor: dark ? 'rgba(246,240,228,0.5)' : INK, alignItems: 'center', justifyContent: 'center', transform: [{ scale: hovered ? 1.06 : 1 }] })}>
+        {initial ? <T w={700} color={INK}>{initial}</T> : <Icon name="people" size={20} color={INK} />}
+      </Pressable>
+    </View>
+  );
+}
+
+/** Right side of the wide top bar: search field with a Cmd K chip, bell with unread count, and Quick add. */
+function TopCluster() {
+  const { c, dark } = useTheme();
+  const unread = useInbox(selectUnread);
+  const edge = dark ? 'rgba(246,240,228,0.16)' : 'rgba(23,20,15,0.12)';
+  const ink = dark ? 'rgba(246,240,228,0.55)' : INK;
+  useSearchKey();
+  const compact = useBreakpoint() === 'desktop';
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+      {compact ? (
+      <Pressable onPress={() => go('Search')} accessibilityRole="button" accessibilityLabel="Search"
+        style={({ hovered }: HoverState) => ({ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: hovered ? c.fill : c.card, borderWidth: 1.5, borderColor: edge })}>
+        <Icon name="find" size={20} />
+      </Pressable>
+      ) : (
+      <Pressable onPress={() => go('Search')} accessibilityRole="button" accessibilityLabel="Search"
+        style={({ hovered }: HoverState) => ({ minWidth: 300, height: 46, paddingHorizontal: 14, borderRadius: 23, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.card, borderWidth: 1.5, borderColor: hovered ? ink : edge })}>
+        <Icon name="find" size={18} color={c.sub} />
+        <T size={15} lh={20} w={500} color="sub" style={{ flex: 1 }}>Search or jump to…</T>
+        <View style={{ paddingHorizontal: 7, paddingVertical: 3, borderRadius: 7, backgroundColor: c.fill }}><T size={12} lh={16} w={700} color="sub">⌘K</T></View>
+      </Pressable>
+      )}
+      <Pressable onPress={() => go('Inbox')} accessibilityRole="button" accessibilityLabel={unread > 0 ? `Notifications, ${unread} new` : 'Notifications'}
+        style={({ hovered }: HoverState) => ({ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: hovered ? c.fill : c.card, borderWidth: 1.5, borderColor: edge })}>
+        <Icon name="bell" size={20} />
+        {unread > 0 ? (
+          <View testID="bell-badge" style={{ position: 'absolute', top: 2, right: 2, minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: 9, borderWidth: 2, borderColor: c.paper, backgroundColor: BADGE, alignItems: 'center', justifyContent: 'center' }}>
+            <T size={11} lh={14} w={700} color="#ffffff">{unread > 99 ? '99+' : String(unread)}</T>
+          </View>
+        ) : null}
+      </Pressable>
+      <Pressable onPress={() => go('QuickAdd')} accessibilityRole="button" accessibilityLabel="Quick add"
+        style={({ hovered, pressed }: HoverState) => ({ height: 46, paddingHorizontal: 20, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: HERO.pop, borderWidth: 2, borderColor: dark ? 'rgba(246,240,228,0.5)' : INK,
+          boxShadow: pressed ? 'none' : `${hovered ? 4 : 3}px ${hovered ? 4 : 3}px 0 ${dark ? 'rgba(0,0,0,0.7)' : INK}`, transform: pressed ? [{ translateX: 2 }, { translateY: 2 }] : [] })}>
+        <T size={15} lh={20} w={700} color={INK}>+ Quick add</T>
+      </Pressable>
+    </View>
+  );
+}
+
+/** Classic layout: the desktop side menu with the six tabs, then search, notifications and your profile. */
+function ClassicNav({ active }: { active?: TabKey }) {
   const { c, dark } = useTheme();
   const unread = useInbox(selectUnread);
   const name = useSettings((s) => s.name);
@@ -56,6 +201,11 @@ function SideNav({ active }: { active?: TabKey }) {
       <View style={{ flex: 1 }} />
       {item('search', 'Search', 'find', false, () => go('Search'))}
       {item('inbox', 'Notifications', 'bell', false, () => go('Inbox'), unread)}
+      <Pressable onPress={flipLayout} accessibilityRole="button" accessibilityLabel="Switch layout"
+        style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => ({ minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: hovered || pressed ? c.fill : 'transparent' })}>
+        <Icon name="stuff" size={22} />
+        <T size={16} lh={22} w={500} style={{ flex: 1 }}>Switch layout</T>
+      </Pressable>
       <Pressable onPress={() => go('Settings')} accessibilityRole="button" accessibilityLabel="Profile and settings"
         style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => ({ minHeight: 52, marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 10, borderRadius: 16, backgroundColor: hovered || pressed ? c.fill : 'transparent' })}>
         <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: HERO.sky, alignItems: 'center', justifyContent: 'center' }}>
@@ -85,6 +235,25 @@ const SCROLL_SPRING = { damping: 14, stiffness: 220, mass: 0.7 } as const;
  * Without `back` it is a plain title header (title and `right` on one line).
  */
 export function Header({ title, sub, back, right, onBack }: { title: string; sub?: ReactNode; back?: { label: string; to?: string }; right?: ReactNode; onBack?: () => void }) {
+  const wide = useBento();
+  if (wide) {
+    return (
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16, paddingBottom: 22 }}>
+        <View style={{ minWidth: 0, flexShrink: 1 }}>
+          {back ? (
+            <Pressable onPress={onBack ?? (() => goBack(back.to))} accessibilityRole="link" accessibilityLabel={`Back to ${back.label}`}
+              style={({ hovered }: HoverState) => ({ minHeight: 44, marginLeft: -6, flexDirection: 'row', alignItems: 'center', gap: 2, opacity: hovered ? 0.7 : 1 })}>
+              <Icon name="back" size={22} />
+              <T w={600}>{back.label}</T>
+            </Pressable>
+          ) : null}
+          <T size={36} lh={42} w={800} title em={-0.02} accessibilityRole="header">{title}</T>
+          {sub ? typeof sub === 'string' ? <T size={15} lh={20} color="sub" style={{ marginTop: 4 }}>{sub}</T> : sub : null}
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>{right}<TopCluster /></View>
+      </View>
+    );
+  }
   const h = (
     <View style={{ minWidth: 0, flexShrink: 1 }}>
       <T size={38} lh={42} w={800} title em={-0.02}>{title}</T>
@@ -141,9 +310,22 @@ export function TabHeader({ title, sub, mid, right }: { title: string; sub?: Rea
   const feel = useContext(ScrollCtx);
   const reduce = useReducedMotion();
   const shrink = useSharedValue(0);
-  const wide = useWide();
+  const wide = useBento();
+  const classic = useWide();
   // The large title shrinks a little as the body scrolls (to 86 percent over the first 80 px).
   const title_ = useAnimatedStyle(() => ({ transform: [{ scale: 1 - 0.14 * Math.min(1, Math.max(0, (feel && !reduce ? feel.y.value : shrink.value) / 80)) }] }));
+  if (wide) {
+    return (
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16, paddingBottom: 22 }}>
+        <View style={{ minWidth: 0, flexShrink: 1 }}>
+          <T size={14} lh={20} w={600} color="sub">{typeof sub === 'string' ? sub : formatDay(dayKey(), 'long')}</T>
+          <T size={44} lh={48} w={800} title em={-0.02} accessibilityRole="header" style={{ marginTop: 2 }}>{title}</T>
+          {sub && typeof sub !== 'string' ? sub : null}
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>{mid}{right}<TopCluster /></View>
+      </View>
+    );
+  }
   // The title row comes first in the tree so screen readers read the page name before the bell and
   // avatar (START-TabHeader-11). `column-reverse` keeps the artboard's visual order.
   return (
@@ -155,7 +337,7 @@ export function TabHeader({ title, sub, mid, right }: { title: string; sub?: Rea
         </Animated.View>
         {right}
       </View>
-      {wide ? (mid ? <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginBottom: 6 }}>{mid}</View> : <View style={{ height: 12 }} />) : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+      {classic ? (mid ? <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginBottom: 6 }}>{mid}</View> : <View style={{ height: 12 }} />) : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
         {/* Today adds a streak chip and + to this row. With them, the word would slide under the
             buttons on a narrow or large-font phone, so the mark stands alone there, and on the very
             tightest screens it steps aside: the big title below already says where you are. */}
@@ -346,14 +528,19 @@ export function Screen({ header, children, gap = 16, tab, scroll = true, bg, sty
     last.current = at;
   };
   const rest = () => { pull.value = withSpring(0, SCROLL_SPRING); };
-  const wide = useWide();
-  if (wide) {
-    // Desktop browser: the side menu on the left, the screen in a centred reading column.
+  const wide = useBento();
+  const classic = useWide();
+  const mid = { width: '100%' as const, maxWidth: 720, alignSelf: 'center' as const };
+  const bp = useBreakpoint();
+  const layout = useLayoutTheme();
+  const tablet = bp === 'tablet' && layout === 'bento';
+  if (classic && !wide) {
+    // Classic: the text side menu and a centred 760 column.
     const col = { width: '100%' as const, maxWidth: COLUMN, alignSelf: 'center' as const };
     return (
       <ScrollCtx.Provider value={feel}>
       <View style={{ flex: 1, flexDirection: 'row', backgroundColor: bg ?? c.paper }}>
-        <SideNav active={tab} />
+        <ClassicNav active={tab} />
         <View style={{ flex: 1, minWidth: 0 }}>
           {bg ? null : <Backdrop />}
           <View style={[col, { paddingHorizontal: 12 }]}>{header}</View>
@@ -371,20 +558,44 @@ export function Screen({ header, children, gap = 16, tab, scroll = true, bg, sty
       </ScrollCtx.Provider>
     );
   }
+  if (wide) {
+    // Desktop browser: the icon rail on the left; tab roots get a 1240 column, inner screens 860.
+    const col = { width: '100%' as const, maxWidth: tab ? 1240 : 860, alignSelf: 'center' as const };
+    const side = { paddingHorizontal: bp === 'wide' ? 40 : 24 };
+    return (
+      <ScrollCtx.Provider value={feel}>
+      <View style={{ flex: 1, flexDirection: 'row', backgroundColor: bg ?? c.paper }}>
+        <SideNav active={tab} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={[col, side, { paddingTop: 28 }]}>{header}</View>
+          {scroll ? (
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={[pad, side, { paddingTop: 0, paddingBottom: 48 }, col, style]} keyboardShouldPersistTaps="handled"
+              scrollEventThrottle={16} onScroll={onScroll}>
+              {children}
+            </ScrollView>
+          ) : (
+            <View style={[{ flex: 1 }, pad, side, { paddingTop: 0 }, col, style]}>{children}</View>
+          )}
+          {footer ? <View style={[col, side]}>{footer}</View> : null}
+        </View>
+      </View>
+    </ScrollCtx.Provider>
+    );
+  }
   return (
     <ScrollCtx.Provider value={feel}>
     <KeyboardAvoidingView behavior={keyboardBehavior()} style={{ flex: 1, backgroundColor: bg ?? c.paper, paddingTop: insets.top }}>
       {bg ? null : <Backdrop />}
-      {header}
+      {tablet ? <View style={mid}>{header}</View> : header}
       {scroll ? (
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={[pad, style]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={[pad, tablet && mid, style]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
           scrollEventThrottle={16} onScroll={onScroll} onScrollEndDrag={rest} onMomentumScrollEnd={rest}>
           {children}
         </ScrollView>
       ) : (
-        <View style={[{ flex: 1 }, pad, style]}>{children}</View>
+        <View style={[{ flex: 1 }, pad, tablet && mid, style]}>{children}</View>
       )}
-      {footer}
+      {tablet && footer ? <View style={mid}>{footer}</View> : footer}
       {tab ? <TabBar active={tab} /> : null}
     </KeyboardAvoidingView>
     </ScrollCtx.Provider>

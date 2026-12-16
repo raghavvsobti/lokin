@@ -31,6 +31,7 @@ import { useDiscover } from '@/features/discover/store';
 import { useStat } from '@/lib/stats';
 import { minOf, useDayKey, useNow } from '@/lib/time';
 import { useTheme } from '@/theme';
+import { Bento, Cell, useBp, colsOf } from '@/features/bento/Grid';
 import { Card, Field, Group, H2, Icon, Screen, Section, Seg, T, TabHeader, type RowSpec } from '@/ui';
 
 /** Artboard: design/screens/Health.dc.html (the Glow tab). */
@@ -106,7 +107,7 @@ function MealCard() {
 }
 
 /** The weekly summary, fed from the water, medicine, gym and sleep logs. */
-function WeekSection() {
+function useWeekSummary() {
   const today = useDayKey();
   const at = useNow();
   const entries = useWater((s) => s.entries);
@@ -121,7 +122,35 @@ function WeekSection() {
     () => weekSummary({ today, nowMin, water: entries, goalOn: (d) => goalOr(history, d), meds, doses, sessions, plan, body }),
     [today, nowMin, entries, history, meds, doses, sessions, plan, body],
   );
-  return <WeekCard summary={summary} />;
+  return summary;
+}
+
+function WeekSection() {
+  return <WeekCard summary={useWeekSummary()} />;
+}
+
+/** Wide web: the bento arrangement of the same sections. */
+function GlowWide({ medicine, water, rows, taking, expiring, cabinetEmpty, day, pill }: { medicine: boolean; water: boolean; rows: RowSpec[]; taking: Parameters<typeof MedList>[0]['taking']; expiring: Parameters<typeof MedList>[0]['taking']; cabinetEmpty: boolean; day: string; pill: React.ReactNode }) {
+  const summary = useWeekSummary();
+  const cols = Math.min(colsOf(useBp()) === 3 ? 3 : 2, Math.max(1, Math.ceil(rows.length / 3)));
+  const per = Math.ceil(rows.length / cols);
+  const groups = Array.from({ length: cols }, (_, k) => rows.slice(k * per, (k + 1) * per)).filter((g) => g.length);
+  return (
+    <Bento>
+      {summary ? <Cell span={water ? 2 : 3}><WeekCard summary={summary} /></Cell> : null}
+      {water ? <Cell span={summary ? 1 : 3}><Rise i={0}><WaterCard /></Rise></Cell> : null}
+      <Cell span={medicine ? 2 : 3}><Rise i={1}><MealCard /></Rise></Cell>
+      {medicine ? (
+        <Cell span={1}>
+          <View style={{ gap: 12 }}>
+            <Section title="Medicine" right="See all" onRight={() => go('Medicine')} />
+            <MedList taking={taking} expiring={expiring} empty={cabinetEmpty} day={day} pill={pill} />
+          </View>
+        </Cell>
+      ) : null}
+      {groups.map((g, i) => <Cell key={i} span={1}><Rise i={4}><Group rows={g} /></Rise></Cell>)}
+    </Bento>
+  );
 }
 
 export default function Glow() {
@@ -154,6 +183,8 @@ export default function Glow() {
   const check = useCheckinNow();
   useEffect(() => { void syncHealthNow(); }, []);
   const off = useDiscover((s) => s.off);
+  const bp = useBp();
+  const wide = bp !== 'phone';
   const all: RowSpec[] = [
     { lead: <Icon d={BOWL} size={22} />, title: 'Food and drinks', sub: check.left.length ? check.line : check.junk ? `${check.junk} junk ${check.junk === 1 ? 'meal' : 'meals'} this week` : 'Meals, drinks, haircuts', to: 'CheckIn' },
     { lead: <Icon d={GLOW_ICONS.cup} size={22} />, title: 'Sip check', sub: cups ? `Coffee and tea. ${plural(cups, 'cup')} today` : 'No cups yet today', to: 'Sips' },
@@ -168,6 +199,13 @@ export default function Glow() {
   // A place that is switched off leaves its row, card or section out.
   const rows = all.filter((r) => isOn(off, r.to ?? ''));
 
+  if (wide) {
+    return (
+      <Screen tab="health" gap={16} header={<TabHeader title="Glow" />}>
+        <GlowWide medicine={isOn(off, 'Medicine')} water={isOn(off, 'Water')} rows={rows} taking={taking} expiring={expiring} cabinetEmpty={cabinet.length === 0} day={day} pill={pill} />
+      </Screen>
+    );
+  }
   return (
     <Screen tab="health" gap={16} header={<TabHeader title="Glow" />}>
       <WeekSection />

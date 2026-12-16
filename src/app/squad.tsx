@@ -21,6 +21,8 @@ import { isOn } from '@/features/discover/catalog';
 import { useDiscover } from '@/features/discover/store';
 import { useStat } from '@/lib/stats';
 import { HERO, useTheme } from '@/theme';
+import { StatTile, Tile } from '@/features/bento/Tile';
+import { Bento, Cell, useBp, colsOf } from '@/features/bento/Grid';
 import { Btn, Card, EmptyState, Field, Group, Hero, Icon, IconBtn, Screen, Section, Sheet, T, TabHeader, toast } from '@/ui';
 
 /** Artboard: design/screens/People.dc.html (Squad tab root). */
@@ -137,8 +139,10 @@ function WhoToPing({ pick }: { pick: PingPick }) {
 /** Friends, Family, Relatives, Work: one tap filters both lists below. Scrolls sideways at big font sizes. */
 function RelTabs({ tabs, value, onChange }: { tabs: RelTab[]; value: RelTab['key']; onChange: (k: RelTab['key']) => void }) {
   const { c } = useTheme();
+  const bp = useBp();
+  const wide = bp !== 'phone';
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" style={{ marginHorizontal: -16, marginTop: 4 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" style={wide ? undefined : { marginHorizontal: -16, marginTop: 4 }} contentContainerStyle={{ gap: 8, paddingHorizontal: wide ? 0 : 16 }}>
       {tabs.map((t) => {
         const sel = t.key === value;
         return (
@@ -189,6 +193,8 @@ const MAX_HEROES = 3;
 const VIRTUAL_FROM = 30;
 
 export default function People() {
+  const bp = useBp();
+  const wide = bp !== 'phone';
   const store = useSquad((s) => s);
   const today = useDayKey();
   const all = live(store.people);
@@ -275,6 +281,50 @@ export default function People() {
     </>
   );
   const everyoneRows = everyone.map((p) => ({ p, sub: p.rel, frac: ringOf(p), chip: p.birthday ? bdayChip(p.birthday, today) : null, label: `${p.name}, ${p.rel}`, onLongPress: () => setHeld(p) }));
+
+  if (wide && everyone.length <= VIRTUAL_FROM) {
+    const due = ghost.filter((x) => x.n <= 0).length;
+    const stats = [{ n: String(all.length), of: all.length === 1 ? 'person' : 'people' }, ...(ghost.length ? [{ n: String(due), of: 'to call now' }] : []), ...(onMap && mapRow ? [{ n: String(onMap), of: 'on the map' }] : [])];
+    const cols = ghost.length || bp !== 'wide' ? 2 : 3;
+    const split = Array.from({ length: cols }, (_, k) => everyoneRows.filter((_, i) => i % cols === k)).filter((g) => g.length);
+    const sectionTitle = on === 'All' ? 'Everyone' : tabs.find((t) => t.key === on)?.label ?? 'Everyone';
+    const extras = [mapRow, kidRows, toolRows.length ? <Group rows={toolRows} /> : null, next ? <Group rows={[{ lead: <Icon name="gift" size={22} />, title: 'Next birthday', sub: `${next.p.name}, ${fmtDM(next.p.birthday)}`, trail: `in ${plural(next.n, 'day')}`, onPress: () => go('Person', { id: next.p.id }) }]} /> : null].filter(Boolean);
+    return (
+      <Screen tab="people" header={header}>
+        <Bento>
+          <Cell span={3}><Tile pad={0} style={{ paddingHorizontal: 16, paddingVertical: 12 }}><FaceStrip faces={stripFaces(all, store.calls, today)} onHold={setHeld} /></Tile></Cell>
+          {showExact ? <Cell span={3}><ExactNote /></Cell> : null}
+          {heroes.slice(0, MAX_HEROES).map((p, i) => <Cell key={p.id} span={i === 0 ? 2 : 1}><BirthdayHero p={p} today={today} /></Cell>)}
+          {heroes.length > MAX_HEROES ? <Cell span={3}><T size={15} lh={20} color="sub">{`and ${heroes.length - MAX_HEROES} more`}</T></Cell> : null}
+          {ping ? <Cell span={heroes.length ? 1 : 2}><WhoToPing pick={ping} /></Cell> : null}
+          <Cell span={1}><StatTile label="Your squad" bg={HERO.sky} stats={stats} /></Cell>
+          {extras.map((e, i) => <Cell key={i} span={1}>{e}</Cell>)}
+          {tabs.length ? <Cell span={3}><RelTabs tabs={tabs} value={on} onChange={setTab} /></Cell> : null}
+          {ghost.length ? (
+            <Cell span={1}>
+              <View style={{ gap: 12 }}>
+                <Section title="Don’t ghost them" />
+                <PersonRows rows={ghost.map(({ p, n }) => {
+                  const sub = everyText(p.everyDays!);
+                  const trail = n < 0 ? dueLabel(n) : `Call ${dueLabel(n).toLowerCase()}`;
+                  return { p, sub, trail, frac: ringOf(p), chip: p.birthday ? bdayChip(p.birthday, today) : null, label: `${p.name}, ${sub.toLowerCase()}, ${trail.toLowerCase()}`, onLongPress: () => setHeld(p), action: { icon: 'check' as const, label: `Log a chat with ${firstName(p.name)}`, onPress: () => weSpoke(p) } };
+                })} />
+              </View>
+            </Cell>
+          ) : null}
+          <Cell span={ghost.length ? 2 : 3}>
+            <View style={{ gap: 12 }}>
+              <Section title={sectionTitle} />
+              <View style={{ flexDirection: 'row', gap: 18, alignItems: 'flex-start' }}>
+                {split.map((g, i) => <View key={i} style={{ flex: 1, minWidth: 0 }}><PersonRows rows={g} /></View>)}
+              </View>
+            </View>
+          </Cell>
+        </Bento>
+        {quick}
+      </Screen>
+    );
+  }
 
   // Past 30 people the Everyone list is virtualised (SQUAD-People-17).
   if (everyone.length > VIRTUAL_FROM) {

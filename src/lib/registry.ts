@@ -35,7 +35,7 @@ const IDENTITY_KEYS = ['name', 'mode', 'onboarded', 'onboarding', 'createdAt'] a
 /** Stores that never count as user data. */
 const NEVER_USER_DATA: readonly string[] = ['pings', 'inbox', 'usage'];
 /** Keys a store writes on its own, just from looking around: they never make the app count as used. */
-const NOT_MADE_BY_USER: Record<string, readonly string[]> = { settings: IDENTITY_KEYS, discover: ['first'] };
+const NOT_MADE_BY_USER: Record<string, readonly string[]> = { settings: [...IDENTITY_KEYS, 'webLayout'], discover: ['first'] };
 const DEFAULT_CAP_MS = 2000;
 
 const entries = new Map<string, StoreEntry>();

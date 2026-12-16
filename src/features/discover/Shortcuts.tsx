@@ -3,6 +3,7 @@ import { ScrollView, View } from 'react-native';
 
 import { go } from '@/lib/routes';
 import { useTheme } from '@/theme';
+import { useBp } from '@/features/bento/Grid';
 import { Icon, Press, Section, T } from '@/ui';
 import type { IconName } from '@/ui/icon';
 import { shortcuts } from './catalog';
@@ -25,13 +26,28 @@ export function Shortcuts() {
   const pins = useDiscover((s) => s.pins);
   const opened = useDiscover((s) => s.opened);
   const list = useMemo(() => shortcuts({ off, pins, opened }), [off, pins, opened]);
+  const bp = useBp();
   if (list.length === 0) return null;
+  const chips = (
+    <>
+      {list.map((f) => <Chip key={f.id} icon={f.icon} name={f.name} to={f.id} />)}
+      <Chip icon="list" name="More" to="More" />
+    </>
+  );
+  // Big web windows have room: the chips wrap instead of scrolling off the edge.
+  if (bp !== 'phone') {
+    return (
+      <View style={{ gap: 12 }}>
+        <Section title="Your shortcuts" />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 2 }}>{chips}</View>
+      </View>
+    );
+  }
   return (
     <View style={{ gap: 12 }}>
       <Section title="Your shortcuts" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 2, paddingVertical: 2 }}>
-        {list.map((f) => <Chip key={f.id} icon={f.icon} name={f.name} to={f.id} />)}
-        <Chip icon="list" name="More" to="More" />
+        {chips}
       </ScrollView>
     </View>
   );

@@ -25,6 +25,8 @@ import type { DocType } from '@/features/vault/types';
 import { useVaultDocs } from '@/features/vault/docs';
 import { useVault } from '@/features/vault/store';
 import { HERO, useTheme } from '@/theme';
+import { Bento, Cell, useBp } from '@/features/bento/Grid';
+import { StatTile } from '@/features/bento/Tile';
 import { Btn, Card, Icon, Note, Screen, Section, T, TabHeader, type IconName } from '@/ui';
 import { rowMain, rowTrail, rowWrap } from '@/features/fx/rowfit';
 
@@ -117,7 +119,37 @@ export default function Things() {
   ];
   const all = every.filter((t) => isOn(off, t.to));
 
+  const bp = useBp();
+  const glance = [
+    ...(pieces ? [{ n: String(pieces), of: pieces === 1 ? 'piece in the drip' : 'pieces in the drip' }] : []),
+    ...(toBuy ? [{ n: String(toBuy), of: 'to buy' }] : []),
+    ...(docs ? [{ n: String(docs), of: docs === 1 ? 'doc in the vault' : 'docs in the vault' }] : []),
+  ];
+
   const nothing = !(pieces ?? 0) && !(toBuy ?? 0) && !(docs ?? 0) && !tripN;
+  const emptyCard = nothing && !bad.length && (isOn(off, 'Wardrobe') || isOn(off, 'Vault')) ? (
+    <Card>
+      <T w={600} lh={22}>Empty drawer.</T>
+      <T size={14} lh={19} color="sub" style={{ marginTop: 2, marginBottom: 12 }}>Start with one thing you own or one paper you would hate to lose.</T>
+      <View style={{ gap: 8 }}>
+        {isOn(off, 'Wardrobe') ? <Btn label="Add a piece to the drip" to="ClothAdd" /> : null}
+        {isOn(off, 'Vault') ? <Btn label="Add a document" kind="s" to="DocAdd" /> : null}
+      </View>
+    </Card>
+  ) : null;
+  if (bp !== 'phone') {
+    return (
+      <Screen tab="stuff" header={<TabHeader title="Stash" />}>
+        <Bento>
+          {handle.length ? <Cell span={glance.length ? 2 : 3}><View style={{ gap: 12 }}><Section title="Handle this" /><Rise index={0}><Lines lines={handle} /></Rise></View></Cell> : null}
+          {handle.length && glance.length ? <Cell span={1}><StatTile label="At a glance" bg={HERO.sky} stats={glance} row={bp !== 'wide'} /></Cell> : null}
+          {all.length ? <Cell span={3}><View style={{ gap: 12 }}><Section title="The drawer" /><StickerGrid items={all} /></View></Cell> : null}
+          {bad.length ? <Cell span={3}><Note>{`Could not read your ${bad[0]}. Pull down to retry.`}</Note></Cell> : null}
+          {emptyCard ? <Cell span={3}>{emptyCard}</Cell> : null}
+        </Bento>
+      </Screen>
+    );
+  }
   return (
     <Screen tab="stuff" header={<TabHeader title="Stash" />}>
       {handle.length ? <Section title="Handle this" /> : null}

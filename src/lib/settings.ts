@@ -37,6 +37,8 @@ export type SettingsData = {
   lockAfterSec: 0 | 60 | 300;
   hidePreviews: boolean;
   appearance: Appearance;
+  /** Web layout on wide windows: the Bento icon rail, or the Classic text side menu. Phones ignore it. */
+  webLayout: 'bento' | 'classic';
   theme: ThemeId;
   timeFormat: 'system' | '12h' | '24h';
   weekStart: 'system' | 'mon' | 'sun';
@@ -87,6 +89,7 @@ export const empty = (): SettingsData => ({
   lockAfterSec: 0,
   hidePreviews: false,
   appearance: 'system',
+  webLayout: 'bento',
   theme: 'bodega',
   timeFormat: 'system',
   weekStart: 'system',
@@ -187,6 +190,7 @@ const CHECKS: { [K in keyof SettingsData]: Check<SettingsData[K]> } = {
   lockAfterSec: oneOf<0 | 60 | 300>(0, 60, 300),
   hidePreviews: bool,
   appearance: oneOf('system', 'light', 'dark'),
+  webLayout: oneOf('bento', 'classic'),
   theme: oneOf<ThemeId>(...THEME_IDS),
   timeFormat: oneOf('system', '12h', '24h'),
   weekStart: oneOf('system', 'mon', 'sun'),

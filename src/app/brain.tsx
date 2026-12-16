@@ -32,6 +32,8 @@ import { useMemories } from '@/features/memories/store';
 import { useStories } from '@/features/stories/store';
 import { hm } from '@/features/screentime/store';
 import { HERO } from '@/theme';
+import { StatTile } from '@/features/bento/Tile';
+import { Bento, Cell, useBp, colsOf } from '@/features/bento/Grid';
 import { Btn, Group, Hero, Icon, IconBtn, Pills, Screen, Section, Sheet, T, TabHeader, toast, type IconName } from '@/ui';
 
 /** Artboard: design/screens/Cards.dc.html (Brain tab root) */
@@ -187,7 +189,42 @@ export default function Brain() {
     ] },
   ].map((b) => ({ ...b, rows: b.rows.filter((r) => isOn(off, r.to)) })).filter((b) => b.rows.length > 0);
 
+  const bp = useBp();
+  const wide = bp !== 'phone';
+  const streaks = [
+    ...(streak != null ? [{ n: String(streak), of: streak === 1 ? 'day journaling' : 'days journaling' }] : []),
+    ...(zen != null ? [{ n: String(zen), of: zen === 1 ? 'day of zen' : 'days of zen' }] : []),
+    ...(said != null ? [{ n: String(said), of: said === 1 ? 'day manifesting' : 'days manifesting' }] : []),
+  ];
   const picked = decks.find((d) => d.id === filterId)?.name ?? ALL;
+
+  if (wide) {
+    return (
+      <Screen tab="learn" header={<TabHeader title="Brain" right={<IconBtn icon="plus" label="Make a card" onPress={() => go('CardAdd')} />} />}>
+        <Bento>
+          {decks.length > 1 ? (
+            <Cell span={3}><Pills wrap options={[ALL, ...decks.map((d) => d.name)]} value={picked} onChange={(v) => setFilter(decks.find((d) => d.name === v)?.id ?? null)} /></Cell>
+          ) : null}
+          <Cell span={streaks.length ? 2 : 3}><Rise index={0} style={{ gap: 12 }}><FlashHero today={today} hidden={hidden} /></Rise></Cell>
+          {streaks.length ? <Cell span={1}><StatTile label="Streaks" bg={HERO.butter} stats={streaks} row={bp !== 'wide'} /></Cell> : null}
+          {blocks.map((b, i) => (
+            <Cell key={b.title} span={b.rows.length >= 5 ? 2 : 1}>
+              <Rise index={1 + i * 2}>
+                <View style={{ gap: 12 }}>
+                  <Section title={b.title} />
+                  {b.rows.length >= 5 ? (
+                    <View style={{ flexDirection: 'row', gap: 18, alignItems: 'flex-start' }}>
+                      {[b.rows.slice(0, Math.ceil(b.rows.length / 2)), b.rows.slice(Math.ceil(b.rows.length / 2))].map((g, k) => <View key={k} style={{ flex: 1, minWidth: 0 }}><Group rows={g} /></View>)}
+                    </View>
+                  ) : <Group rows={b.rows} />}
+                </View>
+              </Rise>
+            </Cell>
+          ))}
+        </Bento>
+      </Screen>
+    );
+  }
 
   return (
     <Screen tab="learn" header={<TabHeader title="Brain" right={<IconBtn icon="plus" label="Make a card" onPress={() => go('CardAdd')} />} />}>

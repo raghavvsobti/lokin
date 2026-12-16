@@ -116,3 +116,15 @@ describe('settings', () => {
     expect(localePrefs({ ...empty(), region: 'DE' })).toMatchObject({ locale: 'en-DE', region: 'DE', currency: 'EUR', decimal: ',' });
   });
 });
+
+describe('webLayout', () => {
+  it('defaults to bento, and old saved data without it reads as bento', async () => {
+    const { useSettings } = await load(JSON.stringify({ version: 2, state: { name: 'Sam', mode: 'local', onboarded: true } }));
+    expect(useSettings.getState().webLayout).toBe('bento');
+  });
+
+  it('keeps classic across a reload', async () => {
+    const a = await load(JSON.stringify({ version: 2, state: { webLayout: 'classic' } }));
+    expect(a.useSettings.getState().webLayout).toBe('classic');
+  });
+});

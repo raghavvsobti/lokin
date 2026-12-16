@@ -28,7 +28,7 @@ import { useStat } from '@/lib/stats';
 import { now } from '@/lib/time';
 import { Rise } from '@/features/today/Rise';
 import { themeOf, useTheme } from '@/theme';
-import { Btn, Card, ConfirmSheet, Field, Group, Header, Icon, Pills, Row, Screen, Section, Sheet, Switch, T, toast, type IconName } from '@/ui';
+import { Btn, Card, ConfirmSheet, Field, Group, Header, Icon, Pills, Row, Screen, Section, Seg, Sheet, Switch, T, toast, useBreakpoint, type IconName } from '@/ui';
 
 /** Artboard: design/screens/Settings.dc.html */
 
@@ -37,6 +37,7 @@ const SIGN_OUT = '<path d="M14 4h4.500a1.500 1.500 0 011.500 1.500v13a1.500 1.50
 
 const LOOKS = ['Match phone', 'Light', 'Dark'] as const;
 type Look = (typeof LOOKS)[number];
+const LAYOUTS = ['Bento', 'Classic'] as const;
 const toLook: Record<Appearance, Look> = { system: 'Match phone', light: 'Light', dark: 'Dark' };
 const fromLook: Record<Look, Appearance> = { 'Match phone': 'system', Light: 'light', Dark: 'dark' };
 
@@ -55,6 +56,8 @@ type Sheets = null | 'name' | 'quiet' | 'export' | 'signout' | 'delete' | 'sampl
 export default function Settings() {
   const { c, theme } = useTheme();
   const s = useSettings();
+  // The layout choice only matters on a web window 600 or wider; phones keep the screen as it was.
+  const bigWeb = useBreakpoint() !== 'phone';
   const alarmsOn = useStat('alarms.onCount');
   const switchedOff = useDiscover((d) => d.off.length);
   const boostOn = useBoost((b) => b.on);
@@ -165,6 +168,12 @@ export default function Settings() {
         <Row title="Time format" trail={toClock[s.timeFormat]} onPress={() => setOpen('clock')} />
         <Row title="First day of week" trail={toWeek[s.weekStart]} onPress={() => setOpen('week')} />
         <MoodIconRow />
+        {bigWeb ? (
+          <View style={{ paddingVertical: 12, gap: 8 }}>
+            <T size={16} lh={22}>Layout</T>
+            <Seg options={LAYOUTS} value={s.webLayout === 'classic' ? 'Classic' : 'Bento'} onChange={(l) => setSettings({ webLayout: l === 'Classic' ? 'classic' : 'bento' })} />
+          </View>
+        ) : null}
       </Card>
       <Section title="Locked down" />
       <Group rows={[

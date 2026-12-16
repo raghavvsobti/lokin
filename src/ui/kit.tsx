@@ -11,6 +11,7 @@ import { go } from '@/lib/routes';
 import { FLAME, F, HERO, HeroTheme, useTheme } from '@/theme';
 import { HeroArt } from './hero-art';
 import { Icon, type IconName } from './icon';
+import { useBento } from './screen';
 import { Press } from './press';
 import { splitStyle } from './surface';
 import { T } from './text';
@@ -27,12 +28,16 @@ const OFFSET = 3;
  * A surface with a thin border and a small hard offset shadow, like a sticker or a zine page.
  * No blur anywhere: the shadow is a flat copy of the shape, nudged down and right.
  */
-function Plate({ bg, border, shadow, clip, bodyStyle, outerStyle, children, press }: {
-  bg: string; border: string; shadow: string; clip?: boolean; bodyStyle: ViewStyle; outerStyle: ViewStyle; children: ReactNode;
+function Plate({ bg, border, shadow, clip, bodyStyle, outerStyle, children, press, hero }: {
+  bg: string; border: string; shadow: string; clip?: boolean; bodyStyle: ViewStyle; outerStyle: ViewStyle; children: ReactNode; hero?: boolean;
   press?: { onPress: () => void; label?: string; role?: 'button' | 'link'; testID?: string };
 }) {
-  const shadowView = <View pointerEvents="none" style={{ position: 'absolute', top: OFFSET, left: OFFSET, right: -OFFSET, bottom: -OFFSET, borderRadius: RADIUS, backgroundColor: shadow }} />;
-  const bodyView = <View style={[{ backgroundColor: bg, borderRadius: RADIUS, borderWidth: 1.5, borderColor: border, overflow: clip ? 'hidden' : undefined, flexGrow: 1 }, bodyStyle]}>{children}</View>;
+  // Wide web ("Bento"): cards are flat with a hairline border, heroes get a 2px ink border and a 5px offset shadow. Radius 28.
+  const wide = useBento();
+  const R = wide ? 28 : RADIUS;
+  const shadowView = wide ? null : <View pointerEvents="none" style={{ position: 'absolute', top: OFFSET, left: OFFSET, right: -OFFSET, bottom: -OFFSET, borderRadius: RADIUS, backgroundColor: shadow }} />;
+  const wideLook: ViewStyle | null = !wide ? null : hero ? { borderWidth: 2, boxShadow: `5px 5px 0 ${shadow.startsWith('rgba(23') ? '#17140f' : shadow}` } : { borderColor: border };
+  const bodyView = <View style={[{ backgroundColor: bg, borderRadius: R, borderWidth: 1.5, borderColor: border, overflow: clip ? 'hidden' : undefined, flexGrow: 1 }, wideLook, bodyStyle]}>{children}</View>;
   return press ? (
     <Press onPress={press.onPress} accessibilityRole={press.role ?? 'button'} accessibilityLabel={press.label} testID={press.testID} to={0.975} style={outerStyle}>
       {shadowView}
@@ -55,6 +60,7 @@ export function Card({ children, pad = 16, padH, padV, style, bg, onPress, to, a
   const { outer, inner } = splitStyle(style);
   const go_ = onPress ?? (to ? () => go(to) : undefined);
   const nested = useContext(InCard);
+  const wide = useBento();
   // A card inside a card draws flat: no second border, shadow or side padding. Date and time
   // fields are cards of their own, and boxed inside another card they read as a box in a box.
   if (nested && !bg) {
@@ -62,7 +68,7 @@ export function Card({ children, pad = 16, padH, padV, style, bg, onPress, to, a
     return go_ ? <Pressable onPress={go_} accessibilityRole="button" accessibilityLabel={accessibilityLabel} testID={testID}>{flat}</Pressable> : flat;
   }
   return (
-    <Plate bg={bg ?? c.card} border={c.line} shadow={dark ? 'rgba(0,0,0,0.55)' : 'rgba(23,20,15,0.13)'} outerStyle={outer}
+    <Plate bg={bg ?? c.card} border={wide ? (dark ? 'rgba(246,240,228,0.12)' : 'rgba(23,20,15,0.1)') : c.line} shadow={dark ? 'rgba(0,0,0,0.55)' : 'rgba(23,20,15,0.13)'} outerStyle={outer}
       bodyStyle={{ paddingHorizontal: padH ?? pad, paddingVertical: padV ?? pad, ...inner }}
       press={go_ ? { onPress: go_, label: accessibilityLabel, testID } : undefined}>
       <InCard.Provider value={!shell}>{children}</InCard.Provider>
@@ -84,7 +90,7 @@ export function Hero({ bg, children, pad = 16, style, tilt = 0 }: { bg: string; 
   };
   return (
     <HeroTheme>
-      <Plate bg={bg} border={dark ? 'rgba(246,240,228,0.25)' : '#17140f'} shadow={dark ? 'rgba(0,0,0,0.6)' : 'rgba(23,20,15,0.85)'} clip
+      <Plate hero bg={bg} border={dark ? 'rgba(246,240,228,0.25)' : '#17140f'} shadow={dark ? 'rgba(0,0,0,0.6)' : 'rgba(23,20,15,0.85)'} clip
         outerStyle={{ ...outer, ...(tilt ? { transform: [{ rotate: `${tilt}deg` }] } : null) }}
         bodyStyle={{ padding: pad, ...inner }}>
         <View pointerEvents="none" onLayout={measure} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>

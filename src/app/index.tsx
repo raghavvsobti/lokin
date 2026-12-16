@@ -1,7 +1,7 @@
 import '@/features';
 import { useCallback, useEffect, useMemo, useRef, useState, type ElementRef } from 'react';
 import { Image } from 'expo-image';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 
 import { skipHabit, tickHabit, unskipHabit } from '@/features/habits/actions';
 import { useGrindLook } from '@/features/habits/look';
@@ -44,13 +44,19 @@ import { live } from '@/lib/record';
 import { dayStory, greet, partOfDay, type Part } from '@/features/today/voice';
 import { haptic } from '@/lib/haptics';
 import { useStoreHealth } from '@/lib/registry';
-import { formatDay, formatTime, litres, plural, relDay } from '@/lib/format';
+import { count, formatDay, formatTime, litres, plural, relDay } from '@/lib/format';
 import { go } from '@/lib/routes';
 import { useSettings } from '@/lib/settings';
 import { useStat } from '@/lib/stats';
 import { addDays, dayKey, minOf, parseDay, useDayKey, useNow } from '@/lib/time';
 import { HERO, ON_HERO, useTheme } from '@/theme';
 import { SparkBadge } from '@/features/spark/SparkBadge';
+import { tierLabel } from '@/features/spark/levels';
+import { DayCard, RecoveryTile, SparkTile, SquadTile, WaterTile, WordTile, goldenLine, type SquadLine } from '@/features/today/BentoTiles';
+import { addWater } from '@/features/water/actions';
+import { useGlow } from '@/features/glow/store';
+import { recoveryOf } from '@/features/glow/recovery';
+import { isWakeHabit } from '@/features/glow/sleepAsk';
 import { DayScene } from '@/features/today/DayScene';
 import { SleepAsk } from '@/features/glow/SleepAsk';
 import { guessSleep, isBedHabit, shouldAskSleep } from '@/features/glow/sleepAsk';
@@ -187,6 +193,14 @@ export default function Main() {
   const meds = useMedicine((st) => st.meds);
   const doseLog = useMedicine((st) => st.doses);
   const todayEvents = useStat('calendar.eventsOn', now);
+  const webLayout = useSettings((st) => st.webLayout);
+  const bp = Platform.OS !== 'web' || width < 600 || webLayout === 'classic' ? 'phone' : width >= 1200 ? 'wide' : width >= 960 ? 'desktop' : 'tablet';
+  const wide = bp !== 'phone';
+  const spark = useStat('spark.summary');
+  const golden = useStat('spark.goldenHour');
+  const wordToday = useStat('words.firstToday');
+  const birthdays = useStat('squad.birthdaysOn', now);
+  const glowBody = useGlow((st) => st.body);
   const [menu, setMenu] = useState<Habit | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const traveler = useGrindLook((st) => st.traveler);
@@ -338,6 +352,125 @@ export default function Main() {
   const heroBg = HERO_BG[part];
   const empty = data.habits.length === 0;
 
+  const sheets = (
+    <>
+      <HabitSheet name={menu?.name ?? ''} open={!!menu} onClose={() => setMenu(null)}
+          skip={menu ? (isSkipped(data, menu.id, now) ? 'undo' : isDone(data, menu.id, now) ? null : 'skip') : null}
+          onSkip={() => {
+            const h = menu; setMenu(null);
+            if (!h) return;
+            if (isSkipped(useHabits.getState(), h.id, now)) { unskipHabit(h.id); return; }
+            skipHabit(h.id);
+            toast(`Skipped ${h.name} for today.`, { action: { label: 'Undo', onPress: () => unskipHabit(h.id) } });
+          }}
+          onStreak={() => { const id = menu?.id; setMenu(null); if (id) go('Habit', { id }); }}
+          onEdit={() => { const id = menu?.id; setMenu(null); if (id) go('HabitAdd', { id }); }} />
+        <OneThingSheet open={one.open} pick={pickOne(things, one.n)} more={things.length > 1} onClose={closeOne} onDo={doOne} onAnother={() => { haptic.select(); setOne((o) => ({ open: true, n: o.n + 1 })); }} />
+    </>
+  );
+  const overlays = (
+    <>
+      <Confetti burstKey={burstKey} origin={origin} />
+      <StreakPop pop={streaked} />
+      <SleepAsk open={sleepDue && !litOpen && mile === null} day={now} guess={guessSleep({ nowMin, bedMin: list.find((x) => isBedHabit(x.name))?.time ?? null, lastMin: sleepAvg ?? null })} onClose={() => setSleepDue(false)} />
+      <FlameLit open={litOpen} day={now} run={streak} onClose={() => setLitOpen(false)} />
+      <FlameLit open={mile !== null} day={now} run={mile?.run ?? 0} name={mile?.name} onClose={() => setMile(null)} />
+    </>
+  );
+
+
+  if (wide && !empty) {
+    const nights = Array.from({ length: 7 }, (_, i) => addDays(now, i - 6));
+    const sleepOn = (d: string) => glowBody.find((b) => b.day === d && b.deletedAt === null)?.sleepMin ?? 0;
+    const wakeMin = data.habits.find((x) => x.deletedAt === null && isWakeHabit(x.name))?.time ?? null;
+    const feel = glowBody.find((b) => b.deletedAt === null && b.day === now)?.sleepFeel ?? null;
+    const recovery = recoveryOf({ nights: nights.map(sleepOn), feel, wakeMin, clock: (m) => formatTime(m) });
+    const hm = (m: number) => `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
+    const recLine = recovery ? `${hm(recovery.last)} last night.${recovery.bedBy != null ? ` In bed by ${formatTime(recovery.bedBy)}.` : ''}` : '';
+    const squadLines: SquadLine[] = [];
+    for (const n of (birthdays ?? []).slice(0, 2)) squadLines.push({ key: `b-${n}`, initial: n.slice(0, 1).toUpperCase(), bg: HERO.rose, title: `${n}'s birthday`, sub: 'Today. Say it before midnight.', to: 'People' });
+    for (const late of (overdue ?? []).slice(0, 3 - squadLines.length)) squadLines.push({ key: `o-${late.personId}`, initial: late.name.slice(0, 1).toUpperCase(), bg: HERO.pop, title: firstName(late.name), sub: `${plural(late.daysLate, 'day')} overdue for a call`, to: 'Person', params: { id: late.personId } });
+    const showSpark = !!spark && !spark.quiet;
+    const goldenOn = golden && nowMin < golden.endMin ? goldenLine(golden.startMin) : null;
+    const modeChip = on('Modes') ? MODE_CHIP[mode] : null;
+    const sky_ = sky;
+    const sparkTile = showSpark ? <SparkTile level={spark.level.level} tier={tierLabel(spark.level.level)} balance={spark.balance} pct={spark.level.pct} left={Math.max(0, spark.level.need - spark.level.into)} golden={goldenOn} /> : null;
+    const cell = { flexGrow: 1, flexShrink: 1, flexBasis: bp === 'wide' ? 240 : 260, minWidth: 240 } as const;
+    const small = (
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18, alignItems: 'stretch' }}>
+        {on('Water') && waterMl !== null && goalMl ? <View style={cell}><WaterTile ml={waterMl} goal={goalMl} onAdd={(ml) => { addWater(ml); }} /></View> : null}
+        {recovery ? <View style={cell}><RecoveryTile score={recovery.score} level={recovery.level} line={recLine} /></View> : null}
+        <View style={cell}><SquadTile lines={squadLines} /></View>
+        {wordToday ? <View style={cell}><WordTile word={wordToday} /></View> : null}
+      </View>
+    );
+    return (
+      <>
+        <Screen tab="today" gap={18} header={
+          <TabHeader
+            title={hello.head}
+            mid={<><StreakChip n={streak} lit={lit} />{bp === 'tablet' ? <IconBtn icon="plus" label="Quick add" to="QuickAdd" /> : null}</>}
+            sub={<T size={17} lh={23} color="sub" style={{ marginTop: 4 }}>{hello.line}</T>}
+          />
+        }>
+          <View style={{ gap: 18 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18, alignItems: 'stretch' }}>
+              <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: bp === 'wide' && showSpark ? '64%' : '100%', minWidth: 0, minHeight: 270 }}>
+                <Rise i={0} style={{ flex: 1 }}>
+                  <DayCard bg={heroBg} sky={sky_} nowMin={nowMin} width={760} done={done} total={active.length} shown={shownDone} story={story.line} up={up ? upNextLine(up) : null} modeChip={modeChip} streak={streak} ringRef={ringRef} />
+                </Rise>
+              </View>
+              {showSpark && bp === 'wide' ? (
+                <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 280, minWidth: 260, minHeight: 250 }}>{sparkTile}</View>
+              ) : null}
+            </View>
+            {showSpark && bp !== 'wide' ? <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}><View style={{ flexGrow: 1, flexBasis: 300 }}>{sparkTile}</View></View> : null}
+            {active.length ? (
+              <Rise i={1} style={{ gap: 12 }}>
+                <Section title={nextId ? 'Next up' : 'All ticked'} right="The grind" onRight={() => go('Routine')} />
+                <Road stops={active.map((h) => ({ h, phase: phase.get(h.id) ?? 'later', days: habitStreak(data, h, modeDays, now), extra: extraOf(h.id) }))}
+                  nowMin={nowMin} traveler={traveler} mark={doneMark}
+                  onTick={(id) => { const h = active.find((x) => x.id === id); if (h) press(h); }}
+                  onOpen={setOpenId}
+                  onHold={(id) => { const h = active.find((x) => x.id === id); if (h) { haptic.select(); setMenu(h); } }}
+                  onTraveler={() => toast(whereLine(active, nowMin))} />
+              </Rise>
+            ) : null}
+            {small}
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18, alignItems: 'flex-start' }}>
+            <View style={{ flexGrow: 1, flexBasis: 380, minWidth: 300, gap: 18 }}>
+              <Shortcuts />
+              <OnThisDay />
+              <StoryOnThisDay />
+              <TipCard />
+              {rows.length ? <View style={{ gap: 12 }}><Section title="The rest" /><Group rows={rows} /></View> : null}
+            </View>
+            <View style={{ flexGrow: 1, flexBasis: 380, minWidth: 300, gap: 18 }}>
+              <PingHealth only />
+              <PendingCard />
+              <AftercareCard />
+              <Group rows={[{ lead: <Icon d='<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>' />, title: 'Pick one thing for me', sub: 'Or shake the phone. It decides.', onPress: openOne }]} />
+              {skipped.length ? (
+                <Card padH={0} padV={8} style={{ paddingLeft: 8, paddingRight: 16 }}>
+                  {skipped.map((h, i) => (
+                    <HabitRow key={h.id} h={h} on={false} skipped days={habitStreak(data, h, modeDays, now)} first={i === 0} last={i === skipped.length - 1} next={false} onPress={() => { haptic.select(); setMenu(h); }} onLongPress={() => { haptic.select(); setMenu(h); }} />
+                  ))}
+                </Card>
+              ) : null}
+              {only.length ? <View style={{ gap: 12 }}><Section title="Only in lokin" /><Group rows={only} /></View> : null}
+            </View>
+          </View>
+          <StopSheet habit={active.find((h) => h.id === openId) ?? null} day={now} done={openId ? isDone(data, openId, now) : false}
+            onClose={() => setOpenId(null)} onTick={(id) => { const h = active.find((x) => x.id === id); if (h) press(h); }} onDetails={(id) => go('Habit', { id })} />
+          {sheets}
+        </Screen>
+        {overlays}
+      </>
+    );
+  }
+
+
   return (
     <>
       <Screen tab="today" gap={18} header={
@@ -429,24 +562,9 @@ export default function Main() {
             <Group rows={only} />
           </Rise>
         ) : null}
-        <HabitSheet name={menu?.name ?? ''} open={!!menu} onClose={() => setMenu(null)}
-          skip={menu ? (isSkipped(data, menu.id, now) ? 'undo' : isDone(data, menu.id, now) ? null : 'skip') : null}
-          onSkip={() => {
-            const h = menu; setMenu(null);
-            if (!h) return;
-            if (isSkipped(useHabits.getState(), h.id, now)) { unskipHabit(h.id); return; }
-            skipHabit(h.id);
-            toast(`Skipped ${h.name} for today.`, { action: { label: 'Undo', onPress: () => unskipHabit(h.id) } });
-          }}
-          onStreak={() => { const id = menu?.id; setMenu(null); if (id) go('Habit', { id }); }}
-          onEdit={() => { const id = menu?.id; setMenu(null); if (id) go('HabitAdd', { id }); }} />
-        <OneThingSheet open={one.open} pick={pickOne(things, one.n)} more={things.length > 1} onClose={closeOne} onDo={doOne} onAnother={() => { haptic.select(); setOne((o) => ({ open: true, n: o.n + 1 })); }} />
+        {sheets}
       </Screen>
-      <Confetti burstKey={burstKey} origin={origin} />
-      <StreakPop pop={streaked} />
-      <SleepAsk open={sleepDue && !litOpen && mile === null} day={now} guess={guessSleep({ nowMin, bedMin: list.find((x) => isBedHabit(x.name))?.time ?? null, lastMin: sleepAvg ?? null })} onClose={() => setSleepDue(false)} />
-      <FlameLit open={litOpen} day={now} run={streak} onClose={() => setLitOpen(false)} />
-      <FlameLit open={mile !== null} day={now} run={mile?.run ?? 0} name={mile?.name} onClose={() => setMile(null)} />
+      {overlays}
     </>
   );
 }

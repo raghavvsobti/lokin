@@ -1,11 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 
 import { ApiError, cloudConfigured, googleReady, renderGoogleButton, signIn, signInWithGoogle, signInWithGoogleToken, signUp } from '@/lib/cloud';
 import { useSettings } from '@/lib/settings';
-import { useTheme } from '@/theme';
-import { Btn, Card, EmptyState, Field, Header, inputStyle, Nudge, refuse, Screen, Seg, T, type NudgeRef } from '@/ui';
+import { back as goBack } from '@/lib/routes';
+import { HERO, useTheme } from '@/theme';
+import { BrandMark, Btn, Card, EmptyState, Field, Header, Icon, inputStyle, Nudge, refuse, Screen, Seg, T, useBento, type NudgeRef } from '@/ui';
+import { SandText } from '@/ui/sand-text';
 
 /** Artboard: design/screens/SignIn.dc.html */
 
@@ -83,6 +85,7 @@ export default function SignIn() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const wide = useBento();
   const field = { ...inputStyle(c.ink, 17, 24, false), borderRadius: 14, backgroundColor: c.fill, paddingHorizontal: 14, minHeight: 50 };
 
   if (!cloudConfigured()) {
@@ -93,8 +96,8 @@ export default function SignIn() {
     );
   }
 
-  return (
-    <Screen header={<Header title={mode === 'Sign in' ? 'Sign in' : 'Create account'} sub="Use lokin on your phone and the web. Your data syncs to your account." back={back} />} gap={16}>
+  const form = (
+    <>
       {googleReady() ? (
         <>
           {Platform.OS === 'web' ? (
@@ -128,6 +131,39 @@ export default function SignIn() {
           {signedIn ? 'What is on this device now merges into your account on the first sync.' : 'Signing in on a new device brings your data down from your account.'}
         </T>
       </View>
+    </>
+  );
+
+  if (wide) {
+    return (
+      <View testID="signin-wide" style={{ flex: 1, flexDirection: 'row', backgroundColor: c.paper }}>
+        <View style={{ flex: 1.1, minWidth: 0, backgroundColor: HERO.pop, justifyContent: 'center', padding: 64, borderRightWidth: 2, borderRightColor: '#17140f' }}>
+          <View style={{ maxWidth: 560, width: '100%', alignSelf: 'center' }}>
+            <View style={{ transform: [{ rotate: '-6deg' }], alignSelf: 'flex-start' }}><BrandMark size={150} /></View>
+            <SandText size={96} lh={96} w={700} em={-0.03} style={{ marginTop: 32 }}>lokin</SandText>
+            <T size={28} lh={36} w={600} color="#17140f" style={{ marginTop: 12 }}>Your whole life. One app. Less chaos than your notes app.</T>
+          </View>
+        </View>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 40 }} keyboardShouldPersistTaps="handled">
+          <View style={{ width: '100%', maxWidth: 440, gap: 16 }}>
+            <Pressable onPress={() => goBack(back.to)} accessibilityRole="link" accessibilityLabel={`Back to ${back.label}`} style={{ height: 44, marginLeft: -6, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+              <Icon name="back" size={24} />
+              <T>{back.label}</T>
+            </Pressable>
+            <View>
+              <T size={38} lh={42} w={800} title em={-0.02} accessibilityRole="header">{mode === 'Sign in' ? 'Sign in' : 'Create account'}</T>
+              <T size={15} lh={20} color="sub" style={{ marginTop: 4 }}>Use lokin on your phone and the web. Your data syncs to your account.</T>
+            </View>
+            {form}
+          </View>
+        </ScrollView>
+      </View>
+    );
+  }
+
+  return (
+    <Screen header={<Header title={mode === 'Sign in' ? 'Sign in' : 'Create account'} sub="Use lokin on your phone and the web. Your data syncs to your account." back={back} />} gap={16}>
+      {form}
     </Screen>
   );
 }

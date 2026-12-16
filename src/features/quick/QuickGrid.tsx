@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 
 import { useTheme } from '@/theme';
+import { useBp } from '@/features/bento/Grid';
 import { Icon, Press, T } from '@/ui';
 
 import { QUICK_ACTIONS, type QuickAction } from './actions';
@@ -14,10 +15,11 @@ const INK = '#17140f';
  */
 function Tile({ a, onRun }: { a: QuickAction; onRun: (a: QuickAction) => void }) {
   const { c } = useTheme();
+  const bp = useBp();
   return (
     <Press onPress={() => onRun(a)} accessibilityRole="button" accessibilityLabel={a.label}
       accessibilityHint={a.kind === 'log' ? 'Logs it now.' : undefined}
-      style={{ width: '25%', minWidth: 72, paddingHorizontal: 3, paddingVertical: 6, alignItems: 'center', gap: 6 }}>
+      style={{ width: bp === 'phone' ? '25%' : bp === 'tablet' ? '16.6667%' : bp === 'desktop' ? '12.5%' : '10%', minWidth: 72, paddingHorizontal: 3, paddingVertical: 6, alignItems: 'center', gap: 6 }}>
       <View style={{ width: 58, height: 58 }}>
         <View style={{ position: 'absolute', left: 3, top: 3, width: 56, height: 56, borderRadius: 20, backgroundColor: c.ink }} />
         <View style={{ width: 56, height: 56, borderRadius: 20, backgroundColor: a.tone, borderWidth: 2, borderColor: c.ink, alignItems: 'center', justifyContent: 'center' }}>

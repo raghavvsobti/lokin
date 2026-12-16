@@ -2,6 +2,7 @@ import { View } from 'react-native';
 
 import { go } from '@/lib/routes';
 import { HERO, ON_HERO, useTheme } from '@/theme';
+import { useBp } from '@/features/bento/Grid';
 import { Icon, Press, T, toast } from '@/ui';
 
 import type { Area, Feature } from './catalog';
@@ -19,13 +20,13 @@ export function pinToggle(f: Feature): void {
 }
 
 /** One place: icon and name on an area-coloured sticker. Tap opens it, hold pins it. */
-function Tile({ f, pinned }: { f: Feature; pinned: boolean }) {
+function Tile({ f, pinned, w }: { f: Feature; pinned: boolean; w: string }) {
   const { c, dark } = useTheme();
   return (
     <Press onPress={() => go(f.id)} onLongPress={() => pinToggle(f)} delayLongPress={350} to={0.95}
       accessibilityRole="button" accessibilityLabel={`${f.name}, ${f.line}`}
       accessibilityHint={pinned ? 'Hold to unpin it from Today.' : 'Hold to pin it to Today.'}
-      style={{ width: '33.3333%', padding: 4 }}>
+      style={{ width: w as `${number}%`, padding: 4 }}>
       <View style={{ flexGrow: 1, minHeight: 92, borderRadius: 22, padding: 8, gap: 8, backgroundColor: HERO[AREA_HERO[f.area]], borderWidth: 2.5, borderColor: dark ? c.line : '#ffffff', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 2 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.55)', alignItems: 'center', justifyContent: 'center' }}>
@@ -41,9 +42,12 @@ function Tile({ f, pinned }: { f: Feature; pinned: boolean }) {
 
 /** Three columns of tiles. They wrap by width percentage, so 320 wide and big fonts both work. */
 export function MoreGrid({ items, pins }: { items: readonly Feature[]; pins: readonly string[] }) {
+  // Tablet 4 to a row, desktop 5, wide 6. A phone keeps 3.
+  const bp = useBp();
+  const w = bp === 'wide' ? '16.6667%' : bp === 'desktop' ? '20%' : bp === 'tablet' ? '25%' : '33.3333%';
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 }}>
-      {items.map((f) => <Tile key={f.id} f={f} pinned={pins.includes(f.id)} />)}
+      {items.map((f) => <Tile key={f.id} f={f} pinned={pins.includes(f.id)} w={w} />)}
     </View>
   );
 }

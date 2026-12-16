@@ -10,10 +10,11 @@ import { bio, pin, unlockWays } from '@/lib/bio';
 import { cloudConfigured } from '@/lib/cloud';
 import { decideRoute } from '@/lib/routes';
 import { setSettings, useSettings } from '@/lib/settings';
-import { useTheme } from '@/theme';
+import { HERO, useTheme } from '@/theme';
 import { Rise } from '@/features/today/Rise';
 import { BrandMark, Btn, Card, Field, Icon, T, TextBtn } from '@/ui';
 import { keyboardBehavior } from '@/ui/keyboard';
+import { useBento } from '@/ui/screen';
 import { SandText } from '@/ui/sand-text';
 
 /** Artboard: design/screens/Login.dc.html */
@@ -64,6 +65,7 @@ export default function Login() {
   };
 
   const web = Platform.OS === 'web';
+  const wide = useBento();
   // Keep the name field and Continue in view when the keyboard opens.
   const scroll = useRef<ScrollViewInstance>(null);
   useEffect(() => {
@@ -71,20 +73,7 @@ export default function Login() {
     return () => sub.remove();
   }, []);
 
-  return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.paper }} behavior={keyboardBehavior()}>
-      <ScrollView ref={scroll} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + (web ? 64 : step === 'start' ? 176 : 48), paddingHorizontal: 28, paddingBottom: insets.bottom + 48, width: '100%', maxWidth: 520, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
-        <Rise i={0}>
-          <View accessible accessibilityRole="image" accessibilityLabel="lokin" style={{ transform: [{ rotate: '-6deg' }], alignSelf: 'flex-start' }}>
-            <BrandMark size={112} tile />
-          </View>
-        </Rise>
-        <Rise i={1}>
-          <SandText size={72} lh={72} w={700} em={-0.03} accessibilityRole="header" style={{ marginTop: 28 }}>lokin</SandText>
-          <T size={22} lh={29} color="sub" style={{ marginTop: 8 }}>Your whole life. One app. Less chaos than your notes app.</T>
-          <T size={16} lh={22} color="sub" style={{ marginTop: 10 }}>Habits, birthdays, water, meds, notes and reminders, in one place.</T>
-        </Rise>
-        <View style={{ flex: 1, minHeight: 32 }} />
+  const actions = (
         <Rise i={2} style={{ gap: 12 }}>
           {hasAccount ? (
             <BigBtn label={Platform.OS === 'web' ? 'Open lokin' : `Unlock with ${bio()}`} onPress={unlock} icon={<Icon name="finger" size={22} color={c.onink} />} />
@@ -116,6 +105,47 @@ export default function Login() {
           {msg ? <T size={14} lh={19} color="danger" center accessibilityLiveRegion="polite">{msg}</T> : null}
           <T size={14} lh={19} color="sub" center style={{ marginTop: 8 }}>{web ? (cloudConfigured() ? 'Sign in to see what you saved on your phone.' : 'Your data stays in this browser.') : cloudConfigured() ? 'No account needed. Sign in to sync with the web.' : 'Your data stays on this phone.'}</T>
         </Rise>
+  );
+
+  if (wide) {
+    return (
+      <View testID="login-wide" style={{ flex: 1, flexDirection: 'row', backgroundColor: c.paper }}>
+        <View style={{ flex: 1.1, minWidth: 0, backgroundColor: HERO.pop, justifyContent: 'center', padding: 64, borderRightWidth: 2, borderRightColor: '#17140f' }}>
+          <View style={{ maxWidth: 560, width: '100%', alignSelf: 'center' }}>
+            <Rise i={0}>
+              <View accessible accessibilityRole="image" accessibilityLabel="lokin" style={{ transform: [{ rotate: '-6deg' }], alignSelf: 'flex-start' }}>
+                <BrandMark size={150} />
+              </View>
+            </Rise>
+            <Rise i={1}>
+              <SandText size={96} lh={96} w={700} em={-0.03} accessibilityRole="header" style={{ marginTop: 32 }}>lokin</SandText>
+              <T size={28} lh={36} w={600} color="#17140f" style={{ marginTop: 12 }}>Your whole life. One app. Less chaos than your notes app.</T>
+              <T size={18} lh={26} color="#17140f" style={{ marginTop: 12, opacity: 0.8 }}>Habits, birthdays, water, meds, notes and reminders, in one place.</T>
+            </Rise>
+          </View>
+        </View>
+        <ScrollView style={{ flex: 1, minWidth: 0 }} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 40 }} keyboardShouldPersistTaps="handled">
+          <View style={{ width: '100%', maxWidth: 440 }}>{actions}</View>
+        </ScrollView>
+      </View>
+    );
+  }
+
+  return (
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.paper }} behavior={keyboardBehavior()}>
+      <ScrollView ref={scroll} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + (web ? 64 : step === 'start' ? 176 : 48), paddingHorizontal: 28, paddingBottom: insets.bottom + 48, width: '100%', maxWidth: 520, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+        <Rise i={0}>
+          <View accessible accessibilityRole="image" accessibilityLabel="lokin" style={{ transform: [{ rotate: '-6deg' }], alignSelf: 'flex-start' }}>
+            <BrandMark size={112} tile />
+          </View>
+        </Rise>
+        <Rise i={1}>
+          <SandText size={72} lh={72} w={700} em={-0.03} accessibilityRole="header" style={{ marginTop: 28 }}>lokin</SandText>
+          <T size={22} lh={29} color="sub" style={{ marginTop: 8 }}>Your whole life. One app. Less chaos than your notes app.</T>
+          <T size={16} lh={22} color="sub" style={{ marginTop: 10 }}>Habits, birthdays, water, meds, notes and reminders, in one place.</T>
+        </Rise>
+        {wide ? null : <View style={{ flex: 1, minHeight: 32 }} />}
+        {wide ? null : actions}
       </ScrollView>
     </KeyboardAvoidingView>
   );

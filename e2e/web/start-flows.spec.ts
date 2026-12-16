@@ -18,7 +18,7 @@ test('START-Gate-05 and START-Login-06 a fresh phone opening /Water gets Login a
   await page.goto('/Water');
   await expect(page.getByText('Start on this phone')).toBeVisible();
   await expect(page).toHaveURL(/\/Login$/);
-  await expect(page.getByText('Your data stays on this phone.')).toBeVisible();
+  await expect(page.getByText('Your data stays in this browser.')).toBeVisible();
   await expect(page.getByText('Encrypted', { exact: false })).toHaveCount(0);
 });
 

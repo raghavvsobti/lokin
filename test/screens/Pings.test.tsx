@@ -143,20 +143,6 @@ describe('Pings', () => {
     expect(recon).toHaveBeenCalledTimes(2);
   });
 
-  it('PLATFORM-Pings-01 the test ping note talks about battery on Android and about Focus on iPhone', async () => {
-    jest.replaceProperty(Platform, 'OS', 'android');
-    const view = await renderScreen(<Pings />);
-    expect(screen.getByText(/set Battery to No restrictions/)).toBeTruthy();
-    view.unmount();
-    jest.replaceProperty(Platform, 'OS', 'ios');
-    await renderScreen(<Pings />);
-    expect(screen.queryByText(/Battery/)).toBeNull();
-    expect(screen.getByText(/Focus is not hiding it/)).toBeTruthy();
-    jest.restoreAllMocks();
-  });
-});
-
-describe('angel numbers and affirmations on Pings', () => {
   it('AFF-06 the switch and the pills write the settings', async () => {
     await renderScreen(<Pings />);
     expect(useNudges.getState()).toMatchObject({ angel: true, affirmPerDay: 3 });
@@ -167,5 +153,17 @@ describe('angel numbers and affirmations on Pings', () => {
     expect(useNudges.getState().affirmPerDay).toBe(6);
     await fireEvent.press(screen.getAllByRole('radio', { name: 'Off' }).at(-1)!);
     expect(useNudges.getState().affirmPerDay).toBe(0);
+  });
+
+  it('PLATFORM-Pings-01 the test ping note talks about battery on Android and about Focus on iPhone', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    const view = await renderScreen(<Pings />);
+    expect(screen.getByText(/set Battery to No restrictions/)).toBeTruthy();
+    view.unmount();
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    await renderScreen(<Pings />);
+    expect(screen.queryByText(/Battery/)).toBeNull();
+    expect(screen.getByText(/Focus is not hiding it/)).toBeTruthy();
+    jest.restoreAllMocks();
   });
 });

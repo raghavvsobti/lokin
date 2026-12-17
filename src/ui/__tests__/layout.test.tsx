@@ -10,7 +10,7 @@ import * as RN from 'react-native';
 import Settings from '@/app/Settings';
 import { registry } from '@/lib/registry';
 import { empty, setSettings, useSettings } from '@/lib/settings';
-import { Screen, TabHeader } from '@/ui/screen';
+import { Header, Screen, TabHeader } from '@/ui/screen';
 import { fireEvent, renderScreen, screen } from '../../../test/render';
 
 const OS = Platform.OS;
@@ -39,6 +39,22 @@ describe('web layouts', () => {
     expect(screen.getByRole('button', { name: 'Quick add' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Switch layout' })).toBeTruthy();
     expect(screen.queryByText('Switch layout')).toBeNull();
+  });
+
+  it('the rail changes the colour theme and the light or dark mode', async () => {
+    web(1440);
+    await renderScreen(<Screen tab="people" header={<TabHeader title="Squad" />}><Text>x</Text></Screen>);
+    fireEvent.press(screen.getByRole('button', { name: /^Theme: Bodega/ }));
+    expect(useSettings.getState().theme).toBe('matcha');
+  });
+
+  it('an inner screen keeps its back link, the top bar and its own action on a wide window', async () => {
+    web(1440);
+    await renderScreen(<Screen header={<Header title="New alarm" back={{ label: 'Wake-up calls', to: 'Alarms' }} right={<Text>Save</Text>} />}><Text>x</Text></Screen>);
+    expect(screen.getByRole('link', { name: 'Back to Wake-up calls' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Quick add' })).toBeTruthy();
+    expect(screen.getByText('Save')).toBeTruthy();
+    expect(screen.getByTestId('page-scroll')).toBeTruthy();
   });
 
   it('Classic on a wide window shows the old text side menu', async () => {

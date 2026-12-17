@@ -35,7 +35,10 @@ function Coin({ icon, active }: { icon: TourStep['icon']; active: boolean }) {
 export default function Tour() {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const win = useWindowDimensions();
+  // On a desktop browser the tour sits in a column, so a page is as wide as the pager, not the window.
+  const [box, setBox] = useState(0);
+  const width = box || win.width;
   const pager = useRef<ScrollViewInstance>(null);
   const [i, setI] = useState(0);
   const last = i === TOUR.length - 1;
@@ -64,7 +67,7 @@ export default function Tour() {
         </Press>
       </View>
 
-      <ScrollView ref={pager} testID="tour-pager" horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={settled} style={{ flex: 1 }} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={pager} testID="tour-pager" onLayout={(e) => setBox(e.nativeEvent.layout.width)} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={settled} style={{ flex: 1 }} keyboardShouldPersistTaps="handled">
         {TOUR.map((s, n) => (
           <ScrollView key={s.id} style={{ width }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 16, gap: 16 }} showsVerticalScrollIndicator={false}>
             <Hero bg={HERO[s.hero]} pad={22} tilt={n % 2 ? 1.2 : -1.2}>

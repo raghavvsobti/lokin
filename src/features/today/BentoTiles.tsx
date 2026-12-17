@@ -54,9 +54,9 @@ export function DayCard(p: DayCardProps) {
   return (
     <Hero bg={p.bg} pad={0} style={{ flex: 1, minHeight: 270 }}>
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0 }}>
-        <DayScene body={p.sky.body} t={p.sky.t} nowMin={p.nowMin} width={w} height={64} ground={p.bg} />
+        <DayScene body={p.sky.body} t={p.sky.t} nowMin={p.nowMin} width={w} height={84} ground={p.bg} />
       </View>
-      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 26, padding: 26, paddingTop: 62 }}>
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 26, padding: 28, paddingTop: 92, paddingBottom: 34 }}>
         <Pressable ref={p.ringRef} onPress={() => go('Routine')} accessibilityRole="link" accessibilityLabel={`${p.done} of ${p.total} done, open routine`} style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}>
           <View>
             <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: 150, height: 150, borderRadius: 75, borderWidth: 16, borderColor: 'rgba(23,20,15,0.16)' }} />

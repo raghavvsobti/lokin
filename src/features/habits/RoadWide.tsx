@@ -99,6 +99,17 @@ function skyline(width: number): Building[] {
   return out;
 }
 
+const rgbOf = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+/** A moving average over a row of '#rrggbb' colours. */
+function soften(cols: string[], r: number): string[] {
+  const px = cols.map(rgbOf);
+  return px.map((_, i) => {
+    const part = px.slice(Math.max(0, i - r), i + r + 1);
+    const ch = (k: 0 | 1 | 2) => Math.round(part.reduce((a, p) => a + p[k], 0) / part.length).toString(16).padStart(2, '0');
+    return `#${ch(0)}${ch(1)}${ch(2)}`;
+  });
+}
+
 /** Everything painted behind the pins. It is decoration: still for the screen reader, moving with CSS only. */
 function Backdrop({ geo, nowMin, trail, height, off }: { geo: WideGeo; nowMin: number; trail: number; height: number; off: number }) {
   const W = geo.width;
@@ -106,7 +117,9 @@ function Backdrop({ geo, nowMin, trail, height, off }: { geo: WideGeo; nowMin: n
   const HZ = HORIZON + off;
   const samples = Math.max(8, Math.min(72, Math.round(W / 40)));
   const xsamp = Array.from({ length: samples + 1 }, (_, i) => (W * i) / samples);
-  const sky = xsamp.map((x) => skyX(geo, x));
+  // Stops are not spaced by the clock, so a short sunset would show as a hard stripe: blend each
+  // sample with its neighbours and the day melts from dawn to night across the road.
+  const sky = soften(xsamp.map((x) => skyX(geo, x)), Math.max(2, Math.round(samples / 5)));
   const ground = sky.map((s) => mix(s, '#3f7a4c', 0.5));
   const far = sky.map((s) => mix(s, '#26405a', 0.38));
   const near = sky.map((s) => mix(s, '#0f1424', 0.62));

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, isValidElement, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { keyboardBehavior } from './keyboard';
 import * as Router from 'expo-router';
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle, useWindowDimensions } from 'react-native';
@@ -10,10 +10,11 @@ import { formatDay, initialOf } from '@/lib/format';
 import { dayKey } from '@/lib/time';
 import { haptic } from '@/lib/haptics';
 import { selectUnread, useInbox } from '@/lib/inbox';
-import { setSettings, useSettings } from '@/lib/settings';
+import { THEME_IDS, setSettings, useSettings } from '@/lib/settings';
 import * as stats from '@/lib/stats';
-import { BADGE, HERO, useTheme } from '@/theme';
+import { BADGE, HERO, themeOf, useTheme } from '@/theme';
 import { Backdrop } from './backdrop';
+import { WebLife } from './web-life';
 import { DockGlow } from './dock-glow';
 import { SandText } from './sand-text';
 import { Icon } from './icon';
@@ -50,6 +51,12 @@ export function useBentoTablet(): boolean {
 }
 
 /** Flip between the Bento and Classic layouts. */
+/** The rail's theme button: the next free colour theme, round and round. */
+function nextTheme() {
+  const now = useSettings.getState().theme;
+  setSettings({ theme: THEME_IDS[(THEME_IDS.indexOf(now) + 1) % THEME_IDS.length] });
+}
+
 function flipLayout() {
   setSettings({ webLayout: useSettings.getState().webLayout === 'classic' ? 'bento' : 'classic' });
 }
@@ -111,6 +118,7 @@ function RailBtn({ label, icon, on, dot, onPress, role = 'tab' }: { label: strin
 function SideNav({ active }: { active?: TabKey }) {
   const { c, dark } = useTheme();
   const name = useSettings((s) => s.name);
+  const themeId = useSettings((s) => s.theme);
   const initial = initialOf(name);
   const dots = useTabDots();
   const edge = dark ? 'rgba(246,240,228,0.12)' : 'rgba(23,20,15,0.1)';
@@ -125,6 +133,8 @@ function SideNav({ active }: { active?: TabKey }) {
         return <RailBtn key={t.key} label={t.label} icon={t.icon} on={t.key === active} dot={Boolean(dotKey && dots?.[dotKey])} onPress={() => (t.key === active ? goTabRoot(t.root) : go(t.root))} />;
       })}
       <View style={{ flex: 1 }} />
+      <RailBtn label={`Theme: ${themeOf(themeId).label}. Tap for the next`} icon="draw" role="button" onPress={nextTheme} />
+      <RailBtn label={dark ? 'Light mode' : 'Dark mode'} icon={dark ? 'today' : 'moon'} role="button" onPress={() => setSettings({ appearance: dark ? 'light' : 'dark' })} />
       <RailBtn label="Switch layout" icon="stuff" role="button" onPress={flipLayout} />
       <Pressable onPress={() => go('Settings')} accessibilityRole="button" accessibilityLabel="Profile and settings"
         style={({ hovered }: HoverState) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: HERO.sky, borderWidth: 2, borderColor: dark ? 'rgba(246,240,228,0.5)' : INK, alignItems: 'center', justifyContent: 'center', transform: [{ scale: hovered ? 1.06 : 1 }] })}>
@@ -135,13 +145,14 @@ function SideNav({ active }: { active?: TabKey }) {
 }
 
 /** Right side of the wide top bar: search field with a Cmd K chip, bell with unread count, and Quick add. */
-function TopCluster() {
+function TopCluster({ slim }: { slim?: boolean }) {
   const { c, dark } = useTheme();
   const unread = useInbox(selectUnread);
   const edge = dark ? 'rgba(246,240,228,0.16)' : 'rgba(23,20,15,0.12)';
   const ink = dark ? 'rgba(246,240,228,0.55)' : INK;
   useSearchKey();
-  const compact = useBreakpoint() === 'desktop';
+  const bp = useBreakpoint();
+  const compact = bp === 'desktop' && !slim;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
       {compact ? (
@@ -151,7 +162,7 @@ function TopCluster() {
       </Pressable>
       ) : (
       <Pressable onPress={() => go('Search')} accessibilityRole="button" accessibilityLabel="Search"
-        style={({ hovered }: HoverState) => ({ minWidth: 300, height: 46, paddingHorizontal: 14, borderRadius: 23, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.card, borderWidth: 1.5, borderColor: hovered ? ink : edge })}>
+        style={({ hovered }: HoverState) => ({ minWidth: slim ? 220 : 300, flexShrink: 1, height: 46, paddingHorizontal: 14, borderRadius: 23, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.card, borderWidth: 1.5, borderColor: hovered ? ink : edge })}>
         <Icon name="find" size={18} color={c.sub} />
         <T size={15} lh={20} w={500} color="sub" style={{ flex: 1 }}>Search or jump to…</T>
         <View style={{ paddingHorizontal: 7, paddingVertical: 3, borderRadius: 7, backgroundColor: c.fill }}><T size={12} lh={16} w={700} color="sub">⌘K</T></View>
@@ -254,21 +265,29 @@ function HeaderTitle({ title, size, lh, role }: { title: string; size: number; l
 
 export function Header({ title, sub, back, right, onBack }: { title: string; sub?: ReactNode; back?: { label: string; to?: string }; right?: ReactNode; onBack?: () => void }) {
   const wide = useBento();
+  const { c, dark } = useTheme();
   if (wide) {
     return (
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16, paddingBottom: 22 }}>
-        <View style={{ minWidth: 0, flexShrink: 1 }}>
+      <View style={{ paddingBottom: 22, gap: 14 }}>
+        {/* Row 1: the way back on the left, search, bell and Quick add on the right. Always one line. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
           {back ? (
             <Pressable onPress={onBack ?? (() => goBack(back.to))} accessibilityRole="link" accessibilityLabel={`Back to ${back.label}`}
-              style={({ hovered }: HoverState) => ({ minHeight: 44, marginLeft: -6, flexDirection: 'row', alignItems: 'center', gap: 2, opacity: hovered ? 0.7 : 1 })}>
-              <Icon name="back" size={22} />
-              <T w={600}>{back.label}</T>
+              style={({ hovered }: HoverState) => ({ minHeight: 46, paddingLeft: 10, paddingRight: 16, borderRadius: 23, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: hovered ? c.fill : c.card, borderWidth: 1.5, borderColor: dark ? 'rgba(246,240,228,0.16)' : 'rgba(23,20,15,0.12)', flexShrink: 1 })}>
+              <Icon name="back" size={20} />
+              <T w={600} size={15} lh={20}>{back.label}</T>
             </Pressable>
-          ) : null}
-          <HeaderTitle title={title} size={36} lh={42} role />
-          {sub ? typeof sub === 'string' ? <T size={15} lh={20} color="sub" style={{ marginTop: 4 }}>{sub}</T> : sub : null}
+          ) : <View />}
+          <TopCluster slim />
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>{right}<TopCluster /></View>
+        {/* Row 2: the title, with this page's own actions beside it. */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
+          <View style={{ minWidth: 0, flexShrink: 1, flexGrow: 1, flexBasis: 280 }}>
+            <HeaderTitle title={title} size={36} lh={42} role />
+            {sub ? typeof sub === 'string' ? <T size={15} lh={20} color="sub" style={{ marginTop: 4 }}>{sub}</T> : sub : null}
+          </View>
+          {right ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>{right}</View> : null}
+        </View>
       </View>
     );
   }
@@ -557,13 +576,13 @@ export function Screen({ header, children, gap = 16, tab, scroll = true, bg, sty
     const col = { width: '100%' as const, maxWidth: COLUMN, alignSelf: 'center' as const };
     return (
       <ScrollCtx.Provider value={feel}>
-      <View style={{ flex: 1, flexDirection: 'row', backgroundColor: bg ?? c.paper }}>
+      <View testID="web-shell" style={{ flex: 1, flexDirection: 'row', backgroundColor: bg ?? c.paper }}>
         <ClassicNav active={tab} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          {bg ? null : <Backdrop />}
-          <View style={[col, { paddingHorizontal: 12 }]}>{header}</View>
+          {bg ? null : <WebLife />}
+          <View testID="page-head" style={[col, { paddingHorizontal: 12 }]}>{header}</View>
           {scroll ? (
-            <ScrollView style={{ flex: 1 }} contentContainerStyle={[pad, { paddingHorizontal: 28, paddingBottom: 48 }, col, style]} keyboardShouldPersistTaps="handled"
+            <ScrollView testID="page-scroll" style={{ flex: 1 }} contentContainerStyle={[pad, { paddingHorizontal: 28, paddingBottom: 48 }, col, style]} keyboardShouldPersistTaps="handled"
               scrollEventThrottle={16} onScroll={onScroll}>
               {children}
             </ScrollView>
@@ -577,17 +596,19 @@ export function Screen({ header, children, gap = 16, tab, scroll = true, bg, sty
     );
   }
   if (wide) {
-    // Desktop browser: the icon rail on the left; tab roots get a 1240 column, inner screens 860.
-    const col = { width: '100%' as const, maxWidth: tab ? 1240 : 860, alignSelf: 'center' as const };
+    // Desktop browser: the icon rail on the left; tab roots (a TabHeader) get a 1240 column, every inner screen 860.
+    const root = isValidElement(header) && header.type === TabHeader;
+    const col = { width: '100%' as const, maxWidth: root ? 1240 : 860, alignSelf: 'center' as const };
     const side = { paddingHorizontal: bp === 'wide' ? 40 : 24 };
     return (
       <ScrollCtx.Provider value={feel}>
-      <View style={{ flex: 1, flexDirection: 'row', backgroundColor: bg ?? c.paper }}>
+      <View testID="web-shell" style={{ flex: 1, flexDirection: 'row', backgroundColor: bg ?? c.paper }}>
         <SideNav active={tab} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <View style={[col, side, { paddingTop: 28 }]}>{header}</View>
+          {bg ? null : <WebLife />}
+          <View testID="page-head" style={[col, side, { paddingTop: 28 }]}>{header}</View>
           {scroll ? (
-            <ScrollView style={{ flex: 1 }} contentContainerStyle={[pad, side, { paddingTop: 0, paddingBottom: 48 }, col, style]} keyboardShouldPersistTaps="handled"
+            <ScrollView testID="page-scroll" style={{ flex: 1 }} contentContainerStyle={[pad, side, { paddingTop: 0, paddingBottom: 48 }, col, style]} keyboardShouldPersistTaps="handled"
               scrollEventThrottle={16} onScroll={onScroll}>
               {children}
             </ScrollView>

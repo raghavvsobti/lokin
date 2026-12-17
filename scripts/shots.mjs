@@ -29,6 +29,11 @@ if (mode === 'empty') {
 await page.goto(`${base}/`);
 if (mode === 'sample') await page.getByText('Try with sample data').click();
 await page.waitForTimeout(2500);
+// LAYOUT=classic shows the Classic web layout (the default is Bento).
+if (process.env.LAYOUT) {
+  await page.evaluate((layout) => { const k = 'lokin.settings'; const v = JSON.parse(localStorage.getItem(k) ?? '{}'); v.state = { ...(v.state ?? {}), webLayout: layout }; localStorage.setItem(k, JSON.stringify(v)); }, process.env.LAYOUT);
+  await page.reload(); await page.waitForTimeout(1500);
+}
 const TAB = { Main: '', People: 'squad', Health: 'glow', Cards: 'brain', Things: 'stash', More: 'more' };
 for (const r of routes) {
   const [target, ...taps] = r.split('@');
@@ -36,14 +41,16 @@ for (const r of routes) {
   errors.length = 0;
   await page.goto(`${base}/${name in TAB ? TAB[name] : name}${q ? `?${q}` : ''}`);
   await page.waitForTimeout(1600);
+  // A level-up or other celebration sheet would cover the page: wave it away first.
+  if (!taps.length) { try { await page.getByText('Not now', { exact: true }).first().click({ timeout: 300 }); await page.waitForTimeout(400); } catch { /* none showing */ } }
   for (const t of taps) {
     try { await page.getByText(t, { exact: true }).first().click({ timeout: 3000 }); } catch { try { await page.getByLabel(t).first().click({ timeout: 2000 }); } catch { console.log(`  could not tap "${t}" on ${name}`); } }
     await page.waitForTimeout(700);
   }
-  const h = await page.evaluate(() => Math.max(...[...document.querySelectorAll('*')].map((e) => e.scrollHeight)));
+  const h = await page.evaluate(() => (() => { const sc = document.querySelector('[data-testid="page-scroll"]'); if (sc) return sc.scrollHeight + sc.getBoundingClientRect().top; return Math.max(...[...document.querySelectorAll('*')].map((e) => e.scrollHeight)); })());
   await page.setViewportSize({ width: Number(width), height: Math.min(3600, Math.max(900, h)) });
-  for (let k=0;k<4;k++){ const h2 = await page.evaluate(() => Math.max(...[...document.querySelectorAll('*')].map((e) => e.scrollHeight))); await page.setViewportSize({ width: Number(width), height: Math.min(4000, Math.max(900, h2 + 140)) }); await page.waitForTimeout(300);} 
-  const file = `${out}/${name}${taps.length ? `+${taps.length}` : ''}-${mode === 'sample' ? '' : `${mode}-`}${scheme}-${width}.png`;
+  for (let k=0;k<4;k++){ const h2 = await page.evaluate(() => (() => { const sc = document.querySelector('[data-testid="page-scroll"]'); if (sc) return sc.scrollHeight + sc.getBoundingClientRect().top; return Math.max(...[...document.querySelectorAll('*')].map((e) => e.scrollHeight)); })()); await page.setViewportSize({ width: Number(width), height: Math.min(4000, Math.max(900, h2 + 140)) }); await page.waitForTimeout(300);} 
+  const file = `${out}/${name}${taps.length ? `+${taps.length}` : ''}-${mode === 'sample' ? '' : `${mode}-`}${process.env.LAYOUT ? `${process.env.LAYOUT}-` : ''}${scheme}-${width}.png`;
   await page.screenshot({ path: file });
   await page.setViewportSize({ width: Number(width), height: 700 });
   console.log(`${file}${errors.length ? `  PAGE ERROR: ${errors[0]}` : ''}`);

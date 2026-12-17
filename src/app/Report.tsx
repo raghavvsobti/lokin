@@ -19,7 +19,7 @@ import { RecapTimes } from '@/features/recap/RecapTimes';
 import { closePeriods } from '@/features/recap/snapshot';
 import { latest, snapshotKey, useRecap, type RecapSnapshot } from '@/features/recap/store';
 import { nextSunday, rangeText, titleOf, type Period, type Window } from '@/features/recap/windows';
-import { FLAME, HERO, useTheme } from '@/theme';
+import { FLAME, HERO, useTheme, useHeroInk } from '@/theme';
 import { Btn, Card, ConfirmSheet, EmptyState, Group, Header, Hero, IconBtn, Note, Screen, Section, Seg, T, toast } from '@/ui';
 
 /** Artboard: design/screens/Report.dc.html */
@@ -81,6 +81,7 @@ function Moves({ rows }: { rows: Move[] }) {
 }
 
 export default function Report() {
+  const hi = useHeroInk();
   const { c } = useTheme();
   const { key } = useLocalSearchParams<{ key?: string }>();
   const snaps = useRecap((s) => s.snapshots);
@@ -183,7 +184,7 @@ export default function Report() {
           <T size={26} lh={31} w={800} title em={-0.02}>{view.big}</T>
           <T lh={22} style={{ marginTop: 6, marginBottom: view.tiles.length ? 14 : 0 }}>{view.sub}</T>
           {view.tiles.length ? (
-            <View style={{ flexDirection: 'row', gap: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(0,0,0,0.15)' }}>
+            <View style={{ flexDirection: 'row', gap: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: hi.line }}>
               {view.tiles.map((x) => (
                 <View key={x.t} accessible accessibilityLabel={`${x.n.replace('%', ' percent')}, ${x.t}`} style={{ flex: 1, minWidth: 0 }}>
                   <T size={22} lh={27} w={800}>{x.n}</T>

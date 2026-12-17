@@ -148,6 +148,15 @@ export function GrindTile({ stops, onTick, onOpen }: { stops: GrindStop[]; onTic
 /* ---------- water, recovery, squad, word ---------- */
 
 function Pill({ label, onPress }: { label: string; onPress: () => void }) {
+  const { c, pro } = useTheme();
+  if (pro) {
+    return (
+      <Press onPress={onPress} accessibilityRole="button" accessibilityLabel={`Add ${label.replace('+', '')}`} to={0.96}
+        style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 12, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
+        <T size={14} lh={20} w={600}>{label}</T>
+      </Press>
+    );
+  }
   return (
     <Press onPress={onPress} accessibilityRole="button" accessibilityLabel={`Add ${label.replace('+', '')}`} to={0.96}
       style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22, borderWidth: 2, borderColor: INK, backgroundColor: CREAM, alignItems: 'center', justifyContent: 'center' }}>
@@ -157,9 +166,11 @@ function Pill({ label, onPress }: { label: string; onPress: () => void }) {
 }
 
 export function WaterTile({ ml, goal, onAdd }: { ml: number; goal: number; onAdd: (ml: number) => void }) {
+  const { pro } = useTheme();
+  const INK = pro ? 'ink' : '#17140f';
   return (
-    <Tile bg={HERO.sky}>
-      <Head title="Water" link="Open" to="Water" color={INK} />
+    <Tile bg={pro ? undefined : HERO.sky}>
+      <Head title="Water" link="Open" to="Water" color={pro ? undefined : INK} />
       <T size={38} lh={44} w={800} title color={INK}>{litres(ml).replace(' L', '')}<T size={20} lh={26} w={700} title color={INK}>{` of ${litres(goal)}`}</T></T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
         <Pill label="+250 ml" onPress={() => onAdd(250)} />
@@ -170,11 +181,13 @@ export function WaterTile({ ml, goal, onAdd }: { ml: number; goal: number; onAdd
 }
 
 export function RecoveryTile({ score, level, line }: { score: number; level: string; line: string }) {
+  const { pro } = useTheme();
+  const INK = pro ? 'ink' : '#17140f';
   return (
-    <Tile bg={HERO.mint}>
-      <Head title="Recovery" link="Open" to="Body" color={INK} />
+    <Tile bg={pro ? undefined : HERO.mint}>
+      <Head title="Recovery" link="Open" to="Body" color={pro ? undefined : INK} />
       <T size={38} lh={44} w={800} title color={INK}>{String(score)}<T size={20} lh={26} w={700} title color={INK}>{` ${level}`}</T></T>
-      <T size={14} lh={20} color={SUB_ON_COLOR}>{line}</T>
+      <T size={14} lh={20} color={pro ? 'sub' : SUB_ON_COLOR}>{line}</T>
     </Tile>
   );
 }

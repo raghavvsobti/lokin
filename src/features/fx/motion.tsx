@@ -28,12 +28,12 @@ export function Rise({ index = 0, step = 55, children, style }: { index?: number
 }
 
 /** A Pressable that squishes under the finger and springs back. `tilt` leaves it at a jaunty angle. Keeps every a11y prop. */
-export function Springy({ children, style, to = 0.96, tilt, ...p }: Omit<PressableProps, 'style' | 'children'> & { children: ReactNode; style?: StyleProp<ViewStyle>; to?: number; tilt?: string }) {
+export function Springy({ children, style, to = 0.96, tilt, fill, ...p }: Omit<PressableProps, 'style' | 'children'> & { children: ReactNode; style?: StyleProp<ViewStyle>; to?: number; tilt?: string; /** Grow to the height of the row it sits in. */ fill?: boolean }) {
   const s = useRef(new Animated.Value(1)).current;
   const go = (v: number) => { if (!STILL) Animated.spring(s, { toValue: v, damping: 12, stiffness: 260, mass: 0.6, useNativeDriver: true }).start(); };
   return (
-    <Pressable {...p} onPressIn={(e) => { go(to); p.onPressIn?.(e); }} onPressOut={(e) => { go(1); p.onPressOut?.(e); }}>
-      <Animated.View style={[style, { transform: tilt ? [{ rotate: tilt }, { scale: s }] : [{ scale: s }] }]}>{children}</Animated.View>
+    <Pressable {...p} style={fill ? { flexGrow: 1 } : undefined} onPressIn={(e) => { go(to); p.onPressIn?.(e); }} onPressOut={(e) => { go(1); p.onPressOut?.(e); }}>
+      <Animated.View style={[style, fill ? { flexGrow: 1 } : null, { transform: tilt ? [{ rotate: tilt }, { scale: s }] : [{ scale: s }] }]}>{children}</Animated.View>
     </Pressable>
   );
 }

@@ -9,7 +9,7 @@ import { haptic } from '@/lib/haptics';
 import { go } from '@/lib/routes';
 import { useStat } from '@/lib/stats';
 import { now } from '@/lib/time';
-import { HERO, ON_HERO } from '@/theme';
+import { HERO } from '@/theme';
 import { Btn, Card, EmptyState, Header, Hero, Note, Screen, T, TextBtn, toast } from '@/ui';
 
 /** Artboard: design/screens/Roulette.dc.html */
@@ -55,12 +55,12 @@ export default function Roulette() {
         <View style={{ minHeight: 150, alignItems: 'center', justifyContent: 'center', gap: 6 }} accessibilityLiveRegion="polite">
           {shown ? (
             <>
-              <T size={14} lh={19} w={600} color={ON_HERO}>{landed ? 'Today it is' : 'Spinning'}</T>
-              <T size={36} lh={42} w={800} title center color={ON_HERO}>{shown.name}</T>
-              {landed ? <T size={15} lh={20} center color={ON_HERO}>{`${shown.rel}. ${silence(shown)}.`}</T> : null}
+              <T size={14} lh={19} w={600} color="ink">{landed ? 'Today it is' : 'Spinning'}</T>
+              <T size={36} lh={42} w={800} title center color="ink">{shown.name}</T>
+              {landed ? <T size={15} lh={20} center color="ink">{`${shown.rel}. ${silence(shown)}.`}</T> : null}
             </>
           ) : (
-            <T size={24} lh={30} w={800} title center color={ON_HERO}>{`${pool.length} people. One spin.`}</T>
+            <T size={24} lh={30} w={800} title center color="ink">{`${pool.length} people. One spin.`}</T>
           )}
         </View>
       </Hero>

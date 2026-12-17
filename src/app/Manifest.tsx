@@ -13,7 +13,7 @@ import { go } from '@/lib/routes';
 import { diffDays, useDayKey } from '@/lib/time';
 import { useStat } from '@/lib/stats';
 import { haptic } from '@/lib/haptics';
-import { HERO, useTheme } from '@/theme';
+import { HERO, useTheme, useHeroInk } from '@/theme';
 import { Btn, Card, ConfirmSheet, DateField, Field, Flame, Group, Header, Hero, Icon, IconBtn, Note, Screen, Section, Sheet, T } from '@/ui';
 import { manifestedDays, manifestedLine } from '@/features/manifest/logic';
 import { rowMain, rowWrap } from '@/features/fx/rowfit';
@@ -47,6 +47,7 @@ function ItemRow({ m, today, first, onOpen, onMenu }: { m: Manifestation; today:
 }
 
 export default function Manifest() {
+  const hi = useHeroInk();
   const { c } = useTheme();
   const ready = useHydrated(useManifest);
   const items = useManifest((s) => s.items);
@@ -122,7 +123,7 @@ export default function Manifest() {
       <RemindersOff />
       <Hero bg={HERO.sky} pad={18}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 }} accessible accessibilityLabel={`${litToday ? 'Flame lit' : 'Flame not lit'}, ${plural(streak, 'day')}${total ? `, ${left === 1 ? '1 session' : `${left} sessions`} to go` : ''}`}>
-          {litToday ? <Flame size={48} /> : <Flame size={48} outer="rgba(0,0,0,.15)" inner="rgba(0,0,0,.1)" />}
+          {litToday ? <Flame size={48} /> : <Flame size={48} lit={false} />}
           <View style={{ flex: 1 }}>
             <T size={26} lh={30} w={800} title accessibilityRole="header">{plural(streak, 'day')}</T>
             <T size={15} lh={20}>{status}</T>
@@ -133,12 +134,12 @@ export default function Manifest() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
             {tiles.map((t) => (
               <View key={t.minutes} accessible accessibilityLabel={`${formatTime(t.minutes)}, ${partOfDay(t.minutes).toLowerCase()}, ${t.done ? 'done' : 'to do'}`}
-                style={{ flexGrow: 1, flexBasis: 0, minWidth: 92, borderRadius: 18, paddingVertical: 10, paddingHorizontal: 8, alignItems: 'center', backgroundColor: t.done ? '#17140f' : 'rgba(255,255,255,.55)' }}>
+                style={{ flexGrow: 1, flexBasis: 0, minWidth: 92, borderRadius: 18, paddingVertical: 10, paddingHorizontal: 8, alignItems: 'center', backgroundColor: t.done ? hi.ink : hi.pro ? hi.chip : 'rgba(255,255,255,.55)' }}>
                 <View style={{ height: 22, justifyContent: 'center' }}>
-                  {t.done ? <Icon name="check" size={20} color={HERO.pop} sw={2.6} /> : <Icon name="clock" size={20} color="#17140f" />}
+                  {t.done ? <Icon name="check" size={20} color={HERO.pop} sw={2.6} /> : <Icon name="clock" size={20} color={hi.ink} />}
                 </View>
-                <T size={15} lh={20} w={600} color={t.done ? '#ffffff' : '#17140f'} center>{formatTime(t.minutes)}</T>
-                <T size={14} lh={19} color={t.done ? '#ffffff' : '#17140f'} center style={{ opacity: 0.75 }}>{partOfDay(t.minutes)}</T>
+                <T size={15} lh={20} w={600} color={t.done ? hi.on : hi.ink} center>{formatTime(t.minutes)}</T>
+                <T size={14} lh={19} color={t.done ? hi.on : hi.ink} center style={{ opacity: 0.75 }}>{partOfDay(t.minutes)}</T>
               </View>
             ))}
           </View>

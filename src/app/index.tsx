@@ -75,13 +75,13 @@ const RING = 96;
 const HERO_BG: Record<Part, string> = { morning: HERO.butter, afternoon: HERO.sky, evening: HERO.rose, night: HERO.sand };
 
 function StreakChip({ n, lit }: { n: number; lit: boolean }) {
-  const { c } = useTheme();
+  const { c, pro } = useTheme();
   const shown = useCountUp(n);
   const mood = useMood();
   return (
     <Pressable onPress={() => go('Streak')} accessibilityRole="link" accessibilityLabel={`Streak, ${plural(n, 'day')}, ${lit ? 'lit' : 'not lit'}`}
       style={({ pressed }) => ({ height: 44, paddingLeft: 8, paddingRight: 12, borderRadius: 22, backgroundColor: c.fill, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.7 : 1 })}>
-      <Mascot mood={mood} size={32} />
+      {pro ? <Flame size={24} lit={lit} /> : <Mascot mood={mood} size={32} />}
       <T w={700} title>{String(shown)}</T>
     </Pressable>
   );

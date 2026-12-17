@@ -25,7 +25,7 @@ function VisitRow({ v, index, count }: { v: Visit; index: number; count: number 
         borderTopLeftRadius: index === 0 ? 22 : 0, borderTopRightRadius: index === 0 ? 22 : 0,
         borderBottomLeftRadius: index === count - 1 ? 22 : 0, borderBottomRightRadius: index === count - 1 ? 22 : 0,
       }, pressed && { opacity: 0.6 }]}>
-      <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: TINT[index % TINT.length], alignItems: 'center', justifyContent: 'center' }}><Icon d={GLOW_ICONS.scissors} size={26} /></View>
+      <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: TINT[index % TINT.length], alignItems: 'center', justifyContent: 'center' }}><Icon d={GLOW_ICONS.scissors} size={26} color="#17140f" /></View>
       <View style={rowMain}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12 }}>
           <T lh={22} w={600}>{formatDay(v.date, 'short')}</T>

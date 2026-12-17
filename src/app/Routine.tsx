@@ -28,7 +28,7 @@ import { formatTime, plural } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { go } from '@/lib/routes';
 import { dayKey, minOf, useDayKey, useNow } from '@/lib/time';
-import { HERO } from '@/theme';
+import { HERO, useTheme } from '@/theme';
 import { Btn, Card, EmptyState, Group, Header, Hero, IconBtn, Note, Screen, Section, Sheet, T, Track, toast } from '@/ui';
 
 /** Artboard: design/screens/Routine.dc.html */
@@ -37,6 +37,7 @@ const TRAVELER_LABEL: Record<Traveler, string> = { runner: 'Runner', car: 'Car',
 const MARK_LABEL: Record<DoneMark, string> = { flame: 'Flame', check: 'Check', star: 'Star', heart: 'Heart' };
 
 export default function Routine() {
+  const { pro } = useTheme();
   const habits = useHabits((s) => s.habits);
   const archived = useHabits((s) => s.archived);
   const ticks = useHabits((s) => s.ticks);
@@ -159,7 +160,7 @@ export default function Routine() {
 
   return (
     <Screen tab="today" header={header}>
-      <DaySky done={doneIds.size} total={today.length} line={dayLine(today, phase, nowMin, lit)} nowMin={nowMin} phases={today.map((h) => phase.get(h.id) ?? 'later')} />
+      {pro ? null : <DaySky done={doneIds.size} total={today.length} line={dayLine(today, phase, nowMin, lit)} nowMin={nowMin} phases={today.map((h) => phase.get(h.id) ?? 'later')} />}
 
       {today.length ? (
         <Road stops={today.map((h) => ({ h, phase: phase.get(h.id) ?? 'later', days: habitStreak(hist, h, modes, day), extra: extraOf(h.id) }))} nowMin={nowMin} traveler={traveler} mark={mark}

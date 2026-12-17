@@ -29,9 +29,9 @@ if (mode === 'empty') {
 await page.goto(`${base}/`);
 if (mode === 'sample') await page.getByText('Try with sample data').click();
 await page.waitForTimeout(2500);
-// LAYOUT=classic shows the Classic web layout (the default is Bento).
-if (process.env.LAYOUT) {
-  await page.evaluate((layout) => { const k = 'lokin.settings'; const v = JSON.parse(localStorage.getItem(k) ?? '{}'); v.state = { ...(v.state ?? {}), webLayout: layout }; localStorage.setItem(k, JSON.stringify(v)); }, process.env.LAYOUT);
+// THEME=slate picks a theme. LAYOUT=classic shows the Classic web layout (the default is Bento).
+if (process.env.LAYOUT || process.env.THEME) {
+  await page.evaluate(([layout, theme]) => { const k = 'lokin.settings'; const v = JSON.parse(localStorage.getItem(k) ?? '{}'); v.state = { ...(v.state ?? {}), ...(layout ? { webLayout: layout } : {}), ...(theme ? { theme } : {}) }; localStorage.setItem(k, JSON.stringify(v)); }, [process.env.LAYOUT ?? null, process.env.THEME ?? null]);
   await page.reload(); await page.waitForTimeout(1500);
 }
 const TAB = { Main: '', People: 'squad', Health: 'glow', Cards: 'brain', Things: 'stash', More: 'more' };

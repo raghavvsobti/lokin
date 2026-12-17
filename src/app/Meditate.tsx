@@ -15,14 +15,13 @@ import { mediaExists, removeMedia } from '@/lib/media';
 import { go } from '@/lib/routes';
 import { useLocalePrefs } from '@/lib/settings';
 import { addDays, startOfWeek, useDayKey } from '@/lib/time';
-import { HERO, useTheme } from '@/theme';
+import { HERO, useTheme, useHeroInk } from '@/theme';
 import { ChunkyArc } from '@/features/glow/ChunkyArc';
 import { FlameGlow } from '@/features/glow/FlameGlow';
 import { Btn, Card, ConfirmSheet, EmptyState, Flame, Group, Header, Hero, Icon, IconBtn, Pills, Screen, Section, Sheet, T, TimeField } from '@/ui';
 
 /** Artboard: design/screens/Meditate.dc.html ("Zen mode") */
 
-const OFF = { outer: 'rgba(0,0,0,.15)', inner: 'rgba(0,0,0,.1)' };
 const DOTS = '<path d="M5 12h.01M12 12h.01M19 12h.01"/>';
 const GOALS = Array.from({ length: (GOAL_MAX - GOAL_MIN) / GOAL_STEP + 1 }, (_, i) => `${GOAL_MIN + i * GOAL_STEP} min`);
 
@@ -32,6 +31,7 @@ const useWhileFocused: (cb: () => void | (() => void)) => void =
   ?? ((cb) => useEffect(cb, [])); // eslint-disable-line react-hooks/rules-of-hooks, react-hooks/exhaustive-deps
 
 export default function Meditate() {
+  const hi = useHeroInk();
   const { c } = useTheme();
   const ready = useHydrated(useZen);
   const today = useDayKey();
@@ -95,21 +95,21 @@ export default function Meditate() {
     <Screen tab="learn" gap={12} header={<Header title="Zen mode" sub="Your own guided audio" back={{ label: 'Brain', to: 'Cards' }} right={<IconBtn icon="plus" label="Add a session" to="MeditateAdd" />} />}>
       <Hero bg={HERO.sky} pad={0} style={{ paddingVertical: 18, paddingHorizontal: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 14 }}>
-          {streak > 0 ? <FlameGlow size={60} /> : <Flame size={60} {...OFF} />}
+          {streak > 0 ? <FlameGlow size={60} /> : <Flame size={60} lit={false} />}
           <View style={{ flex: 1 }}>
             <T size={32} lh={36} w={800} title>{plural(streak, 'day')}</T>
             <T>{`Zen streak. ${goal} min a day keeps it lit`}</T>
             <T size={15} lh={20} color="sub">{`${minsToday} of ${goal} min today`}</T>
           </View>
-          <ChunkyArc size={64} stroke={12} pct={goal > 0 ? minsToday / goal : 0} color="#17140f" />
+          <ChunkyArc size={64} stroke={12} pct={goal > 0 ? minsToday / goal : 0} color={hi.ink} />
         </View>
         <View style={{ flexDirection: 'row', gap: 4 }}>
           {days.map((d) => (
             <View key={d.key} accessible accessibilityLabel={`${d.label} ${d.date}, ${plural(Math.floor(d.secs / 60), 'minute')}, ${d.lit ? 'lit' : 'not lit'}`} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
-              <T size={13} lh={16} w={d.isToday ? 600 : 400} color={d.future ? '#3c3a44' : '#17140f'}>{d.label}</T>
-              {d.lit ? <FlameGlow size={30} /> : <Flame size={30} {...OFF} />}
-              <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: d.isToday ? '#17140f' : 'transparent' }}>
-                <T size={13} lh={16} w={600} color={d.isToday ? '#ffffff' : d.future ? '#3c3a44' : '#17140f'}>{String(d.date)}</T>
+              <T size={13} lh={16} w={d.isToday ? 600 : 400} color={d.future ? hi.sub : hi.ink}>{d.label}</T>
+              {d.lit ? <FlameGlow size={30} /> : <Flame size={30} lit={false} />}
+              <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: d.isToday ? hi.ink : 'transparent' }}>
+                <T size={13} lh={16} w={600} color={d.isToday ? '#ffffff' : d.future ? hi.sub : hi.ink}>{String(d.date)}</T>
               </View>
             </View>
           ))}

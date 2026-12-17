@@ -8,14 +8,15 @@ import { T } from '@/ui';
 export function Tile({ bg, pad = 20, gap = 12, children, style }: { bg?: string; pad?: number; gap?: number; children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { c, pro } = useTheme();
   return (
-    <View style={[{ flex: 1, borderRadius: pro ? 18 : 28, padding: pad, gap, backgroundColor: bg ?? c.card, borderWidth: pro ? 1 : bg ? 2 : 1.5, borderColor: pro ? (bg ? 'rgba(17,24,39,0.06)' : c.line) : bg ? '#17140f' : c.line }, style]}>{children}</View>
+    <View style={[{ flex: 1, borderRadius: pro ? 18 : 28, padding: pad, gap, backgroundColor: pro ? c.card : bg ?? c.card, borderWidth: pro ? 1 : bg ? 2 : 1.5, borderColor: pro ? c.line : bg ? '#17140f' : c.line }, style]}>{children}</View>
   );
 }
 
 /** A summary tile: a short label, then rows of a big Gabarito number and its caption. Colour tiles use dark text. */
 export function StatTile({ label, bg, stats, row }: { label: string; bg?: string; stats: { n: string; of: string }[]; row?: boolean }) {
-  const ink = bg ? ON_HERO : 'ink';
-  const sub = bg ? ON_HERO : 'sub';
+  const { pro } = useTheme();
+  const ink = bg && !pro ? ON_HERO : 'ink';
+  const sub = bg && !pro ? ON_HERO : 'sub';
   return (
     <Tile bg={bg} style={{ justifyContent: 'center' }}>
       <T size={15} lh={20} w={700} color={ink}>{label}</T>

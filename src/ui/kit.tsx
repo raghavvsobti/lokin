@@ -39,7 +39,7 @@ function Plate({ bg, border, shadow, clip, bodyStyle, outerStyle, children, pres
   const R = pro ? (wide ? 18 : 16) : wide ? 28 : RADIUS;
   const shadowView = wide || pro ? null : <View pointerEvents="none" style={{ position: 'absolute', top: OFFSET, left: OFFSET, right: -OFFSET, bottom: -OFFSET, borderRadius: RADIUS, backgroundColor: shadow }} />;
   const hair = dark ? 'rgba(255,255,255,0.10)' : 'rgba(17,24,39,0.08)';
-  const wideLook: ViewStyle | null = pro ? { borderWidth: 1, borderColor: hero ? 'rgba(17,24,39,0.06)' : hair } : !wide ? null : hero ? { borderWidth: 2, boxShadow: `5px 5px 0 ${shadow.startsWith('rgba(23') ? '#17140f' : shadow}` } : { borderColor: border };
+  const wideLook: ViewStyle | null = pro ? { borderWidth: 1, borderColor: hair } : !wide ? null : hero ? { borderWidth: 2, boxShadow: `5px 5px 0 ${shadow.startsWith('rgba(23') ? '#17140f' : shadow}` } : { borderColor: border };
   const bodyView = <View style={[{ backgroundColor: bg, borderRadius: R, borderWidth: 1.5, borderColor: border, overflow: clip ? 'hidden' : undefined, flexGrow: 1 }, wideLook, bodyStyle]}>{children}</View>;
   return press ? (
     <Press onPress={press.onPress} accessibilityRole={press.role ?? 'button'} accessibilityLabel={press.label} testID={press.testID} to={0.975} style={outerStyle}>
@@ -84,10 +84,19 @@ export function Card({ children, pad = 16, padH, padV, style, bg, onPress, to, a
  * Native adds a warm gradient and film grain. `tilt` turns it a few degrees, like a sticker slapped on.
  */
 export function Hero({ bg, children, pad = 16, style, tilt: tilt_ = 0 }: { bg: string; children: ReactNode; pad?: number; style?: StyleProp<ViewStyle>; tilt?: number }) {
-  const { dark, pro } = useTheme();
+  const { c, dark, pro } = useTheme();
   const tilt = pro ? 0 : tilt_;
   const [box, setBox] = useState({ w: 0, h: 0 });
   const { outer, inner } = splitStyle(style);
+  // Professional themes: the featured block is a plain card. No colour fill, no accent stripe, and the
+  // theme's own text colours, so it reads the same in light and dark.
+  if (pro) {
+    return (
+      <Plate bg={c.card} border={c.line} shadow="transparent" clip outerStyle={outer} bodyStyle={{ padding: pad, ...inner }}>
+        <InCard.Provider value>{children}</InCard.Provider>
+      </Plate>
+    );
+  }
   const measure = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
     setBox((b) => (Math.abs(b.w - width) < 1 && Math.abs(b.h - height) < 1 ? b : { w: width, h: height }));
@@ -153,9 +162,10 @@ export function Avatar({ initial, size = 40, bg, color }: { initial: string; siz
 
 /** Streak flame. Gray when off. Canvas `flame()`: width = 0.86 x height. */
 export function Flame({ size = 24, lit = true, outer, inner }: { size?: number; lit?: boolean; outer?: string; inner?: string }) {
-  const { c } = useTheme();
-  const a = outer ?? (lit ? FLAME.outer : c.line);
-  const b = inner ?? (lit ? FLAME.inner : c.fill);
+  const { c, pro } = useTheme();
+  // Professional themes: one quiet accent colour in place of the orange and yellow.
+  const a = outer ?? (lit ? (pro ? c.pop : FLAME.outer) : c.line);
+  const b = inner ?? (lit ? (pro ? c.card : FLAME.inner) : c.fill);
   return (
     <Svg width={Math.round(size * 0.86)} height={size} viewBox="0 0 48 56">
       <Path d="M25 2c2 10 17 17 17 33a18 18 0 01-36 0c0-8 4-13 8-17 1 4 3 6 5 7C18 15 20 8 25 2z" fill={a} />
@@ -473,7 +483,8 @@ export function NameCard({ label, value, onChangeText, placeholder, bg, size = 2
       <Field value={value} onChangeText={onChangeText} placeholder={placeholder} size={size} lh={Math.round(size * 1.25)} multiline={multiline} accessibilityLabel={label} />
     </>
   );
-  return bg ? <Hero bg={bg} pad={0} style={{ paddingHorizontal: 20, paddingVertical: 16 }}>{inner}</Hero> : <Card padH={20} padV={16}>{inner}</Card>;
+  const { pro } = useTheme();
+  return bg && !pro ? <Hero bg={bg} pad={0} style={{ paddingHorizontal: 20, paddingVertical: 16 }}>{inner}</Hero> : <Card padH={20} padV={16}>{inner}</Card>;
 }
 
 /** Card with a small grey label over any control. Canvas `labeled()`. */

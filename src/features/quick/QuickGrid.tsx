@@ -14,19 +14,19 @@ const INK = '#17140f';
  * Actions that log in one tap carry a small bolt.
  */
 function Tile({ a, onRun }: { a: QuickAction; onRun: (a: QuickAction) => void }) {
-  const { c } = useTheme();
+  const { c, pro } = useTheme();
   const bp = useBp();
   return (
     <Press onPress={() => onRun(a)} accessibilityRole="button" accessibilityLabel={a.label}
       accessibilityHint={a.kind === 'log' ? 'Logs it now.' : undefined}
       style={{ width: bp === 'phone' ? '25%' : bp === 'tablet' ? '16.6667%' : bp === 'desktop' ? '12.5%' : '10%', minWidth: 72, paddingHorizontal: 3, paddingVertical: 6, alignItems: 'center', gap: 6 }}>
       <View style={{ width: 58, height: 58 }}>
-        <View style={{ position: 'absolute', left: 3, top: 3, width: 56, height: 56, borderRadius: 20, backgroundColor: c.ink }} />
-        <View style={{ width: 56, height: 56, borderRadius: 20, backgroundColor: a.tone, borderWidth: 2, borderColor: c.ink, alignItems: 'center', justifyContent: 'center' }}>
-          {a.d ? <Icon d={a.d} size={26} color={INK} sw={2} /> : <Icon name={a.icon} size={26} color={INK} sw={2} />}
+        {pro ? null : <View style={{ position: 'absolute', left: 3, top: 3, width: 56, height: 56, borderRadius: 20, backgroundColor: c.ink }} />}
+        <View style={{ width: 56, height: 56, borderRadius: pro ? 14 : 20, backgroundColor: pro ? c.fill : a.tone, borderWidth: pro ? 1 : 2, borderColor: pro ? c.line : c.ink, alignItems: 'center', justifyContent: 'center' }}>
+          {a.d ? <Icon d={a.d} size={pro ? 24 : 26} color={pro ? c.ink : INK} sw={pro ? 1.75 : 2} /> : <Icon name={a.icon} size={pro ? 24 : 26} color={pro ? c.ink : INK} sw={pro ? 1.75 : 2} />}
         </View>
         {a.kind === 'log' ? (
-          <View style={{ position: 'absolute', right: -6, top: -6, width: 22, height: 22, borderRadius: 11, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ position: 'absolute', right: -6, top: -6, width: pro ? 18 : 22, height: pro ? 18 : 22, borderRadius: 11, backgroundColor: pro ? c.pop : c.ink, alignItems: 'center', justifyContent: 'center' }}>
             <Icon d='<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>' size={13} color={c.onink} sw={2.2} />
           </View>
         ) : null}

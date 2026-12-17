@@ -21,20 +21,20 @@ export function pinToggle(f: Feature): void {
 
 /** One place: icon and name on an area-coloured sticker. Tap opens it, hold pins it. */
 function Tile({ f, pinned, w }: { f: Feature; pinned: boolean; w: string }) {
-  const { c, dark } = useTheme();
+  const { c, dark, pro } = useTheme();
   return (
     <Press onPress={() => go(f.id)} onLongPress={() => pinToggle(f)} delayLongPress={350} to={0.95}
       accessibilityRole="button" accessibilityLabel={`${f.name}, ${f.line}`}
       accessibilityHint={pinned ? 'Hold to unpin it from Today.' : 'Hold to pin it to Today.'}
       style={{ width: w as `${number}%`, padding: 4 }}>
-      <View style={{ flexGrow: 1, minHeight: 92, borderRadius: 22, padding: 8, gap: 8, backgroundColor: HERO[AREA_HERO[f.area]], borderWidth: 2.5, borderColor: dark ? c.line : '#ffffff', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 2 }}>
+      <View style={{ flexGrow: 1, minHeight: 92, borderRadius: pro ? 14 : 22, padding: pro ? 10 : 8, gap: 8, backgroundColor: pro ? c.card : HERO[AREA_HERO[f.area]], ...(pro ? { borderWidth: 1, borderColor: c.line } : { borderWidth: 2.5, borderColor: dark ? c.line : '#ffffff', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 2 }) }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.55)', alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name={f.icon} size={20} color={ON_HERO} />
+          <View style={{ width: 36, height: 36, borderRadius: pro ? 10 : 18, backgroundColor: pro ? c.fill : 'rgba(255,255,255,0.55)', alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name={f.icon} size={20} color={pro ? c.ink : ON_HERO} />
           </View>
-          {pinned ? <View testID={`pinmark-${f.id}`} style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: ON_HERO, alignItems: 'center', justifyContent: 'center' }}><Icon name="pin" size={13} color="#ffffff" /></View> : null}
+          {pinned ? <View testID={`pinmark-${f.id}`} style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: pro ? c.pop : ON_HERO, alignItems: 'center', justifyContent: 'center' }}><Icon name="pin" size={13} color="#ffffff" /></View> : null}
         </View>
-        <T size={13} lh={17} w={600} color={ON_HERO} maxFontSizeMultiplier={1.15}>{f.name}</T>
+        <T size={13} lh={17} w={600} color={pro ? 'ink' : ON_HERO} maxFontSizeMultiplier={1.15}>{f.name}</T>
       </View>
     </Press>
   );

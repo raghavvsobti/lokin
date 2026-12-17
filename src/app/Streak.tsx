@@ -12,8 +12,8 @@ import { useToday } from '@/features/today/store';
 import { formatDay, plural } from '@/lib/format';
 import { go } from '@/lib/routes';
 import { monthRange, useDayKey } from '@/lib/time';
-import { FLAME } from '@/theme';
-import { Card, Checks, EmptyState, Group, H2, Header, Hero, Icon, Screen, Sheet, T } from '@/ui';
+import { FLAME, useTheme } from '@/theme';
+import { Card, Checks, EmptyState, Flame, Group, H2, Header, Hero, Icon, Screen, Sheet, T } from '@/ui';
 
 /** Artboard: design/screens/Streak.dc.html */
 
@@ -21,6 +21,7 @@ const FREEZE = '<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M9.
 const TARGETS: readonly Target[] = [1, 3, 'all'];
 
 export default function Streak() {
+  const { c, pro } = useTheme();
   const data = useHabits();
   const setTarget = useHabits((s) => s.setTarget);
   const modeDays = useToday((s) => s.modeDays);
@@ -51,7 +52,7 @@ export default function Streak() {
     <Screen tab="today" gap={12} header={<Header title="On fire" back={{ label: 'Today', to: 'Main' }} />}>
       <Hero bg="#fff0a8" style={{ paddingVertical: 18, paddingHorizontal: 14 }}>
         <View accessible accessibilityLabel={n ? `${n} day streak, since ${formatDay(since, 'short')}` : 'No streak yet'} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 18, marginBottom: 10 }}>
-          <Mascot mood={mood} size={104} />
+          {pro ? <Flame size={72} lit={n > 0} /> : <Mascot mood={mood} size={104} />}
           <View style={{ flexShrink: 1 }}>
             <T size={72} lh={72} w={700} title em={-0.04}>{String(n)}</T>
             <T color="sub">day streak</T>
@@ -71,7 +72,7 @@ export default function Streak() {
       <Card>
         <H2 title={`Next: ${next} days`} right={`${next - n} to go`} />
         <View style={{ marginTop: 12, alignItems: 'center' }}>
-          <ChunkyArc size={96} stroke={14} pct={Math.min(1, n / next)} color={FLAME.outer} label={`${n} of ${next} days`}>
+          <ChunkyArc size={96} stroke={14} pct={Math.min(1, n / next)} color={pro ? c.pop : FLAME.outer} label={`${n} of ${next} days`}>
             <T size={20} lh={24} w={700} title>{String(n)}</T>
           </ChunkyArc>
         </View>

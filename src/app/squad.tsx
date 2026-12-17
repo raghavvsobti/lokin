@@ -20,7 +20,7 @@ import { addDays, diffDays, now, useDayKey } from '@/lib/time';
 import { isOn } from '@/features/discover/catalog';
 import { useDiscover } from '@/features/discover/store';
 import { useStat } from '@/lib/stats';
-import { HERO, useTheme } from '@/theme';
+import { HERO, useTheme, useHeroInk } from '@/theme';
 import { StatTile, Tile } from '@/features/bento/Tile';
 import { Bento, Cell, useBp, colsOf } from '@/features/bento/Grid';
 import { Btn, Card, EmptyState, Field, Group, Hero, Icon, IconBtn, Screen, Section, Sheet, T, TabHeader, toast } from '@/ui';
@@ -86,6 +86,7 @@ function ExactNote() {
 
 /** The friend you owe a message, with WhatsApp, Call and Botim one tap away. */
 function WhoToPing({ pick }: { pick: PingPick }) {
+  const hi = useHeroInk();
   const { person: p, daysLate, since } = pick;
   const late = useCountUp(daysLate);
   const n = firstName(p.name);
@@ -108,7 +109,7 @@ function WhoToPing({ pick }: { pick: PingPick }) {
         <T size={15} lh={20} w={700}>Who to ping</T>
         <Pressable onPress={() => go('Person', { id: p.id })} accessibilityRole="link" accessibilityLabel={label} style={{ flexDirection: 'row', gap: 14, alignItems: 'center', minHeight: 64, marginTop: 8 }}>
           {/* Cream with an ink edge: a sticker colour can match the hero and vanish into it. */}
-          <View style={{ borderRadius: 36, borderWidth: 2.5, borderColor: '#17140f' }}><Face p={p} size={64} font={26} bg="#fbf8f1" /></View>
+          <View style={{ borderRadius: 36, borderWidth: 2.5, borderColor: hi.ink }}><Face p={p} size={64} font={26} bg="#fbf8f1" /></View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <T size={26} lh={30} w={700} title em={-0.02}>{p.name}</T>
             <T size={15} lh={20}>{pingLine(p.name, since)}</T>

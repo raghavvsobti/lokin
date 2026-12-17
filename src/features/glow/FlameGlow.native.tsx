@@ -3,10 +3,17 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
+import { useTheme } from '@/theme';
 import { Flame } from '@/ui';
 
+/** Professional themes show the plain flame, with no halo. */
+export function FlameGlow(p: { size?: number; lit?: boolean }) {
+  const { pro } = useTheme();
+  return pro ? <Flame size={p.size ?? 24} lit={p.lit ?? true} /> : <Glow {...p} />;
+}
+
 /** A habit flame with a warm halo that breathes slowly. Unlit flames get no halo. Still with reduce motion. */
-export function FlameGlow({ size = 24, lit = true }: { size?: number; lit?: boolean }) {
+function Glow({ size = 24, lit = true }: { size?: number; lit?: boolean }) {
   const reduce = useReducedMotion();
   const pulse = useSharedValue(1);
   useEffect(() => {

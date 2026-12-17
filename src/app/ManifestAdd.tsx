@@ -20,7 +20,7 @@ import { requestNotifyPermission, useNotifyStatus } from '@/lib/notify';
 import { create, touch } from '@/lib/record';
 import { back, go } from '@/lib/routes';
 import { dayKey, minOf, now } from '@/lib/time';
-import { HERO, useTheme } from '@/theme';
+import { HERO, useTheme, useHeroInk } from '@/theme';
 import { Art, Btn, Card, ConfirmSheet, Field, Header, Hero, NavBtn, Nudge, Pills, refuse, Screen, T, TimeField, Toggles, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/ManifestAdd.dc.html (also edits when opened with an id) */
@@ -48,6 +48,7 @@ function SmallBtn({ label, onPress, disabled, hint }: { label: string; onPress: 
 }
 
 export default function ManifestAdd() {
+  const hi = useHeroInk();
   const { c } = useTheme();
   const params = useLocalSearchParams<{ id?: string }>();
   const items = useManifest((s) => s.items);
@@ -254,7 +255,7 @@ export default function ManifestAdd() {
         <Pressable onPress={() => go('VisionBoard', { for: id })} accessibilityRole="link" accessibilityLabel={`Vision board, ${linked.length === 1 ? '1 picture' : `${linked.length} pictures`}`}
           style={{ flex: 1, minHeight: 92, borderRadius: 16, backgroundColor: '#e2f0e8', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, padding: 8 }}>
           {hasPic ? null : <Art xml={cover} size={44} />}
-          <T size={14} lh={19} w={600} color="#17140f" style={{ flexShrink: 1 }}>{`Vision board\n${linked.length === 1 ? '1 picture' : `${linked.length} pictures`}`}</T>
+          <T size={14} lh={19} w={600} color={hi.ink} style={{ flexShrink: 1 }}>{`Vision board\n${linked.length === 1 ? '1 picture' : `${linked.length} pictures`}`}</T>
         </Pressable>
         <View style={{ flex: 1, minHeight: 92, borderRadius: 16, backgroundColor: c.card, padding: 10, justifyContent: 'center', gap: 6 }}>
           <T size={14} lh={19} w={600} accessibilityLabel={recording ? `Recording, ${clockOf(recSecs)} so far` : recLine}>{recLine}</T>

@@ -21,11 +21,15 @@ export function applyHero(name: string | null | undefined): boolean {
   const next = themeOf(name).hero;
   const changed = (Object.keys(next) as (keyof HeroSet)[]).some((k) => HERO[k] !== next[k]);
   Object.assign(HERO, next);
+  const t = themeOf(name);
+  TINT.splice(0, TINT.length, ...(t.pro ? [next.rose, next.sky, next.butter, next.sand, next.mint, next.sky] : TINT_WARM));
   return changed;
 }
 
 /** Soft tile backgrounds used behind illustrations (TINT in the design generator). */
-export const TINT = ['#f2e3c9', '#f9ddd3', '#dcecd3', '#fbefb8', '#d9e8f2', '#f6d9e0'] as const;
+const TINT_WARM = ['#f2e3c9', '#f9ddd3', '#dcecd3', '#fbefb8', '#d9e8f2', '#f6d9e0'] as const;
+/** Professional themes swap these for the theme's quiet neutrals (`applyHero`). */
+export const TINT: string[] = [...TINT_WARM];
 
 export const FLAME = { outer: '#ff6a13', inner: '#ffcf3d', offOuter: '#cbbfa6', offInner: '#e6dcc6' } as const;
 export const BADGE = '#d93a1b';
@@ -87,3 +91,14 @@ export function HeroTheme({ children }: { children: ReactNode }) {
 }
 
 export const useTheme = () => useContext(Ctx);
+
+/**
+ * Colours for things drawn by hand inside a `Hero`. Playful themes: dark ink on the bright block, in both modes.
+ * Professional themes: the hero is a plain card, so these are the theme's own colours.
+ */
+export function useHeroInk() {
+  const t = useContext(Ctx);
+  return useMemo(() => (t.pro
+    ? { pro: true, ink: t.c.ink, on: t.c.onink, sub: t.c.sub, soft: t.c.fill, line: t.c.line, chip: t.c.fill }
+    : { pro: false, ink: '#17140f', on: '#ffffff', sub: '#3c3a44', soft: 'rgba(0,0,0,0.12)', line: 'rgba(0,0,0,0.15)', chip: 'rgba(255,255,255,.6)' }), [t.pro, t.c]);
+}

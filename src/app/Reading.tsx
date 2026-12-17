@@ -12,7 +12,7 @@ import { pagesPerDay } from '@/features/goals/progress';
 import { Shelf } from '@/features/reading/Shelf';
 import { shelfLine } from '@/features/reading/spine';
 import { finishedInYear, finishedLastMonth, useReading, type Book } from '@/features/reading/store';
-import { HERO, useTheme } from '@/theme';
+import { HERO, useTheme, useHeroInk } from '@/theme';
 import { Vessel } from '@/features/fx/Gauges';
 import { Btn, ConfirmSheet, Field, Group, Header, Hero, IconBtn, Screen, Section, Sheet, T, toast } from '@/ui';
 
@@ -21,6 +21,7 @@ import { Btn, ConfirmSheet, Field, Group, Header, Hero, IconBtn, Screen, Section
 const plural = (n: number) => `${n} ${n === 1 ? 'book' : 'books'}`;
 
 export default function Reading() {
+  const hi = useHeroInk();
   const { c } = useTheme();
   const all = useReading((s) => s.books);
   const yearGoal = useReading((s) => s.prefs.yearGoal);
@@ -80,7 +81,7 @@ export default function Reading() {
       ) : (
         <Hero bg={HERO.rose} pad={20}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 14 }}>
-            {cur ? <Vessel kind="page" size={72} pct={pct / 100} color="#17140f" track="rgba(0,0,0,0.12)" label={`${pct}% of the book read`} /> : null}
+            {cur ? <Vessel kind="page" size={72} pct={pct / 100} color={hi.ink} track={hi.soft} label={`${pct}% of the book read`} /> : null}
             <View style={{ flex: 1, minWidth: 0 }}>
               <T size={15} lh={20} color="sub">Reading now</T>
               <T size={26} lh={32} w={700} title em={-0.02} style={{ marginTop: 4 }}>{cur ? cur.title : 'Pick a book from Next up'}</T>

@@ -11,7 +11,7 @@ import { haptic } from '@/lib/haptics';
 import { go } from '@/lib/routes';
 import { useStat } from '@/lib/stats';
 import { minOf, now, useDayKey, useNow, weekday } from '@/lib/time';
-import { HERO, useTheme } from '@/theme';
+import { HERO, useTheme, useHeroInk } from '@/theme';
 import { Art, Btn, Card, Header, Hero, Icon, IconBtn, Row, Screen, Section, Sheet, T, TimeField, toast } from '@/ui';
 import { Vessel } from '@/features/fx/Gauges';
 import { rowMain, rowWrap } from '@/features/fx/rowfit';
@@ -64,6 +64,7 @@ function Chart() {
 }
 
 export default function Sips() {
+  const hi = useHeroInk();
   const { c } = useTheme();
   const s = useSips();
   const at = useNow();
@@ -116,7 +117,7 @@ export default function Sips() {
           <T size={15} lh={20}>Limit {s.limitMg} mg</T>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 10 }}>
-          <Vessel kind="cup" size={64} pct={s.limitMg > 0 ? mg / s.limitMg : 0} color={lv === 'ok' ? '#17140f' : BAR[lv]} track="rgba(0,0,0,0.12)"
+          <Vessel kind="cup" size={64} pct={s.limitMg > 0 ? mg / s.limitMg : 0} color={lv === 'ok' ? hi.ink : BAR[lv]} track={hi.soft}
             label={`Caffeine, ${mg} of ${s.limitMg} milligrams`} />
           <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', columnGap: 8, flexWrap: 'wrap' }}>
             <CountText size={44} lh={50} w={800} title em={-0.03} value={n} format={(v) => `${Math.round(v)} ${Math.round(v) === 1 ? 'cup' : 'cups'}`} />
@@ -124,8 +125,8 @@ export default function Sips() {
           </View>
         </View>
         <View style={{ marginBottom: 10 }} accessible accessibilityLabel={`${mg} of ${s.limitMg} milligrams`}>
-          <View style={{ height: 8, borderRadius: 4, backgroundColor: 'rgba(0,0,0,0.12)', overflow: 'hidden' }}>
-            <View style={{ height: 8, borderRadius: 4, width: `${Math.min(100, s.limitMg > 0 ? Math.round((mg / s.limitMg) * 100) : 0)}%`, backgroundColor: lv === 'ok' ? '#17140f' : BAR[lv] }} />
+          <View style={{ height: 8, borderRadius: 4, backgroundColor: hi.soft, overflow: 'hidden' }}>
+            <View style={{ height: 8, borderRadius: 4, width: `${Math.min(100, s.limitMg > 0 ? Math.round((mg / s.limitMg) * 100) : 0)}%`, backgroundColor: lv === 'ok' ? hi.ink : BAR[lv] }} />
           </View>
           <T size={14} lh={19} w={600} style={{ marginTop: 4 }}>{`${mg} of ${s.limitMg} mg`}</T>
         </View>
@@ -161,7 +162,7 @@ export default function Sips() {
               accessibilityLabel={`${cupName(r.drink, r.milk)}. ${cupSub(r, at)}`} accessibilityHint="Tap to edit the time. Long press to delete"
               style={{ flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 44, minHeight: 64, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: cupTint(r.drink), alignItems: 'center', justifyContent: 'center' }}>
-                <Icon d={GLOW_ICONS.cup} size={26} color="#17140f" sw={1.8} />
+                <Icon d={GLOW_ICONS.cup} size={26} color={hi.ink} sw={1.8} />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <T lh={22}>{cupName(r.drink, r.milk)}</T>

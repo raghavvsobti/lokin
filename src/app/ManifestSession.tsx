@@ -13,7 +13,7 @@ import { formatTime, plural } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { go } from '@/lib/routes';
 import { dayKey } from '@/lib/time';
-import { HERO, useTheme } from '@/theme';
+import { HERO, useTheme, useHeroInk } from '@/theme';
 import { Btn, Card, Header, Hero, Note, Screen, T, Track } from '@/ui';
 
 /** Artboard: design/screens/ManifestSession.dc.html */
@@ -26,6 +26,7 @@ const NEEDS: Record<Mode, string> = {
 const TO_FINISH: Record<Mode, string> = { Both: 'Read and listen to finish', Read: 'Read it to finish', Listen: 'Listen to finish' };
 
 export default function ManifestSession() {
+  const hi = useHeroInk();
   const { c } = useTheme();
   const params = useLocalSearchParams<{ id?: string; slotId?: string; time?: string }>();
   const items = useManifest((s) => s.items);
@@ -152,8 +153,8 @@ export default function ManifestSession() {
         {m.mode !== 'Listen' ? (
           <Pressable onPress={() => { if (mk.done) return; haptic.select(); useManifest.getState().setMark(today, m.id, slot.id, { read: !mk.read }); }}
             accessibilityRole="switch" accessibilityLabel="I read it" accessibilityState={{ checked: mk.read, disabled: mk.done }}
-            style={{ minHeight: 48, borderRadius: 24, backgroundColor: mk.read ? '#17140f' : 'rgba(255,255,255,.6)', alignItems: 'center', justifyContent: 'center' }}>
-            <T w={600} color={mk.read ? '#ffffff' : '#17140f'}>{mk.read ? 'Read it' : 'I read it'}</T>
+            style={{ minHeight: 48, borderRadius: 24, backgroundColor: mk.read ? hi.ink : hi.chip, alignItems: 'center', justifyContent: 'center' }}>
+            <T w={600} color={mk.read ? hi.on : hi.ink}>{mk.read ? 'Read it' : 'I read it'}</T>
           </Pressable>
         ) : null}
       </Hero>

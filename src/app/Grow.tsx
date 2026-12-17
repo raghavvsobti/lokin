@@ -11,7 +11,7 @@ import { undoable } from '@/features/manifest/undo';
 import { formatDay, formatTime } from '@/lib/format';
 import { go } from '@/lib/routes';
 import { useDayKey } from '@/lib/time';
-import { HERO, useTheme } from '@/theme';
+import { HERO, useTheme, useHeroInk } from '@/theme';
 import { Btn, Card, ConfirmSheet, EmptyState, Field, Flame, Group, H2, Header, Hero, Icon, IconBtn, Pills, Screen, Sheet, T, Track } from '@/ui';
 
 /** Artboard: design/screens/Grow.dc.html ("Level up": skills and learn new things) */
@@ -96,6 +96,7 @@ function TopicSheet({ topic, onClose }: { topic?: Topic; onClose: () => void }) 
 }
 
 export default function Grow() {
+  const hi = useHeroInk();
   const { c } = useTheme();
   const ready = useHydrated(useGrow);
   const today = useDayKey();
@@ -140,7 +141,7 @@ export default function Grow() {
         <Hero bg={HERO.sky} pad={20}>
           <T size={15} lh={20} color="sub">{`Next up, ${formatTime(next.slot.minutes)}`}</T>
           <T size={26} lh={32} w={700} title em={-0.02} style={{ marginTop: 10, marginBottom: 18 }}>{statementOf(next.m.text)}</T>
-          <Btn label="Say it" bg="#ffffff" color="#17140f" onPress={() => go('ManifestSession', { id: next.m.id, slotId: next.slot.id, time: String(next.slot.minutes) })} />
+          <Btn label="Say it" {...(hi.pro ? {} : { bg: '#ffffff', color: hi.ink })} onPress={() => go('ManifestSession', { id: next.m.id, slotId: next.slot.id, time: String(next.slot.minutes) })} />
         </Hero>
       ) : any ? (
         <Hero bg={HERO.pop} pad={20}>

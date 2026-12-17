@@ -90,10 +90,21 @@ const live = <T extends BaseRecord>(l: readonly T[]) => l.filter((r) => r.delete
 
 /* ---------- text ---------- */
 
-/** 'calm' and 'I am calm' both become 'I am calm'. Line breaks collapse to spaces. */
+/**
+ * 'calm' and 'I am calm' both become 'I am calm'. Line breaks collapse to spaces.
+ * A whole script written as sentences ("Thank you, Shiv ji. ...") stays as written: putting
+ * 'I am' in front would break its first sentence. That also repairs scripts saved earlier with it.
+ */
 export function statementOf(body: string): string {
   const text = body.replace(/\s+/g, ' ').trim().replace(/^I am\s+/i, '');
+  if (isScript(text)) return text;
   return `I am ${text}`;
+}
+
+/** Several sentences that start with a capital letter: a script, not a phrase to finish 'I am'. */
+function isScript(text: string): boolean {
+  if (/^(I|I'm|I’m|My|Thank|Thanks)\b/.test(text)) return true;
+  return /^[A-Z]/.test(text) && text.split(/\s+/).length > 3 && /[.!?]\s+\S/.test(text);
 }
 
 /** The part after 'I am'. */

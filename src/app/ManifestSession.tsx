@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { clockOf, markOf, modeMet, nextPending, sessionsOf, streakOf, type Mode, type Slot } from '@/features/manifest/logic';
+import { clockOf, markOf, modeMet, nextPending, sessionsOf, statementOf, streakOf, type Mode, type Slot } from '@/features/manifest/logic';
 import { Glow } from '@/features/fx/Glow';
 import { NotHere, PictureFill } from '@/features/manifest/parts';
 import { useManifest } from '@/features/manifest/store';
@@ -120,7 +120,7 @@ export default function ManifestSession() {
 
   return (
     <Screen gap={12}
-      header={<Header title={m.title} sub={`${time} session. ${slots.findIndex((s) => s.id === slot.id) + 1} of ${slots.length} today`} back={{ label: 'Close', to: 'Manifest' }} />}
+      header={<Header title={m.title.length > 60 ? 'Manifest time' : m.title} sub={`${time} session. ${slots.findIndex((s) => s.id === slot.id) + 1} of ${slots.length} today`} back={{ label: 'Close', to: 'Manifest' }} />}
       footer={(
         <View style={{ paddingHorizontal: 16, paddingBottom: 12, gap: 8 }}>
           <Pressable disabled={!ok || mk.done} accessibilityRole="button" accessibilityLabel={doneLabel} accessibilityHint={hint || undefined} accessibilityState={{ disabled: !ok || mk.done }}
@@ -148,7 +148,7 @@ export default function ManifestSession() {
       <Glow seed={m.id} lit={mk.done} style={{ position: 'absolute', left: -10, right: -10, top: -26, bottom: -26 }} />
       <Hero bg={HERO.sky} pad={20}>
         <T size={15} lh={20} style={{ marginBottom: 8 }}>Say it slowly. Feel it.</T>
-        <T size={28} lh={34} w={800} title em={-0.02} accessibilityRole="header" style={{ marginBottom: m.mode !== 'Listen' ? 14 : 0 }}>{m.text}</T>
+        <T size={28} lh={34} w={800} title em={-0.02} accessibilityRole="header" style={{ marginBottom: m.mode !== 'Listen' ? 14 : 0 }}>{statementOf(m.text)}</T>
         {m.mode !== 'Listen' ? (
           <Pressable onPress={() => { if (mk.done) return; haptic.select(); useManifest.getState().setMark(today, m.id, slot.id, { read: !mk.read }); }}
             accessibilityRole="switch" accessibilityLabel="I read it" accessibilityState={{ checked: mk.read, disabled: mk.done }}

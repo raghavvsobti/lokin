@@ -147,6 +147,16 @@ describe('GROW ping text and labels', () => {
     expect(statementOf('calm\nand   ready')).toBe('I am calm and ready');
   });
 
+  it('MANIFEST-SCRIPT-01 a script written as sentences keeps its own start, even if saved with "I am" in front', () => {
+    const script = 'Thank you, Shiv ji. Thank you, Hanuman ji. Your blessings guide every step I take.';
+    expect(statementOf(script)).toBe(script);
+    expect(statementOf(`I am ${script}`)).toBe(script);
+    expect(statementOf('I love my life')).toBe('I love my life');
+    expect(statementOf('My home is full of peace.')).toBe('My home is full of peace.');
+    expect(statementOf('I am Raghav')).toBe('I am Raghav');
+    expect(statementOf('grateful. I love my life.')).toBe('I am grateful. I love my life.');
+  });
+
   it('GROW-ManifestAdd-08 the title comes from the statement', () => {
     expect(titleFrom('strong, calm.')).toBe('Strong, calm');
   });

@@ -6,6 +6,7 @@ import { endOf, spanOf, type Phase } from '@/features/habits/span';
 import type { Habit } from '@/features/habits/types';
 import { formatTime, plural } from '@/lib/format';
 import { useTheme } from '@/theme';
+import { RoadPlain } from './RoadPlain';
 import { Art, Flame, Icon, T, useBento } from '@/ui';
 import type { IconName } from '@/ui/icon';
 
@@ -202,6 +203,9 @@ export type RoadProps = {
 /** Wide web in the Bento layout draws the road sideways. Phones and Classic keep the vertical road. */
 export function Road(props: RoadProps) {
   const wide = useBento();
+  const { pro } = useTheme();
+  // Professional themes show the day as a plain timeline, on every screen size.
+  if (pro) return <RoadPlain {...props} />;
   return wide ? <RoadWide {...props} /> : <RoadTall {...props} />;
 }
 

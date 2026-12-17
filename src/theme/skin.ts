@@ -1,7 +1,11 @@
 import type { Palette } from './palette';
 
 export type HeroSet = { pop: string; rose: string; sky: string; butter: string; sand: string; mint: string };
-export type ThemeDef = { label: string; blurb: string; light: Palette; dark: Palette; hero: HeroSet };
+/**
+ * `pro` themes change more than colour: flat cards with hairline borders, no sticker shadows or tilt,
+ * Inter for titles, and the day drawn as a plain timeline in place of the cartoon road.
+ */
+export type ThemeDef = { label: string; blurb: string; light: Palette; dark: Palette; hero: HeroSet; pro?: boolean };
 
 /** The surface tokens a theme changes. Map, water and danger colours stay the same everywhere. */
 type Skin = Pick<Palette, 'paper' | 'card' | 'ink' | 'sub' | 'line' | 'fill' | 'tint' | 'onink' | 'pop'>;

@@ -22,13 +22,14 @@ export type TProps = TextProps & {
 const body: Record<W, string> = { 400: F.regular, 500: F.medium, 600: F.semibold, 700: F.bold, 800: F.bold };
 
 export function T({ size = 17, lh, w = 400, color = 'ink', title, center, em, style, ...rest }: TProps) {
-  const { c } = useTheme();
+  const { c, pro } = useTheme();
   const col = (c as Record<string, string>)[color] ?? color;
   const s: TextStyle = {
     fontSize: size,
     lineHeight: lh ?? Math.round(size * 1.3),
     color: col,
-    fontFamily: title ? (w >= 800 ? F.heavy : w >= 700 ? F.title : F.titleSemi) : body[w],
+    // Professional themes set titles in Inter, not the rounder Gabarito.
+    fontFamily: title ? (pro ? (w >= 700 ? F.bold : F.semibold) : w >= 800 ? F.heavy : w >= 700 ? F.title : F.titleSemi) : body[w],
     textAlign: center ? 'center' : undefined,
     letterSpacing: em ? em * size : undefined,
   };

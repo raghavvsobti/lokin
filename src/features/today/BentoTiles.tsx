@@ -18,14 +18,14 @@ const R = 28;
 
 /** A tile: radius 28. `bg` makes it a colored tile with a 2px ink border; without it, it is a theme card. */
 export function Tile({ bg, ink, children, style, pad = 22, label }: { bg?: string; ink?: boolean; children: ReactNode; style?: StyleProp<ViewStyle>; pad?: number; label?: string }) {
-  const { c, dark } = useTheme();
+  const { c, dark, pro } = useTheme();
   const edge = dark ? 'rgba(246,240,228,0.25)' : INK;
   const base: ViewStyle = bg
-    ? { backgroundColor: bg, borderWidth: 2, borderColor: edge }
+    ? { backgroundColor: bg, borderWidth: pro ? 1 : 2, borderColor: pro ? 'rgba(17,24,39,0.06)' : edge }
     : ink
       ? { backgroundColor: INK, borderWidth: dark ? 1.5 : 0, borderColor: 'rgba(246,240,228,0.25)' }
       : { backgroundColor: c.card, borderWidth: 1.5, borderColor: c.line };
-  return <View accessibilityLabel={label} style={[{ flex: 1, borderRadius: R, padding: pad, gap: 10, ...base }, style]}>{children}</View>;
+  return <View accessibilityLabel={label} style={[{ flex: 1, borderRadius: pro ? 18 : R, padding: pad, gap: 10, ...base }, style]}>{children}</View>;
 }
 
 function Head({ title, link, to, color, sub }: { title: string; link?: string; to?: string; color?: string; sub?: string }) {
@@ -51,12 +51,13 @@ export type DayCardProps = {
 
 export function DayCard(p: DayCardProps) {
   const [w, setW] = useState(p.width);
+  const { pro } = useTheme();
   return (
     <Hero bg={p.bg} pad={0} style={{ flex: 1, minHeight: 270 }}>
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0 }}>
         <DayScene body={p.sky.body} t={p.sky.t} nowMin={p.nowMin} width={w} height={84} ground={p.bg} />
       </View>
-      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 26, padding: 28, paddingTop: 92, paddingBottom: 34 }}>
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 26, padding: 28, paddingTop: pro ? 34 : 92, paddingBottom: 34 }}>
         <Pressable ref={p.ringRef} onPress={() => go('Routine')} accessibilityRole="link" accessibilityLabel={`${p.done} of ${p.total} done, open routine`} style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}>
           <View>
             <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: 150, height: 150, borderRadius: 75, borderWidth: 16, borderColor: 'rgba(23,20,15,0.16)' }} />

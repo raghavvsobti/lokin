@@ -42,9 +42,9 @@ export const F = {
   heavy: 'Gabarito_800ExtraBold',
 } as const;
 
-type Theme = { c: Palette; dark: boolean; onHero: boolean; theme: string };
+type Theme = { c: Palette; dark: boolean; onHero: boolean; theme: string; /** A professional theme: flat, quiet shapes and a plain timeline. */ pro: boolean };
 
-const Ctx = createContext<Theme>({ c: light, dark: false, onHero: false, theme: 'bodega' });
+const Ctx = createContext<Theme>({ c: light, dark: false, onHero: false, theme: 'bodega', pro: false });
 
 /**
  * `paid` is the bare name of a theme bought in the Spark shop and worn (`chai`). The shell works it out from what
@@ -62,7 +62,7 @@ export function ThemeProvider({ children, paid = null }: { children: ReactNode; 
   applyHero(name);
   const value = useMemo(() => {
     const t = themeOf(name);
-    return { c: isDark ? t.dark : t.light, dark: isDark, onHero: false, theme: name };
+    return { c: isDark ? t.dark : t.light, dark: isDark, onHero: false, theme: name, pro: Boolean(t.pro) };
   }, [isDark, name]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

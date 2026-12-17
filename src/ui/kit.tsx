@@ -33,10 +33,13 @@ function Plate({ bg, border, shadow, clip, bodyStyle, outerStyle, children, pres
   press?: { onPress: () => void; label?: string; role?: 'button' | 'link'; testID?: string };
 }) {
   // Wide web ("Bento"): cards are flat with a hairline border, heroes get a 2px ink border and a 5px offset shadow. Radius 28.
+  // Professional themes: flat everywhere, a hairline border, a smaller radius and no sticker shadow.
   const wide = useBento();
-  const R = wide ? 28 : RADIUS;
-  const shadowView = wide ? null : <View pointerEvents="none" style={{ position: 'absolute', top: OFFSET, left: OFFSET, right: -OFFSET, bottom: -OFFSET, borderRadius: RADIUS, backgroundColor: shadow }} />;
-  const wideLook: ViewStyle | null = !wide ? null : hero ? { borderWidth: 2, boxShadow: `5px 5px 0 ${shadow.startsWith('rgba(23') ? '#17140f' : shadow}` } : { borderColor: border };
+  const { pro, dark } = useTheme();
+  const R = pro ? (wide ? 18 : 16) : wide ? 28 : RADIUS;
+  const shadowView = wide || pro ? null : <View pointerEvents="none" style={{ position: 'absolute', top: OFFSET, left: OFFSET, right: -OFFSET, bottom: -OFFSET, borderRadius: RADIUS, backgroundColor: shadow }} />;
+  const hair = dark ? 'rgba(255,255,255,0.10)' : 'rgba(17,24,39,0.08)';
+  const wideLook: ViewStyle | null = pro ? { borderWidth: 1, borderColor: hero ? 'rgba(17,24,39,0.06)' : hair } : !wide ? null : hero ? { borderWidth: 2, boxShadow: `5px 5px 0 ${shadow.startsWith('rgba(23') ? '#17140f' : shadow}` } : { borderColor: border };
   const bodyView = <View style={[{ backgroundColor: bg, borderRadius: R, borderWidth: 1.5, borderColor: border, overflow: clip ? 'hidden' : undefined, flexGrow: 1 }, wideLook, bodyStyle]}>{children}</View>;
   return press ? (
     <Press onPress={press.onPress} accessibilityRole={press.role ?? 'button'} accessibilityLabel={press.label} testID={press.testID} to={0.975} style={outerStyle}>
@@ -80,8 +83,9 @@ export function Card({ children, pad = 16, padH, padV, style, bg, onPress, to, a
  * Bright hero block (tomato, rose, sky, butter, sand, mint). Everything inside turns dark text.
  * Native adds a warm gradient and film grain. `tilt` turns it a few degrees, like a sticker slapped on.
  */
-export function Hero({ bg, children, pad = 16, style, tilt = 0 }: { bg: string; children: ReactNode; pad?: number; style?: StyleProp<ViewStyle>; tilt?: number }) {
-  const { dark } = useTheme();
+export function Hero({ bg, children, pad = 16, style, tilt: tilt_ = 0 }: { bg: string; children: ReactNode; pad?: number; style?: StyleProp<ViewStyle>; tilt?: number }) {
+  const { dark, pro } = useTheme();
+  const tilt = pro ? 0 : tilt_;
   const [box, setBox] = useState({ w: 0, h: 0 });
   const { outer, inner } = splitStyle(style);
   const measure = (e: LayoutChangeEvent) => {
@@ -94,7 +98,7 @@ export function Hero({ bg, children, pad = 16, style, tilt = 0 }: { bg: string; 
         outerStyle={{ ...outer, ...(tilt ? { transform: [{ rotate: `${tilt}deg` }] } : null) }}
         bodyStyle={{ padding: pad, ...inner }}>
         <View pointerEvents="none" onLayout={measure} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
-          <HeroArt bg={bg} w={box.w} h={box.h} />
+          {pro ? null : <HeroArt bg={bg} w={box.w} h={box.h} />}
         </View>
         {children}
       </Plate>
@@ -330,13 +334,13 @@ export function Check({ on, size = 26 }: { on: boolean; size?: number }) {
  * pressing sinks it into its edge, with a spring and a light buzz.
  */
 export function Btn({ label, kind = 'p', onPress, to, disabled, style, bg, color }: { label: string; kind?: 'p' | 's'; onPress?: () => void; to?: string; disabled?: boolean; style?: StyleProp<ViewStyle>; bg?: string; color?: string }) {
-  const { c } = useTheme();
+  const { c, pro } = useTheme();
   const back = bg ?? (disabled ? c.fill : kind === 'p' ? c.ink : c.fill);
   const fore = color ?? (disabled ? c.sub : kind === 'p' ? c.onink : c.ink);
   const edge = disabled ? 'transparent' : bg ? EDGE : kind === 'p' ? HERO.pop : c.line;
   return (
     <Press disabled={disabled} onPress={onPress ?? (to ? () => go(to) : undefined)} accessibilityRole="button" accessibilityState={{ disabled: Boolean(disabled) }} to={0.985} sink={2}
-      style={[{ minHeight: 52, paddingVertical: 8, paddingHorizontal: 22, borderRadius: 26, backgroundColor: back, borderBottomWidth: 3, borderBottomColor: edge, alignItems: 'center', justifyContent: 'center' }, style]}>
+      style={[{ minHeight: 52, paddingVertical: 8, paddingHorizontal: 22, borderRadius: pro ? 14 : 26, backgroundColor: back, borderBottomWidth: pro ? 0 : 3, borderBottomColor: edge, alignItems: 'center', justifyContent: 'center' }, style]}>
       <T w={700} lh={20} color={fore} center>{label}</T>
     </Press>
   );
@@ -344,10 +348,10 @@ export function Btn({ label, kind = 'p', onPress, to, disabled, style, bg, color
 
 /** Ink pill used as the right action in a header (Save, Edit). Canvas `nb()`. */
 export function NavBtn({ label, onPress, to }: { label: string; onPress?: () => void; to?: string }) {
-  const { c } = useTheme();
+  const { c, pro } = useTheme();
   return (
     <Press onPress={onPress ?? (to ? () => go(to) : undefined)} accessibilityRole="button" sink={1}
-      style={{ minHeight: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: c.ink, borderBottomWidth: 3, borderBottomColor: HERO.pop, justifyContent: 'center' }}>
+      style={{ minHeight: 44, paddingHorizontal: 20, borderRadius: pro ? 12 : 22, backgroundColor: c.ink, borderBottomWidth: pro ? 0 : 3, borderBottomColor: HERO.pop, justifyContent: 'center' }}>
       <T w={700} color={c.onink}>{label}</T>
     </Press>
   );

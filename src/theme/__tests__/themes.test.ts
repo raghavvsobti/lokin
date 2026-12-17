@@ -9,9 +9,9 @@ const lum = (hex: string) => {
 const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
 describe('themes', () => {
-  it('UI-Theme-01 there are five themes, Bodega first, each with every palette token in light and dark', () => {
+  it('UI-Theme-01 there are eight themes, Bodega first, each with every palette token in light and dark', () => {
     expect(THEME_NAMES[0]).toBe('bodega');
-    expect(THEME_NAMES).toHaveLength(5);
+    expect(THEME_NAMES).toHaveLength(8);
     expect(THEME_NAMES).toEqual([...THEME_IDS]);
     for (const n of THEME_NAMES) {
       expect(Object.keys(THEMES[n].light).sort()).toEqual(Object.keys(light).sort());

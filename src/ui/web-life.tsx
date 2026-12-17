@@ -41,7 +41,7 @@ let mounted = 0;
 
 /** The soft drifting lights behind a desktop page. Also installs the shared motion CSS, once. */
 export function WebLife() {
-  const { dark } = useTheme();
+  const { dark, pro } = useTheme();
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return undefined;
     mounted += 1;
@@ -57,7 +57,8 @@ export function WebLife() {
       if (mounted === 0) document.getElementById('lk-life')?.remove();
     };
   }, []);
-  if (Platform.OS !== 'web') return null;
+  // Professional themes keep the page still and plain behind the content.
+  if (Platform.OS !== 'web' || pro) return null;
   const a = dark ? '1f' : '24';
   const b = dark ? '1c' : '33';
   return (

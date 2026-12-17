@@ -9,7 +9,7 @@ import { now, parseClock, setZoneSource, type Min, type Ms, type Weekday } from 
 /** How lokin looks: follow the phone or force a theme. */
 export type Appearance = 'system' | 'light' | 'dark';
 /** The colour themes. The palettes live in `@/theme/themes`, in the same order. */
-export const THEME_IDS = ['bodega', 'matcha', 'blueprint', 'bubblegum', 'newsprint'] as const;
+export const THEME_IDS = ['bodega', 'matcha', 'blueprint', 'bubblegum', 'newsprint', 'slate', 'graphite', 'linen'] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
 export type OnboardingStep = 'name' | 'use' | 'wake' | 'habits' | 'water' | 'birthdays' | 'lock' | 'perms';
 

@@ -6,9 +6,9 @@ import { T } from '@/ui';
 
 /** A bento tile for wide web. Plain: card colour, faint border. With `bg`: a colour tile with a 2px ink border. */
 export function Tile({ bg, pad = 20, gap = 12, children, style }: { bg?: string; pad?: number; gap?: number; children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const { c } = useTheme();
+  const { c, pro } = useTheme();
   return (
-    <View style={[{ flex: 1, borderRadius: 28, padding: pad, gap, backgroundColor: bg ?? c.card, borderWidth: bg ? 2 : 1.5, borderColor: bg ? '#17140f' : c.line }, style]}>{children}</View>
+    <View style={[{ flex: 1, borderRadius: pro ? 18 : 28, padding: pad, gap, backgroundColor: bg ?? c.card, borderWidth: pro ? 1 : bg ? 2 : 1.5, borderColor: pro ? (bg ? 'rgba(17,24,39,0.06)' : c.line) : bg ? '#17140f' : c.line }, style]}>{children}</View>
   );
 }
 

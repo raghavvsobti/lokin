@@ -146,7 +146,7 @@ function SideNav({ active }: { active?: TabKey }) {
 
 /** Right side of the wide top bar: search field with a Cmd K chip, bell with unread count, and Quick add. */
 function TopCluster({ slim }: { slim?: boolean }) {
-  const { c, dark } = useTheme();
+  const { c, dark, pro } = useTheme();
   const unread = useInbox(selectUnread);
   const edge = dark ? 'rgba(246,240,228,0.16)' : 'rgba(23,20,15,0.12)';
   const ink = dark ? 'rgba(246,240,228,0.55)' : INK;
@@ -178,9 +178,11 @@ function TopCluster({ slim }: { slim?: boolean }) {
         ) : null}
       </Pressable>
       <Pressable onPress={() => go('QuickAdd')} accessibilityRole="button" accessibilityLabel="Quick add"
-        style={({ hovered, pressed }: HoverState) => ({ height: 46, paddingHorizontal: 20, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: HERO.pop, borderWidth: 2, borderColor: dark ? 'rgba(246,240,228,0.5)' : INK,
+        style={({ hovered, pressed }: HoverState) => (pro
+          ? { height: 46, paddingHorizontal: 18, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ink, opacity: pressed ? 0.8 : hovered ? 0.9 : 1 }
+          : { height: 46, paddingHorizontal: 20, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: HERO.pop, borderWidth: 2, borderColor: dark ? 'rgba(246,240,228,0.5)' : INK,
           boxShadow: pressed ? 'none' : `${hovered ? 4 : 3}px ${hovered ? 4 : 3}px 0 ${dark ? 'rgba(0,0,0,0.7)' : INK}`, transform: pressed ? [{ translateX: 2 }, { translateY: 2 }] : [] })}>
-        <T size={15} lh={20} w={700} color={INK}>+ Quick add</T>
+        <T size={15} lh={20} w={700} color={pro ? c.onink : INK}>+ Quick add</T>
       </Pressable>
     </View>
   );

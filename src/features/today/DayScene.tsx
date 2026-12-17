@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
+import { useTheme } from '@/theme';
 import { skyAt } from '@/features/habits/road-art';
 
 import { arcPoint, type SkyBody } from './sky';
@@ -15,7 +16,15 @@ const BODY = 13;
  * it stands on its arc, stars by night, clouds by day, and two hills. The front hill is the card's own
  * colour, so the picture melts into the card. Plain SVG, the same on the phone and the web.
  */
-export function DayScene({ body, t, nowMin, width, height, ground }: SkyBody & { nowMin: number; width: number; height: number; /** The card colour under the picture. */ ground: string }) {
+type SceneProps = SkyBody & { nowMin: number; width: number; height: number; /** The card colour under the picture. */ ground: string };
+
+/** The sky strip on the day card. Professional themes leave it out: the card is a plain block. */
+export function DayScene(p: SceneProps) {
+  const { pro } = useTheme();
+  return pro ? <View style={{ height: 18 }} /> : <Scene {...p} />;
+}
+
+function Scene({ body, t, nowMin, width, height, ground }: SceneProps) {
   // The card tells us its real width once it is laid out, so the picture reaches both edges.
   const [seen, setSeen] = useState(0);
   const w = Math.max(120, seen || width);

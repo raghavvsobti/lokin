@@ -16,7 +16,7 @@ const TILT = ['-2deg', '1.5deg', '1deg', '-1.5deg', '-1deg', '2deg'] as const;
  * The last tile spans the row when the count is odd.
  */
 export function StickerGrid({ items }: { items: Sticker[] }) {
-  const { c, dark } = useTheme();
+  const { c, dark, pro } = useTheme();
   const bp = useBp();
   if (bp !== 'phone') {
     // Bento: flat tiles with an ink edge, 2 to 4 to a row, a short last row grows to fill.
@@ -29,7 +29,7 @@ export function StickerGrid({ items }: { items: Sticker[] }) {
           return (
             <Rise key={s.key} index={i} style={{ flexGrow: 1, flexShrink: 1, flexBasis: `${100 / per - 3}%`, minWidth: 150 }}>
               <Springy onPress={() => go(s.to)} accessibilityRole="button" accessibilityLabel={`${s.title}, ${s.spoken ?? s.trail}`} to={0.97}
-                style={{ flex: 1, backgroundColor: ink ? c.ink : s.bg, borderRadius: 28, minHeight: 150, padding: 20, borderWidth: 2, borderColor: dark ? c.line : '#17140f', justifyContent: 'space-between', gap: 14 }}>
+                style={{ flex: 1, backgroundColor: ink ? c.ink : s.bg, borderRadius: pro ? 18 : 28, minHeight: 150, padding: 20, borderWidth: pro ? 1 : 2, borderColor: pro ? 'rgba(17,24,39,0.06)' : dark ? c.line : '#17140f', justifyContent: 'space-between', gap: 14 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 8, rowGap: 4 }}>
                   <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: ink ? (dark ? 'rgba(23,20,15,0.12)' : 'rgba(255,255,255,0.16)') : 'rgba(255,255,255,0.55)', alignItems: 'center', justifyContent: 'center' }}>
                     {typeof s.icon === 'string' ? <Icon name={s.icon as IconName} size={24} color={ink ? c.onink : ON_HERO} /> : s.icon}

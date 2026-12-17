@@ -234,6 +234,24 @@ const SCROLL_SPRING = { damping: 14, stiffness: 220, mass: 0.7 } as const;
  * one action right in a 44 bar, title 34/40 Gabarito below, optional sub line.
  * Without `back` it is a plain title header (title and `right` on one line).
  */
+/**
+ * The header stays put while the body scrolls, so a very long title (a whole manifestation script,
+ * say) would fill the screen and leave nothing to scroll. Long titles get smaller type and, past a
+ * third of the screen, scroll inside the header. Nothing is cut.
+ */
+function HeaderTitle({ title, size, lh, role }: { title: string; size: number; lh: number; role?: boolean }) {
+  const { height } = useWindowDimensions();
+  const n = title.length;
+  const fit = n > 400 ? 0.5 : n > 200 ? 0.58 : n > 120 ? 0.68 : n > 60 ? 0.8 : 1;
+  const text = <T size={Math.round(size * fit)} lh={Math.round(lh * fit)} w={800} title em={-0.02} accessibilityRole={role ? 'header' : undefined}>{title}</T>;
+  if (n <= 120) return text;
+  return (
+    <ScrollView style={{ maxHeight: Math.max(140, height * 0.32), flexGrow: 0 }} nestedScrollEnabled showsVerticalScrollIndicator testID="header-title-scroll">
+      {text}
+    </ScrollView>
+  );
+}
+
 export function Header({ title, sub, back, right, onBack }: { title: string; sub?: ReactNode; back?: { label: string; to?: string }; right?: ReactNode; onBack?: () => void }) {
   const wide = useBento();
   if (wide) {
@@ -247,7 +265,7 @@ export function Header({ title, sub, back, right, onBack }: { title: string; sub
               <T w={600}>{back.label}</T>
             </Pressable>
           ) : null}
-          <T size={36} lh={42} w={800} title em={-0.02} accessibilityRole="header">{title}</T>
+          <HeaderTitle title={title} size={36} lh={42} role />
           {sub ? typeof sub === 'string' ? <T size={15} lh={20} color="sub" style={{ marginTop: 4 }}>{sub}</T> : sub : null}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>{right}<TopCluster /></View>
@@ -256,7 +274,7 @@ export function Header({ title, sub, back, right, onBack }: { title: string; sub
   }
   const h = (
     <View style={{ minWidth: 0, flexShrink: 1 }}>
-      <T size={38} lh={42} w={800} title em={-0.02}>{title}</T>
+      <HeaderTitle title={title} size={38} lh={42} />
       {sub ? typeof sub === 'string' ? <T size={15} lh={20} color="sub" style={{ marginTop: 4 }}>{sub}</T> : sub : null}
     </View>
   );

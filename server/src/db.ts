@@ -29,7 +29,6 @@ interface MediaDoc {
   userId: string;
   path: string;
   publicId: string;
-  url: string;
   mime: string;
   bytes: number;
   updatedAt: number;
@@ -51,7 +50,7 @@ const toStore = (d: StoreDoc): StoreRec => ({
   updatedAt: d.updatedAt,
 });
 const toMedia = (d: MediaDoc): MediaRec => ({
-  userId: d.userId, path: d.path, publicId: d.publicId, url: d.url, mime: d.mime, bytes: d.bytes, updatedAt: d.updatedAt,
+  userId: d.userId, path: d.path, publicId: d.publicId, mime: d.mime, bytes: d.bytes, updatedAt: d.updatedAt,
 });
 
 export async function connectMongo(uri: string, dbName: string): Promise<Db> {
@@ -180,7 +179,7 @@ export async function connectMongo(uri: string, dbName: string): Promise<Db> {
       async put(rec) {
         await media.updateOne(
           { userId: rec.userId, path: rec.path },
-          { $set: { publicId: rec.publicId, url: rec.url, mime: rec.mime, bytes: rec.bytes, updatedAt: rec.updatedAt } },
+          { $set: { publicId: rec.publicId, mime: rec.mime, bytes: rec.bytes, updatedAt: rec.updatedAt } },
           { upsert: true },
         );
       },

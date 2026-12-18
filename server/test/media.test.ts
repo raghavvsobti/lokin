@@ -2,7 +2,7 @@ import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app';
 import type { Config } from '../src/config';
-import type { MediaStore } from '../src/media/cloudinary';
+import type { MediaStore } from '../src/media/store';
 import { createMemoryDb } from '../src/memoryDb';
 import type { Db } from '../src/repo';
 
@@ -13,7 +13,9 @@ const config: Config = {
   mongoDb: 'test',
   googleClientIds: [],
   webOrigins: [],
-  cloudinaryUrl: null,
+  supabaseUrl: null,
+  supabaseServiceRoleKey: null,
+  supabaseMediaBucket: 'lokin-media',
 };
 
 let db: Db;
@@ -22,6 +24,9 @@ let destroyed: string[];
 let store: MediaStore;
 let app: ReturnType<typeof createApp>;
 
+/** A signed URL is good for a while, then a fresh GET asks the store again (MEDIA-S08). */
+const signedUrl = (publicId: string) => `https://test.supabase.co/storage/v1/object/sign/${publicId}`;
+
 beforeEach(async () => {
   db = createMemoryDb();
   uploads = [];
@@ -29,8 +34,9 @@ beforeEach(async () => {
   store = {
     upload: vi.fn(async (bytes: Buffer, publicId: string, mime: string) => {
       uploads.push({ publicId, mime, bytes: bytes.length });
-      return { url: `https://res.cloudinary.test/${publicId}.jpg` };
+      return { url: signedUrl(publicId) };
     }),
+    urlFor: vi.fn(async (publicId: string) => signedUrl(publicId)),
     destroy: vi.fn(async (publicId: string) => {
       destroyed.push(publicId);
     }),
@@ -51,7 +57,7 @@ describe('media', () => {
     const path = 'media/squad/p1.jpg';
     const put = await request(app).put(key(path)).set(bearer(token)).set('Content-Type', 'image/jpeg').send(Buffer.from('a jpeg'));
     expect(put.status).toBe(200);
-    expect(put.body.url).toContain('.jpg');
+    expect(put.body.url).toContain('/sign/');
     expect(uploads).toHaveLength(1);
     expect(uploads[0]).toMatchObject({ mime: 'image/jpeg', bytes: 6 });
     expect(uploads[0]?.publicId).toContain('squad/p1');
@@ -91,7 +97,7 @@ describe('media', () => {
     expect(anaStill.body.bytes).toBe(3);
   });
 
-  it('MEDIA-S05 without a configured store, uploads fail but reads still 404 cleanly', async () => {
+  it('MEDIA-S05 without a configured store, uploads and reads both fail cleanly', async () => {
     const offApp = createApp({ db, config, media: null });
     const token = await (async () => {
       const res = await request(offApp).post('/auth/signup').send({ email: 'c@example.com', password: 'hunter2hunter2', name: 'C' });
@@ -99,10 +105,22 @@ describe('media', () => {
     })();
     const put = await request(offApp).put(key('media/squad/p1.jpg')).set(bearer(token)).set('Content-Type', 'image/jpeg').send(Buffer.from('x'));
     expect(put.status).toBe(503);
+    const get = await request(offApp).get(key('media/squad/p1.jpg')).set(bearer(token));
+    expect(get.status).toBe(503);
   });
 
   it('MEDIA-S06 requires a session', async () => {
     expect((await request(app).get(key('media/squad/p1.jpg'))).status).toBe(401);
+  });
+
+  it('MEDIA-S08 a GET asks the store for a fresh URL instead of reusing the one from upload', async () => {
+    const token = await signedUp();
+    const path = 'media/squad/p1.jpg';
+    await request(app).put(key(path)).set(bearer(token)).set('Content-Type', 'image/jpeg').send(Buffer.from('a jpeg'));
+    const urlForCallsAfterUpload = (store.urlFor as ReturnType<typeof vi.fn>).mock.calls.length;
+    await request(app).get(key(path)).set(bearer(token));
+    await request(app).get(key(path)).set(bearer(token));
+    expect((store.urlFor as ReturnType<typeof vi.fn>).mock.calls.length).toBe(urlForCallsAfterUpload + 2);
   });
 
   it('MEDIA-S07 deleting the account destroys every photo it owns', async () => {

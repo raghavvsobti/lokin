@@ -29,6 +29,9 @@ Without `MONGODB_URI` (and outside production) the server uses a throwaway in-me
 | `MONGODB_DB` | Database name, default `lokin`. |
 | `GOOGLE_CLIENT_IDS` | Comma separated web and Android client ids. |
 | `WEB_ORIGINS` | Comma separated browser origins allowed by CORS. Requests with no Origin (the phone app) are always allowed. |
+| `SUPABASE_URL` | Your Supabase project URL. Without it (and `SUPABASE_SERVICE_ROLE_KEY`), photo sync is off; everything else still works. |
+| `SUPABASE_SERVICE_ROLE_KEY` | The project's service role key, from Project Settings, API. Server only, never sent to a phone. |
+| `SUPABASE_MEDIA_BUCKET` | A private Storage bucket in that project. Default `lokin-media`. |
 | `PORT` | Set by Render. Default 3000. |
 
 ## MongoDB Atlas
@@ -39,11 +42,18 @@ Without `MONGODB_URI` (and outside production) the server uses a throwaway in-me
 4. Connect, Drivers: copy the `mongodb+srv://...` string and put your user and password in it. Use it as `MONGODB_URI`.
 5. Indexes are created on startup. Nothing else to set up.
 
+## Supabase Storage (photo sync)
+
+1. Create a free project at https://supabase.com.
+2. Storage, New bucket: name it `lokin-media` (or whatever you set `SUPABASE_MEDIA_BUCKET` to), and leave it **private** (not public). Photos are served through short-lived signed URLs, not a public bucket.
+3. Project Settings, API: copy the Project URL as `SUPABASE_URL`, and the `service_role` secret key as `SUPABASE_SERVICE_ROLE_KEY`.
+4. Nothing else to set up; the server creates no tables here, only objects in that bucket.
+
 ## Deploy on Render
 
 1. Push the repo to GitHub.
 2. In Render choose New, Blueprint, and pick the repo. It reads `render.yaml` at the repo root. (Or create a Web Service by hand: root directory `server`, build `npm ci --include=dev && npm run build`, start `npm start`, health check `/health`.)
-3. Fill in the variables marked as secrets: `MONGODB_URI`, `GOOGLE_CLIENT_IDS`, `WEB_ORIGINS`.
+3. Fill in the variables marked as secrets: `MONGODB_URI`, `GOOGLE_CLIENT_IDS`, `WEB_ORIGINS`, and (for photo sync) `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
 4. Deploy. Check `https://<service>.onrender.com/health` returns `{"ok":true}`.
 5. Set `EXPO_PUBLIC_API_URL` in the app to that URL.
 

@@ -68,12 +68,15 @@ export interface StoresRepo {
   deleteByUser(userId: string): Promise<void>;
 }
 
-/** One photo this user has in the cloud, keyed by its app-side path (`media/squad/<id>.jpg`). */
+/**
+ * One photo this user has in the cloud, keyed by its app-side path (`media/squad/<id>.jpg`).
+ * `publicId` names it at the storage provider; the provider gives a fresh URL for it on request
+ * (`MediaStore.urlFor`), so none is kept here.
+ */
 export interface MediaRec {
   userId: string;
   path: string;
   publicId: string;
-  url: string;
   mime: string;
   bytes: number;
   /** ms since epoch */

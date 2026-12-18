@@ -4,7 +4,7 @@ import { Router, type Request } from 'express';
 import type { Config } from '../config';
 import { fail } from '../http';
 import { createLimiter } from '../limiter';
-import type { MediaStore } from '../media/cloudinary';
+import type { MediaStore } from '../media/store';
 import { DuplicateError, type Db, type UserRec } from '../repo';
 import type { GoogleVerifier } from './google';
 import { requireAuth, type AuthInfo } from './middleware';

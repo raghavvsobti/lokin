@@ -11,6 +11,11 @@ import { useTestClock } from '../clock';
 import { queueImages } from '../mocks';
 import { act, fireEvent, renderScreen, screen } from '../render';
 
+// CROP-11 and CROP-12 build a `Face` straight from a hand-written photo ref with no file behind it
+// on the test filesystem. They are about the crop math, not about `mediaExists` gating (that is
+// FaceMedia.test.tsx's job), so the file is treated as present here.
+jest.mock('@/lib/media', () => ({ ...jest.requireActual('@/lib/media'), mediaExists: jest.fn(async () => true) }));
+
 const params = (p: Record<string, string>) => (router.useLocalSearchParams as jest.Mock).mockReturnValue(p);
 const flat = (s: unknown): Record<string, number> => Object.assign({}, ...[s].flat(3).filter(Boolean));
 const touch = (x: number, y: number) => ({ nativeEvent: { pageX: x, pageY: y, touches: [{ pageX: x, pageY: y }] } });
@@ -49,6 +54,7 @@ describe('CROP person photo', () => {
 
   it('CROP-11 a face with no focus is the plain cover crop it always was', async () => {
     await renderScreen(<Face p={{ name: 'Asha', photo: { id: 'p', path: 'media/squad/p.jpg', kind: 'photo', mime: 'image/jpeg', bytes: 1, w: 2000, h: 1000, createdAt: 1 } }} size={48} />);
+    await act(async () => { for (let i = 0; i < 5; i += 1) await Promise.resolve(); });
     const img = screen.getByTestId('face-photo', { includeHiddenElements: true });
     expect(flat(img.props.style)).toMatchObject({ top: 0, left: 0, width: 48, height: 48 });
     expect(img.props.contentFit).toBe('cover');
@@ -57,6 +63,7 @@ describe('CROP person photo', () => {
   it('CROP-12 a face with a focus shows the picture sized and moved so that point is in the middle', async () => {
     const photo = { id: 'p', path: 'media/squad/p.jpg', kind: 'photo' as const, mime: 'image/jpeg', bytes: 1, w: 2000, h: 1000, createdAt: 1 };
     await renderScreen(<Face p={{ name: 'Asha', photo, photoFocus: { x: 0.7, y: 0.5, zoom: 1 } }} size={100} />);
+    await act(async () => { for (let i = 0; i < 5; i += 1) await Promise.resolve(); });
     const s = flat(screen.getByTestId('face-photo', { includeHiddenElements: true }).props.style);
     expect(s).toMatchObject({ width: 200, height: 100 });
     expect(s.left + 0.7 * s.width).toBeCloseTo(50);

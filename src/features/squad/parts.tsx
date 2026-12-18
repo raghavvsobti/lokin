@@ -1,11 +1,10 @@
 import { Image } from 'expo-image';
-import { uriOf } from '@/lib/media';
 import { type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { HERO, useTheme } from '@/theme';
 import { go } from '@/lib/routes';
-import { Card, EmptyState, Header, Icon, Screen, T, type IconName } from '@/ui';
+import { Card, EmptyState, Header, Icon, Screen, T, useMediaUri, type IconName } from '@/ui';
 import { Rise, Springy } from './motion';
 import { firstName, initial } from './logic';
 import { SpokeRing } from './spokering';
@@ -15,7 +14,11 @@ import { tintOf, type StripFace } from './vibe';
 
 /** Sticker avatar: the photo, or the initial on a color picked from the name (same name, same color). */
 export function Face({ p, size = 40, bg, font }: { p: Pick<Person, 'name' | 'photo' | 'photoUri'> & { photoFocus?: Person['photoFocus'] }; size?: number; bg?: string; font?: number }) {
-  const uri = p.photo ? uriOf(p.photo) : p.photoUri;
+  // `useMediaUri` waits for `mediaExists`: on the web a stored photo has no URL to show until that
+  // file is confirmed loaded from IndexedDB, so showing `uriOf` straight away left every face blank
+  // after a reload.
+  const stored = useMediaUri(p.photo);
+  const uri = p.photo ? stored : p.photoUri;
   // A saved focus frames the face. Without one, or without the picture's shape, it is the plain cover crop as always.
   const framed = p.photo && p.photoFocus && p.photo.w && p.photo.h ? focusLayout({ w: p.photo.w, h: p.photo.h }, size, p.photoFocus) : null;
   // The initial always sits underneath. A contact photo the phone no longer lets lokin read

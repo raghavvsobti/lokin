@@ -14,6 +14,8 @@ export type CheckinActions = {
   clearMeal: (day: Day, meal: Meal) => void;
   answerDrinks: (day: Day, v: Drinks | null) => void;
   answerGroom: (day: Day, v: Groom[] | null) => void;
+  /** Mark the meds question answered for a day, or open it again. */
+  answerMeds: (day: Day, v: boolean | null) => void;
   setCfg: (p: Partial<CheckinCfg>) => void;
   setPartyBefore: (d: Day | null) => void;
 };
@@ -73,6 +75,7 @@ export const useCheckin = persisted('checkin', {
       }),
       answerDrinks: (day, drinks) => edit(day, (d) => ({ ...d, drinks })),
       answerGroom: (day, groom) => edit(day, (d) => ({ ...d, groom })),
+      answerMeds: (day, meds) => edit(day, (d) => ({ ...d, meds })),
       setCfg: (p) => set((s) => {
         const next = { on: s.on, start: s.start, end: s.end, gapMin: s.gapMin, ...p };
         return { ...next, gapMin: Math.max(60, Math.min(360, next.gapMin)) };

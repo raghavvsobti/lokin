@@ -2,16 +2,19 @@ import '@/features';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import { answered, dayOf, DRINKS, FOODS, GAPS, GROOMS, lastNight, MEAL_TITLE, mealLine, mealProblem, open, QUESTIONS, sinceLine, week, weekLine, weekStrip, type Food, type Groom, type Meal, type Question } from '@/features/checkin/logic';
+import { answered, dayOf, DRINKS, FOODS, GAPS, GROOMS, lastNight, MEAL_TITLE, mealLine, mealProblem, open, QUESTIONS as ALL_QUESTIONS, questionsFor, sinceLine, week, weekLine, weekStrip, type Food, type Groom, type Meal, type Question } from '@/features/checkin/logic';
 import { useCheckin } from '@/features/checkin/store';
 import { WeekStrip } from '@/features/checkin/WeekStrip';
 import { blankVisit, CUT_SERVICES, useSalon } from '@/features/salon/store';
+import { logDose, logDoseOn, undoDoseOn } from '@/features/medicine/actions';
+import { currentMeds, live as liveMeds } from '@/features/medicine/logic';
+import { useMedicine } from '@/features/medicine/store';
 import { formatTime, plural } from '@/lib/format';
 import { usePings } from '@/lib/notify';
 import { requestNotifyPermission, useNotifyStatus } from '@/lib/notify/permissions';
 import { live } from '@/lib/record';
-import { addDays, minOf, useDayKey, useNow, type Day } from '@/lib/time';
-import { Btn, Card, Chips, Field, Group, Header, inputStyle, Nudge, Pills, refuse, Screen, Section, Seg, T, TimeField, Toggles, type NudgeRef } from '@/ui';
+import { addDays, atMin, minOf, now as clockNow, useDayKey, useNow, type Day } from '@/lib/time';
+import { Btn, Card, Checks, Chips, Field, Group, Header, inputStyle, Nudge, Pills, refuse, Screen, Section, Seg, T, TimeField, Toggles, type NudgeRef } from '@/ui';
 import { useTheme } from '@/theme';
 
 /** Artboard: design/screens/CheckIn.dc.html */
@@ -39,7 +42,7 @@ function MealCard({ meal, day, onDone }: { meal: Meal; day: Day; onDone: () => v
   return (
     <Nudge ref={box}>
       <Card padH={16} padV={14}>
-        <T w={600} lh={22}>{QUESTIONS.find((q) => q.id === meal)!.ask}</T>
+        <T w={600} lh={22}>{ALL_QUESTIONS.find((q) => q.id === meal)!.ask}</T>
         {cur ? null : <T size={14} lh={19} color="sub" style={{ marginTop: 2 }}>One tap saves. Say what it was if you like.</T>}
         <Field value={what} onChangeText={setWhat} placeholder={HINT[meal]} accessibilityLabel={`What you had for ${meal}`}
           style={[inputStyle(c.ink, 17, 24, false), { marginTop: 8, marginBottom: 10, borderRadius: 14, backgroundColor: c.fill, paddingHorizontal: 14, minHeight: 48 }]} />
@@ -94,6 +97,34 @@ function GroomCard({ day, onDone }: { day: Day; onDone: () => void }) {
 }
 
 
+/** Meds: tick what you took. Each tick is a dose in the Med kit, so Glow and the Med kit agree. */
+function MedsCard({ day, onDone }: { day: Day; onDone: () => void }) {
+  const today = useDayKey();
+  const meds = useMedicine((x) => x.meds);
+  const doses = useMedicine((x) => x.doses);
+  const from = atMin(day, 0);
+  const to = atMin(addDays(day, 1), 0);
+  const list = currentMeds(meds, doses, clockNow()).sort((a, b) => (a.remindTimes[0] ?? 9999) - (b.remindTimes[0] ?? 9999) || a.name.localeCompare(b.name));
+  const takenOf = (id: string) => liveMeds(doses).filter((x) => x.medId === id && x.at >= from && x.at < to).length;
+  const take = (id: string, first: number | undefined) => (day === today ? logDose(id) : logDoseOn(id, atMin(day, first ?? 12 * 60)));
+  return (
+    <Card padH={16} padV={14}>
+      <T w={600} lh={22}>{day === today ? 'Took your meds today?' : 'Took your meds yesterday?'}</T>
+      <T size={14} lh={19} color="sub" style={{ marginTop: 2, marginBottom: 10 }}>Tick each one you took. It goes into your Med kit.</T>
+      <Checks rows={list.map((m) => {
+        const planned = Math.max(1, m.remindTimes.length);
+        const n = takenOf(m.id);
+        const sub = planned > 1 ? `${n} of ${planned} taken` : m.dose.trim() || m.when || undefined;
+        return { title: m.name, sub, on: n >= planned, onChange: (v: boolean) => (v || n < planned ? take(m.id, m.remindTimes[0]) : undoDoseOn(m.id, from, to)) };
+      })} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 }}>
+        <Btn label="Done" onPress={() => { useCheckin.getState().answerMeds(day, true); onDone(); }} style={{ flexGrow: 1, minWidth: 120 }} />
+        <Btn label="None today" kind="s" onPress={() => { useCheckin.getState().answerMeds(day, true); onDone(); }} style={{ flexGrow: 1, minWidth: 120 }} />
+      </View>
+    </Card>
+  );
+}
+
 /** One salon visit per day holds what the check-in logged, so Salon's "last cut" stays right. */
 function logSalon(day: Day, v: Groom[]) {
   const s = useSalon.getState();
@@ -103,11 +134,12 @@ function logSalon(day: Day, v: Groom[]) {
   s.save(found ? { ...found, services } : { ...blankVisit(day), services });
 }
 
-const titleOf = (q: Question) => (q === 'drinks' ? 'Drinks last night' : q === 'groom' ? 'Haircut or trim' : MEAL_TITLE[q]);
+const titleOf = (q: Question) => (q === 'drinks' ? 'Drinks last night' : q === 'groom' ? 'Haircut or trim' : q === 'meds' ? 'Meds' : MEAL_TITLE[q]);
 
 function answerLine(q: Question, day: Day, d: ReturnType<typeof dayOf>): string {
   if (q === 'drinks') return d.drinks === 'None' ? 'No drinks' : d.drinks === 'A few' ? 'A few drinks' : 'Party';
   if (q === 'groom') return d.groom && d.groom.length ? d.groom.join(' and ') : 'Neither';
+  if (q === 'meds') return 'Logged in your Med kit';
   const m = d.meals[q];
   return m ? mealLine(m) : '';
 }
@@ -125,7 +157,9 @@ export default function CheckIn() {
   const perm = useNotifyStatus().permission;
   const [denied, setDenied] = useState(false);
 
-  const left = open(d, s);
+  const hasMeds = useMedicine((x) => currentMeds(x.meds, x.doses, clockNow()).length > 0);
+  const QUESTIONS = questionsFor(hasMeds);
+  const left = open(d, s, 24 * 60, hasMeds);
   const done = QUESTIONS.length - left.length;
   const sub = left.length === 0 ? (which === 'Today' ? 'All answered. See you tomorrow.' : 'All answered.') : `${done} of ${QUESTIONS.length} answered`;
 
@@ -139,7 +173,7 @@ export default function CheckIn() {
     sub: answerLine(q.id, day, d), trail: 'Change', onPress: () => setEditing(q.id),
   }));
   // Today asks only what makes sense by now. The rest waits under "Later today", one tap away.
-  const due = new Set(open(d, s, which === 'Today' ? minOf(nowMs) : 24 * 60));
+  const due = new Set(open(d, s, which === 'Today' ? minOf(nowMs) : 24 * 60, hasMeds));
   const asking = QUESTIONS.filter((q) => due.has(q.id) || editing === q.id);
   const later = QUESTIONS.filter((q) => !answered(d, q.id) && !due.has(q.id) && editing !== q.id).map((q) => ({
     title: titleOf(q.id), sub: `Asks from ${formatTime(q.from)}`, trail: 'Answer now', onPress: () => setEditing(q.id),
@@ -158,6 +192,7 @@ export default function CheckIn() {
         const key = `${day}:${q.id}`;
         if (q.id === 'drinks') return <DrinksCard key={key} day={day} onDone={() => close('drinks')} />;
         if (q.id === 'groom') return <GroomCard key={key} day={day} onDone={() => close('groom')} />;
+        if (q.id === 'meds') return <MedsCard key={key} day={day} onDone={() => close('meds')} />;
         return <MealCard key={key} meal={q.id as Meal} day={day} onDone={() => close(q.id)} />;
       })}
       {later.length ? (<><Section title="Later today" /><Group rows={later} /></>) : null}

@@ -1,5 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { isRingRequest, nativeRing, pushRings, toRings } from './ring';
+import { ensureActions, runAction } from './actions';
 import { AppState, Platform } from 'react-native';
 
 import { inboxAdd, selectUnread, useInbox } from '../inbox';
@@ -133,6 +134,7 @@ async function run(reason: string): Promise<ReconcileResult> {
   setStatus({ permission });
   if (permission !== 'granted') return finish(empty(['permission']));
   await ensureChannels();
+  await ensureActions();
   const exact = await readExact();
   setStatus({ exact });
 
@@ -231,6 +233,8 @@ function handleResponse(r: Notifications.NotificationResponse): void {
   if (handled.has(id)) return;
   handled.add(id);
   recordToInbox(n, 'delivered');
+  const content = n.request.content as { categoryIdentifier?: string; data?: unknown };
+  runAction(content.categoryIdentifier, r.actionIdentifier, content.data);
   openFromNotification(n.request.content.data);
 }
 

@@ -20,17 +20,20 @@ export type DayLog = {
   drinks: Drinks | null;
   /** What got done today. An empty list means "neither". Null means not answered. */
   groom: Groom[] | null;
+  /** The meds question was answered (the doses themselves live in the Med kit). Missing on older days. */
+  meds?: boolean | null;
 };
 
 export type CheckinCfg = { on: boolean; start: Min; end: Min; gapMin: number };
 
-export type Question = 'drinks' | Meal | 'groom';
+export type Question = 'drinks' | Meal | 'meds' | 'groom';
 
 /** The order on screen and in a ping, with the hour a question starts to make sense. */
 export const QUESTIONS: readonly { id: Question; from: Min; ask: string; short: string }[] = [
   { id: 'drinks', from: 0, ask: 'Any drinks last night?', short: 'drinks last night' },
   { id: 'breakfast', from: 10 * 60, ask: 'What was breakfast?', short: 'breakfast' },
   { id: 'lunch', from: 15 * 60, ask: 'What was lunch?', short: 'lunch' },
+  { id: 'meds', from: 12 * 60, ask: 'Took your meds?', short: 'meds' },
   { id: 'groom', from: 18 * 60, ask: 'Haircut or beard trim today?', short: 'haircut or trim' },
   { id: 'dinner', from: 19 * 60, ask: 'What was dinner?', short: 'dinner' },
 ];
@@ -46,12 +49,16 @@ export function dayOf(days: readonly DayLog[], day: Day): DayLog {
 export function answered(d: DayLog, q: Question): boolean {
   if (q === 'drinks') return d.drinks !== null;
   if (q === 'groom') return d.groom !== null;
+  if (q === 'meds') return d.meds === true;
   return !!d.meals[q];
 }
 
+/** The questions that apply: meds only for someone with medicines in their Med kit. */
+export const questionsFor = (meds: boolean) => QUESTIONS.filter((q) => q.id !== 'meds' || meds);
+
 /** Questions still open on a day, in screen order. `at` (minute of day) limits it to what makes sense by then. */
-export function open(d: DayLog, cfg: Pick<CheckinCfg, 'end'>, atMinute: Min = 24 * 60): Question[] {
-  return QUESTIONS.filter((q) => Math.min(q.from, cfg.end) <= atMinute && !answered(d, q.id)).map((q) => q.id);
+export function open(d: DayLog, cfg: Pick<CheckinCfg, 'end'>, atMinute: Min = 24 * 60, meds = false): Question[] {
+  return questionsFor(meds).filter((q) => Math.min(q.from, cfg.end) <= atMinute && !answered(d, q.id)).map((q) => q.id);
 }
 
 export function openLine(qs: readonly Question[]): string {
@@ -75,7 +82,7 @@ export type CheckinPing = { at: Ms; day: Day; min: Min; body: string };
  * Pings for the rest of today and all of tomorrow. Each slot asks only what is still open
  * and makes sense by then, so answering a question drops it from every later ping.
  */
-export function planCheckin(cfg: CheckinCfg, days: readonly DayLog[], at: Ms): CheckinPing[] {
+export function planCheckin(cfg: CheckinCfg, days: readonly DayLog[], at: Ms, meds = false): CheckinPing[] {
   if (!cfg.on) return [];
   const today = dayKey(at);
   const out: CheckinPing[] = [];
@@ -84,7 +91,7 @@ export function planCheckin(cfg: CheckinCfg, days: readonly DayLog[], at: Ms): C
     for (const m of slots(cfg)) {
       const when = atMin(day, m);
       if (when <= at) continue;
-      const qs = open(d, cfg, m);
+      const qs = open(d, cfg, m, meds);
       if (qs.length) out.push({ at: when, day, min: m, body: openLine(qs) });
     }
   }

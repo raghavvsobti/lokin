@@ -49,7 +49,8 @@ describe('the numbers Spark reads from each feature', () => {
 
   it('SPARK-32 check-in: days with every question answered', () => {
     const full = { ...blankDay(d(-1)), drinks: 'None' as const, groom: [], meals: { breakfast: { what: 'Eggs', food: 'Healthy' as const, skipped: false, at: 0 }, lunch: { what: '', food: null, skipped: true, at: 0 }, dinner: { what: 'Dal', food: 'Okay' as const, skipped: false, at: 0 } } };
-    expect(QUESTIONS).toHaveLength(5);
+    expect(QUESTIONS).toHaveLength(6);
+    expect(QUESTIONS.map((q) => q.id)).toContain('meds');
     useCheckin.setState({ days: [full, { ...full, day: TODAY, groom: null }] });
     expect(stat('checkin.fullDays', RANGE)).toEqual([d(-1)]);
   });

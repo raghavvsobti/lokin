@@ -4,6 +4,7 @@
  * the Inbox. Only files in this folder import `expo-notifications`.
  */
 export { ensureChannels } from './channels';
+export { onNotifyAction } from './actions';
 export { configureNotify, type NotifyEnv } from './env';
 export { cancelAll, planPreview, reconcile, registerPlanner, startNotify } from './engine';
 export { expand, nextOccurrence, type ExpandOpts } from './expand';

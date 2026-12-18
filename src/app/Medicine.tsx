@@ -11,7 +11,7 @@ import { usePings } from '@/lib/notify';
 import { go } from '@/lib/routes';
 import { useDayKey } from '@/lib/time';
 import { useTheme } from '@/theme';
-import { Card, EmptyState, Header, Icon, IconBtn, Note, Screen, Section, T } from '@/ui';
+import { Btn, Card, EmptyState, Header, Icon, IconBtn, Note, Screen, Section, T } from '@/ui';
 import { rowMain, rowTrail, rowWrap } from '@/features/fx/rowfit';
 
 /** Artboard: design/screens/Medicine.dc.html. Safety rules HS-1 to HS-9 bind this screen. */
@@ -63,6 +63,8 @@ export default function Medicine() {
     return parts.join('. ');
   };
   const tray = meds.filter((m) => m.remindTimes.length || dosesOn(doses, m.id, day).length).slice(0, 8).map((m) => ({ id: m.id, name: m.name, taken: dosesOn(doses, m.id, day).length > 0 }));
+  // Everything else in date: one tap logs a dose now, with Undo on the toast.
+  const others = meds.filter((m) => !tray.some((t) => t.id === m.id) && sectionOf(m, day) !== 'replace').slice(0, 12);
   const by = (s: 'replace' | 'low' | 'fine') => meds.filter((m) => sectionOf(m, day) === s);
   // One flat list of headings and rows, so a FlatList can mount a window of a long cabinet (GLOW-Medicine-13).
   const items: Item[] = [];
@@ -78,7 +80,19 @@ export default function Medicine() {
         data={items}
         keyExtractor={(it) => (it.k === 'head' ? `h:${it.title}` : it.med.id)}
         renderItem={({ item }) => (item.k === 'head' ? <View style={{ paddingTop: 16, paddingBottom: 8 }}><Section title={item.title} /></View> : <MedRow item={item} />)}
-        ListHeaderComponent={tray.length ? <Rise><View style={{ paddingTop: 4, paddingBottom: 8 }}><View style={{ paddingBottom: 8 }}><Section title="Today" /></View>{tray.some((p) => !p.taken) ? <T size={14} lh={19} color="sub" style={{ paddingBottom: 8 }}>Tap a pill when you take it.</T> : null}<PillTray pills={tray} onTake={(id) => { logDose(id); }} /></View></Rise> : undefined}
+        ListHeaderComponent={tray.length || others.length ? (
+          <Rise>
+            {tray.length ? <View style={{ paddingTop: 4, paddingBottom: 8 }}><View style={{ paddingBottom: 8 }}><Section title="Today" /></View>{tray.some((p) => !p.taken) ? <T size={14} lh={19} color="sub" style={{ paddingBottom: 8 }}>Tap a pill when you take it.</T> : null}<PillTray pills={tray} onTake={(id) => { logDose(id); }} /></View> : null}
+            {others.length ? (
+              <View style={{ paddingTop: 8, paddingBottom: 8, gap: 8 }}>
+                <Section title={tray.length ? 'Took something else?' : 'Log a dose'} />
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {others.map((m) => <Btn key={m.id} kind="s" label={m.name} onPress={() => { logDose(m.id); }} />)}
+                </View>
+              </View>
+            ) : null}
+          </Rise>
+        ) : undefined}
         ListEmptyComponent={<EmptyState icon="health" title="Cabinet is bare." body="Add what you keep at home. Copy the dose off the label." action={{ label: 'Add medicine', to: 'MedAdd' }} />}
         ListFooterComponent={(
           <View style={{ paddingTop: 16, gap: 16 }}>

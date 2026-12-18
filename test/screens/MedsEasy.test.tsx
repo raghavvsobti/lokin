@@ -37,15 +37,19 @@ describe('meds are easy to log', () => {
   it('MEDS-EASY-02 the Med kit logs a medicine without a reminder in one tap', async () => {
     const m = addMed({ name: 'Paracetamol', purpose: 'Fever and pain' });
     await renderScreen(<Medicine />);
-    expect(screen.getByText('Log a dose')).toBeTruthy();
-    await fireEvent.press(screen.getAllByText('Paracetamol')[0]!);
+    await fireEvent.press(screen.getByText('Log a dose from the kit'));
+    expect(screen.getByText('What did you take?')).toBeTruthy();
+    const rows = screen.getAllByText('Paracetamol');
+    await fireEvent.press(rows[rows.length - 1]!);
     expect(dosesOf(m.id)).toHaveLength(1);
   });
 
   it('MEDS-EASY-03 check-in asks about meds, a tick logs a dose, Done answers it', async () => {
     const m = addMed({ name: 'Vitamin D', remindTimes: [540] });
+    addMed({ name: 'Paracetamol', purpose: 'Fever and pain' });
     await renderScreen(<CheckIn />);
     expect(screen.getByText('Took your meds today?')).toBeTruthy();
+    expect(screen.queryByText('Paracetamol')).toBeNull();
     await fireEvent.press(screen.getByText('Vitamin D'));
     expect(dosesOf(m.id)).toHaveLength(1);
     await fireEvent.press(screen.getByText('Done'));
@@ -53,7 +57,8 @@ describe('meds are easy to log', () => {
     expect(screen.getByText('Logged in your Med kit')).toBeTruthy();
   });
 
-  it('MEDS-EASY-04 no medicines, no meds question', async () => {
+  it('MEDS-EASY-04 stored medicine is not a daily question: no schedule, no meds question', async () => {
+    addMed({ name: 'Paracetamol', purpose: 'Fever and pain' });
     await renderScreen(<CheckIn />);
     expect(screen.queryByText('Took your meds today?')).toBeNull();
   });

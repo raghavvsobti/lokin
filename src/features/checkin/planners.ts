@@ -9,7 +9,7 @@ import type { CheckinData } from './store';
 registerPlanner('checkin', ['checkin'], (snap, at) => {
   const d = snap.checkin as CheckinData | undefined;
   if (!d) return [];
-  const meds = (stat('medicine.current', undefined, at)?.length ?? 0) > 0;
+  const meds = (stat('medicine.scheduled', undefined, at)?.length ?? 0) > 0;
   return planCheckin(d, d.days, at, meds).map((p) => ({
     key: `checkin:${p.day}:${p.min}`, kind: 'checkin' as const, ownerId: p.day, when: { type: 'once' as const, at: p.at },
     title: 'Quick check-in', body: p.body, to: 'CheckIn',

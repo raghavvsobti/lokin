@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 
 import { GLOW_ICONS } from '@/features/glow/parts';
@@ -11,7 +12,7 @@ import { usePings } from '@/lib/notify';
 import { go } from '@/lib/routes';
 import { useDayKey } from '@/lib/time';
 import { useTheme } from '@/theme';
-import { Btn, Card, EmptyState, Header, Icon, IconBtn, Note, Screen, Section, T } from '@/ui';
+import { Btn, Card, EmptyState, Group, Sheet, Header, Icon, IconBtn, Note, Screen, Section, T } from '@/ui';
 import { rowMain, rowTrail, rowWrap } from '@/features/fx/rowfit';
 
 /** Artboard: design/screens/Medicine.dc.html. Safety rules HS-1 to HS-9 bind this screen. */
@@ -63,8 +64,9 @@ export default function Medicine() {
     return parts.join('. ');
   };
   const tray = meds.filter((m) => m.remindTimes.length || dosesOn(doses, m.id, day).length).slice(0, 8).map((m) => ({ id: m.id, name: m.name, taken: dosesOn(doses, m.id, day).length > 0 }));
-  // Everything else in date: one tap logs a dose now, with Undo on the toast.
-  const others = meds.filter((m) => !tray.some((t) => t.id === m.id) && sectionOf(m, day) !== 'replace').slice(0, 12);
+  // Stored medicine, for the day you need it: one sheet away, never a daily list.
+  const others = meds.filter((m) => !tray.some((t) => t.id === m.id) && sectionOf(m, day) !== 'replace');
+  const [pick, setPick] = useState(false);
   const by = (s: 'replace' | 'low' | 'fine') => meds.filter((m) => sectionOf(m, day) === s);
   // One flat list of headings and rows, so a FlatList can mount a window of a long cabinet (GLOW-Medicine-13).
   const items: Item[] = [];
@@ -84,11 +86,8 @@ export default function Medicine() {
           <Rise>
             {tray.length ? <View style={{ paddingTop: 4, paddingBottom: 8 }}><View style={{ paddingBottom: 8 }}><Section title="Today" /></View>{tray.some((p) => !p.taken) ? <T size={14} lh={19} color="sub" style={{ paddingBottom: 8 }}>Tap a pill when you take it.</T> : null}<PillTray pills={tray} onTake={(id) => { logDose(id); }} /></View> : null}
             {others.length ? (
-              <View style={{ paddingTop: 8, paddingBottom: 8, gap: 8 }}>
-                <Section title={tray.length ? 'Took something else?' : 'Log a dose'} />
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {others.map((m) => <Btn key={m.id} kind="s" label={m.name} onPress={() => { logDose(m.id); }} />)}
-                </View>
+              <View style={{ paddingTop: 8, paddingBottom: 8 }}>
+                <Btn kind="s" label={tray.length ? 'Took something else from the kit' : 'Log a dose from the kit'} onPress={() => setPick(true)} />
               </View>
             ) : null}
           </Rise>
@@ -111,6 +110,10 @@ export default function Medicine() {
         style={{ flex: 1, marginHorizontal: -16 }}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 8 }}
       />
+      <Sheet open={pick} onClose={() => setPick(false)} title="What did you take?">
+        <T size={14} lh={19} color="sub">One tap logs a dose now. Undo is on the message that follows.</T>
+        <Group rows={others.map((m) => ({ key: m.id, lead: pill, title: m.name, sub: m.dose.trim() || (m.purpose.trim() ? `For ${purposeAfterFor(m.purpose.trim())}` : undefined), onPress: () => { setPick(false); logDose(m.id); } }))} />
+      </Sheet>
     </Screen>
   );
 }

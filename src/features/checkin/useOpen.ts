@@ -12,7 +12,7 @@ export function useCheckinNow(): { left: Question[]; line: string; junk: number 
   const day = useDayKey();
   const now = useNow();
   const s = useCheckin();
-  const meds = (useStat('medicine.current')?.length ?? 0) > 0;
+  const meds = (useStat('medicine.scheduled')?.length ?? 0) > 0;
   const left = open(dayOf(s.days, day), s, minOf(now), meds);
   const w = week(s.days, day);
   return { left, line: left.length ? openLine(left) : 'All caught up', junk: w.junk };

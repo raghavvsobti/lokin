@@ -1,7 +1,7 @@
 import { defineStat, registerStats } from '@/lib/stats';
 import { dayKey, type Day, type Ms } from '@/lib/time';
 
-import { daysLeft, live, missedDoses, progressOf, currentMeds, sectionOf } from './logic';
+import { daysLeft, live, missedDoses, progressOf, currentMeds, scheduledMeds, sectionOf } from './logic';
 import type { Med } from './store';
 
 export type DueSlot = { medId: string; name: string; planned: number; taken: number };
@@ -15,6 +15,7 @@ declare module '@/lib/stats' {
     'medicine.current': { arg: void; value: Med[] };
     'medicine.withFood': { arg: void; value: Med[] };
     'medicine.count': { arg: void; value: number };
+    'medicine.scheduled': { arg: void; value: Med[] };
   }
 }
 
@@ -35,6 +36,7 @@ registerStats([
   }),
   defineStat({ id: 'medicine.current', needs: ['medicine'], fn: (s, at: Ms) => currentMeds(s.medicine.meds, s.medicine.doses, at) }),
   defineStat({ id: 'medicine.withFood', needs: ['medicine'], fn: (s) => live(s.medicine.meds).filter((m) => m.food === 'With food' && m.remindTimes.length > 0) }),
+  defineStat({ id: 'medicine.scheduled', needs: ['medicine'], fn: (s, at) => scheduledMeds(s.medicine.meds, dayKey(at)) }),
   defineStat({ id: 'medicine.count', needs: ['medicine'], daily: false, fn: (s) => live(s.medicine.meds).length }),
 ]);
 

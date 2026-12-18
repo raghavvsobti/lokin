@@ -209,6 +209,14 @@ export function currentMeds(meds: readonly Med[], doses: readonly DoseLog[], at:
   });
 }
 
+/**
+ * Medicines taken on a schedule today: a reminder time, or a prescribed course running now.
+ * Most of the Med kit is stored medicine for when it is needed, so it is left out.
+ */
+export function scheduledMeds(meds: readonly Med[], today: Day): Med[] {
+  return live(meds).filter((m) => !isExpired(m, today) && (m.remindTimes.length > 0 || (m.prescribed && inCourse(m, today))));
+}
+
 /** `Name. 1 tablet`, or just the name with no dose. */
 export const currentLine = (m: Pick<Med, 'name' | 'dose'>): string => (m.dose.trim() ? `${m.name}. ${m.dose.trim()}` : m.name);
 

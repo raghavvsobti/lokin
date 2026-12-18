@@ -7,13 +7,13 @@ import { useCheckin } from '@/features/checkin/store';
 import { WeekStrip } from '@/features/checkin/WeekStrip';
 import { blankVisit, CUT_SERVICES, useSalon } from '@/features/salon/store';
 import { logDose, logDoseOn, undoDoseOn } from '@/features/medicine/actions';
-import { currentMeds, live as liveMeds } from '@/features/medicine/logic';
+import { live as liveMeds, scheduledMeds } from '@/features/medicine/logic';
 import { useMedicine } from '@/features/medicine/store';
 import { formatTime, plural } from '@/lib/format';
 import { usePings } from '@/lib/notify';
 import { requestNotifyPermission, useNotifyStatus } from '@/lib/notify/permissions';
 import { live } from '@/lib/record';
-import { addDays, atMin, minOf, now as clockNow, useDayKey, useNow, type Day } from '@/lib/time';
+import { addDays, atMin, minOf, useDayKey, useNow, type Day } from '@/lib/time';
 import { Btn, Card, Checks, Chips, Field, Group, Header, inputStyle, Nudge, Pills, refuse, Screen, Section, Seg, T, TimeField, Toggles, type NudgeRef } from '@/ui';
 import { useTheme } from '@/theme';
 
@@ -104,13 +104,13 @@ function MedsCard({ day, onDone }: { day: Day; onDone: () => void }) {
   const doses = useMedicine((x) => x.doses);
   const from = atMin(day, 0);
   const to = atMin(addDays(day, 1), 0);
-  const list = currentMeds(meds, doses, clockNow()).sort((a, b) => (a.remindTimes[0] ?? 9999) - (b.remindTimes[0] ?? 9999) || a.name.localeCompare(b.name));
+  const list = scheduledMeds(meds, day).sort((a, b) => (a.remindTimes[0] ?? 9999) - (b.remindTimes[0] ?? 9999) || a.name.localeCompare(b.name));
   const takenOf = (id: string) => liveMeds(doses).filter((x) => x.medId === id && x.at >= from && x.at < to).length;
   const take = (id: string, first: number | undefined) => (day === today ? logDose(id) : logDoseOn(id, atMin(day, first ?? 12 * 60)));
   return (
     <Card padH={16} padV={14}>
       <T w={600} lh={22}>{day === today ? 'Took your meds today?' : 'Took your meds yesterday?'}</T>
-      <T size={14} lh={19} color="sub" style={{ marginTop: 2, marginBottom: 10 }}>Tick each one you took. It goes into your Med kit.</T>
+      <T size={14} lh={19} color="sub" style={{ marginTop: 2, marginBottom: 10 }}>Only the ones you take on a schedule. Tick each one you took.</T>
       <Checks rows={list.map((m) => {
         const planned = Math.max(1, m.remindTimes.length);
         const n = takenOf(m.id);
@@ -157,7 +157,7 @@ export default function CheckIn() {
   const perm = useNotifyStatus().permission;
   const [denied, setDenied] = useState(false);
 
-  const hasMeds = useMedicine((x) => currentMeds(x.meds, x.doses, clockNow()).length > 0);
+  const hasMeds = useMedicine((x) => scheduledMeds(x.meds, day).length > 0);
   const QUESTIONS = questionsFor(hasMeds);
   const left = open(d, s, 24 * 60, hasMeds);
   const done = QUESTIONS.length - left.length;

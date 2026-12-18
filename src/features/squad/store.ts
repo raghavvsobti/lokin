@@ -66,8 +66,38 @@ export type Person = BaseRecord & {
 /** One thing to bring up. `doneAt` is set once it was talked about. */
 export type TalkPoint = { id: string; text: string; addedAt: Ms; doneAt?: Ms };
 
-export type CallSource = 'manual' | 'quickadd' | 'mutual' | 'import';
-export type CallLog = BaseRecord & { personId: Id; at: Ms; source: CallSource };
+export type CallSource = 'manual' | 'quickadd' | 'mutual' | 'import' | 'auto';
+export type CallApp = 'phone' | 'whatsapp' | 'botim';
+/** A call. Rows read from the phone (`source: 'auto'`) also carry the app, how long it ran and a `key` that stops repeats. */
+export type CallLog = BaseRecord & {
+  personId: Id; at: Ms; source: CallSource;
+  app?: CallApp; durationSec?: number; video?: boolean; dir?: 'in' | 'out';
+  /** What you talked about, added after the call. */
+  note?: string;
+  key?: string;
+};
+export type TextApp = 'sms' | 'whatsapp' | 'botim';
+/** Texts they sent you. One row per burst: more messages within 30 minutes raise `count` and move `at`. */
+export type TextLog = BaseRecord & { personId: Id; at: Ms; app: TextApp; count: number; key: string };
+/** A saved contact you talked to who is not in Squad. */
+export type Suggestion = { key: string; name: string; phone?: string; at: Ms; durationSec: number; app: CallApp };
+/** Which sources feed the call and text logs. All off until turned on. */
+export type Track = { calls: boolean; apps: boolean; texts: boolean; suggest: boolean; callsSync?: Ms; smsSync?: Ms };
+export const TRACK_OFF: Track = { calls: false, apps: false, texts: false, suggest: false };
+
+/** New rows from the phone, already matched to people. */
+export type AutoBatch = {
+  calls: { key: string; personId: Id; at: Ms; app: CallApp; durationSec: number; video?: boolean; dir?: 'in' | 'out' }[];
+  texts: { key: string; personId: Id; at: Ms; app: TextApp }[];
+  suggestions: Suggestion[];
+  skips?: string[];
+  /** Suggestion keys that now belong to someone in Squad. */
+  drop?: string[];
+  callsSync?: Ms;
+  smsSync?: Ms;
+};
+export const TEXT_BURST_MS = 30 * 60e3;
+export const SUGGEST_KEEP_MS = 14 * DAY_MS;
 
 export type ShareSpan = '15 min' | '1 hour' | '8 hours';
 export const SPANS: readonly ShareSpan[] = ['15 min', '1 hour', '8 hours'];
@@ -83,6 +113,12 @@ export type SquadData = {
   exactNoteSeen?: boolean;
   /** Phone contact ids swiped left in the deck. They do not come back. */
   contactSkips?: string[];
+  texts?: TextLog[];
+  track?: Track;
+  /** Saved contacts you talked to who are not in Squad, newest first. */
+  suggest?: Suggestion[];
+  /** Suggestion keys you said "Not now" to. They do not come back. */
+  suggestSkips?: string[];
 };
 
 /** What a screen supplies to add a person. */
@@ -111,6 +147,14 @@ type SquadActions = {
   /** Tick a talking point done, or put it back. */
   doneTalk: (personId: Id, talkId: string, done: boolean) => void;
   removeTalk: (personId: Id, talkId: string) => void;
+  /** Add calls, texts and suggestions read from the phone. Rows already seen, even removed ones, are skipped. */
+  addAuto: (b: AutoBatch) => void;
+  /** Write or clear the note on a call. */
+  noteCall: (id: Id, note: string) => void;
+  setTrack: (patch: Partial<Track>) => void;
+  skipSuggest: (key: string) => void;
+  /** Add a suggested contact to Squad and log the call you had. Returns the new person's id, or null. */
+  addSuggested: (key: string) => Id | null;
   /** @deprecated Use `logCall`. Kept for Quick add until it moves to `squad/actions.ts`. */
   spoke: (id: Id) => void;
 };
@@ -239,6 +283,7 @@ export const useSquad = persisted('squad', {
       set((s) => ({
         people: patchOne(s.people, id, (p) => remove(p)),
         calls: s.calls.map((c) => (c.personId === id && c.deletedAt === null ? remove(c) : c)),
+        texts: (s.texts ?? []).map((t) => (t.personId === id && t.deletedAt === null ? remove(t) : t)),
       })),
     restorePerson: (id) => {
       const at = get().people.find((p) => p.id === id)?.deletedAt;
@@ -260,6 +305,18 @@ export const useSquad = persisted('squad', {
     setSpan: (span) => set({ span }),
     seeExactNote: () => set({ exactNoteSeen: true }),
     spoke: (id) => get().logCall(id, clockNow(), 'quickadd'),
+    addAuto: (b) => set((s) => mergeAuto(s, b)),
+    noteCall: (id, note) => set((s) => ({ calls: patchOne(s.calls, id, (c) => touch(c, { note: note.trim() || undefined })) })),
+    setTrack: (patch) => set((s) => ({ track: { ...TRACK_OFF, ...s.track, ...patch } })),
+    skipSuggest: (key) => set((s) => ({ suggestSkips: [...new Set([...(s.suggestSkips ?? []), key])], suggest: (s.suggest ?? []).filter((x) => x.key !== key) })),
+    addSuggested: (key) => {
+      const g = (get().suggest ?? []).find((x) => x.key === key);
+      if (!g) return null;
+      const id = get().addPerson({ name: g.name.trim(), rel: 'Friend', ...(g.phone ? { phone: g.phone } : {}) });
+      const call = create<CallLog>({ personId: id, at: g.at, source: 'auto', app: g.app, durationSec: g.durationSec, key: `s:${key}:${g.at}` });
+      set((s) => ({ calls: [...s.calls, call], suggest: (s.suggest ?? []).filter((x) => x.key !== key) }));
+      return id;
+    },
     addTalk: (personId, text) => {
       const t = text.trim();
       if (!t) return null;
@@ -274,6 +331,45 @@ export const useSquad = persisted('squad', {
     removeTalk: (personId, talkId) => set((s) => ({ people: patchOne(s.people, personId, (p) => touch(p, { talk: (p.talk ?? []).filter((t) => t.id !== talkId) })) })),
   }),
 });
+
+/** Fold rows read from the phone into the store. Pure, so it is tested on its own. */
+export function mergeAuto(s: SquadData, b: AutoBatch, at: Ms = clockNow()): Partial<SquadData> {
+  const alive = new Set(s.people.filter((p) => p.deletedAt === null).map((p) => p.id));
+  const seen = new Set(s.calls.map((c) => c.key).filter(Boolean));
+  const calls = [...s.calls];
+  for (const r of b.calls) {
+    if (seen.has(r.key) || !alive.has(r.personId)) continue;
+    seen.add(r.key);
+    calls.push(create<CallLog>({ personId: r.personId, at: r.at, source: 'auto', app: r.app, durationSec: Math.round(r.durationSec), key: r.key, ...(r.video ? { video: true } : {}), ...(r.dir ? { dir: r.dir } : {}) }, at));
+  }
+  const texts = [...(s.texts ?? [])];
+  const tSeen = new Set(texts.map((t) => t.key));
+  for (const r of [...b.texts].sort((x, y) => x.at - y.at)) {
+    if (tSeen.has(r.key) || !alive.has(r.personId)) continue;
+    tSeen.add(r.key);
+    const i = texts.findIndex((t) => t.deletedAt === null && t.personId === r.personId && t.app === r.app && Math.abs(r.at - t.at) <= TEXT_BURST_MS);
+    if (i >= 0) {
+      const t = texts[i];
+      texts[i] = { ...t, at: Math.max(t.at, r.at), count: t.count + 1, updatedAt: at };
+    } else texts.push(create<TextLog>({ personId: r.personId, at: r.at, app: r.app, count: 1, key: r.key }, at));
+  }
+  const skips = [...new Set([...(s.suggestSkips ?? []), ...(b.skips ?? [])])];
+  const byKey = new Map<string, Suggestion>();
+  for (const g of [...(s.suggest ?? []), ...b.suggestions]) {
+    const old = byKey.get(g.key);
+    if (!old || g.at > old.at) byKey.set(g.key, g);
+  }
+  const suggest = [...byKey.values()]
+    .filter((g) => !skips.includes(g.key) && !(b.drop ?? []).includes(g.key) && at - g.at <= SUGGEST_KEEP_MS)
+    .sort((x, y) => y.at - x.at)
+    .slice(0, 10);
+  const track = { ...TRACK_OFF, ...s.track, ...(b.callsSync ? { callsSync: b.callsSync } : {}), ...(b.smsSync ? { smsSync: b.smsSync } : {}) };
+  return { calls, texts, suggest, suggestSkips: skips, track };
+}
+
+/** Live texts from one person, newest first. */
+export const textsOf = (s: Pick<SquadData, 'texts'>, personId: string): TextLog[] =>
+  (s.texts ?? []).filter((t) => t.personId === personId && t.deletedAt === null).sort((a, b) => b.at - a.at);
 
 /** Live (not deleted) people, in the order they were added. */
 export const livePeople = (s: Pick<SquadData, 'people'>): Person[] => live(s.people);

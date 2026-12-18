@@ -1,6 +1,6 @@
 import '@/features/squad/selectors';
 import { useLocalSearchParams } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
 import { metaLine } from '@/features/memories/logic';
@@ -13,7 +13,9 @@ import { daysSinceCall, firstName, fmtDM, heroSub, lastSpokeLabel, midnightLine,
 import { Springy } from '@/features/squad/motion';
 import { RingFace, NotFound } from '@/features/squad/parts';
 import { spokeFrac } from '@/features/squad/vibe';
-import { finishedTalk, openTalk, usePerson, useSquad, type CallLog, type TalkPoint } from '@/features/squad/store';
+import { finishedTalk, openTalk, textsOf, TRACK_OFF, usePerson, useSquad, type CallLog, type TalkPoint } from '@/features/squad/store';
+import { canTrack, syncTalk } from '@/features/squad/talk';
+import { callLine, lastTextLines, textLine } from '@/features/squad/talk-labels';
 import { formatDay, relDay } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { go } from '@/lib/routes';
@@ -24,12 +26,12 @@ import { Btn, Card, Check, Checks, ConfirmSheet, DateField, Field, Group, Header
 /** Artboard: design/screens/Person.dc.html */
 
 const ic = (n: IconName) => <Icon name={n} size={22} />;
-const SOURCE: Record<CallLog['source'], string> = { manual: 'Logged by you', quickadd: 'From Quick add', mutual: 'You both said so', import: 'Imported' };
+const SOURCE: Record<CallLog['source'], string> = { manual: 'Logged by you', quickadd: 'From Quick add', mutual: 'You both said so', import: 'Imported', auto: 'From your phone' };
 export const RECENT = 5;
 
 export default function Person() {
   const { c } = useTheme();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, call: callParam } = useLocalSearchParams<{ id?: string; call?: string }>();
   const p = usePerson(id);
   const allCalls = useSquad((s) => s.calls);
   const today = useDayKey();
@@ -37,6 +39,12 @@ export default function Person() {
   const [pickDay, setPickDay] = useState<string | null>(null);
   const [all, setAll] = useState(false);
   const [drop, setDrop] = useState<CallLog | null>(null);
+  /** The call whose note is open. */
+  const [noteFor, setNoteFor] = useState<CallLog | null>(null);
+  const [noteText, setNoteText] = useState('');
+  const [allTexts, setAllTexts] = useState(false);
+  const textRows = useSquad((s) => s.texts);
+  const track = useSquad((s) => s.track) ?? TRACK_OFF;
   const allMemories = useMemories((s) => s.memories);
   const allStories = useStories((s) => s.stories);
   const loggedCall = useRef<string | null>(null);
@@ -51,6 +59,17 @@ export default function Person() {
   const storiesWith = useMemo(() => sortStories(liveStories({ stories: allStories })).filter((s) => !!pid && s.people.includes(pid)), [allStories, pid]);
   const squadPeople = useSquad((s) => s.people);
   const named = useMemo(() => squadPeople.filter((x) => x.deletedAt === null).map((x) => ({ id: x.id, name: x.name })), [squadPeople]);
+
+  // From the "Add a note" notification: read the newest calls first, then open that call's note.
+  useEffect(() => {
+    if (!callParam) return;
+    let gone = false;
+    void syncTalk().then(() => {
+      const c = useSquad.getState().calls.find((x) => x.deletedAt === null && (x.key === callParam || x.id === callParam));
+      if (!gone && c) { setNoteFor(c); setNoteText(c.note ?? ''); }
+    });
+    return () => { gone = true; };
+  }, [callParam]);
 
   if (!p) return <NotFound body="This person isn't here." back={{ label: 'Squad', to: 'People' }} />;
 
@@ -81,6 +100,17 @@ export default function Person() {
   };
 
   const callDay = (at: number) => relDay(dayKey(at), today);
+  const texts = textsOf({ texts: textRows }, p.id);
+  const lastText = texts[0] ? lastTextLines(p, texts[0], today) : null;
+  const showTexts = canTrack && (texts.length > 0 || track.texts || track.apps);
+  const openNote = (x: CallLog) => { setNoteFor(x); setNoteText(x.note ?? ''); };
+  const saveNote = () => {
+    if (!noteFor) return;
+    useSquad.getState().noteCall(noteFor.id, noteText);
+    haptic.success();
+    toast(noteText.trim() ? 'Note saved.' : 'Note cleared.');
+    setNoteFor(null);
+  };
   const add = (v: string | undefined, open: string) => (v ? { trail: v } : { trail: 'Add', onPress: () => edit(open) });
   const spoke = lastSpokeLabel(daysSinceCall(allCalls, p.id, today));
   const sub = heroSub(p, allCalls, today);
@@ -143,8 +173,22 @@ export default function Person() {
         <>
           <Section title="Recent calls" />
           <Group rows={[
-            ...shown.map((x) => ({ key: x.id, lead: ic('call'), title: callDay(x.at), sub: SOURCE[x.source], trail: 'Remove', onPress: () => setDrop(x) })),
+            ...shown.map((x) => {
+              const line = callLine(x);
+              if (!line && !x.note) return { key: x.id, lead: ic('call'), title: callDay(x.at), sub: SOURCE[x.source], trail: 'Remove', onPress: () => setDrop(x) };
+              return { key: x.id, lead: ic('call'), title: callDay(x.at), sub: [line ?? SOURCE[x.source], x.note].filter(Boolean).join('\n'), trail: x.note ? 'Note' : 'Add note', onPress: () => openNote(x) };
+            }),
             ...(calls.length > RECENT && !all ? [{ key: 'all', title: 'See all', trail: String(calls.length), onPress: () => setAll(true) }] : []),
+          ]} />
+        </>
+      ) : null}
+      {showTexts ? (
+        <>
+          <Section title="Texts" />
+          <Group rows={[
+            lastText ? { key: 'last', lead: ic('send'), title: lastText.title, sub: lastText.sub } : { key: 'none', lead: ic('send'), title: `No texts from ${first} yet`, sub: 'Texts from them show here' },
+            ...(texts.length > 1 ? (allTexts ? texts : texts.slice(0, RECENT)).map((t) => ({ key: t.id, title: callDay(t.at), sub: textLine(t) })) : []),
+            ...(texts.length > RECENT && !allTexts ? [{ key: 'all-texts', title: 'See all', trail: String(texts.length), onPress: () => setAllTexts(true) }] : []),
           ]} />
         </>
       ) : null}
@@ -235,6 +279,12 @@ export default function Person() {
         <Btn label="Yesterday" kind="s" onPress={() => logOn(addDays(dayKey(), -1))} />
         <DateField label="Pick a date" value={pickDay} max={dayKey()} onChange={(d) => setPickDay(d > dayKey() ? dayKey() : d)} />
         {pickDay ? <Btn label="Log this day" onPress={() => { logOn(pickDay); setPickDay(null); }} /> : null}
+      </Sheet>
+      <Sheet open={!!noteFor} onClose={() => setNoteFor(null)} title={noteFor ? `${callDay(noteFor.at)}, with ${first}` : ''}>
+        {noteFor ? <T size={15} lh={20} color="sub">{callLine(noteFor) ?? SOURCE[noteFor.source]}</T> : null}
+        <Field value={noteText} onChangeText={setNoteText} placeholder="What did you talk about?" multiline accessibilityLabel="Note for this call" style={{ minHeight: 96 }} />
+        <Btn label="Save note" onPress={saveNote} />
+        <Btn label="Remove this call" kind="s" onPress={() => { const x = noteFor; setNoteFor(null); setDrop(x); }} />
       </Sheet>
       <ConfirmSheet open={!!drop} title="Remove this call?" body={drop ? formatDay(dayKey(drop.at), 'long') : undefined} confirmLabel="Remove" danger
         onConfirm={() => { if (drop) useSquad.getState().removeCall(drop.id); setDrop(null); }} onCancel={() => setDrop(null)} />

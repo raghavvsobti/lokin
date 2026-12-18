@@ -11,3 +11,8 @@ export async function pickContact(): Promise<Picked | 'denied' | null> {
 export async function listContacts(): Promise<ContactCard[] | 'denied'> {
   return [];
 }
+
+/** Web and tests: no phone book, so no saved names. */
+export async function contactNamesFor(_phones: string[]): Promise<Record<string, string>> {
+  return {};
+}

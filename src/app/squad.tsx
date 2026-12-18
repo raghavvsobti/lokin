@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import '@/features/squad/selectors';
 import '@/features/kids/selectors';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -23,6 +24,8 @@ import { useStat } from '@/lib/stats';
 import { HERO, useTheme, useHeroInk } from '@/theme';
 import { StatTile, Tile } from '@/features/bento/Tile';
 import { Bento, Cell, useBp, colsOf } from '@/features/bento/Grid';
+import { canTrack } from '@/features/squad/talk';
+import { Suggestions, TrackSheet, useTrackRow } from '@/features/squad/TalkParts';
 import { Btn, Card, EmptyState, Field, Group, Hero, Icon, IconBtn, Screen, Section, Sheet, T, TabHeader, toast } from '@/ui';
 
 /** Artboard: design/screens/People.dc.html (Squad tab root). */
@@ -224,7 +227,11 @@ export default function People() {
   const [held, setHeld] = useState<Person | null>(null);
   const fromContactsRow = isOn(off, 'ContactSwipe') ? { lead: <Icon name="people" size={22} />, title: 'Add from contacts', sub: 'Swipe right to add, left to skip', to: 'ContactSwipe' } : null;
   const rouletteRow = isOn(off, 'Roulette') ? { lead: <Icon name="call" size={22} />, title: 'Squad roulette', sub: 'Let fate pick who to call', to: 'Roulette' } : null;
-  const toolRows = [fromContactsRow, rouletteRow].filter((r): r is NonNullable<typeof r> => r !== null);
+  const [trackOpen, setTrackOpen] = useState(false);
+  const trackRow = useTrackRow(() => setTrackOpen(true));
+  const { suggest: suggestKey } = useLocalSearchParams<{ suggest?: string }>();
+  const talk = <><Suggestions focus={suggestKey} /><TrackSheet open={trackOpen} onClose={() => setTrackOpen(false)} /></>;
+  const toolRows = [fromContactsRow, trackRow, rouletteRow].filter((r): r is NonNullable<typeof r> => r !== null);
   const header = <TabHeader title="Squad" sub={squadLine(all, store.calls, today) || undefined} right={<IconBtn icon="plus" label="Add person" to="PersonAdd" />} />;
   const quick = <QuickSheet p={held} since={held ? daysSinceCall(store.calls, held.id, today) : null} onClose={() => setHeld(null)} />;
 
@@ -233,7 +240,8 @@ export default function People() {
       <Screen tab="people" header={header}>
         {kidRows}
         <EmptyState icon="heart" title="Your squad is empty." body="Add the people you would actually text back." action={{ label: 'Add someone', to: 'PersonAdd' }} />
-        {fromContactsRow ? <Group rows={[fromContactsRow]} /> : null}
+        {talk}
+        {[fromContactsRow, trackRow].some(Boolean) ? <Group rows={[fromContactsRow, trackRow].filter((r): r is NonNullable<typeof r> => r !== null)} /> : null}
       </Screen>
     );
   }
@@ -262,6 +270,7 @@ export default function People() {
       {heroes.slice(0, MAX_HEROES).map((p) => <BirthdayHero key={p.id} p={p} today={today} />)}
       {heroes.length > MAX_HEROES ? <T size={15} lh={20} color="sub">{`and ${heroes.length - MAX_HEROES} more`}</T> : null}
       {ping ? <WhoToPing pick={ping} /> : null}
+      {talk}
       {mapRow}
       {kidRows}
       {toolRows.length ? <Group rows={toolRows} /> : null}
@@ -298,6 +307,7 @@ export default function People() {
           {heroes.slice(0, MAX_HEROES).map((p, i) => <Cell key={p.id} span={i === 0 ? 2 : 1}><BirthdayHero p={p} today={today} /></Cell>)}
           {heroes.length > MAX_HEROES ? <Cell span={3}><T size={15} lh={20} color="sub">{`and ${heroes.length - MAX_HEROES} more`}</T></Cell> : null}
           {ping ? <Cell span={heroes.length ? 1 : 2}><WhoToPing pick={ping} /></Cell> : null}
+          {canTrack ? <Cell span={3}><View style={{ gap: 12 }}>{talk}</View></Cell> : null}
           <Cell span={1}><StatTile label="Your squad" bg={HERO.sky} stats={stats} /></Cell>
           {extras.map((e, i) => <Cell key={i} span={1}>{e}</Cell>)}
           {tabs.length ? <Cell span={3}><RelTabs tabs={tabs} value={on} onChange={setTab} /></Cell> : null}

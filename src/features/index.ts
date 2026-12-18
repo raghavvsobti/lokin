@@ -120,6 +120,7 @@ import './nudges/selectors';
 import './nudges/planners';
 import './nudges/boot';
 import './usage/selectors';
+import './squad/talk';
 import './usage/boot';
 import './shell/ota';
 import './journal/planners';

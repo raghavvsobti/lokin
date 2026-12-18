@@ -34,3 +34,23 @@ export async function listContacts(): Promise<ContactCard[] | 'denied'> {
     return p.name && c.id ? [{ ...p, id: c.id }] : [];
   });
 }
+
+/**
+ * The name saved in the phone book for each of these numbers (last 9 digits), so a WhatsApp call from
+ * "Maa" matches the Squad person "Nani" with the same number. Never asks for access, never stores the book.
+ */
+export async function contactNamesFor(phones: string[]): Promise<Record<string, string>> {
+  if (!phones.length) return {};
+  const perm = await Contacts.getPermissionsAsync();
+  if (!perm.granted) return {};
+  const want = new Set(phones);
+  const { data } = await Contacts.getContactsAsync({ fields: [Contacts.Fields.Name, Contacts.Fields.PhoneNumbers] });
+  const out: Record<string, string> = {};
+  for (const c of data) {
+    for (const n of c.phoneNumbers ?? []) {
+      const k = (n.number ?? '').replace(/\D/g, '').slice(-9);
+      if (c.name && want.has(k)) out[k] = c.name;
+    }
+  }
+  return out;
+}

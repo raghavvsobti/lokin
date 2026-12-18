@@ -14,9 +14,10 @@ const config: Config = {
   mongoDb: 'test',
   googleClientIds: ['web.apps.googleusercontent.com'],
   webOrigins: ['https://lokin.vercel.app', 'http://localhost:8081'],
-  supabaseUrl: null,
-  supabaseServiceRoleKey: null,
-  supabaseMediaBucket: 'lokin-media',
+  r2AccountId: null,
+  r2AccessKeyId: null,
+  r2SecretAccessKey: null,
+  r2Bucket: 'lokin-media',
 };
 
 let db: Db;

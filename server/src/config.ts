@@ -5,12 +5,12 @@ export interface Config {
   mongoDb: string;
   googleClientIds: string[];
   webOrigins: string[];
-  /** The Supabase project photos upload to. Null means photo sync is off: the rest of the app works without it. */
-  supabaseUrl: string | null;
-  /** The service role key for that project. Server-only: never sent to a phone. */
-  supabaseServiceRoleKey: string | null;
-  /** A private Storage bucket in that project, created ahead of time. */
-  supabaseMediaBucket: string;
+  /** The Cloudflare account photos upload to, in R2. Null means photo sync is off: the rest of the app works without it. */
+  r2AccountId: string | null;
+  r2AccessKeyId: string | null;
+  r2SecretAccessKey: string | null;
+  /** A private R2 bucket in that account, created ahead of time. */
+  r2Bucket: string;
 }
 
 function list(v: string | undefined): string[] {
@@ -51,8 +51,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     googleClientIds: list(env.GOOGLE_CLIENT_IDS),
     // People paste addresses with a slash at the end or in capitals. A browser sends neither.
     webOrigins: list(env.WEB_ORIGINS).map(originOf),
-    supabaseUrl: env.SUPABASE_URL?.trim() || null,
-    supabaseServiceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY?.trim() || null,
-    supabaseMediaBucket: env.SUPABASE_MEDIA_BUCKET?.trim() || 'lokin-media',
+    r2AccountId: env.R2_ACCOUNT_ID?.trim() || null,
+    r2AccessKeyId: env.R2_ACCESS_KEY_ID?.trim() || null,
+    r2SecretAccessKey: env.R2_SECRET_ACCESS_KEY?.trim() || null,
+    r2Bucket: env.R2_BUCKET?.trim() || 'lokin-media',
   };
 }

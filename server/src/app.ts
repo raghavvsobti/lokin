@@ -6,7 +6,7 @@ import { authRouter } from './auth/routes';
 import type { Config } from './config';
 import { fail } from './http';
 import { mediaRouter } from './media/routes';
-import { createSupabaseStore } from './media/supabase';
+import { createR2Store } from './media/r2';
 import type { MediaStore } from './media/store';
 import type { Db } from './repo';
 import { syncRouter } from './sync/routes';
@@ -15,13 +15,13 @@ export interface Deps {
   db: Db;
   config: Config;
   verifyGoogle?: GoogleVerifier;
-  /** Defaults to a real Supabase store when `config.supabaseUrl` and the service role key are set, else null (photo sync is off). */
+  /** Defaults to a real R2 store when the R2 credentials are set, else null (photo sync is off). */
   media?: MediaStore | null;
 }
 
 const defaultMedia = (config: Config): MediaStore | null =>
-  config.supabaseUrl && config.supabaseServiceRoleKey
-    ? createSupabaseStore(config.supabaseUrl, config.supabaseServiceRoleKey, config.supabaseMediaBucket)
+  config.r2AccountId && config.r2AccessKeyId && config.r2SecretAccessKey
+    ? createR2Store(config.r2AccountId, config.r2AccessKeyId, config.r2SecretAccessKey, config.r2Bucket)
     : null;
 
 export function createApp({ db, config, verifyGoogle = verifyGoogleIdToken, media = defaultMedia(config) }: Deps): Express {

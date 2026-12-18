@@ -13,9 +13,10 @@ const config: Config = {
   mongoDb: 'test',
   googleClientIds: [],
   webOrigins: [],
-  supabaseUrl: null,
-  supabaseServiceRoleKey: null,
-  supabaseMediaBucket: 'lokin-media',
+  r2AccountId: null,
+  r2AccessKeyId: null,
+  r2SecretAccessKey: null,
+  r2Bucket: 'lokin-media',
 };
 
 let db: Db;
@@ -25,7 +26,7 @@ let store: MediaStore;
 let app: ReturnType<typeof createApp>;
 
 /** A signed URL is good for a while, then a fresh GET asks the store again (MEDIA-S08). */
-const signedUrl = (publicId: string) => `https://test.supabase.co/storage/v1/object/sign/${publicId}`;
+const signedUrl = (publicId: string) => `https://test.r2.cloudflarestorage.com/lokin-media/sign/${publicId}?X-Amz-Signature=abc`;
 
 beforeEach(async () => {
   db = createMemoryDb();

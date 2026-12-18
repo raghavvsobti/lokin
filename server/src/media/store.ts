@@ -1,4 +1,4 @@
-/** Where a photo's bytes actually live: Supabase Storage today, swappable behind this interface. */
+/** Where a photo's bytes actually live: Cloudflare R2 today, swappable behind this interface. */
 export interface MediaStore {
   upload(bytes: Buffer, publicId: string, mime: string): Promise<{ url: string }>;
   /** A fresh URL to read this photo right now. Called on every GET, since a signed URL expires. */

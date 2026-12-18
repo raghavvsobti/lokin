@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import { isRingRequest, nativeRing, pushRings, toRings } from './ring';
 import { AppState, Platform } from 'react-native';
 
 import { inboxAdd, selectUnread, useInbox } from '../inbox';
@@ -127,7 +128,7 @@ async function run(reason: string): Promise<ReconcileResult> {
     return r;
   };
   if (Platform.OS === 'web') return finish(empty(['web']));
-  if (env.demo()) return finish({ ...empty(['demo']), cancelled: await cancelAll() });
+  if (env.demo()) { if (nativeRing) pushRings([]); return finish({ ...empty(['demo']), cancelled: await cancelAll() }); }
   const permission = await readPermission();
   setStatus({ permission });
   if (permission !== 'granted') return finish(empty(['permission']));
@@ -138,7 +139,11 @@ async function run(reason: string): Promise<ReconcileResult> {
   if (reason === 'launch') backfill(at);
 
   const pings = usePings.getState();
-  const { requests, invalid } = collect(at);
+  const collected = collect(at);
+  const invalid = collected.invalid;
+  // Alarms ring through lokin's own ringer where the build has it. They leave the notification plan.
+  const requests = nativeRing ? collected.requests.filter((r) => !isRingRequest(r)) : collected.requests;
+  if (nativeRing) pushRings(toRings(collected.requests.filter(isRingRequest), at, env.tz()));
   const triggers = toTriggers(requests, { at, tz: env.tz(), deviceTz: env.deviceTz(), quiet: env.quiet(), briefOn: pings.briefOn, exact: exact === 'granted', showOnLock: pings.showOnLock });
   const os = await scheduledIds();
   // Android refuses an app's 501st alarm, so notifications scheduled outside the engine use up room too.

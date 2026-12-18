@@ -15,11 +15,12 @@ import { pickFile, pickPhotos, type MediaRef } from '@/lib/media';
 import { diffDays, useDayKey, type Day } from '@/lib/time';
 import { AddTile, Btn, DateField, Group, Header, Labeled, NavBtn, Nudge, Pills, refuse, Screen, T, toast, type NudgeRef } from '@/ui';
 import { refUri } from '@/features/care/media';
+import { useSharedPhotos } from '@/features/share/useShared';
 
 /** Artboard: design/screens/GadgetAdd.dc.html */
 
 export default function GadgetAdd() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, shared } = useLocalSearchParams<{ id?: string; shared?: string }>();
   const today = useDayKey();
   const old = useGadgets((s) => s.items.find((g) => g.id === id && g.deletedAt === null));
   const draft = useDraft();
@@ -33,6 +34,7 @@ export default function GadgetAdd() {
   const [name, setName] = useState(initial.name);
   const [type, setType] = useState<GadgetType>(initial.type);
   const [photos, setPhotos] = useState<MediaRef[]>(old?.photos ?? []);
+  useSharedPhotos(shared, { feature: 'gadgets', draftId: draft.draftId }, (refs) => setPhotos((x) => [...x, ...refs]));
   const [bill, setBill] = useState<MediaRef | undefined>(old?.bill);
   const [boughtOn, setBoughtOn] = useState<Day>(initial.boughtOn);
   const [paid, setPaid] = useState(initial.paid);

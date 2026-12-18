@@ -15,6 +15,7 @@ import { pickMediaSome, removeMedia, type MediaRef } from '@/lib/media';
 import { back, path } from '@/lib/routes';
 import { dayKey, type Day } from '@/lib/time';
 import { Btn, Card, Chips, ConfirmSheet, DateField, EmptyState, Field, Group, Header, Labeled, MediaStrip, Nudge, type NudgeRef, Pills, Screen, T, refuse, toast } from '@/ui';
+import { useSharedPhotos } from '@/features/share/useShared';
 
 /** Artboard: design/screens/StoryEdit.dc.html */
 
@@ -27,7 +28,7 @@ type Kind = (typeof KINDS)[number];
 const kindOf = (w: StoryWhen): Kind => (!w ? 'Not sure' : w.to ? 'A stretch' : 'A day');
 
 export default function StoryEdit() {
-  const { id, from, person } = useLocalSearchParams<{ id?: string; from?: string; person?: string }>();
+  const { id, from, person, shared } = useLocalSearchParams<{ id?: string; from?: string; person?: string; shared?: string }>();
   const stories = useStories((s) => s.stories);
   const squad = useSquad((s) => s.people);
   const memories = useMemories((s) => s.memories);
@@ -48,6 +49,7 @@ export default function StoryEdit() {
   const [adding, setAdding] = useState(false);
   const [newTag, setNewTag] = useState('');
   const [media, setMedia] = useState<MediaRef[]>(existing?.media ?? []);
+  useSharedPhotos(shared, { feature: 'stories', draftId: draft.draftId }, (refs) => setMedia((m) => [...m, ...refs].slice(0, MAX_MEDIA)));
   const [cover, setCover] = useState<string | undefined>(existing?.cover);
   const [memoryIds, setMemoryIds] = useState<string[]>(existing?.memoryIds ?? []);
   const [journalDays, setJournalDays] = useState<Day[]>(existing?.journalDays ?? []);

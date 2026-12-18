@@ -102,6 +102,25 @@ describe('People', () => {
     expect(screen.getByText('in 8 days')).toBeTruthy();
   });
 
+  it('SQUAD-People-40 Next steps through upcoming birthdays in date order and wraps back', async () => {
+    one({ name: 'Asha', birthday: { d: 18, m: 11 } });
+    one({ name: 'Kabir', birthday: { d: 2, m: 0 } });
+    one({ name: 'Zoya', birthday: { d: 20, m: 11 } });
+    await renderScreen(<People />);
+    expect(screen.getByText('Next birthday')).toBeTruthy();
+    expect(screen.getByText('18 December')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Next birthday after Asha'));
+    expect(screen.getByText('Birthday 2 of 3')).toBeTruthy();
+    expect(screen.getByText('20 December')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Next birthday after Zoya'));
+    expect(screen.getByText('2 January')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Next birthday after Kabir'));
+    expect(screen.getByText('Next birthday')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Next birthday after Asha'));
+    await fireEvent.press(screen.getByLabelText('Previous birthday'));
+    expect(screen.getByText('18 December')).toBeTruthy();
+  });
+
   it('SQUAD-People-16 demo off wipes people and their pings', async () => {
     useSquad.setState(seed(Date.now()));
     expect(planSquad(state(), Date.now()).length).toBeGreaterThan(0);

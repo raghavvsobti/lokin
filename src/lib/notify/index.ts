@@ -16,4 +16,5 @@ export { usePings, type PingsData } from './pings';
 export { sendTestPing, type TestPing } from './testping';
 export { applyQuiet, summaryContent } from './quiet';
 export { toTriggers } from './triggers';
+export { isRingRequest, nativeRing, openFullScreenSettings, ringStatus, testRing, toRings } from './ring';
 export type { NotifyStatus, Occurrence, OsTrigger, Planner, PingRequest, Problem, QuietCfg, ReconcileResult, Snap, TriggerCtx, When } from './types';

@@ -8,7 +8,7 @@ import { daysCount, type Days } from '@/features/today/dates';
 import { TimeCard } from '@/features/today/parts';
 import { formatTime } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
-import { openExactAlarmSettings, useNotifyStatus } from '@/lib/notify';
+import { openExactAlarmSettings, nativeRing, openFullScreenSettings, ringStatus, useNotifyStatus } from '@/lib/notify';
 import { back, go, isRoute } from '@/lib/routes';
 import { HERO } from '@/theme';
 import { Btn, Card, Checks, ConfirmSheet, EmptyState, Group, Header, NameCard, NavBtn, Screen, Seg, Sheet, T, TimeField, Toggles, toast, Nudge, refuse, type NudgeRef } from '@/ui';
@@ -111,6 +111,15 @@ export default function AlarmEdit() {
         <Card style={{ gap: 8 }}>
           <T size={14} lh={19} color="sub">May ring late. Exact alarms are off.</T>
           <Btn kind="s" label="Allow exact alarms" onPress={() => { void openExactAlarmSettings(); }} />
+        </Card>
+      ) : null}
+      {a.style === 'Alarm' && nativeRing ? (
+        <T size={14} lh={19} color="sub" style={{ marginHorizontal: 4 }}>Rings like a call from lokin. Slide to answer to stop it.</T>
+      ) : null}
+      {a.style === 'Alarm' && nativeRing && !ringStatus().fullScreen ? (
+        <Card style={{ gap: 8 }}>
+          <T size={14} lh={19} color="sub">Allow full screen alarms so it rings over the lock screen.</T>
+          <Btn kind="s" label="Allow full screen alarms" onPress={() => { void openFullScreenSettings(); }} />
         </Card>
       ) : null}
       <Toggles minH={54} rows={[

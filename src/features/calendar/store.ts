@@ -50,7 +50,7 @@ export type FastRule = BaseRecord & {
 /** One fast date the user touched. Computed dates nobody touched have no record. */
 export type FastDate = BaseRecord & { ruleId: Id; computed: Day; date: Day; confirmedAt: Ms | null };
 
-export type CalendarData = { events: CalEvent[]; fasts: FastRule[]; fastDates: FastDate[] };
+export type CalendarData = { events: CalEvent[]; fasts: FastRule[]; fastDates: FastDate[]; /** Holiday lists turned off on Calendar. */ hideHolidays?: ('uae' | 'india')[] };
 
 export type EventInput = Partial<Pick<CalEvent, 'tz' | 'exdates' | 'remind' | 'vaultDocId' | 'note' | 'repeat' | 'time'>> & Pick<CalEvent, 'kind' | 'title' | 'date'>;
 export type FastInput = Pick<FastRule, 'name' | 'basis'> & Partial<Pick<FastRule, 'have' | 'meal' | 'remind'>>;
@@ -58,6 +58,8 @@ export type FastInput = Pick<FastRule, 'name' | 'basis'> & Partial<Pick<FastRule
 export const MAX_EXDATES = 500;
 
 type CalendarActions = {
+  /** Show or hide one holiday list on Calendar. */
+  showHolidays: (kind: 'uae' | 'india', on: boolean) => void;
   addEvent: (e: EventInput) => Id;
   updateEvent: (id: Id, patch: Partial<Omit<CalEvent, keyof BaseRecord>>) => void;
   /** Soft delete. Pings stop at the next reconcile. */
@@ -193,6 +195,7 @@ export const useCalendar = persisted('calendar', {
     },
   },
   actions: (set, get): CalendarActions => ({
+    showHolidays: (kind, on) => set((s) => ({ hideHolidays: on ? (s.hideHolidays ?? []).filter((k) => k !== kind) : [...new Set([...(s.hideHolidays ?? []), kind])] })),
     addEvent: (e) => {
       const ev = create<CalEvent>({
         kind: e.kind, title: e.title.trim(), date: e.date, time: e.time ?? null, tz: e.tz ?? null, repeat: e.repeat ?? 'Never',

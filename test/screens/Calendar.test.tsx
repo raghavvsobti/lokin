@@ -29,10 +29,30 @@ describe('Calendar', () => {
 
 
   it('SQUAD-Calendar-01 an empty month says so and offers Add event', async () => {
+    useCalendar.getState().showHolidays('uae', false);
+    useCalendar.getState().showHolidays('india', false);
     await renderScreen(<Calendar />);
     expect(screen.getByText('Nothing planned this month.')).toBeTruthy();
     expect(screen.getByText('Add event')).toBeTruthy();
     expect(screen.queryByText('Swipe the month to look around.')).toBeNull();
+  });
+
+  it('SQUAD-Calendar-40 UAE holidays and Indian festivals show on their days, and each list can be hidden', async () => {
+    useCalendar.setState({ events: [], fasts: [], fastDates: [], hideHolidays: [] });
+    useSquad.setState({ people: [] });
+    await renderScreen(<Calendar />);
+    await fireEvent.press(screen.getByLabelText('Next month'));
+    await fireEvent.press(screen.getByLabelText('Next month'));
+    await fireEvent.press(screen.getByLabelText('Next month'));
+    expect(screen.getByText('Eid Al Fitr')).toBeTruthy();
+    expect(screen.getByText('Holi')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Eid Al Fitr'));
+    expect(screen.getByText(/can move by a day/)).toBeTruthy();
+    await fireEvent.press(screen.getByText('UAE public holidays'));
+    expect(useCalendar.getState().hideHolidays).toEqual(['uae']);
+    await fireEvent.press(screen.getByText('Done'));
+    expect(screen.queryByText('Eid Al Fitr')).toBeNull();
+    expect(screen.getByText('Holi')).toBeTruthy();
   });
 
   it('SQUAD-Calendar-03 next month from December shows January with the year', async () => {
@@ -87,6 +107,8 @@ describe('Calendar', () => {
   });
 
   it('SQUAD-Calendar-07 the list starts today, earlier ones are collapsed, the dot stays', async () => {
+    useCalendar.getState().showHolidays('uae', false);
+    useCalendar.getState().showHolidays('india', false);
     add({ title: 'Passed', date: '2026-12-03' });
     add({ title: 'Soon', date: '2026-12-11' });
     await renderScreen(<Calendar />);

@@ -13,6 +13,7 @@ import { SHOE_RANGE, SHOE_SYSTEMS, parseShoe, shoeSize, sizeChoices, type ShoeSy
 import { CATS, COLORS, MORE_COLORS, SEASONS, useWardrobe, type ClothCat, type Season } from '@/features/wardrobe/store';
 import { TINT, useTheme } from '@/theme';
 import { Btn, Card, EmptyState, Field, Header, Labeled, Nudge, Pills, refuse, Screen, Sheet, T, type NudgeRef } from '@/ui';
+import { useSharedPhotos } from '@/features/share/useShared';
 
 /** Artboard: design/screens/ClothAdd.dc.html */
 
@@ -56,7 +57,7 @@ function FreeSize({ value, onChange }: { value: string; onChange: (s: string) =>
 }
 
 export default function ClothAdd() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, shared } = useLocalSearchParams<{ id?: string; shared?: string }>();
   const items = useWardrobe((s) => s.items);
   const editing = id ? items.find((i) => i.id === id && i.deletedAt === null) : undefined;
   if (id && !editing) {
@@ -66,10 +67,10 @@ export default function ClothAdd() {
       </Screen>
     );
   }
-  return <Form editing={editing} />;
+  return <Form editing={editing} shared={shared} />;
 }
 
-function Form({ editing }: { editing?: ReturnType<typeof useWardrobe.getState>['items'][number] }) {
+function Form({ editing, shared }: { editing?: ReturnType<typeof useWardrobe.getState>['items'][number]; shared?: string }) {
   const { c } = useTheme();
   const items = useWardrobe((s) => s.items);
   const add = useWardrobe((s) => s.add);
@@ -91,6 +92,7 @@ function Form({ editing }: { editing?: ReturnType<typeof useWardrobe.getState>['
   const [season, setSeason] = useState<Season>(initial.season);
   const [brand, setBrand] = useState(initial.brand);
   const [photos, setPhotos] = useState<MediaRef[]>(initial.photos);
+  useSharedPhotos(shared, { feature: 'wardrobe', draftId }, (refs) => setPhotos((p) => [...p, ...refs].slice(0, MAX_PHOTOS)));
   const [error, setError] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);

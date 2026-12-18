@@ -13,6 +13,7 @@ import { pickMediaSome, removeMedia, type MediaRef } from '@/lib/media';
 import { back } from '@/lib/routes';
 import { dayKey, useDayKey, type Day } from '@/lib/time';
 import { Btn, Card, Chips, ConfirmSheet, DateField, EmptyState, Field, Header, Labeled, MediaStrip, Nudge, type NudgeRef, Screen, T, Toggles, toast, refuse } from '@/ui';
+import { useSharedPhotos } from '@/features/share/useShared';
 
 /** Artboard: design/screens/MemoryEdit.dc.html */
 
@@ -21,7 +22,7 @@ const MAX_MEDIA = 10;
 const SEARCH_AT = 12;
 
 export default function MemoryEdit() {
-  const { id, person } = useLocalSearchParams<{ id?: string; person?: string }>();
+  const { id, person, shared } = useLocalSearchParams<{ id?: string; person?: string; shared?: string }>();
   const memories = useMemories((s) => s.memories);
   const squad = useSquad((s) => s.people);
   const entries = useJournal((s) => s.entries);
@@ -37,6 +38,7 @@ export default function MemoryEdit() {
   const [who, setWho] = useState<string[]>(existing?.people ?? (person && people.some((p) => p.id === person) ? [person] : []));
   const [place, setPlace] = useState(existing?.place ?? '');
   const [photos, setPhotos] = useState<MediaRef[]>(existing?.media ?? []);
+  useSharedPhotos(shared, { feature: 'memories', draftId: draft.draftId }, (refs) => setPhotos((p) => [...p, ...refs].slice(0, MAX_MEDIA)));
   const [link, setLink] = useState(!!existing?.journalDay);
   const [find, setFind] = useState('');
   const [tried, setTried] = useState(false);

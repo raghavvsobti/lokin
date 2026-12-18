@@ -6,6 +6,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 
 import { fastDaysInMonth, fastSub, placeFor } from '@/features/calendar/fasts';
+import { HOLIDAY_LABEL, holidaysIn, type Holiday } from '@/features/calendar/holidays';
 import { headingDay, monthTitle, spokenDay } from '@/features/calendar/format';
 import { displayTime, occurrencesInRange } from '@/features/calendar/occur';
 import { MonthGrid } from '@/features/calendar/parts';
@@ -17,7 +18,7 @@ import { useStat } from '@/lib/stats';
 import { addMonths, parseDay, useDayKey, type Day } from '@/lib/time';
 import { useLocalePrefs } from '@/lib/settings';
 import { useTheme } from '@/theme';
-import { EmptyState, Header, Icon, IconBtn, Screen, T } from '@/ui';
+import { Btn, EmptyState, Header, Icon, IconBtn, Screen, Sheet, T, Toggles } from '@/ui';
 
 /** Artboard: design/screens/Calendar.dc.html */
 
@@ -86,6 +87,8 @@ export default function Calendar() {
   const events = useCalendar((s) => s.events);
   const fasts = useCalendar((s) => s.fasts);
   const fastDates = useCalendar((s) => s.fastDates);
+  const hidden = useCalendar((s) => s.hideHolidays);
+  const [holiday, setHoliday] = useState<Holiday | null>(null);
   const today = useDayKey();
   useLocalePrefs();
   const [month, setMonth] = useState<Day | null>(null);
@@ -144,13 +147,17 @@ export default function Calendar() {
         onPress: () => go('Kids'),
       });
     }
+    for (const h of holidaysIn(first, last, hidden ?? [])) {
+      const sub = h.moon ? `${HOLIDAY_LABEL[h.kind]}, expected` : HOLIDAY_LABEL[h.kind];
+      out.push({ key: `hol:${h.kind}:${h.day}`, day: h.day, order: -4, title: h.name, sub, label: [h.name, spokenDay(h.day), sub.toLowerCase()].join(', '), onPress: () => setHoliday(h) });
+    }
     return out.sort((a, b) => {
       if (a.day === b.day) return a.order - b.order;
       if (a.day === null) return -1;
       if (b.day === null) return 1;
       return a.day < b.day ? -1 : 1;
     });
-  }, [events, fasts, fastDates, first, last, people, kids]);
+  }, [events, fasts, fastDates, first, last, people, kids, hidden]);
 
   const counts = useMemo(() => {
     const n: Record<Day, number> = {};
@@ -224,6 +231,14 @@ export default function Calendar() {
         style={{ flex: 1, marginHorizontal: -16 }}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 8 }}
       />
+      <Sheet open={!!holiday} onClose={() => setHoliday(null)} title={holiday?.name ?? ''}>
+        {holiday ? <T size={15} lh={21} color="sub">{`${headingDay(holiday.day)}. ${HOLIDAY_LABEL[holiday.kind]}.${holiday.moon ? ' The date follows the moon and can move by a day once it is announced.' : ''}`}</T> : null}
+        <Toggles rows={[
+          { title: 'UAE public holidays', on: !(hidden ?? []).includes('uae'), onChange: (v) => useCalendar.getState().showHolidays('uae', v) },
+          { title: 'Indian festivals', on: !(hidden ?? []).includes('india'), onChange: (v) => useCalendar.getState().showHolidays('india', v) },
+        ]} />
+        <Btn label="Done" kind="s" onPress={() => setHoliday(null)} />
+      </Sheet>
     </Screen>
   );
 }

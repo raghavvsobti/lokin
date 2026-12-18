@@ -24,6 +24,7 @@ import { useStat } from '@/lib/stats';
 import { HERO, useTheme, useHeroInk } from '@/theme';
 import { StatTile, Tile } from '@/features/bento/Tile';
 import { Bento, Cell, useBp, colsOf } from '@/features/bento/Grid';
+import { NextBirthday, upcomingBirthdays } from '@/features/squad/NextBirthday';
 import { canTrack } from '@/features/squad/talk';
 import { Suggestions, TrackSheet, useTrackRow } from '@/features/squad/TalkParts';
 import { Btn, Card, EmptyState, Field, Group, Hero, Icon, IconBtn, Screen, Section, Sheet, T, TabHeader, toast } from '@/ui';
@@ -247,10 +248,7 @@ export default function People() {
   }
 
   const heroes = (hero?.people ?? []) as (Person & { birthday: Birthday })[];
-  const next = hero ? null : people
-    .filter((p): p is Person & { birthday: Birthday } => !!p.birthday)
-    .map((p) => ({ p, n: daysUntil(p.birthday, today) }))
-    .sort((a, b) => a.n - b.n || a.p.name.localeCompare(b.p.name))[0];
+  const upcoming = upcomingBirthdays(all, today).some((x) => !heroes.slice(0, MAX_HEROES).some((h) => h.id === x.p.id));
   /** The ring needs a call gap or a logged call. Without either there is nothing to measure. */
   const ringOf = (p: Person) => {
     const since = daysSinceCall(store.calls, p.id, today);
@@ -274,9 +272,7 @@ export default function People() {
       {mapRow}
       {kidRows}
       {toolRows.length ? <Group rows={toolRows} /> : null}
-      {next ? (
-        <Group rows={[{ lead: <Icon name="gift" size={22} />, title: 'Next birthday', sub: `${next.p.name}, ${fmtDM(next.p.birthday)}`, trail: `in ${plural(next.n, 'day')}`, onPress: () => go('Person', { id: next.p.id }) }]} />
-      ) : null}
+      <NextBirthday people={all} today={today} skip={heroes.slice(0, MAX_HEROES).map((h) => h.id)} />
       {tabs.length ? <RelTabs tabs={tabs} value={on} onChange={setTab} /> : null}
       {ghost.length ? <Section title="Don’t ghost them" /> : null}
       {ghost.length ? (
@@ -298,7 +294,7 @@ export default function People() {
     const cols = ghost.length || bp !== 'wide' ? 2 : 3;
     const split = Array.from({ length: cols }, (_, k) => everyoneRows.filter((_, i) => i % cols === k)).filter((g) => g.length);
     const sectionTitle = on === 'All' ? 'Everyone' : tabs.find((t) => t.key === on)?.label ?? 'Everyone';
-    const extras = [mapRow, kidRows, toolRows.length ? <Group rows={toolRows} /> : null, next ? <Group rows={[{ lead: <Icon name="gift" size={22} />, title: 'Next birthday', sub: `${next.p.name}, ${fmtDM(next.p.birthday)}`, trail: `in ${plural(next.n, 'day')}`, onPress: () => go('Person', { id: next.p.id }) }]} /> : null].filter(Boolean);
+    const extras = [mapRow, kidRows, toolRows.length ? <Group rows={toolRows} /> : null, upcoming ? <NextBirthday people={all} today={today} skip={heroes.slice(0, MAX_HEROES).map((h) => h.id)} /> : null].filter(Boolean);
     return (
       <Screen tab="people" header={header}>
         <Bento>

@@ -39,3 +39,30 @@ export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: st
   if (!res.ok) throw new ApiError(res.status, String(json.error ?? 'error'), String(json.message ?? 'Something went wrong.'), json);
   return json as T;
 }
+
+/** A PUT of raw bytes (a photo), not JSON. Used for media sync, which has its own larger timeout. */
+export async function apiPutBytes<T>(path: string, bytes: Uint8Array, mime: string): Promise<T> {
+  if (!cloudConfigured()) throw new ApiError(0, 'not_configured', 'Sync is not set up in this build.');
+  const t = await readToken();
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), UPLOAD_TIMEOUT_MS);
+  let res: Response;
+  try {
+    res = await fetch(`${apiUrl()}${path}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': mime, ...(t ? { Authorization: `Bearer ${t}` } : {}) },
+      // A plain `Uint8Array` is a valid fetch body everywhere this runs; only the DOM lib's typing is overly strict about the buffer type.
+      body: bytes as BodyInit,
+      signal: ctl.signal,
+    });
+  } catch {
+    throw new ApiError(0, 'offline', 'Could not reach the lokin server. Check your connection.');
+  } finally {
+    clearTimeout(timer);
+  }
+  const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) throw new ApiError(res.status, String(json.error ?? 'error'), String(json.message ?? 'Something went wrong.'), json);
+  return json as T;
+}
+
+const UPLOAD_TIMEOUT_MS = 30_000;

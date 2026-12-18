@@ -347,6 +347,16 @@ export async function removeMedia(refs: MediaRef | readonly MediaRef[]): Promise
   for (const ref of Array.isArray(refs) ? (refs as readonly MediaRef[]) : [refs as MediaRef]) await backend.remove(ref.path);
 }
 
+/** The raw bytes of a stored file, for `cloud/media.ts`. Null when there is nothing at that path. */
+export function readMediaBytes(path: string): Promise<Uint8Array | null> {
+  return backend.readBytes(path);
+}
+
+/** Writes bytes straight to a path, for `cloud/media.ts` pulling in a file another device made. */
+export function writeMediaBytes(path: string, bytes: Uint8Array, mime: string): Promise<void> {
+  return backend.putBytes(path, bytes, mime);
+}
+
 const isSidecar = (path: string) => path.endsWith(`/${SIDECAR}`);
 
 /**

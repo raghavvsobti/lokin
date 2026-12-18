@@ -109,6 +109,16 @@ export function createWebBackend(kv: BlobKv): MediaBackend {
     },
     uri: (path) => urls.get(path) ?? '',
     discardSource: async () => undefined,
+    async readBytes(path) {
+      const blob = await kv.get(path);
+      return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
+    },
+    async putBytes(path, bytes, mime) {
+      // A plain `Uint8Array` is a valid Blob part everywhere this runs; only the DOM lib's typing is overly strict about the buffer type.
+      const blob = new Blob([bytes as BlobPart], { type: mime });
+      await kv.set(path, blob);
+      remember(path, blob);
+    },
   };
 }
 

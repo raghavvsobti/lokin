@@ -1,5 +1,5 @@
 import { MongoClient, type Collection } from 'mongodb';
-import { DuplicateError, type Db, type SessionRec, type StoreRec, type UserRec } from './repo';
+import { DuplicateError, type Db, type MediaRec, type SessionRec, type StoreRec, type UserRec } from './repo';
 
 interface UserDoc {
   _id: string;
@@ -24,6 +24,16 @@ interface StoreDoc {
   data: Record<string, unknown>;
   updatedAt: number;
 }
+interface MediaDoc {
+  _id: string;
+  userId: string;
+  path: string;
+  publicId: string;
+  url: string;
+  mime: string;
+  bytes: number;
+  updatedAt: number;
+}
 
 function isDuplicate(err: unknown): boolean {
   return typeof err === 'object' && err !== null && (err as { code?: number }).code === 11000;
@@ -40,6 +50,9 @@ const toStore = (d: StoreDoc): StoreRec => ({
   data: d.data,
   updatedAt: d.updatedAt,
 });
+const toMedia = (d: MediaDoc): MediaRec => ({
+  userId: d.userId, path: d.path, publicId: d.publicId, url: d.url, mime: d.mime, bytes: d.bytes, updatedAt: d.updatedAt,
+});
 
 export async function connectMongo(uri: string, dbName: string): Promise<Db> {
   const client = new MongoClient(uri, { serverSelectionTimeoutMS: 10000 });
@@ -48,6 +61,7 @@ export async function connectMongo(uri: string, dbName: string): Promise<Db> {
   const users: Collection<UserDoc> = db.collection('users');
   const sessions: Collection<SessionDoc> = db.collection('sessions');
   const stores: Collection<StoreDoc> = db.collection('stores');
+  const media: Collection<MediaDoc> = db.collection('media');
 
   await Promise.all([
     users.createIndex({ email: 1 }, { unique: true }),
@@ -56,6 +70,7 @@ export async function connectMongo(uri: string, dbName: string): Promise<Db> {
     sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     sessions.createIndex({ userId: 1 }),
     stores.createIndex({ userId: 1, name: 1 }, { unique: true }),
+    media.createIndex({ userId: 1, path: 1 }, { unique: true }),
   ]);
 
   return {
@@ -155,6 +170,28 @@ export async function connectMongo(uri: string, dbName: string): Promise<Db> {
       },
       async deleteByUser(userId) {
         await stores.deleteMany({ userId });
+      },
+    },
+    media: {
+      async get(userId, path) {
+        const d = await media.findOne({ userId, path });
+        return d ? toMedia(d) : null;
+      },
+      async put(rec) {
+        await media.updateOne(
+          { userId: rec.userId, path: rec.path },
+          { $set: { publicId: rec.publicId, url: rec.url, mime: rec.mime, bytes: rec.bytes, updatedAt: rec.updatedAt } },
+          { upsert: true },
+        );
+      },
+      async remove(userId, path) {
+        await media.deleteOne({ userId, path });
+      },
+      async listByUser(userId) {
+        return (await media.find({ userId }).toArray()).map(toMedia);
+      },
+      async deleteByUser(userId) {
+        await media.deleteMany({ userId });
       },
     },
     async ping() {

@@ -4,6 +4,7 @@ import { Router, type Request } from 'express';
 import type { Config } from '../config';
 import { fail } from '../http';
 import { createLimiter } from '../limiter';
+import type { MediaStore } from '../media/cloudinary';
 import { DuplicateError, type Db, type UserRec } from '../repo';
 import type { GoogleVerifier } from './google';
 import { requireAuth, type AuthInfo } from './middleware';
@@ -32,7 +33,7 @@ const normEmail = (v: unknown): string | null => {
 const bodyOf = (req: Request): Record<string, unknown> =>
   req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? (req.body as Record<string, unknown>) : {};
 
-export function authRouter(db: Db, config: Config, verifyGoogle: GoogleVerifier): Router {
+export function authRouter(db: Db, config: Config, verifyGoogle: GoogleVerifier, media: MediaStore | null = null): Router {
   const r = Router();
   const loginLimiter = createLimiter(10, 15 * 60 * 1000);
   const signupLimiter = createLimiter(20, 60 * 60 * 1000);
@@ -157,6 +158,11 @@ export function authRouter(db: Db, config: Config, verifyGoogle: GoogleVerifier)
 
   r.delete('/account', auth, async (_req, res) => {
     const { userId } = res.locals.auth as AuthInfo;
+    if (media) {
+      const photos = await db.media.listByUser(userId);
+      await Promise.all(photos.map((p) => media.destroy(p.publicId).catch(() => undefined)));
+    }
+    await db.media.deleteByUser(userId);
     await db.stores.deleteByUser(userId);
     await db.sessions.deleteByUser(userId);
     await db.users.delete(userId);

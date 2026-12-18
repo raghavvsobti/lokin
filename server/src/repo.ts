@@ -68,10 +68,32 @@ export interface StoresRepo {
   deleteByUser(userId: string): Promise<void>;
 }
 
+/** One photo this user has in the cloud, keyed by its app-side path (`media/squad/<id>.jpg`). */
+export interface MediaRec {
+  userId: string;
+  path: string;
+  publicId: string;
+  url: string;
+  mime: string;
+  bytes: number;
+  /** ms since epoch */
+  updatedAt: number;
+}
+
+export interface MediaRepo {
+  get(userId: string, path: string): Promise<MediaRec | null>;
+  /** Upsert: a path already on file is replaced. */
+  put(rec: MediaRec): Promise<void>;
+  remove(userId: string, path: string): Promise<void>;
+  listByUser(userId: string): Promise<MediaRec[]>;
+  deleteByUser(userId: string): Promise<void>;
+}
+
 export interface Db {
   users: UsersRepo;
   sessions: SessionsRepo;
   stores: StoresRepo;
+  media: MediaRepo;
   ping(): Promise<void>;
   close(): Promise<void>;
 }

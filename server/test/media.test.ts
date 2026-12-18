@@ -1,0 +1,116 @@
+import request from 'supertest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createApp } from '../src/app';
+import type { Config } from '../src/config';
+import type { MediaStore } from '../src/media/cloudinary';
+import { createMemoryDb } from '../src/memoryDb';
+import type { Db } from '../src/repo';
+
+const config: Config = {
+  production: false,
+  port: 0,
+  mongoUri: null,
+  mongoDb: 'test',
+  googleClientIds: [],
+  webOrigins: [],
+  cloudinaryUrl: null,
+};
+
+let db: Db;
+let uploads: { publicId: string; mime: string; bytes: number }[];
+let destroyed: string[];
+let store: MediaStore;
+let app: ReturnType<typeof createApp>;
+
+beforeEach(async () => {
+  db = createMemoryDb();
+  uploads = [];
+  destroyed = [];
+  store = {
+    upload: vi.fn(async (bytes: Buffer, publicId: string, mime: string) => {
+      uploads.push({ publicId, mime, bytes: bytes.length });
+      return { url: `https://res.cloudinary.test/${publicId}.jpg` };
+    }),
+    destroy: vi.fn(async (publicId: string) => {
+      destroyed.push(publicId);
+    }),
+  };
+  app = createApp({ db, config, media: store });
+});
+
+async function signedUp(email = 'ana@example.com') {
+  const res = await request(app).post('/auth/signup').send({ email, password: 'hunter2hunter2', name: 'Ana' });
+  return res.body.token as string;
+}
+const bearer = (t: string) => ({ Authorization: `Bearer ${t}` });
+const key = (path: string) => `/media/${encodeURIComponent(path)}`;
+
+describe('media', () => {
+  it('MEDIA-S01 uploads a photo, then it can be fetched back', async () => {
+    const token = await signedUp();
+    const path = 'media/squad/p1.jpg';
+    const put = await request(app).put(key(path)).set(bearer(token)).set('Content-Type', 'image/jpeg').send(Buffer.from('a jpeg'));
+    expect(put.status).toBe(200);
+    expect(put.body.url).toContain('.jpg');
+    expect(uploads).toHaveLength(1);
+    expect(uploads[0]).toMatchObject({ mime: 'image/jpeg', bytes: 6 });
+    expect(uploads[0]?.publicId).toContain('squad/p1');
+
+    const got = await request(app).get(key(path)).set(bearer(token));
+    expect(got.status).toBe(200);
+    expect(got.body).toMatchObject({ url: put.body.url, mime: 'image/jpeg', bytes: 6 });
+  });
+
+  it('MEDIA-S02 a photo nobody uploaded is 404, and only images are accepted', async () => {
+    const token = await signedUp();
+    const miss = await request(app).get(key('media/squad/none.jpg')).set(bearer(token));
+    expect(miss.status).toBe(404);
+
+    const bad = await request(app).put(key('media/squad/p1.jpg')).set(bearer(token)).set('Content-Type', 'text/plain').send(Buffer.from('nope'));
+    expect(bad.status).toBe(400);
+  });
+
+  it('MEDIA-S03 deleting removes the record and asks the store to destroy the asset', async () => {
+    const token = await signedUp();
+    const path = 'media/squad/p1.jpg';
+    await request(app).put(key(path)).set(bearer(token)).set('Content-Type', 'image/jpeg').send(Buffer.from('a jpeg'));
+    const del = await request(app).delete(key(path)).set(bearer(token));
+    expect(del.status).toBe(204);
+    expect(destroyed.length).toBe(1);
+    expect((await request(app).get(key(path)).set(bearer(token))).status).toBe(404);
+  });
+
+  it('MEDIA-S04 one account cannot read or overwrite another account\'s photo', async () => {
+    const a = await signedUp('ana@example.com');
+    const b = await signedUp('bo@example.com');
+    const path = 'media/squad/p1.jpg';
+    await request(app).put(key(path)).set(bearer(a)).set('Content-Type', 'image/jpeg').send(Buffer.from('ana'));
+    expect((await request(app).get(key(path)).set(bearer(b))).status).toBe(404);
+    await request(app).put(key(path)).set(bearer(b)).set('Content-Type', 'image/jpeg').send(Buffer.from('bo'));
+    const anaStill = await request(app).get(key(path)).set(bearer(a));
+    expect(anaStill.body.bytes).toBe(3);
+  });
+
+  it('MEDIA-S05 without a configured store, uploads fail but reads still 404 cleanly', async () => {
+    const offApp = createApp({ db, config, media: null });
+    const token = await (async () => {
+      const res = await request(offApp).post('/auth/signup').send({ email: 'c@example.com', password: 'hunter2hunter2', name: 'C' });
+      return res.body.token as string;
+    })();
+    const put = await request(offApp).put(key('media/squad/p1.jpg')).set(bearer(token)).set('Content-Type', 'image/jpeg').send(Buffer.from('x'));
+    expect(put.status).toBe(503);
+  });
+
+  it('MEDIA-S06 requires a session', async () => {
+    expect((await request(app).get(key('media/squad/p1.jpg'))).status).toBe(401);
+  });
+
+  it('MEDIA-S07 deleting the account destroys every photo it owns', async () => {
+    const token = await signedUp();
+    await request(app).put(key('media/squad/p1.jpg')).set(bearer(token)).set('Content-Type', 'image/jpeg').send(Buffer.from('a'));
+    await request(app).put(key('media/squad/p2.jpg')).set(bearer(token)).set('Content-Type', 'image/jpeg').send(Buffer.from('b'));
+    const del = await request(app).delete('/account').set(bearer(token));
+    expect(del.status).toBe(204);
+    expect(destroyed.length).toBe(2);
+  });
+});

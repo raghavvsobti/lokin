@@ -259,6 +259,7 @@ export const useSquad = persisted('squad', {
       } as never;
     },
   },
+  media: (d) => d.people.filter((p) => p.photo).map((p) => p.photo!),
   actions: (set, get): SquadActions => ({
     addPerson: (input, opts) => {
       const person = create<Person>({ ...input, everyDays: input.everyDays ?? null } as never);

@@ -32,6 +32,10 @@ export type MediaBackend = {
   uri(path: string): string;
   /** Deletes a picker or manipulator leftover when it sits in the app cache. */
   discardSource(uri: string): Promise<void>;
+  /** The raw bytes of a stored file, for cloud sync. Null when there is nothing at that path. */
+  readBytes(path: string): Promise<Uint8Array | null>;
+  /** Writes bytes straight to a path, for cloud sync pulling in a file another device made. */
+  putBytes(path: string, bytes: Uint8Array, mime: string): Promise<void>;
 };
 
 const trimSlash = (s: string) => s.replace(/\/+$/, '');
@@ -99,5 +103,15 @@ export const backend: MediaBackend = {
     if (!uri.startsWith(trimSlash(Paths.cache.uri))) return;
     const f = new File(uri);
     if (f.exists) f.delete();
+  },
+  async readBytes(path) {
+    const f = at(path);
+    return f.exists ? f.bytes() : null;
+  },
+  async putBytes(path, bytes, _mime) {
+    const f = at(path);
+    await ensureParent(f);
+    if (!f.exists) f.create();
+    await f.write(bytes);
   },
 };

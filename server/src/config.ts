@@ -5,6 +5,8 @@ export interface Config {
   mongoDb: string;
   googleClientIds: string[];
   webOrigins: string[];
+  /** The Cloudinary account photos upload to. Null means photo sync is off: the rest of the app works without it. */
+  cloudinaryUrl: string | null;
 }
 
 function list(v: string | undefined): string[] {
@@ -45,5 +47,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     googleClientIds: list(env.GOOGLE_CLIENT_IDS),
     // People paste addresses with a slash at the end or in capitals. A browser sends neither.
     webOrigins: list(env.WEB_ORIGINS).map(originOf),
+    cloudinaryUrl: env.CLOUDINARY_URL?.trim() || null,
   };
 }

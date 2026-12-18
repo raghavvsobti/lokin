@@ -1,11 +1,13 @@
 import { AppState } from 'react-native';
 
 import { registry, type StoreEntry } from '../registry';
-import { useSettings } from '../settings';
 import { now } from '../time';
-import { api, ApiError, cloudConfigured } from './api';
+import { api, ApiError } from './api';
+import { syncMedia } from './media';
 import { mergeStore } from './merge';
-import { useCloud, saveCloud } from './state';
+import { canSync, useCloud, saveCloud } from './state';
+
+export { canSync };
 
 /** Stores that describe this phone, not you. They never leave it. */
 const DEVICE_ONLY = new Set(['auth']);
@@ -21,11 +23,6 @@ export function hashOf(v: unknown): string {
 }
 
 const syncable = (): StoreEntry[] => registry.list().filter((e) => e.sync !== 'local' && !DEVICE_ONLY.has(e.name));
-
-/** True when this phone may sync: signed in to an account, the server is set up, and not showing sample data. */
-export function canSync(): boolean {
-  return cloudConfigured() && !!useCloud.getState().user && !useSettings.getState().demo;
-}
 
 async function pushOne(e: StoreEntry, baseRev: number | null, data: unknown, tries = 2): Promise<void> {
   try {
@@ -84,6 +81,7 @@ export function syncNow(): Promise<boolean> {
         if (e.health() === 'readonly') continue;
         await syncOne(e, revs.get(e.name));
       }
+      await syncMedia(syncable());
       saveCloud({ status: 'idle', lastSyncAt: now(), error: null });
       return true;
     } catch (err) {

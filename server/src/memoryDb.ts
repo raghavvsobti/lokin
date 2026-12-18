@@ -1,10 +1,11 @@
-import { DuplicateError, type Db, type SessionRec, type StoreRec, type UserRec } from './repo';
+import { DuplicateError, type Db, type MediaRec, type SessionRec, type StoreRec, type UserRec } from './repo';
 
 /** In-memory repositories: used by tests and by local dev without MongoDB. */
 export function createMemoryDb(): Db {
   const users = new Map<string, UserRec>();
   const sessions = new Map<string, SessionRec>();
   const stores = new Map<string, StoreRec>();
+  const media = new Map<string, MediaRec>();
   const key = (userId: string, name: string) => `${userId}\u0000${name}`;
   const clone = <T>(v: T): T => structuredClone(v);
 
@@ -94,6 +95,24 @@ export function createMemoryDb(): Db {
       },
       async deleteByUser(userId) {
         for (const [k, s] of stores) if (s.userId === userId) stores.delete(k);
+      },
+    },
+    media: {
+      async get(userId, path) {
+        const m = media.get(key(userId, path));
+        return m ? clone(m) : null;
+      },
+      async put(rec) {
+        media.set(key(rec.userId, rec.path), clone(rec));
+      },
+      async remove(userId, path) {
+        media.delete(key(userId, path));
+      },
+      async listByUser(userId) {
+        return [...media.values()].filter((m) => m.userId === userId).map(clone);
+      },
+      async deleteByUser(userId) {
+        for (const [k, m] of media) if (m.userId === userId) media.delete(k);
       },
     },
     async ping() {},

@@ -5,6 +5,8 @@ import { verifyGoogleIdToken, type GoogleVerifier } from './auth/google';
 import { authRouter } from './auth/routes';
 import type { Config } from './config';
 import { fail } from './http';
+import { createCloudinaryStore, type MediaStore } from './media/cloudinary';
+import { mediaRouter } from './media/routes';
 import type { Db } from './repo';
 import { syncRouter } from './sync/routes';
 
@@ -12,9 +14,11 @@ export interface Deps {
   db: Db;
   config: Config;
   verifyGoogle?: GoogleVerifier;
+  /** Defaults to a real Cloudinary store when `config.cloudinaryUrl` is set, else null (photo sync is off). */
+  media?: MediaStore | null;
 }
 
-export function createApp({ db, config, verifyGoogle = verifyGoogleIdToken }: Deps): Express {
+export function createApp({ db, config, verifyGoogle = verifyGoogleIdToken, media = config.cloudinaryUrl ? createCloudinaryStore(config.cloudinaryUrl) : null }: Deps): Express {
   const app = express();
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
@@ -44,8 +48,9 @@ export function createApp({ db, config, verifyGoogle = verifyGoogleIdToken }: De
     }
   });
 
-  app.use(authRouter(db, config, verifyGoogle));
+  app.use(authRouter(db, config, verifyGoogle, media));
   app.use(syncRouter(db));
+  app.use(mediaRouter(db, media));
 
   app.use((_req, res) => fail(res, 404, 'not_found', 'No such route.'));
 

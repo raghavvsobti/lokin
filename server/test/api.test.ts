@@ -14,6 +14,7 @@ const config: Config = {
   mongoDb: 'test',
   googleClientIds: ['web.apps.googleusercontent.com'],
   webOrigins: ['https://lokin.vercel.app', 'http://localhost:8081'],
+  cloudinaryUrl: null,
 };
 
 let db: Db;

@@ -6,9 +6,11 @@ import '@/features/kids/store';
 import '@/features/pending-stats';
 import { router } from 'expo-router';
 import { act } from '@testing-library/react-native';
+import { Platform } from 'react-native';
 
 import Settings from '@/app/Settings';
 import { buildExport } from '@/features/shell/export';
+import { useUpdate } from '@/features/shell/ota';
 import { useHabits } from '@/features/habits/store';
 import { useNotes } from '@/features/notes/store';
 import { registry } from '@/lib/registry';
@@ -27,6 +29,14 @@ beforeEach(asAndroid);
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn(async () => undefined), isAvailableAsync: async () => true }));
 const share = (jest.requireMock('expo-sharing') as { shareAsync: jest.Mock }).shareAsync;
 
+// Real network and native calls stay out of a screen test: only the state the row reads is real.
+jest.mock('@/features/shell/ota', () => ({
+  ...jest.requireActual('@/features/shell/ota'),
+  checkForUpdate: jest.fn(),
+  applyUpdate: jest.fn(),
+}));
+const otaMock = jest.requireMock('@/features/shell/ota') as { checkForUpdate: jest.Mock; applyUpdate: jest.Mock };
+
 const auth = jest.requireMock('expo-local-authentication') as { authenticateAsync: jest.Mock };
 
 beforeEach(async () => {
@@ -34,6 +44,7 @@ beforeEach(async () => {
   registry.resetAll();
   useCloud.setState({ user: null });
   useSettings.setState({ ...empty(), mode: 'local', onboarded: true, name: 'Sam' });
+  useUpdate.setState({ status: 'idle', apkUrl: null });
   jest.clearAllMocks();
 });
 
@@ -243,6 +254,28 @@ describe('Settings', () => {
     await waitFor(() => expect(share).toHaveBeenCalled());
     await waitFor(() => expect(screen.getByText('Last export just now')).toBeTruthy());
     expect(useInbox.getState().items).toEqual([]);
+  });
+
+  it('START-Settings-26 the update row checks, then applies what it found', async () => {
+    await renderScreen(<Settings />);
+    await fireEvent.press(screen.getByText('Check for updates'));
+    expect(otaMock.checkForUpdate).toHaveBeenCalledTimes(1);
+    await act(async () => { useUpdate.setState({ status: 'ota-ready', apkUrl: null }); });
+    expect(screen.getByText('Tap to restart with the update')).toBeTruthy();
+    expect(screen.getByText('Restart')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Check for updates'));
+    expect(otaMock.applyUpdate).toHaveBeenCalledTimes(1);
+    expect(otaMock.checkForUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it('START-Settings-27 is not shown on the web', async () => {
+    Platform.OS = 'web';
+    try {
+      await renderScreen(<Settings />);
+      expect(screen.queryByText('Check for updates')).toBeNull();
+    } finally {
+      Platform.OS = 'android';
+    }
   });
 
   it('START-Settings-25 app lock row says its state', async () => {

@@ -235,7 +235,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: npm ci
       - run: npx tsc --noEmit
+      - name: Short SHA
+        id: sha
+        run: echo "short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
       - name: Generate the native Android project
+        # Stamped into app.config.js's extra.gitSha, so an installed APK can tell whether a GitHub
+        # release is a newer build than itself (src/features/shell/ota.ts).
+        env:
+          GIT_SHA_SHORT: ${{ steps.sha.outputs.short }}
         run: npx expo prebuild --platform android --no-install
       - name: Signing key fingerprint (for the Google Android client id)
         run: keytool -list -v -keystore android/app/debug.keystore -storepass android -alias androiddebugkey | grep -E 'SHA1|SHA-1|SHA256' || true
@@ -245,7 +252,7 @@ jobs:
       - name: Name the APK
         id: apk
         run: |
-          SHORT=$(git rev-parse --short HEAD)
+          SHORT="${{ steps.sha.outputs.short }}"
           cp android/app/build/outputs/apk/release/app-release.apk lokin-$SHORT.apk
           echo "file=lokin-$SHORT.apk" >> "$GITHUB_OUTPUT"
           echo "tag=apk-$SHORT" >> "$GITHUB_OUTPUT"

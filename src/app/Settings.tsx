@@ -16,6 +16,7 @@ import { MoodIconRow } from '@/features/nudges/MoodIconRow';
 import { QuietHoursSheet, quietLine } from '@/features/shell/QuietHours';
 import { exportEverything } from '@/features/shell/export';
 import { nameError, cleanName } from '@/features/shell/name';
+import { applyUpdate, checkForUpdate, useUpdate } from '@/features/shell/ota';
 import { ThemePicker } from '@/features/shell/ThemePicker';
 import { applyDemo } from '@/lib/demo';
 import { eraseThisPhone } from '@/lib/erase';
@@ -135,6 +136,21 @@ export default function Settings() {
     router.replace('/Login');
   };
 
+  const update = useUpdate();
+  const updateTap = () => {
+    if (update.status === 'ota-ready' || update.status === 'apk-ready') void applyUpdate();
+    else void checkForUpdate();
+  };
+  const updateSub = {
+    idle: 'Tap to check',
+    checking: 'Checking…',
+    'ota-ready': 'Tap to restart with the update',
+    'apk-ready': 'A new version is ready to download',
+    'up-to-date': 'You have the latest version',
+    error: 'Could not check. Try again',
+  }[update.status];
+  const updateTrail = update.status === 'ota-ready' ? 'Restart' : update.status === 'apk-ready' ? 'Download' : undefined;
+
   const version = Constants.expoConfig?.version ?? '';
   return (
     <Screen gap={16} header={<Header title="Settings" back={{ label: 'Today', to: 'Main' }} />}>
@@ -215,6 +231,7 @@ export default function Settings() {
       <Card padH={16} padV={2}>
         <Row first title="Take the tour" sub="The 60 second version of lokin" to="Tour" />
         <Row title="Home screen widgets" sub="One tap shortcuts. Android only for now." to="Widget" />
+        {web ? null : <Row title="Check for updates" sub={updateSub} trail={updateTrail} onPress={updateTap} />}
         <Row title="About" trail={version ? `Version ${version}` : undefined} onPress={() => void Linking.openURL('https://github.com/').catch(() => undefined)} />
       </Card>
       <Section title="Exit doors" />

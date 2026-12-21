@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useVideoPlayer, VideoView } from 'expo-video';
 
 import { audio, type PlayerHandle } from '@/features/zen/audio';
-import { mediaExists, uriOf, type MediaRef } from '@/lib/media';
+import { mediaExists, onMediaWritten, uriOf, type MediaRef } from '@/lib/media';
 import { useTheme } from '@/theme';
 import { Icon } from './icon';
 import { clockText, Scrubber } from './scrubber';
@@ -24,13 +24,20 @@ const X = '<path d="M6 6l12 12M18 6L6 18"/>';
  */
 export function useMediaUri(media: MediaRef | undefined): string | null {
   const [ready, setReady] = useState<string | null>(null);
+  // Bumped when cloud sync writes this file, so a photo from another device shows once it lands.
+  const [arrived, setArrived] = useState(0);
   const key = media ? `${media.id}:${media.path}` : '';
+  useEffect(() => {
+    if (!media) return undefined;
+    const path = media.path;
+    return onMediaWritten((p) => { if (p === path) setArrived((n) => n + 1); });
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     let live = true;
     setReady(null);
     if (media) mediaExists(media).then((ok) => { if (live && ok) setReady(uriOf(media)); }).catch(() => undefined);
     return () => { live = false; };
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, arrived]); // eslint-disable-line react-hooks/exhaustive-deps
   return ready;
 }
 

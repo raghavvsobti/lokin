@@ -77,6 +77,10 @@ export function syncNow(): Promise<boolean> {
       await registry.whenHydrated();
       const { stores } = await api<{ stores: { name: string; rev: number }[] }>('GET', '/sync');
       const revs = new Map(stores.map((s) => [s.name, s.rev]));
+      // Photos go up before the records that point at them, so another device never pulls a
+      // record whose photo is not on the server yet. The pass after the loop pulls down photos
+      // for records that just arrived.
+      await syncMedia(syncable());
       for (const e of syncable()) {
         if (e.health() === 'readonly') continue;
         await syncOne(e, revs.get(e.name));

@@ -352,9 +352,21 @@ export function readMediaBytes(path: string): Promise<Uint8Array | null> {
   return backend.readBytes(path);
 }
 
+const written = new Set<(path: string) => void>();
+
+/**
+ * Calls `fn` with the path each time cloud sync writes a file, so a picture that drew a blank
+ * (its file was not here yet) can look again. Returns the unsubscribe.
+ */
+export function onMediaWritten(fn: (path: string) => void): () => void {
+  written.add(fn);
+  return () => { written.delete(fn); };
+}
+
 /** Writes bytes straight to a path, for `cloud/media.ts` pulling in a file another device made. */
-export function writeMediaBytes(path: string, bytes: Uint8Array, mime: string): Promise<void> {
-  return backend.putBytes(path, bytes, mime);
+export async function writeMediaBytes(path: string, bytes: Uint8Array, mime: string): Promise<void> {
+  await backend.putBytes(path, bytes, mime);
+  for (const fn of written) fn(path);
 }
 
 const isSidecar = (path: string) => path.endsWith(`/${SIDECAR}`);

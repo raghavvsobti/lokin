@@ -25,11 +25,27 @@ export function daysUntil(dm: DayMonth & { feb29?: 'feb28' | 'mar1' }, today: Da
   return n >= 0 ? n : diffDays(today, dayIn(dm, year + 1));
 }
 
-/** The latest live call log for one person. */
+/** Latest live log per person, built once per `calls` array. Store arrays are never changed in place, so a new log means a new array. */
+const latest = new WeakMap<readonly CallLog[], { n: number; by: Map<string, CallLog> }>();
+
+/** The latest live call log for each person. One pass over the logs, then kept for that array. */
+export function lastCalls(calls: readonly CallLog[]): ReadonlyMap<string, CallLog> {
+  const hit = latest.get(calls);
+  // The length check catches an array that was pushed to after it was indexed.
+  if (hit && hit.n === calls.length) return hit.by;
+  const by = new Map<string, CallLog>();
+  for (const c of calls) {
+    if (c.deletedAt !== null) continue;
+    const best = by.get(c.personId);
+    if (!best || c.at > best.at) by.set(c.personId, c);
+  }
+  latest.set(calls, { n: calls.length, by });
+  return by;
+}
+
+/** The latest live call log for one person. With hundreds of people this is a lookup, not a scan per person. */
 export function lastCall(calls: readonly CallLog[], personId: string): CallLog | undefined {
-  let best: CallLog | undefined;
-  for (const c of calls) if (c.personId === personId && c.deletedAt === null && (!best || c.at > best.at)) best = c;
-  return best;
+  return lastCalls(calls).get(personId);
 }
 
 /** Whole calendar days since the last call. Null when none was logged. */

@@ -95,10 +95,11 @@ export type PersonRowSpec = {
 };
 
 /** A card of person rows (canvas `group()` look). Each row opens Person. */
-export function PersonRow({ row: { p, sub, trail, label, frac, chip, onLongPress, action }, first, index = 0 }: { row: PersonRowSpec; first: boolean; index?: number }) {
+export function PersonRow({ row: { p, sub, trail, label, frac, chip, onLongPress, action }, first, index = 0, rise = true }: { row: PersonRowSpec; first: boolean; index?: number; /** Off in a virtualised list: rows that mount while scrolling should not fade in. */ rise?: boolean }) {
   const { c } = useTheme();
+  const Wrap = rise ? Rise : Plain;
   return (
-    <Rise index={index}>
+    <Wrap index={index}>
       <Springy onPress={() => go('Person', { id: p.id })} onLongPress={onLongPress} delayLongPress={320} accessibilityRole="button" accessibilityLabel={label}
         accessibilityHint={onLongPress ? 'Hold for quick actions' : undefined}
         style={{ minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.line }}>
@@ -120,9 +121,11 @@ export function PersonRow({ row: { p, sub, trail, label, frac, chip, onLongPress
           </Pressable>
         ) : <Icon name="go" size={18} color="sub" />}
       </Springy>
-    </Rise>
+    </Wrap>
   );
 }
+
+const Plain = ({ children }: { index?: number; children: ReactNode }) => <>{children}</>;
 
 export function PersonRows({ rows }: { rows: PersonRowSpec[] }) {
   return (

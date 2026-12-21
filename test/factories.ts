@@ -60,3 +60,26 @@ export const makeNote = factory<Note>((n) => ({
 export const makeFolder = factory<Folder>((n) => ({ name: `Folder ${n}`, color: 'lime', parentId: null }));
 export const makeAttachment = factory<Attachment>((n) => ({ noteId: `n${n}`, kind: 'file', media: null, name: `File ${n}`, info: '', caption: '' }));
 export const makeSketch = factory<Sketch>((n) => ({ noteId: `n${n}`, strokes: [] }));
+
+/* ---------- SQUAD people at scale ---------- */
+import type { CallLog as SquadCall, Person as SquadPerson, Rel as SquadRel, SquadData } from '../src/features/squad/store';
+
+const FIRST = ['Aarav', 'Bela', 'Chirag', 'Diya', 'Eshan', 'Farah', 'Gaurav', 'Hina', 'Ishaan', 'Jaya', 'Kabir', 'Leela', 'Manav', 'Neha', 'Om', 'Pooja', 'Qasim', 'Riya', 'Sahil', 'Tara', 'Uday', 'Vani', 'Wasim', 'Xavier', 'Yash', 'Zoya'];
+const LAST = ['Shah', 'Mehta', 'Iyer', 'Khan', 'Das', 'Rao', 'Nair', 'Gill', 'Bose', 'Kapoor'];
+const RELS4: SquadRel[] = ['Friend', 'Family', 'Relative', 'Work'];
+
+/**
+ * A squad of `n` people with unique names (A to Z first names, a surname and a number), the four kinds in
+ * turn, a call gap on every third person and a call logged for every other one. Never the first-run seed.
+ */
+export function bigSquad(n: number, at: number): SquadData {
+  const people: SquadPerson[] = [];
+  const calls: SquadCall[] = [];
+  for (let i = 0; i < n; i++) {
+    const id = `big-${i}`;
+    const name = `${FIRST[i % FIRST.length]} ${LAST[Math.floor(i / FIRST.length) % LAST.length]} ${i}`;
+    people.push({ ...create<SquadPerson>({ name, rel: RELS4[i % 4]!, everyDays: i % 3 === 0 ? 7 + (i % 5) * 7 : null } as never, at), id });
+    if (i % 2 === 0) calls.push(create<SquadCall>({ personId: id, at: at - ((i * 7) % 60) * 864e5, source: 'manual' } as never, at));
+  }
+  return { people, calls, ghost: true, span: '1 hour' };
+}

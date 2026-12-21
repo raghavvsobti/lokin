@@ -1,22 +1,24 @@
+import * as Router from 'expo-router';
 import { useLocalSearchParams } from 'expo-router';
 import '@/features/squad/selectors';
 import '@/features/kids/selectors';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Linking, Pressable, ScrollView, View } from 'react-native';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 
-import { birthdayWhen, daysSinceCall, daysUntil, dueIn, dueLabel, firstName, fmtDM, heroPeople, lastSpokeLabel, openWhatsApp, rewrite, wishOf, wishYear } from '@/features/squad/logic';
+import { birthdayWhen, firstName, heroPeople, lastSpokeLabel, openWhatsApp, rewrite, wishOf, wishYear } from '@/features/squad/logic';
 import { openBotim } from '@/features/squad/apps';
 import { callWays } from '@/features/squad/links';
 import { Rise, Springy, useCountUp } from '@/features/squad/motion';
-import { Face, FaceStrip, PersonRow, PersonRows, RingFace } from '@/features/squad/parts';
-import { bdayChip, pingLine, pingPick, relTabs, spokeFrac, squadLine, stripFaces, type PingPick, type RelTab } from '@/features/squad/vibe';
+import { Face, FaceStrip, PersonRows } from '@/features/squad/parts';
+import { buildEntries, ghostOrder, holdOrder, lettered, nameOrder, relOf, search, type Entry, type Section as ListSection } from '@/features/squad/roster';
+import { BigSquad, NoHits, PlainSections, rowSpec, SquadSearch, type RowActions } from '@/features/squad/SquadList';
+import { pingLine, pingPick, relTabs, squadLine, stripFaces, type PingPick, type RelTab } from '@/features/squad/vibe';
 import { useSquad, type Birthday, type Person } from '@/features/squad/store';
 import { plural } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { openExactAlarmSettings, useNotifyStatus } from '@/lib/notify';
 import { live } from '@/lib/record';
 import { go } from '@/lib/routes';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { addDays, diffDays, now, useDayKey } from '@/lib/time';
 import { isOn } from '@/features/discover/catalog';
 import { useDiscover } from '@/features/discover/store';
@@ -33,8 +35,6 @@ import { Btn, Card, EmptyState, Field, Group, Hero, Icon, IconBtn, Screen, Secti
 
 /** Hero message edits are written to the store 400 ms after the last key. */
 export const WISH_DEBOUNCE_MS = 400;
-
-const everyText = (n: number) => (n === 1 ? 'Every day' : `Every ${plural(n, 'day')}`);
 
 function WishCard({ p, today }: { p: Person & { birthday: Birthday }; today: string }) {
   const { updatePerson, markWished } = useSquad.getState();
@@ -194,26 +194,57 @@ function QuickSheet({ p, since, onClose }: { p: Person | null; since: number | n
 }
 
 const MAX_HEROES = 3;
-/** Group-style lists stay plain up to this many rows. */
+/** Group-style lists stay plain up to this many people. Past it the lists are virtualised. */
 const VIRTUAL_FROM = 30;
+/** The search bar shows from this many people. Fewer fit on one screen. */
+export const SEARCH_FROM = 12;
+/** On a big squad Don’t ghost them shows this many, then "Show more". Everyone is never further than this away. */
+export const GHOST_PEEK = 8;
+/** The face strip holds the people who need you first. The rest are in the lists below. */
+const STRIP_MAX = 24;
+
+/** Runs while the route is focused. Falls back to mount where there is no navigator. */
+const useWhileFocused: (cb: () => void | (() => void)) => void =
+  (Router as unknown as { useFocusEffect?: (cb: () => void | (() => void)) => void }).useFocusEffect
+  ?? ((cb) => useEffect(cb, [])); // eslint-disable-line react-hooks/rules-of-hooks, react-hooks/exhaustive-deps
+
+/**
+ * Rows stay where they are while you work down the list: logging a call changes the row's words, not its
+ * place. The order is worked out again when `keys` change (the people, the day, the tab, the search) or
+ * when you come back to the tab.
+ */
+function useHeldOrder(order: Entry[], keys: readonly unknown[]): Entry[] {
+  const ref = useRef<{ keys: readonly unknown[]; ids: string[] } | null>(null);
+  const same = ref.current && ref.current.keys.length === keys.length && ref.current.keys.every((k, i) => Object.is(k, keys[i]));
+  const out = holdOrder(order, same ? ref.current!.ids : undefined);
+  ref.current = { keys, ids: out.map((e) => e.p.id) };
+  return out;
+}
 
 export default function People() {
   const bp = useBp();
   const wide = bp !== 'phone';
-  const store = useSquad((s) => s);
+  const stored = useSquad((s) => s.people);
+  const calls = useSquad((s) => s.calls);
+  const exactNoteSeen = useSquad((s) => s.exactNoteSeen);
   const today = useDayKey();
-  const all = live(store.people);
-  const tabs = relTabs(all);
+  // Everything below is worked out once per change of people, calls or day, never per render.
+  const all = useMemo(() => live(stored), [stored]);
+  const tabs = useMemo(() => relTabs(all), [all]);
   const [tab, setTab] = useState<RelTab['key']>('All');
   // A tab whose last person was removed falls back to All.
   const on = tabs.some((t) => t.key === tab) ? tab : 'All';
   const people = all;
-  const shown = on === 'All' ? all : all.filter((p) => p.rel === on);
-  const hero = heroPeople(people, today);
-  const ping = pingPick(people, store.calls, today);
+  const hero = useMemo(() => heroPeople(all, today), [all, today]);
+  const ping = useMemo(() => pingPick(all, calls, today), [all, calls, today]);
+  const faces = useMemo(() => stripFaces(all, calls, today).slice(0, STRIP_MAX), [all, calls, today]);
+  const subLine = useMemo(() => squadLine(all, calls, today), [all, calls, today]);
+  const prevEntries = useRef<Map<string, Entry> | undefined>(undefined);
+  const entries = useMemo(() => buildEntries(all, calls, today, prevEntries.current), [all, calls, today]);
+  prevEntries.current = entries;
   const sharing = useStat('squad.sharingWithMe') ?? 0;
   const exact = useNotifyStatus().exact;
-  const onMap = all.filter((p) => p.city?.trim()).length;
+  const onMap = useMemo(() => all.filter((p) => p.city?.trim()).length, [all]);
   const off = useDiscover((s) => s.off);
   const mapRow = !isOn(off, 'Map') ? null : <Group rows={[{ lead: <Icon name="pin" size={22} />, title: 'Where y’all at', sub: onMap ? `${plural(onMap, 'friend')} on the map` : 'Save a city for someone to pin them', trail: sharing ? `${sharing} sharing` : undefined, to: 'Map' }]} />;
   // Kid birthdays this week (Q-D20). Kids get no wish: the row opens their profile.
@@ -226,6 +257,14 @@ export default function People() {
     })} />
   ) : null;
   const [held, setHeld] = useState<Person | null>(null);
+  const [query, setQuery] = useState('');
+  // Typing stays smooth: the list filters a beat behind the keys when the phone is busy.
+  const q = useDeferredValue(query);
+  const [ghostOpen, setGhostOpen] = useState(false);
+  const [epoch, setEpoch] = useState(0);
+  useWhileFocused(useCallback(() => { setEpoch((n) => n + 1); }, []));
+  // Stable, so memoised rows never redraw for a new callback.
+  const actions = useMemo<RowActions>(() => ({ onHold: setHeld, onSpoke: weSpoke }), []);
   const fromContactsRow = isOn(off, 'ContactSwipe') ? { lead: <Icon name="people" size={22} />, title: 'Add from contacts', sub: 'Swipe right to add, left to skip', to: 'ContactSwipe' } : null;
   const rouletteRow = isOn(off, 'Roulette') ? { lead: <Icon name="call" size={22} />, title: 'Squad roulette', sub: 'Let fate pick who to call', to: 'Roulette' } : null;
   const [trackOpen, setTrackOpen] = useState(false);
@@ -233,8 +272,17 @@ export default function People() {
   const { suggest: suggestKey } = useLocalSearchParams<{ suggest?: string }>();
   const talk = <><Suggestions focus={suggestKey} /><TrackSheet open={trackOpen} onClose={() => setTrackOpen(false)} /></>;
   const toolRows = [fromContactsRow, trackRow, rouletteRow].filter((r): r is NonNullable<typeof r> => r !== null);
-  const header = <TabHeader title="Squad" sub={squadLine(all, store.calls, today) || undefined} right={<IconBtn icon="plus" label="Add person" to="PersonAdd" />} />;
-  const quick = <QuickSheet p={held} since={held ? daysSinceCall(store.calls, held.id, today) : null} onClose={() => setHeld(null)} />;
+  const header = <TabHeader title="Squad" sub={subLine || undefined} right={<IconBtn icon="plus" label="Add person" to="PersonAdd" />} />;
+  const quick = <QuickSheet p={held} since={held ? (entries.get(held.id)?.since ?? null) : null} onClose={() => setHeld(null)} />;
+
+  const shown = useMemo(() => relOf([...entries.values()], on), [entries, on]);
+  const big = all.length > VIRTUAL_FROM;
+  const searchable = all.length >= SEARCH_FROM;
+  const searching = searchable && q.trim() !== '';
+  const keys = [stored, today, on, q, epoch] as const;
+  const ghost = useHeldOrder(useMemo(() => ghostOrder(shown), [shown]), keys);
+  const everyone = useHeldOrder(useMemo(() => nameOrder(shown), [shown]), keys);
+  const hits = useHeldOrder(useMemo(() => (searching ? search(shown, q) : []), [searching, shown, q]), keys);
 
   if (people.length === 0) {
     return (
@@ -249,56 +297,59 @@ export default function People() {
 
   const heroes = (hero?.people ?? []) as (Person & { birthday: Birthday })[];
   const upcoming = upcomingBirthdays(all, today).some((x) => !heroes.slice(0, MAX_HEROES).some((h) => h.id === x.p.id));
-  /** The ring needs a call gap or a logged call. Without either there is nothing to measure. */
-  const ringOf = (p: Person) => {
-    const since = daysSinceCall(store.calls, p.id, today);
-    return p.everyDays || since != null ? spokeFrac(since, p.everyDays) : undefined;
-  };
-  const ghost = shown
-    .map((p) => ({ p, n: dueIn(p, store.calls, p.id, today) }))
-    .filter((x): x is { p: Person; n: number } => x.n != null)
-    .sort((a, b) => a.n - b.n || a.p.name.localeCompare(b.p.name));
-  const everyone = [...shown].sort((a, b) => a.name.localeCompare(b.name));
+  const everyoneTitle = on === 'All' ? 'Everyone' : tabs.find((t) => t.key === on)?.label ?? 'Everyone';
 
-  const showExact = exact === 'denied' && !store.exactNoteSeen && people.some((p) => p.birthday);
+  const showExact = exact === 'denied' && !exactNoteSeen && people.some((p) => p.birthday);
+  const searchBar = searchable ? <SquadSearch value={query} onChange={setQuery} n={all.length} /> : null;
   const top = (
     <>
-      <FaceStrip faces={stripFaces(all, store.calls, today)} onHold={setHeld} />
-      {showExact ? <ExactNote /> : null}
-      {heroes.slice(0, MAX_HEROES).map((p) => <BirthdayHero key={p.id} p={p} today={today} />)}
-      {heroes.length > MAX_HEROES ? <T size={15} lh={20} color="sub">{`and ${heroes.length - MAX_HEROES} more`}</T> : null}
-      {ping ? <WhoToPing pick={ping} /> : null}
-      {talk}
-      {mapRow}
-      {kidRows}
-      {toolRows.length ? <Group rows={toolRows} /> : null}
-      <NextBirthday people={all} today={today} skip={heroes.slice(0, MAX_HEROES).map((h) => h.id)} />
+      {/* While searching, the cards above step aside so the results sit right under the bar. */}
+      {searching ? null : (
+        <>
+          <FaceStrip faces={faces} onHold={setHeld} />
+          {showExact ? <ExactNote /> : null}
+          {heroes.slice(0, MAX_HEROES).map((p) => <BirthdayHero key={p.id} p={p} today={today} />)}
+          {heroes.length > MAX_HEROES ? <T size={15} lh={20} color="sub">{`and ${heroes.length - MAX_HEROES} more`}</T> : null}
+          {ping ? <WhoToPing pick={ping} /> : null}
+          {talk}
+          {mapRow}
+          {kidRows}
+          {toolRows.length ? <Group rows={toolRows} /> : null}
+          <NextBirthday people={all} today={today} skip={heroes.slice(0, MAX_HEROES).map((h) => h.id)} />
+        </>
+      )}
+      {searchBar}
       {tabs.length ? <RelTabs tabs={tabs} value={on} onChange={setTab} /> : null}
-      {ghost.length ? <Section title="Don’t ghost them" /> : null}
-      {ghost.length ? (
-        <PersonRows rows={ghost.map(({ p, n }) => {
-          const sub = everyText(p.everyDays!);
-          // Says what is due, not just when: "Call today", not "Today".
-          const trail = n < 0 ? dueLabel(n) : `Call ${dueLabel(n).toLowerCase()}`;
-          return { p, sub, trail, frac: ringOf(p), chip: p.birthday ? bdayChip(p.birthday, today) : null, label: `${p.name}, ${sub.toLowerCase()}, ${trail.toLowerCase()}`, onLongPress: () => setHeld(p), action: { icon: 'check' as const, label: `Log a chat with ${firstName(p.name)}`, onPress: () => weSpoke(p) } };
-        })} />
-      ) : null}
-      <Section title={on === 'All' ? 'Everyone' : tabs.find((t) => t.key === on)?.label ?? 'Everyone'} />
     </>
   );
-  const everyoneRows = everyone.map((p) => ({ p, sub: p.rel, frac: ringOf(p), chip: p.birthday ? bdayChip(p.birthday, today) : null, label: `${p.name}, ${p.rel}`, onLongPress: () => setHeld(p) }));
 
-  if (wide && everyone.length <= VIRTUAL_FROM) {
-    const due = ghost.filter((x) => x.n <= 0).length;
+  /** The lists under the tabs: search hits, or Don’t ghost them then Everyone (A to Z headings on a big squad). */
+  const sections: ListSection[] = [];
+  if (searching) {
+    if (hits.length) sections.push({ key: 'hits', title: 'Results', kind: 'hit', data: hits });
+  } else {
+    if (ghost.length) {
+      const peek = big && ghost.length > GHOST_PEEK + 2;
+      const data = peek && !ghostOpen ? ghost.slice(0, GHOST_PEEK) : ghost;
+      sections.push({ key: 'ghost', title: 'Don’t ghost them', kind: 'ghost', data, ...(peek ? { more: { hidden: ghost.length - GHOST_PEEK, open: ghostOpen } } : {}) });
+    }
+    if (big) sections.push(...lettered(everyone, everyoneTitle));
+    else sections.push({ key: 'all', title: everyoneTitle, kind: 'all', data: everyone });
+  }
+  const noHits = searching && !hits.length ? <NoHits query={q} /> : null;
+  const toggleMore = () => setGhostOpen((v) => !v);
+
+  if (wide && !big) {
+    const due = ghost.filter((x) => x.due! <= 0).length;
     const stats = [{ n: String(all.length), of: all.length === 1 ? 'person' : 'people' }, ...(ghost.length ? [{ n: String(due), of: 'to call now' }] : []), ...(onMap && mapRow ? [{ n: String(onMap), of: 'on the map' }] : [])];
     const cols = ghost.length || bp !== 'wide' ? 2 : 3;
+    const everyoneRows = everyone.map((e) => rowSpec(e, 'all', actions));
     const split = Array.from({ length: cols }, (_, k) => everyoneRows.filter((_, i) => i % cols === k)).filter((g) => g.length);
-    const sectionTitle = on === 'All' ? 'Everyone' : tabs.find((t) => t.key === on)?.label ?? 'Everyone';
     const extras = [mapRow, kidRows, toolRows.length ? <Group rows={toolRows} /> : null, upcoming ? <NextBirthday people={all} today={today} skip={heroes.slice(0, MAX_HEROES).map((h) => h.id)} /> : null].filter(Boolean);
     return (
       <Screen tab="people" header={header}>
         <Bento>
-          <Cell span={3}><Tile pad={0} style={{ paddingHorizontal: 16, paddingVertical: 12 }}><FaceStrip faces={stripFaces(all, store.calls, today)} onHold={setHeld} /></Tile></Cell>
+          <Cell span={3}><Tile pad={0} style={{ paddingHorizontal: 16, paddingVertical: 12 }}><FaceStrip faces={faces} onHold={setHeld} /></Tile></Cell>
           {showExact ? <Cell span={3}><ExactNote /></Cell> : null}
           {heroes.slice(0, MAX_HEROES).map((p, i) => <Cell key={p.id} span={i === 0 ? 2 : 1}><BirthdayHero p={p} today={today} /></Cell>)}
           {heroes.length > MAX_HEROES ? <Cell span={3}><T size={15} lh={20} color="sub">{`and ${heroes.length - MAX_HEROES} more`}</T></Cell> : null}
@@ -306,69 +357,46 @@ export default function People() {
           {canTrack ? <Cell span={3}><View style={{ gap: 12 }}>{talk}</View></Cell> : null}
           <Cell span={1}><StatTile label="Your squad" bg={HERO.sky} stats={stats} /></Cell>
           {extras.map((e, i) => <Cell key={i} span={1}>{e}</Cell>)}
+          {searchBar ? <Cell span={3}>{searchBar}</Cell> : null}
           {tabs.length ? <Cell span={3}><RelTabs tabs={tabs} value={on} onChange={setTab} /></Cell> : null}
-          {ghost.length ? (
-            <Cell span={1}>
-              <View style={{ gap: 12 }}>
-                <Section title="Don’t ghost them" />
-                <PersonRows rows={ghost.map(({ p, n }) => {
-                  const sub = everyText(p.everyDays!);
-                  const trail = n < 0 ? dueLabel(n) : `Call ${dueLabel(n).toLowerCase()}`;
-                  return { p, sub, trail, frac: ringOf(p), chip: p.birthday ? bdayChip(p.birthday, today) : null, label: `${p.name}, ${sub.toLowerCase()}, ${trail.toLowerCase()}`, onLongPress: () => setHeld(p), action: { icon: 'check' as const, label: `Log a chat with ${firstName(p.name)}`, onPress: () => weSpoke(p) } };
-                })} />
-              </View>
-            </Cell>
-          ) : null}
-          <Cell span={ghost.length ? 2 : 3}>
-            <View style={{ gap: 12 }}>
-              <Section title={sectionTitle} />
-              <View style={{ flexDirection: 'row', gap: 18, alignItems: 'flex-start' }}>
-                {split.map((g, i) => <View key={i} style={{ flex: 1, minWidth: 0 }}><PersonRows rows={g} /></View>)}
-              </View>
-            </View>
-          </Cell>
+          {searching ? (
+            <Cell span={3}><View style={{ gap: 12 }}>{noHits ?? <PlainSections sections={sections} actions={actions} onMore={toggleMore} />}</View></Cell>
+          ) : (
+            <>
+              {ghost.length ? (
+                <Cell span={1}>
+                  <View style={{ gap: 12 }}>
+                    <Section title="Don’t ghost them" />
+                    <PersonRows rows={ghost.map((e) => rowSpec(e, 'ghost', actions))} />
+                  </View>
+                </Cell>
+              ) : null}
+              <Cell span={ghost.length ? 2 : 3}>
+                <View style={{ gap: 12 }}>
+                  <Section title={everyoneTitle} />
+                  <View style={{ flexDirection: 'row', gap: 18, alignItems: 'flex-start' }}>
+                    {split.map((g, i) => <View key={i} style={{ flex: 1, minWidth: 0 }}><PersonRows rows={g} /></View>)}
+                  </View>
+                </View>
+              </Cell>
+            </>
+          )}
         </Bento>
         {quick}
       </Screen>
     );
   }
 
-  // Past 30 people the Everyone list is virtualised (SQUAD-People-17).
-  if (everyone.length > VIRTUAL_FROM) {
-    return <><BigSquad header={header} top={top} rows={everyoneRows} />{quick}</>;
+  // Past 30 people the lists are virtualised (SQUAD-People-17): only the rows on screen mount.
+  if (big) {
+    return <><BigSquad header={header} top={top} sections={sections} actions={actions} onMore={toggleMore} footer={noHits} />{quick}</>;
   }
   return (
     <Screen tab="people" header={header}>
       {top}
-      <PersonRows rows={everyoneRows} />
+      <PlainSections sections={sections} actions={actions} onMore={toggleMore} />
+      {noHits}
       {quick}
-    </Screen>
-  );
-}
-
-/** Everyone as a `FlatList`: the card look is drawn per row, so only the rows on screen mount. */
-function BigSquad({ header, top, rows }: { header: React.ReactElement; top: React.ReactElement; rows: React.ComponentProps<typeof PersonRow>['row'][] }) {
-  const { c } = useTheme();
-  const insets = useSafeAreaInsets();
-  return (
-    <Screen tab="people" header={header} scroll={false} gap={0} style={{ paddingHorizontal: 0, paddingBottom: 0 }}>
-      <FlatList
-        data={rows}
-        keyExtractor={(r) => r.p.id}
-        initialNumToRender={8}
-        windowSize={5}
-        maxToRenderPerBatch={8}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        ListHeaderComponent={<View style={{ gap: 16, paddingHorizontal: 16, paddingBottom: 16 }}>{top}</View>}
-        renderItem={({ item, index }) => (
-          <View style={{ marginHorizontal: 16, paddingHorizontal: 16, backgroundColor: c.card, borderTopLeftRadius: index === 0 ? 22 : 0, borderTopRightRadius: index === 0 ? 22 : 0, borderBottomLeftRadius: index === rows.length - 1 ? 22 : 0, borderBottomRightRadius: index === rows.length - 1 ? 22 : 0, paddingTop: index === 0 ? 2 : 0, paddingBottom: index === rows.length - 1 ? 2 : 0 }}>
-            <PersonRow row={item} first={index === 0} index={index} />
-          </View>
-        )}
-        contentContainerStyle={{ paddingTop: 4, paddingBottom: 112 + insets.bottom }}
-        style={{ flex: 1 }}
-      />
     </Screen>
   );
 }

@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 
 import { LokinRing, type Ring } from '../../../modules/lokin-ring/src';
+import { path } from '../routes';
 import type { Ms } from '../time';
 import { expand } from './expand';
 import type { PingRequest } from './types';
@@ -17,9 +18,13 @@ export const isRingRequest = (r: Pick<PingRequest, 'channel'>): boolean => r.cha
 /** How far ahead rings are handed over. The plan is redone each time lokin opens. */
 const HORIZON_DAYS = 30;
 
-const urlOf = (to: string, params?: Record<string, string>): string => {
+/**
+ * The link the ring screen opens after you answer. It carries the route path, not the artboard name:
+ * tab roots have short paths (`Main` is `/`), and `lokin://Main` opened a screen that does not exist.
+ */
+export const urlOf = (to: string, params?: Record<string, string>): string => {
   const q = params ? new URLSearchParams(params).toString() : '';
-  return `lokin://${to}${q ? `?${q}` : ''}`;
+  return `lokin://${path(to).replace(/^\//, '')}${q ? `?${q}` : ''}`;
 };
 
 /** Every ring of these requests for the next 30 days (2 for every-few-minutes alarms), soonest first. */

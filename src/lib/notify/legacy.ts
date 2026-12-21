@@ -8,10 +8,9 @@ import { requestNotifyPermission } from './permissions';
 import { usePings } from './pings';
 
 /**
- * Deprecated entry points of the old `notify.ts`. Screens and features still
- * call them. They schedule outside the engine (no ledger, no quiet hours, no
- * Inbox backfill) until each feature registers a planner. `cancelAll` still
- * removes what they schedule, and the engine's budget counts it.
+ * Deprecated entry points of the old `notify.ts`. Nothing calls them any more: every feature
+ * registers a planner. They schedule outside the engine (no ledger, no quiet hours, no Inbox
+ * backfill), so the next reconcile cancels what they schedule as an orphan.
  */
 
 /** @deprecated Use `requestNotifyPermission`. */

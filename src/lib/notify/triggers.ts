@@ -103,7 +103,8 @@ export function toTriggers(reqs: readonly PingRequest[], ctx: TriggerCtx): OsTri
   const out: OsTrigger[] = [];
   const chain: Occurrence[] = [];
   for (const r of reqs) {
-    if (ctx.briefOn && digestOf(r)) continue;
+    // The Brief is what digest kinds fold into, so it always rings itself.
+    if (ctx.briefOn && digestOf(r) && r.kind !== 'brief') continue;
     try {
       const repeating = native(r, ctx, deviceTz);
       if (repeating) out.push(...repeating);

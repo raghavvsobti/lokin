@@ -189,15 +189,25 @@ describe('notify engine', () => {
     jest.useRealTimers();
   });
 
-  it('FOUND-Notify-18 notifications scheduled outside the engine count against the budget', async () => {
+  it('FOUND-Notify-18 orphans from older builds are cancelled, so the engine gets the whole budget', async () => {
     const os0 = Platform.OS; (Platform as { OS: string }).OS = 'android';
     try {
     for (let i = 0; i < 100; i += 1) os.scheduled.set(`legacy-${i}`, { identifier: `legacy-${i}`, content: {}, trigger: {} });
     plan(...Array.from({ length: 500 }, (_, i) => req({ key: `water:${i}`, when: { type: 'once', at: NOW + (i + 1) * MIN } })));
     const res = await reconcile();
+    expect([...os.scheduled.keys()].filter((k) => k.startsWith('legacy-'))).toEqual([]);
     expect(os.scheduled.size).toBe(450);
-    expect(res.dropped).toHaveLength(150);
+    expect(res.dropped).toHaveLength(50);
     } finally { (Platform as { OS: string }).OS = os0; }
+  });
+
+  it('FOUND-Notify-18 an orphan the OS will not cancel still counts against the budget', async () => {
+    for (let i = 0; i < 100; i += 1) os.scheduled.set(`legacy-${i}`, { identifier: `legacy-${i}`, content: {}, trigger: {} });
+    os.failCancel = (id) => id.startsWith('legacy-');
+    plan(...Array.from({ length: 500 }, (_, i) => req({ key: `water:${i}`, when: { type: 'once', at: NOW + (i + 1) * MIN } })));
+    const res = await reconcile();
+    expect([...os.scheduled.keys()].filter((k) => k.startsWith('lokin:'))).toHaveLength(350);
+    expect(res.dropped).toHaveLength(150);
   });
 
   it('FOUND-Notify-18 on iPhone only 60 fit, because iOS keeps 64 pending, and medicine and wishes stay', async () => {

@@ -142,14 +142,17 @@ export function planReminders(snap: Snap, at: Ms): PingRequest[] {
   return out;
 }
 
-/** The morning and night Brief, at the times chosen in Pings. */
+/**
+ * The morning and night Brief, at the times chosen in Pings. The Brief is what digest kinds fold into,
+ * so it is never a digest itself: marked as one, the engine dropped it whenever the Daily brief was on.
+ */
 export function planBrief(snap: Snap, _at: Ms): PingRequest[] {
   const p = snap.pings as PingsData | undefined;
   if (!p || !p.briefOn) return [];
   const out: PingRequest[] = [
-    { key: 'brief:today:morning', kind: 'brief', ownerId: 'today', when: { type: 'daily', min: p.briefMin }, title: 'Morning brief', body: 'Your day, in a minute', to: 'Brief', params: { part: 'morning' }, digest: true },
+    { key: 'brief:today:morning', kind: 'brief', ownerId: 'today', when: { type: 'daily', min: p.briefMin }, title: 'Morning brief', body: 'Your day, in a minute', to: 'Brief', params: { part: 'morning' } },
   ];
-  if (p.nightOn) out.push({ key: 'brief:today:night', kind: 'brief', ownerId: 'today', when: { type: 'daily', min: p.nightMin }, title: 'Night brief', body: 'How the day went', to: 'Brief', params: { part: 'night' }, digest: true });
+  if (p.nightOn) out.push({ key: 'brief:today:night', kind: 'brief', ownerId: 'today', when: { type: 'daily', min: p.nightMin }, title: 'Night brief', body: 'How the day went', to: 'Brief', params: { part: 'night' } });
   return out;
 }
 

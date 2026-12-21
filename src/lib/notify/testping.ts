@@ -6,7 +6,9 @@ import { readPermission } from './permissions';
 import { channelIdOf } from './triggers';
 
 export type TestPing = 'sent' | 'web' | 'permission' | 'failed';
-const ID = 'lokin:test-ping';
+/** Its own id. The engine never cancels it. */
+export const TEST_PING_ID = 'lokin:test-ping';
+const ID = TEST_PING_ID;
 
 /**
  * Schedule one ping a few seconds out, on the Reminders channel, outside the planner. It proves

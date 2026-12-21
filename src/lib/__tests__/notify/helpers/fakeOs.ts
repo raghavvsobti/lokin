@@ -7,6 +7,8 @@ export const os = {
   scheduleCalls: [] as Req[],
   cancelCalls: [] as string[],
   failSchedule: false,
+  /** Ids the OS refuses to cancel. */
+  failCancel: null as null | ((id: string) => boolean),
   permission: { status: 'granted', granted: true, canAskAgain: true } as { status: string; granted: boolean; canAskAgain: boolean },
   exactGranted: true,
   channels: [] as string[],
@@ -23,6 +25,7 @@ export function resetOs(): void {
   os.scheduleCalls.length = 0;
   os.cancelCalls.length = 0;
   os.failSchedule = false;
+  os.failCancel = null;
   os.permission = { status: 'granted', granted: true, canAskAgain: true };
   os.exactGranted = true;
   os.channels.length = 0;
@@ -41,6 +44,7 @@ export const notificationsMock = {
     return r.identifier;
   }),
   cancelScheduledNotificationAsync: jest.fn(async (id: string) => {
+    if (os.failCancel?.(id)) throw new Error('cancel refused');
     os.cancelCalls.push(id);
     os.scheduled.delete(id);
   }),

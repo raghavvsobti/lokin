@@ -65,7 +65,7 @@ export const FEATURES: readonly Feature[] = [
   { id: 'Goals', area: 'learn', icon: 'flag', name: 'Big W’s', line: 'Goals with progress.', words: 'goals wins' },
   { id: 'Reading', area: 'learn', icon: 'learn', name: 'Reading era', line: 'The books you are on.', words: 'books' },
   { id: 'Grow', area: 'learn', icon: 'grow', name: 'Level up', line: 'Skills you are building.', words: 'skills learn' },
-  { id: 'ScreenTime', area: 'learn', icon: 'laptop', name: 'Screen time', line: 'Minutes per app, with limits.', words: 'phone usage apps' },
+  { id: 'ScreenTime', area: 'learn', icon: 'laptop', name: 'Screen time', line: 'Minutes per app, with limits. Scroll lock for Reels and Shorts.', words: 'phone usage apps scroll lock reels shorts limit doomscroll' },
   { id: 'Report', area: 'learn', icon: 'chart', name: 'The recap', line: 'Your week and month in one page.', words: 'report weekly stats' },
 
   { id: 'Gadgets', area: 'stuff', icon: 'laptop', name: 'Tech flex', line: 'Gadgets, bills and warranties.', words: 'warranty bills tech' },

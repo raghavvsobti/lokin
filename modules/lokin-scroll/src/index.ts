@@ -1,0 +1,15 @@
+import { requireOptionalNativeModule } from 'expo-modules-core';
+
+type Native = {
+  /** True once "lokin Scroll lock" is switched on in Settings, Accessibility. */
+  isOn(): boolean;
+  /** The settings as JSON: `{ on, limit, counter, apps: [{ pkg, name, ids }] }`. The service picks them up at once. */
+  setConfig(json: string): void;
+  /** Counts as JSON: `{ day, days: { [day]: { [pkg]: count } } }`. */
+  read(): string;
+  openAccessibility(): Promise<boolean>;
+  openAppInfo(): Promise<boolean>;
+};
+
+/** Null on web, on iPhone, in tests and in any build from before Scroll lock. */
+export const LokinScroll = requireOptionalNativeModule<Native>('LokinScroll');

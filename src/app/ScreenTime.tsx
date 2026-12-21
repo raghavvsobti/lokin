@@ -4,6 +4,7 @@ import { ActivityIndicator, Platform, View } from 'react-native';
 import { compareLine, dueAlerts, limitStatus, summarize, type AppUse, type Summary } from '@/features/screentime/logic';
 import { canRead, hasAccess, onReturn, openAccess, readDay } from '@/features/screentime/phone';
 import { hm, useScreenTime } from '@/features/screentime/store';
+import { ScrollLockCard } from '@/features/scrolllock/ScrollLockCard';
 import { inboxAdd } from '@/lib/inbox';
 import { live } from '@/lib/record';
 import { addDays, dayKey, now } from '@/lib/time';
@@ -92,8 +93,10 @@ export default function ScreenTime() {
           { key: 'a', lead: 'clock', title: 'Today so far', sub: 'Total time on your phone, and how it compares with yesterday.' },
           { key: 'b', lead: 'chart', title: 'Where it went', sub: 'Apps and kinds, biggest first. Video, Social, Games and the rest.' },
           { key: 'c', lead: 'bell', title: 'Limits', sub: 'Pick an app and a number of minutes. lokin tells you when you pass it. It never blocks anything.' },
+          { key: 'e', lead: 'lock', title: 'Scroll lock', sub: 'A daily limit on Reels and Shorts, with the count on screen while you scroll. At the limit they close until tomorrow.' },
           { key: 'd', lead: 'lock', title: 'Stays on the phone', sub: 'Needs Usage access, which you turn on once. Nothing is uploaded.' },
         ]} />}
+        {Platform.OS === 'android' ? <ScrollLockCard /> : null}
       </Screen>
     );
   }
@@ -115,6 +118,7 @@ export default function ScreenTime() {
           <Btn label="Turn on Usage access" onPress={() => void openAccess()} style={{ marginTop: 16 }} />
         </Card>
         <Note>This stays on your phone. lokin sees app names and minutes, never what you do inside them.</Note>
+        <ScrollLockCard />
       </Screen>
     );
   }
@@ -139,6 +143,8 @@ export default function ScreenTime() {
           </>
         )}
       </View>
+
+      <ScrollLockCard />
 
       {state === 'ready' && today.apps.length ? (
         <>

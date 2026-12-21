@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="lokin_scroll_label">lokin Scroll lock</string>
+  <string name="lokin_scroll_description">Counts the Reels and Shorts you scroll and closes them at the daily limit you set in lokin. It only watches the apps you picked, only looks for the Reels or Shorts player, reads no text, and nothing leaves this phone.</string>
+</resources>

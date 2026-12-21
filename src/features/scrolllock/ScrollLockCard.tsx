@@ -1,0 +1,137 @@
+import { useCallback, useEffect, useState } from 'react';
+import { AppState, View } from 'react-native';
+
+import { dayKey } from '@/lib/time';
+import { HERO, useTheme } from '@/theme';
+import { Btn, Card, Field, Pills, Sheet, T, Toggles, Track } from '@/ui';
+
+import { FEEDS, LIMITS, parseLimit, split, standing, type Counts } from './logic';
+import { canLock, counts, openAccessibility, openAppInfo, push, serviceOn } from './phone';
+import { useScrollLock } from './store';
+
+const STEPS = [
+  'Tap "Open Accessibility" below.',
+  'Find "lokin Scroll lock" under Installed apps (or Downloaded apps).',
+  'Switch it on and allow it.',
+  'Come back here.',
+];
+
+/**
+ * Scroll lock on the Screen time page: today's Reels and Shorts against the daily limit, the
+ * switch, and the settings. Android only, and only in a build that carries the lokin-scroll
+ * module: an older build shows what it is and says a newer app is needed.
+ */
+export function ScrollLockCard() {
+  const { c } = useTheme();
+  const s = useScrollLock();
+  const able = canLock();
+  const [granted, setGranted] = useState(() => serviceOn());
+  const [data, setData] = useState<Counts>(() => counts(dayKey()));
+  const [open, setOpen] = useState(false);
+  const [custom, setCustom] = useState('');
+
+  const refresh = useCallback(() => {
+    setGranted(serviceOn());
+    setData(counts(dayKey()));
+  }, []);
+  // Back from the phone's settings, or back from scrolling: the numbers have moved.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') refresh(); });
+    return () => sub.remove();
+  }, [refresh]);
+
+  if (!able) {
+    return (
+      <Card>
+        <T size={20} lh={26} w={700} title accessibilityRole="header">Scroll lock</T>
+        <T size={15} lh={21} color="sub" style={{ marginTop: 6 }}>A daily limit on Reels and Shorts, with the count on screen while you scroll. It needs the newest lokin for Android. Install the latest build to turn it on.</T>
+      </Card>
+    );
+  }
+
+  const st = standing(data.today.total, s.limit);
+  const parts = split(data.today.byFeed);
+  const live = s.on && granted;
+  const peak = Math.max(s.limit, ...data.week.map((d) => d.total), 1);
+  const typed = parseLimit(custom);
+  const preset = (LIMITS as readonly number[]).includes(s.limit) ? String(s.limit) : '';
+
+  const turnOn = () => {
+    s.setOn(true);
+    push({ ...useScrollLock.getState(), on: true });
+    refresh();
+  };
+
+  return (
+    <>
+      <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T size={20} lh={26} w={700} title accessibilityRole="header">Scroll lock</T>
+            <T size={15} lh={20} color="sub">{live ? 'Reels and Shorts, counted and capped.' : s.on ? 'Switched on here. One phone setting to go.' : 'A daily limit on Reels and Shorts.'}</T>
+          </View>
+          {live ? <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: HERO.mint }}><T size={13} lh={17} w={700} color="#17140f">On</T></View> : null}
+        </View>
+
+        {live ? (
+          <View testID="scroll-today" style={{ marginTop: 14 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+              <T size={40} lh={44} w={800} title>{String(st.used)}</T>
+              <T size={17} lh={22} color="sub">{`of ${s.limit} today`}</T>
+            </View>
+            <View style={{ marginTop: 8 }}><Track pct={Math.min(100, (st.used / s.limit) * 100)} color={st.spent ? c.danger : undefined} h={8} /></View>
+            <T size={15} lh={20} w={600} color={st.spent ? 'danger' : 'ink'} style={{ marginTop: 8 }}>{st.line}</T>
+            {parts ? <T size={14} lh={19} color="sub" style={{ marginTop: 2 }}>{parts}</T> : null}
+            <View accessibilityLabel={`The last 7 days: ${data.week.map((d) => d.total).join(', ')}`} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, height: 56, marginTop: 14 }}>
+              {data.week.map((d) => (
+                <View key={d.day} style={{ flex: 1, height: Math.max(4, Math.round((d.total / peak) * 56)), borderRadius: 4, backgroundColor: d.total > s.limit ? c.danger : d.day === data.today.day ? c.ink : c.line }} />
+              ))}
+            </View>
+            <T size={13} lh={18} color="sub" style={{ marginTop: 4 }}>Last 7 days. Today is the dark bar.</T>
+          </View>
+        ) : null}
+
+        {s.on && !granted ? (
+          <View testID="scroll-setup" style={{ marginTop: 14, gap: 8 }}>
+            {STEPS.map((t, i) => (
+              <View key={t} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+                <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}><T size={13} lh={17} w={700} color={c.onink}>{String(i + 1)}</T></View>
+                <T size={15} lh={21} style={{ flex: 1 }}>{t}</T>
+              </View>
+            ))}
+            <T size={14} lh={19} color="sub" style={{ marginTop: 4 }}>If the switch is greyed out with "Restricted setting": open App info, tap the three dots at the top right, and choose "Allow restricted settings". Then try again.</T>
+          </View>
+        ) : null}
+
+        <View style={{ gap: 8, marginTop: 14 }}>
+          {!s.on ? <Btn label="Turn on Scroll lock" onPress={turnOn} /> : null}
+          {s.on && !granted ? <Btn label="Open Accessibility" onPress={() => void openAccessibility()} /> : null}
+          {s.on && !granted ? <Btn kind="s" label="Open App info" onPress={() => void openAppInfo()} /> : null}
+          {s.on ? <Btn kind="s" label={`Limit and settings: ${s.limit} a day`} onPress={() => { setCustom(''); setOpen(true); }} /> : null}
+        </View>
+        <T size={13} lh={18} color="sub" style={{ marginTop: 10 }}>It only looks for the Reels or Shorts player in the apps you pick. It reads no text and nothing leaves this phone.</T>
+      </Card>
+
+      <Sheet open={open} onClose={() => setOpen(false)} title="Scroll lock">
+        <T w={600}>Reels and Shorts a day</T>
+        <Pills wrap options={LIMITS.map(String)} value={preset} onChange={(v) => { s.setLimit(Number(v)); setCustom(''); }} />
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          <View style={{ flex: 1, minHeight: 48, borderRadius: 14, backgroundColor: c.fill, paddingHorizontal: 14, justifyContent: 'center' }}>
+            <Field value={custom} onChangeText={setCustom} placeholder={preset ? 'Or your own number' : `Now ${s.limit}. Type another`} accessibilityLabel="Your own limit" keyboardType="number-pad" />
+          </View>
+          <Btn kind="s" label="Set" disabled={typed === null} onPress={() => { if (typed !== null) { s.setLimit(typed); setCustom(''); } }} />
+        </View>
+        {custom.trim() && typed === null ? <T size={14} lh={19} color="danger">A whole number from 1 to 500.</T> : null}
+        <T size={14} lh={19} color="sub">Each new video counts one, across every app below. At the limit the player is covered until tomorrow. The rest of the app still works.</T>
+
+        <T w={600} style={{ marginTop: 6 }}>Count these</T>
+        <Toggles rows={FEEDS.map((f) => ({ title: f.label, on: s.feeds[f.key] !== false, onChange: (v: boolean) => s.setFeed(f.key, v) }))} />
+
+        <Toggles rows={[
+          { title: 'Show the count while I scroll', sub: 'A small number at the top of every Reel and Short.', on: s.counter, onChange: s.setCounter },
+          { title: 'Scroll lock', sub: 'Off stops the counting and the limit.', on: s.on, onChange: (v: boolean) => { s.setOn(v); if (!v) setOpen(false); } },
+        ]} />
+      </Sheet>
+    </>
+  );
+}

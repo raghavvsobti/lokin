@@ -1,0 +1,101 @@
+import { fireEvent } from '@testing-library/react-native';
+
+import { ScrollLockCard } from '@/features/scrolllock/ScrollLockCard';
+import { empty, useScrollLock } from '@/features/scrolllock/store';
+
+import { act, renderScreen, screen } from '../render';
+
+const mockPhone = { can: true, granted: false, json: '' as string, pushed: [] as unknown[], opened: [] as string[] };
+jest.mock('@/features/scrolllock/phone', () => {
+  const logic = jest.requireActual('@/features/scrolllock/logic');
+  return {
+    canLock: () => mockPhone.can,
+    serviceOn: () => mockPhone.granted,
+    counts: (day: string) => logic.readCounts(mockPhone.json, day),
+    push: (s: unknown) => { mockPhone.pushed.push(s); },
+    openAccessibility: async () => { mockPhone.opened.push('accessibility'); },
+    openAppInfo: async () => { mockPhone.opened.push('info'); },
+    startScrollLock: () => undefined,
+  };
+});
+
+const IG = 'com.instagram.android';
+const YT = 'com.google.android.youtube';
+const today = () => new Date().toLocaleDateString('en-CA');
+const counted = (ig: number, yt: number) => JSON.stringify({ day: today(), days: { [today()]: { [IG]: ig, [YT]: yt } } });
+
+beforeEach(() => {
+  useScrollLock.setState(empty());
+  Object.assign(mockPhone, { can: true, granted: false, json: '', pushed: [], opened: [] });
+});
+
+describe('SCROLL-Card scroll lock on the Screen time page', () => {
+  it('SCROLL-Card-01 a build without the module says a newer app is needed and offers nothing to press', async () => {
+    mockPhone.can = false;
+    await renderScreen(<ScrollLockCard />);
+    expect(screen.getByText(/needs the newest lokin for Android/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Turn on Scroll lock' })).toBeNull();
+  });
+
+  it('SCROLL-Card-02 turning it on saves it, tells the service, and walks through the one phone setting', async () => {
+    await renderScreen(<ScrollLockCard />);
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Turn on Scroll lock' })); });
+    expect(useScrollLock.getState().on).toBe(true);
+    expect(mockPhone.pushed[0]).toEqual(expect.objectContaining({ on: true, limit: 30 }));
+    expect(screen.getByTestId('scroll-setup')).toBeTruthy();
+    expect(screen.getByText(/Allow restricted settings/)).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Open Accessibility' })); });
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Open App info' })); });
+    expect(mockPhone.opened).toEqual(['accessibility', 'info']);
+    expect(screen.queryByTestId('scroll-today')).toBeNull();
+  });
+
+  it('SCROLL-Card-03 once the phone setting is on it shows today against the limit and where it went', async () => {
+    useScrollLock.setState({ ...empty(), on: true });
+    mockPhone.granted = true;
+    mockPhone.json = counted(12, 5);
+    await renderScreen(<ScrollLockCard />);
+    expect(screen.getByText('17')).toBeTruthy();
+    expect(screen.getByText('of 30 today')).toBeTruthy();
+    expect(screen.getByText('13 left today')).toBeTruthy();
+    expect(screen.getByText('12 Reels, 5 Shorts')).toBeTruthy();
+    expect(screen.queryByTestId('scroll-setup')).toBeNull();
+  });
+
+  it('SCROLL-Card-04 a spent day says so and never shows more than the limit', async () => {
+    useScrollLock.setState({ ...empty(), on: true, limit: 20 });
+    mockPhone.granted = true;
+    mockPhone.json = counted(15, 9);
+    await renderScreen(<ScrollLockCard />);
+    expect(screen.getByText('20')).toBeTruthy();
+    expect(screen.getByText('Spent for today. Opens again tomorrow.')).toBeTruthy();
+  });
+
+  it('SCROLL-Card-05 the limit can be a preset or a typed number, and a bad number is refused', async () => {
+    useScrollLock.setState({ ...empty(), on: true });
+    mockPhone.granted = true;
+    await renderScreen(<ScrollLockCard />);
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Limit and settings: 30 a day' })); });
+    await act(async () => { fireEvent.press(screen.getByText('50')); });
+    expect(useScrollLock.getState().limit).toBe(50);
+    await act(async () => { fireEvent.changeText(screen.getByLabelText('Your own limit'), '0'); });
+    expect(screen.getByText('A whole number from 1 to 500.')).toBeTruthy();
+    await act(async () => { fireEvent.changeText(screen.getByLabelText('Your own limit'), '45'); });
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Set' })); });
+    expect(useScrollLock.getState().limit).toBe(45);
+  });
+
+  it('SCROLL-Card-06 feeds, the on-screen count and the lock itself each have a switch', async () => {
+    useScrollLock.setState({ ...empty(), on: true });
+    mockPhone.granted = true;
+    await renderScreen(<ScrollLockCard />);
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Limit and settings: 30 a day' })); });
+    await act(async () => { fireEvent.press(screen.getByText('YouTube Shorts')); });
+    expect(useScrollLock.getState().feeds.youtube).toBe(false);
+    await act(async () => { fireEvent.press(screen.getByText('Show the count while I scroll')); });
+    expect(useScrollLock.getState().counter).toBe(false);
+    await act(async () => { fireEvent.press(screen.getByText('Off stops the counting and the limit.')); });
+    expect(useScrollLock.getState().on).toBe(false);
+    expect(screen.getByRole('button', { name: 'Turn on Scroll lock' })).toBeTruthy();
+  });
+});

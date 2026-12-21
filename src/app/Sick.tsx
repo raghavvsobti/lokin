@@ -1,6 +1,6 @@
 import * as Router from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ElementRef } from 'react';
-import { AccessibilityInfo, findNodeHandle, Linking, Pressable, View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Pressable, View } from 'react-native';
 
 import { dialNumber } from '@/features/glow/emergency';
 import { useGlow, type Illness, type Symptom } from '@/features/glow/store';
@@ -14,6 +14,7 @@ import { go } from '@/lib/routes';
 import { dayKey, minOf, useNow } from '@/lib/time';
 import { useTheme } from '@/theme';
 import { Btn, Card, ConfirmSheet, H2, Header, Note, Screen, Seg, T, TextBtn, Toggles, toast } from '@/ui';
+import { openUrl } from '@/lib/open-url';
 
 /** Artboard: design/screens/Sick.dc.html. Safety rules HS-1 to HS-8 in docs/specs/glow.md bind this screen. */
 
@@ -70,7 +71,7 @@ export default function Sick() {
     toast('Sick log started. Rest up.');
     setModeAsk(true);
   };
-  const call = () => { Linking.openURL(`tel:${number}`).catch(() => toast(`Could not open the dialer. Dial ${number}.`)); };
+  const call = () => { openUrl(`tel:${number}`).catch(() => toast(`Could not open the dialer. Dial ${number}.`)); };
 
   return (
     <Screen tab="health" gap={16}

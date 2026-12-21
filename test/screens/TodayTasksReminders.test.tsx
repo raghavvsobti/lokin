@@ -56,7 +56,7 @@ describe('Reminders (Tasks screen)', () => {
     add({ title: 'Call Asha', source: 'squad' });
     await renderScreen(<Tasks />);
     await fireEvent.press(screen.getByText('From Squad'));
-    expect(router.router.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/Squad' }));
+    expect(router.router.navigate).toHaveBeenCalledWith('/squad');
   });
 
   it('TODAY-Tasks-13 at font scale 2 a long date wraps beside a title that is free to wrap', async () => {

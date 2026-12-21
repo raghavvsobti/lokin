@@ -1,7 +1,7 @@
 import '@/features/squad/selectors';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { metaLine } from '@/features/memories/logic';
 import { liveMemories, useMemories } from '@/features/memories/store';
@@ -22,6 +22,7 @@ import { go } from '@/lib/routes';
 import { addDays, atMin, dayKey, now as clockNow, useDayKey } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
 import { Btn, Card, Check, Checks, ConfirmSheet, DateField, Field, Group, Header, Hero, Icon, IconBtn, NavBtn, Screen, Section, Sheet, T, toast, type IconName } from '@/ui';
+import { openUrl } from '@/lib/open-url';
 
 /** Artboard: design/screens/Person.dc.html */
 
@@ -96,7 +97,7 @@ export default function Person() {
       const r = await openBotim(p.phone ?? '');
       toast(r === 'opened' ? 'Number copied. Paste it in Botim.' : 'Botim is not on this phone.');
     } else if (w.key === 'whatsapp') await openWhatsApp('', p.phone);
-    else if (w.url) await Linking.openURL(w.url);
+    else if (w.url) await openUrl(w.url).catch(() => toast('Could not open the dialer.'));
   };
 
   const callDay = (at: number) => relDay(dayKey(at), today);
@@ -160,7 +161,7 @@ export default function Person() {
       {ways.length || p.insta ? (
         <Group rows={[
           ...(ways.length ? [{ lead: ic('call'), title: 'WhatsApp', sub: 'Open your chat', onPress: () => void openWhatsApp('', p.phone) }] : []),
-          ...(p.insta ? [{ lead: ic('heart'), title: 'Instagram', sub: `@${p.insta}`, onPress: () => void Linking.openURL(instaUrl(p.insta!)) }] : []),
+          ...(p.insta ? [{ lead: ic('heart'), title: 'Instagram', sub: `@${p.insta}`, onPress: () => void openUrl(instaUrl(p.insta!)).catch(() => undefined) }] : []),
         ]} />
       ) : null}
       <Group rows={[

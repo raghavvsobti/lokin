@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import '@/features/squad/selectors';
 import '@/features/kids/selectors';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Linking, Pressable, ScrollView, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, View } from 'react-native';
 
 import { birthdayWhen, daysSinceCall, daysUntil, dueIn, dueLabel, firstName, fmtDM, heroPeople, lastSpokeLabel, openWhatsApp, rewrite, wishOf, wishYear } from '@/features/squad/logic';
 import { openBotim } from '@/features/squad/apps';
@@ -28,6 +28,7 @@ import { NextBirthday, upcomingBirthdays } from '@/features/squad/NextBirthday';
 import { canTrack } from '@/features/squad/talk';
 import { Suggestions, TrackSheet, useTrackRow } from '@/features/squad/TalkParts';
 import { Btn, Card, EmptyState, Field, Group, Hero, Icon, IconBtn, Screen, Section, Sheet, T, TabHeader, toast } from '@/ui';
+import { openUrl } from '@/lib/open-url';
 
 /** Artboard: design/screens/People.dc.html (Squad tab root). */
 
@@ -129,7 +130,7 @@ function WhoToPing({ pick }: { pick: PingPick }) {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
           {ways.length ? [
             chip('WhatsApp', 'Opens your chat', () => void openWhatsApp('', p.phone)),
-            chip('Call', 'Uses your SIM', () => void Linking.openURL(ways[0]!.url!)),
+            chip('Call', 'Uses your SIM', () => void openUrl(ways[0]!.url!).catch(() => toast('Could not open the dialer.'))),
             chip('Botim', 'Opens Botim, number copied', () => void botim()),
           ] : <Btn label="Add their number" onPress={() => go('PersonAdd', { id: p.id, open: 'phone' })} style={{ flex: 1 }} />}
         </View>
@@ -181,7 +182,7 @@ function QuickSheet({ p, since, onClose }: { p: Person | null; since: number | n
           {has ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               <Btn label="WhatsApp" onPress={run(() => void openWhatsApp('', p.phone))} style={{ flexGrow: 1 }} />
-              <Btn label="Call" kind="s" onPress={run(() => { const u = callWays(p.phone)[0]?.url; if (u) void Linking.openURL(u); })} style={{ flexGrow: 1 }} />
+              <Btn label="Call" kind="s" onPress={run(() => { const u = callWays(p.phone)[0]?.url; if (u) void openUrl(u).catch(() => toast('Could not open the dialer.')); })} style={{ flexGrow: 1 }} />
               <Btn label="Botim" kind="s" onPress={run(() => void openBotim(p.phone ?? '').then((r) => toast(r === 'opened' ? 'Number copied. Paste it in Botim.' : 'Botim is not on this phone.')))} style={{ flexGrow: 1 }} />
             </View>
           ) : <Btn label="Add their number" onPress={run(() => go('PersonAdd', { id: p.id, open: 'phone' }))} />}

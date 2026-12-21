@@ -4,6 +4,7 @@ import { addDays, atMin, dayKey, deviceTz, diffDays, minOf, yearlyDay, type Day,
 import { live } from '@/lib/record';
 import { plural } from '@/lib/format';
 import type { Birthday, CallLog, DayMonth, Person, ShareSpan } from './store';
+import { openUrl } from '@/lib/open-url';
 
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const;
 
@@ -211,7 +212,7 @@ export async function openWhatsApp(text: string, phone?: string): Promise<'app' 
 }
 
 export async function call(phone: string): Promise<void> {
-  await Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`);
+  await openUrl(`tel:${phone.replace(/[^\d+]/g, '')}`);
 }
 
 export const SPAN_LABEL: Record<ShareSpan, string> = { '15 min': '15 min', '1 hour': '1 hour', '8 hours': '8 hours' };

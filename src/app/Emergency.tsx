@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useSecureScreen } from '@/features/security/secureScreen';
 import { useRef, useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { cleanPhone, dialNumber, dialString, followsCountry, hasNumber, regionName, validNumber } from '@/features/glow/emergency';
 import { RowsCard } from '@/features/glow/parts';
@@ -13,6 +13,7 @@ import { useNow } from '@/lib/time';
 import { useTheme } from '@/theme';
 import { Btn, ConfirmSheet, Field, Header, Icon, Note, Screen, Section, Sheet, T, Nudge, refuse, type NudgeRef } from '@/ui';
 import { rowMain, rowWrap } from '@/features/fx/rowfit';
+import { openUrl } from '@/lib/open-url';
 
 /** Artboard: design/screens/Emergency.dc.html. `?ro=1` is the read only card shown on the lock screen. */
 
@@ -81,7 +82,7 @@ export default function Emergency() {
     else if (edit.kind === 'contact') save({ contacts: { ...card.contacts, [edit.key]: { name: edit.name.trim(), phone: edit.phone.trim() } } });
     close();
   };
-  const dial = (n: string) => { Linking.openURL(`tel:${n}`).catch(() => {}); };
+  const dial = (n: string) => { openUrl(`tel:${n}`).catch(() => {}); };
 
   const rowFor = (k: ContactKey, title: string, i: number) => {
     const p: Contact = card.contacts[k];

@@ -1,6 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useState } from 'react';
-import { Linking, Platform, Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 
 import { dialString, MIRROR_KEY, type CardMirror } from '@/features/glow/emergency';
 import { useSecureScreen } from '@/features/security/secureScreen';
@@ -8,6 +8,7 @@ import { telUrl } from '@/features/security/safeUrl';
 import { useSettings } from '@/lib/settings';
 import { HERO, useTheme } from '@/theme';
 import { T } from '@/ui';
+import { openUrl } from '@/lib/open-url';
 
 /** Read the card the Emergency screen mirrors to the secure store. Null when there is none. */
 export async function readMirror(): Promise<CardMirror | null> {
@@ -22,7 +23,7 @@ export async function readMirror(): Promise<CardMirror | null> {
 /** Dial through the allow-list: digits and a plus only. */
 const dial = (n: string) => {
   const u = telUrl(n);
-  if (u) void Linking.openURL(u).catch(() => undefined);
+  if (u) void openUrl(u).catch(() => undefined);
 };
 
 const line = (label: string, v: string) => (v.trim() ? <T key={label} lh={22}><T w={600}>{label}: </T>{v}</T> : null);

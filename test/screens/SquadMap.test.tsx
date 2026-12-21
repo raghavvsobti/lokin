@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { Share } from 'react-native';
 
 import Map from '@/app/Map';
@@ -36,7 +37,12 @@ jest.mock('@/features/places/LiveMap', () => {
 
 const geo = jest.requireMock('@/features/places/geo') as Record<string, jest.Mock>;
 const SPOT = { lat: 25.2048, lng: 55.2708 };
-const drop = async (zoom = 16) => { await act(async () => { api!.onMoveStart(); }); await act(async () => { api!.onSettle(SPOT, zoom, true); }); };
+/** Come down to the streets and take the pin out. It is not out until asked for. */
+const pinOut = async () => {
+  await act(async () => { api!.onMode!('streets'); });
+  await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Drop a pin' })); });
+};
+const drop = async (zoom = 16) => { await pinOut(); await act(async () => { api!.onMoveStart(); }); await act(async () => { api!.onSettle(SPOT, zoom, true); }); };
 
 beforeEach(async () => {
   await registry.whenHydrated();
@@ -51,12 +57,28 @@ beforeEach(async () => {
 });
 
 describe('Map, the live part', () => {
-  it('SQUAD-Map-50 opening the map asks for nothing and the save buttons wait for a pin', async () => {
+  it('SQUAD-Map-50 opening the map asks for nothing, shows no pin, and saving starts by dropping one', async () => {
     await renderScreen(<Map />);
     expect(geo.askLocation).not.toHaveBeenCalled();
-    expect(screen.getByText('Zoom in to pick a spot')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Save as Home' }).props.accessibilityState?.disabled).toBe(true);
+    expect(screen.getByText('Nobody on the map yet')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save as Home' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Drop a pin to save a spot' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Find me' })).toBeTruthy();
+  });
+
+  it('SQUAD-Map-84 the pin only comes out when asked for, names nothing until then, and goes away again', async () => {
+    usePlaces.setState({ ...empty(), last: { ...SPOT, zoom: 15 } });
+    await renderScreen(<Map />);
+    expect(screen.queryByTestId('center-pin', { includeHiddenElements: true })).toBeNull();
+    await act(async () => { api!.onSettle(SPOT, 16, true); });
+    expect(geo.addressOf).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Drop a pin' })); });
+    expect(screen.getByTestId('center-pin', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText('Al Wasl Road, Jumeirah')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Save as Home' }).props.accessibilityState?.disabled).toBe(false);
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Put the pin away' })); });
+    expect(screen.queryByTestId('center-pin', { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByText('Al Wasl Road, Jumeirah')).toBeNull();
   });
 
   it('SQUAD-Map-80 a first visit opens on the whole Earth: no pin to drop, no Earth button to press', async () => {
@@ -67,7 +89,7 @@ describe('Map, the live part', () => {
 
   it('SQUAD-Map-81 down on the streets the pin is back and the Earth button pulls all the way out', async () => {
     await renderScreen(<Map />);
-    await act(async () => { api!.onMode!('streets'); });
+    await pinOut();
     expect(screen.getByTestId('center-pin', { includeHiddenElements: true })).toBeTruthy();
     await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'See the whole Earth' })); });
     expect(earthed).toBe(1);
@@ -78,7 +100,7 @@ describe('Map, the live part', () => {
   it('SQUAD-Map-82 a visit that left off in a city opens back on its streets', async () => {
     usePlaces.setState({ ...empty(), last: { ...SPOT, zoom: 15 } });
     await renderScreen(<Map />);
-    expect(screen.getByTestId('center-pin', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Drop a pin' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'See the whole Earth' })).toBeTruthy();
   });
 
@@ -103,6 +125,7 @@ describe('Map, the live part', () => {
   it('SQUAD-Map-53 dragging lifts the pin, letting go names the address, dragging stops following', async () => {
     await renderScreen(<Map />);
     await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Find me' })); });
+    await pinOut();
     await act(async () => { api!.onMoveStart(); });
     expect(screen.getByText('Let go to drop the pin')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Find me' })).toBeTruthy();
@@ -152,8 +175,8 @@ describe('Map, the live part', () => {
 
   it('SQUAD-Map-58 a search with no match says so and leaves the map alone', async () => {
     await renderScreen(<Map />);
-    await act(async () => { fireEvent.changeText(screen.getByLabelText('Search a place'), 'zzzz'); });
-    await act(async () => { fireEvent(screen.getByLabelText('Search a place'), 'submitEditing'); });
+    await act(async () => { fireEvent.changeText(screen.getByLabelText('Search people or places'), 'zzzz'); });
+    await act(async () => { fireEvent(screen.getByLabelText('Search people or places'), 'submitEditing'); });
     expect(geo.findPlace).toHaveBeenCalledWith('zzzz');
     expect(flown).toEqual([]);
   });
@@ -202,7 +225,7 @@ describe('Map, the live part', () => {
       await renderScreen(<Map />);
       expect(api!.friends.map((f) => f.label)).toEqual(['Rohan & 10 more', 'Maya']);
       await act(async () => { api!.onPickFriend(rohan.id); });
-      expect(flown[0]).toEqual([expect.objectContaining(DUBAI), 11]);
+      expect(flown[0]).toEqual([{ lat: expect.closeTo(DUBAI.lat - 0.0149, 3), lng: DUBAI.lng }, 12.5]);
       expect(api!.selectedId).toBe(rohan.id);
       expect(screen.getByTestId('crowd-card')).toBeTruthy();
       expect(screen.getByText('11 people in Dubai')).toBeTruthy();
@@ -210,8 +233,33 @@ describe('Map, the live part', () => {
       // Picking one of them from the list opens that person's own card.
       await act(async () => { fireEvent.press(within(screen.getByTestId('crowd-card')).getByText('Friend3 Kumar')); });
       expect(api!.selectedId).toBe('p3');
+      // A name goes deeper than the bubble did: down among the buildings.
+      expect(flown[1]).toEqual([{ lat: expect.closeTo(DUBAI.lat - 0.0048, 3), lng: DUBAI.lng }, 15]);
       expect(screen.getByTestId('friend-card')).toBeTruthy();
       expect(screen.queryByTestId('crowd-card')).toBeNull();
+    });
+
+    it('SQUAD-Map-85 typing a name lists matching people: one on the map flies to them, one without a city opens their profile', async () => {
+      const rohan = ROHAN();
+      const noCity = { ...rohan, id: 'rk', name: 'Rohit Kapoor', city: undefined };
+      const other = { ...rohan, id: 'maya', name: 'Maya Shah' };
+      useSquad.setState({ people: [rohan, noCity, other] as never });
+      usePlaces.setState({ geo: { [geoKey(rohan.id, 'Dubai')]: DUBAI, [geoKey('maya', 'Dubai')]: DUBAI } });
+      await renderScreen(<Map />);
+      expect(screen.queryByTestId('search-hits')).toBeNull();
+      await act(async () => { fireEvent.changeText(screen.getByLabelText('Search people or places'), 'roh'); });
+      const hits = within(screen.getByTestId('search-hits'));
+      expect(hits.getByText('Rohan Mehta')).toBeTruthy();
+      expect(hits.getByText('Rohit Kapoor')).toBeTruthy();
+      expect(hits.queryByText('Maya Shah')).toBeNull();
+      expect(hits.getByText('Search places for “roh”')).toBeTruthy();
+      await act(async () => { fireEvent.press(hits.getByLabelText('Rohit Kapoor, open profile')); });
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/Person', params: { id: 'rk' } });
+      await act(async () => { fireEvent.press(hits.getByLabelText('Rohan Mehta, show on the map')); });
+      expect(flown[0]).toEqual([{ lat: expect.closeTo(DUBAI.lat - 0.0048, 3), lng: DUBAI.lng }, 15]);
+      expect(api!.selectedId).toBe(rohan.id);
+      expect(screen.queryByTestId('search-hits')).toBeNull();
+      expect(geo.findPlace).not.toHaveBeenCalledWith('roh');
     });
 
     it('SQUAD-Map-78 a failed lookup shows nobody and is not retried on every render', async () => {
@@ -229,7 +277,7 @@ describe('Map, the live part', () => {
       usePlaces.setState({ geo: { [geoKey(rohan.id, 'Dubai')]: DUBAI } });
       await renderScreen(<Map />);
       await act(async () => { api!.onPickFriend(rohan.id); });
-      expect(flown[0]).toEqual([expect.objectContaining(DUBAI), 11]);
+      expect(flown[0]).toEqual([{ lat: expect.closeTo(DUBAI.lat - 0.0048, 3), lng: DUBAI.lng }, 15]);
       expect(api!.selectedId).toBe(rohan.id);
       expect(screen.getByText('Pinned in Dubai because you saved it. Not their live spot.')).toBeTruthy();
       expect(screen.getByText('No call logged yet')).toBeTruthy();

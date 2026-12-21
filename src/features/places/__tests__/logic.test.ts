@@ -1,4 +1,4 @@
-import { addressLine, distanceM, distanceText, fanOffsets, fanOut, firstName, fitTarget, friendLines, geoKey, groupLabel, groupPins, mapsUrl, nearestSaved, needsGeocode, popDelay, shareText, stepToward, zoomFor } from '../logic';
+import { addressLine, aimAbove, distanceM, distanceText, fanOffsets, fanOut, firstName, fitTarget, friendLines, findPeople, geoKey, groupLabel, groupPins, mapsUrl, nearestSaved, needsGeocode, popDelay, shareText, stepToward, zoomFor } from '../logic';
 
 const DUBAI = { lat: 25.2048, lng: 55.2708 };
 const MARINA = { lat: 25.0805, lng: 55.1403 };
@@ -110,5 +110,35 @@ describe('PLACES shared bubbles', () => {
     const c = { id: 'c', lat: 25.2049, lng: 55.2707 };
     expect(groupPins([a, b, c]).map((g) => g.map((p) => p.id))).toEqual([['a', 'c'], ['b']]);
     expect(groupPins([])).toEqual([]);
+  });
+});
+
+describe('PLACES people search', () => {
+  const squad = [{ name: 'Rohan Mehta' }, { name: 'Raghav Sobti', callAs: 'Rags' }, { name: 'Zoë Mehta' }, { name: 'Arohan Das' }];
+  it('PLACES-Find-01 every typed word starts a word of the name, in any case, accents or order', () => {
+    expect(findPeople(squad, 'meh').map((p) => p.name)).toEqual(['Rohan Mehta', 'Zoë Mehta']);
+    expect(findPeople(squad, 'ZOE').map((p) => p.name)).toEqual(['Zoë Mehta']);
+    expect(findPeople(squad, 'mehta ro').map((p) => p.name)).toEqual(['Rohan Mehta']);
+    expect(findPeople(squad, 'rags').map((p) => p.name)).toEqual(['Raghav Sobti']);
+  });
+  it('PLACES-Find-02 the middle of a word is no match, blank text finds nobody, and the list is capped', () => {
+    expect(findPeople(squad, 'ohan')).toEqual([]);
+    expect(findPeople(squad, '   ')).toEqual([]);
+    expect(findPeople(Array.from({ length: 20 }, (_, i) => ({ name: `Sam ${i}` })), 'sam')).toHaveLength(5);
+  });
+  it('PLACES-Find-03 names that start with the text come first', () => {
+    expect(findPeople([{ name: 'Anu Rao' }, { name: 'Rao Sahib' }], 'rao').map((p) => p.name)).toEqual(['Rao Sahib', 'Anu Rao']);
+  });
+});
+
+describe('PLACES aiming above a card', () => {
+  it('PLACES-Aim-01 the camera aims south of the spot, more so further out and when the map leans', () => {
+    const at = { lat: 25.2, lng: 55.27 };
+    const near = aimAbove(at, 15, 130);
+    expect(near.lng).toBe(at.lng);
+    expect(near.lat).toBeLessThan(at.lat);
+    expect(at.lat - aimAbove(at, 14, 130).lat).toBeCloseTo((at.lat - near.lat) * 2, 6);
+    expect(aimAbove(at, 15, 130, 57).lat).toBeLessThan(near.lat);
+    expect(aimAbove(at, 15, 0)).toEqual(at);
   });
 });

@@ -164,3 +164,35 @@ export function friendLines(name: string, city: string, daysSince: number | null
 
 /** Stagger for bubble number `i` springing in, capped so a big squad does not wait. */
 export const popDelay = (i: number): number => Math.min(i, 8) * 70;
+
+const fold = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+/**
+ * People whose name matches what was typed in the map's search bar: every typed word starts a
+ * word of the name or the call-as name. Accents and case do not matter. Names that start with
+ * the text come first, then A to Z. At most `max`.
+ */
+export function findPeople<P extends { name: string; callAs?: string | null }>(people: readonly P[], text: string, max = 5): P[] {
+  const q = fold(text);
+  if (!q) return [];
+  const words = q.split(/\s+/);
+  const hits: { p: P; rank: number; key: string }[] = [];
+  for (const p of people) {
+    const key = fold(p.name);
+    const parts = `${key} ${fold(p.callAs ?? '')}`.split(/\s+/).filter(Boolean);
+    if (!words.every((w) => parts.some((x) => x.startsWith(w)))) continue;
+    hits.push({ p, rank: key.startsWith(q) ? 0 : 1, key });
+  }
+  return hits.sort((a, b) => a.rank - b.rank || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)).slice(0, max).map((h) => h.p);
+}
+
+/**
+ * The spot to aim the camera at so that `s` shows `px` above the middle of the map, clear of a
+ * card that covers the lower part. `pitch` is how far the map leans back, in degrees: a leaning
+ * map shows more ground per px toward the top.
+ */
+export function aimAbove(s: Spot, zoom: number, px: number, pitch = 0): Spot {
+  const metresPerPx = (78271.517 * Math.cos(rad(s.lat))) / 2 ** zoom;
+  const ground = (px * metresPerPx) / Math.max(0.4, Math.cos(rad(pitch)));
+  return { lat: s.lat - ground / 111_320, lng: s.lng };
+}

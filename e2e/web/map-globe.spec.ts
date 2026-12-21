@@ -15,16 +15,18 @@ test('MAP-Globe-01 the web map draws, and the Earth button pulls back from the s
   page.on('pageerror', (e) => broke.push(String(e)));
   await sample(page);
   await page.goto('/Map');
-  // The sample data left off in Bandra, so the map opens on its streets with a pin to drop.
+  // The sample data left off in Bandra, so the map opens on its streets. No pin until one is asked for.
   await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible({ timeout: 20_000 });
   const earth = page.getByRole('button', { name: 'See the whole Earth' });
   await expect(earth).toBeVisible();
+  await expect(page.getByTestId('center-pin')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Drop a pin', exact: true }).click();
   await expect(page.getByTestId('center-pin')).toHaveCount(1);
   await earth.click();
   // On the globe there is nothing to pull back to and no pin to drop.
   await expect(earth).toHaveCount(0, { timeout: 15_000 });
   await expect(page.getByTestId('center-pin')).toHaveCount(0);
-  await expect(page.getByText('Zoom in to pick a spot')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Drop a pin', exact: true })).toHaveCount(0);
   expect(broke).toEqual([]);
 });
 
@@ -39,4 +41,15 @@ test('MAP-Globe-02 a first visit to the map opens on the whole Earth', async ({ 
   await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('button', { name: 'See the whole Earth' })).toHaveCount(0);
   await expect(page.getByTestId('center-pin')).toHaveCount(0);
+});
+
+test('MAP-Globe-03 the search bar finds people as well as places', async ({ page }) => {
+  await sample(page);
+  await page.goto('/Map');
+  await page.getByLabel('Search people or places').fill('roh');
+  const hits = page.getByTestId('search-hits');
+  await expect(hits.getByText('Rohan Mehta')).toBeVisible();
+  await expect(hits.getByText('Search places for “roh”')).toBeVisible();
+  await page.getByLabel('Search people or places').fill('');
+  await expect(hits).toHaveCount(0);
 });

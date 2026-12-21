@@ -1,13 +1,13 @@
 import '@/features/squad/selectors';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, PanResponder, ScrollView, Share, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Linking, PanResponder, ScrollView, Share, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { addressOf, askLocation, findPlace, firstFix, watchFix, type Fix } from '@/features/places/geo';
-import { EARTH_UNDER } from '@/features/places/globe';
+import { EARTH_UNDER, pitchFor } from '@/features/places/globe';
 import { LiveMap, type FriendPin, type LiveMapRef, type MapMode } from '@/features/places/LiveMap';
-import { distanceM, distanceText, fitTarget, friendLines, geoKey, groupLabel, groupPins, needsGeocode, nearestSaved, popDelay, shareText, zoomFor, type Spot } from '@/features/places/logic';
+import { aimAbove, distanceM, distanceText, fitTarget, friendLines, geoKey, findPeople, groupLabel, groupPins, needsGeocode, nearestSaved, popDelay, shareText, zoomFor, type Spot } from '@/features/places/logic';
 import { CenterPin } from '@/features/places/Pin';
 import { usePlaces, type PlaceKind } from '@/features/places/store';
 import { daysSinceCall, openWhatsApp, statusLine } from '@/features/squad/logic';
@@ -28,6 +28,14 @@ import { openUrl } from '@/lib/open-url';
 const WORLD = { lat: 22, lng: 48, zoom: 1.2 };
 /** City level: close enough to see the city, far enough to see its neighbours. */
 const CITY_ZOOM = 11;
+/** A shared bubble opens a little closer than the city, so the list has the place behind it. */
+const CROWD_ZOOM = 12.5;
+/** One person: right down among the buildings of the place saved for them. */
+const PERSON_ZOOM = 15;
+/** Closer than this a dropped pin can name a street. Further out it would only name a country. */
+const PIN_FROM = 5;
+/** How far above the middle a picked bubble should sit, so the card under it does not cover it. */
+const CARD_LIFT = 130;
 /** The floating tab bar sits under the sheet. */
 const NAV = 96;
 const SEARCH = 76;
@@ -57,6 +65,10 @@ export default function MapScreen() {
   const [follow, setFollow] = useState(false);
   const [finding, setFinding] = useState(false);
   const [lifted, setLifted] = useState(false);
+  /** The drop pin is out. It only shows when asked for: a pin nobody asked for explains nothing. */
+  const [pinning, setPinning] = useState(false);
+  const pinningRef = useRef(false);
+  const zoomRef = useRef(start.zoom);
   const [mode, setMode] = useState<MapMode>(start.zoom < EARTH_UNDER ? 'earth' : 'streets');
   const [center, setCenter] = useState<Spot | null>(usePlaces.getState().last);
   const [address, setAddress] = useState<string | null>(null);
@@ -140,17 +152,38 @@ export default function MapScreen() {
 
   /* ---------- the map ---------- */
 
-  const settle = (at: Spot, zoom: number, byUser: boolean) => {
-    setLifted(false);
-    setCenter(at);
-    if (byUser) haptic.tap();
+  /** Name the spot under the pin. Only while the pin is out. */
+  const nameSpot = (at: Spot, zoom: number) => {
     const mine = ++lookup.current;
     setAddress(null);
     // Zoomed out to a country: a pin there means nothing.
-    if (zoom < 5) { setPending(false); return; }
-    usePlaces.getState().setLast({ ...at, zoom });
+    if (zoom < PIN_FROM) { setPending(false); return; }
     setPending(true);
     void addressOf(at).then((line) => { if (lookup.current === mine) { setAddress(line); setPending(false); } });
+  };
+
+  const settle = (at: Spot, zoom: number, byUser: boolean) => {
+    setLifted(false);
+    setCenter(at);
+    zoomRef.current = zoom;
+    if (byUser) haptic.tap();
+    if (zoom >= PIN_FROM) usePlaces.getState().setLast({ ...at, zoom });
+    if (pinningRef.current) nameSpot(at, zoom);
+  };
+
+  const setPin = (on: boolean) => {
+    pinningRef.current = on;
+    setPinning(on);
+    lookup.current += 1;
+    setAddress(null);
+    setPending(false);
+    if (on && center) nameSpot(center, zoomRef.current);
+  };
+  const togglePin = () => {
+    haptic.tap();
+    setPicked(null);
+    setCrowdId(null);
+    setPin(!pinningRef.current);
   };
 
   const findMe = async () => {
@@ -181,8 +214,13 @@ export default function MapScreen() {
     if (!hit) { toast('Found nothing by that name.'); return; }
     setFollow(false);
     setPicked(null); setCrowdId(null);
+    setQuery('');
+    Keyboard.dismiss();
     map.current?.flyTo(hit, 15.5);
   };
+
+  /** People matching the search text. Someone with no city on the map opens their profile instead. */
+  const found = useMemo(() => findPeople(live(people), query), [people, query]);
 
   const pickFriend = (id: string) => {
     const f = friends.find((x) => x.id === id);
@@ -191,8 +229,11 @@ export default function MapScreen() {
     setCrowdId(null);
     setPicked(id);
     setFollow(false);
+    setQuery('');
+    Keyboard.dismiss();
     snap(0);
-    map.current?.flyTo(f, CITY_ZOOM);
+    // Their card covers the lower half, so the camera aims a little south and their bubble shows above it.
+    map.current?.flyTo(aimAbove(f, PERSON_ZOOM, CARD_LIFT, pitchFor(PERSON_ZOOM)), PERSON_ZOOM);
   };
 
   /** A tap on a bubble. One person opens their card. A shared bubble opens the list of who is in it. */
@@ -205,7 +246,7 @@ export default function MapScreen() {
     setCrowdId(pin.id);
     setFollow(false);
     snap(0);
-    map.current?.flyTo(pin, CITY_ZOOM);
+    map.current?.flyTo(aimAbove(pin, CROWD_ZOOM, CARD_LIFT, pitchFor(CROWD_ZOOM)), CROWD_ZOOM);
   };
 
   /** Zoom out or in so every friend and you are on screen. */
@@ -227,10 +268,14 @@ export default function MapScreen() {
     map.current?.earth();
   };
 
-  const ready = !!center && address !== null;
+  const ready = pinning && !!center && address !== null;
   const here = ready ? nearestSaved(saved, center) : null;
-  const title = lifted ? 'Let go to drop the pin' : here ? here.label : pending ? 'Finding the address' : address ?? 'Zoom in to pick a spot';
   const away = me && center ? distanceText(distanceM(me, center)) : null;
+  const onMap = friends.length;
+  const title = !pinning
+    ? (onMap ? `${onMap === 1 ? '1 person' : `${onMap} people`} on the map` : 'Nobody on the map yet')
+    : lifted ? 'Let go to drop the pin' : here ? here.label : pending ? 'Finding the address' : address ?? 'Zoom in to pick a spot';
+  const hint = pinning ? (away ?? 'Drag the map. The pin stays put.') : onMap ? 'Tap a face, or search a name.' : 'Save a city on someone’s profile.';
 
   const save = (kind: PlaceKind) => {
     if (!center) return;
@@ -254,11 +299,35 @@ export default function MapScreen() {
       <View style={{ flex: 1, backgroundColor: c.land }} onLayout={(e) => setBox(e.nativeEvent.layout.height)}>
         <LiveMap ref={map} start={start} me={me} saved={saved} friends={pins} selectedId={picked ?? crowdId} onPickFriend={pickPin} meInitial={meInitial} dark={dark}
           onMoveStart={() => { setLifted(true); setFollow(false); setPicked(null); setCrowdId(null); }} onSettle={settle} onMode={setMode} />
-        {who || crowd || mode === 'earth' ? null : <CenterPin lifted={lifted} />}
+        {pinning && !who && !crowd && mode !== 'earth' ? <CenterPin lifted={lifted} /> : null}
 
-        <View style={{ position: 'absolute', top: 8, left: 12, right: 12, minHeight: 52, borderRadius: 26, backgroundColor: c.card, borderWidth: 1.5, borderColor: c.ink, flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 4 }}>
-          <Field value={query} onChangeText={setQuery} placeholder="Search a place" accessibilityLabel="Search a place" returnKeyType="search" onSubmitEditing={search} style={{ flexGrow: 1, flexShrink: 1, minHeight: 48 }} />
-          {query ? <Press onPress={search} accessibilityRole="button" accessibilityLabel="Search" style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: c.ink, justifyContent: 'center' }}><T size={15} lh={20} w={600} color={c.onink}>Go</T></Press> : null}
+        <View style={{ position: 'absolute', top: 8, left: 12, right: 12, zIndex: 5, gap: 6 }}>
+          <View style={{ minHeight: 52, borderRadius: 26, backgroundColor: c.card, borderWidth: 1.5, borderColor: c.ink, flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 4 }}>
+            <Field value={query} onChangeText={setQuery} placeholder="Search people or places" accessibilityLabel="Search people or places" returnKeyType="search" onSubmitEditing={search} style={{ flexGrow: 1, flexShrink: 1, minHeight: 48 }} />
+            {query ? <Press onPress={search} accessibilityRole="button" accessibilityLabel="Search places" style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: c.ink, justifyContent: 'center' }}><T size={15} lh={20} w={600} color={c.onink}>Go</T></Press> : null}
+          </View>
+          {query.trim() ? (
+            <View testID="search-hits" style={{ borderRadius: 20, backgroundColor: c.card, borderWidth: 1.5, borderColor: c.ink, paddingHorizontal: 6, paddingVertical: 4 }}>
+              {found.map((p) => {
+                const placed = friends.some((f) => f.id === p.id);
+                return (
+                  <Press key={p.id} onPress={() => { if (placed) pickFriend(p.id); else go('Person', { id: p.id }); }} accessibilityRole="button"
+                    accessibilityLabel={placed ? `${p.name}, show on the map` : `${p.name}, open profile`}
+                    style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, paddingVertical: 6 }}>
+                    <Face p={p} size={36} />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <T size={16} lh={21} w={600}>{p.name}</T>
+                      <T size={14} lh={19} color="sub">{placed ? p.city!.trim() : 'No city saved. Opens their profile.'}</T>
+                    </View>
+                  </Press>
+                );
+              })}
+              <Press onPress={search} accessibilityRole="button" accessibilityLabel={`Search places for ${query.trim()}`} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8 }}>
+                <View style={{ width: 36, alignItems: 'center' }}><Icon name="pin" size={20} color={c.sub} /></View>
+                <T size={15} lh={20} color="sub" style={{ flex: 1 }}>{`Search places for “${query.trim()}”`}</T>
+              </Press>
+            </View>
+          ) : null}
         </View>
 
         {/* The sheet. Its top edge carries the two round buttons, so they ride up and down with it. */}
@@ -267,6 +336,11 @@ export default function MapScreen() {
             {mode === 'earth' ? null : (
               <Press onPress={earth} accessibilityRole="button" accessibilityLabel="See the whole Earth" style={fab}>
                 <Icon d='<circle cx="12" cy="12" r="9" fill="none"/><path d="M3 12h18M12 3c3 3.2 3 14.800 0 18M12 3c-3 3.200-3 14.800 0 18" fill="none"/>' size={24} color={c.ink} />
+              </Press>
+            )}
+            {mode === 'earth' ? null : (
+              <Press onPress={togglePin} accessibilityRole="button" accessibilityLabel={pinning ? 'Put the pin away' : 'Drop a pin'} accessibilityState={{ selected: pinning }} style={[fab, pinning ? { backgroundColor: c.ink } : null]}>
+                <Icon name="pin" size={24} color={pinning ? c.onink : c.ink} />
               </Press>
             )}
             {canFit ? (
@@ -288,7 +362,7 @@ export default function MapScreen() {
               <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: c.line }} />
             </View>
             <T size={22} lh={28} w={700} title em={-0.01}>{title}</T>
-            <T size={15} lh={20} color="sub" style={{ marginTop: 2 }}>{away ?? (me ? 'Drag the map. The pin stays put.' : 'Tap the target to find yourself.')}</T>
+            <T size={15} lh={20} color="sub" style={{ marginTop: 2 }}>{hint}</T>
           </View>
 
           {/* Closed, the first row of the body used to show through the floating bar. It fades in as the sheet opens. */}
@@ -296,7 +370,9 @@ export default function MapScreen() {
           <ScrollView scrollEnabled={open} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }}
             contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 112 + insets.bottom, gap: 16 }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {here ? (
+              {!pinning ? (
+                <Btn kind="s" label="Drop a pin to save a spot" onPress={() => { snap(0); if (mode === 'earth') toast('Zoom in first. A pin on the whole Earth names nothing.'); else setPin(true); }} />
+              ) : here ? (
                 <Btn kind="s" label={`Remove ${here.kind === 'Spot' ? 'this spot' : here.label}`} onPress={() => usePlaces.getState().remove(here.id)} />
               ) : (
                 <>
@@ -305,7 +381,7 @@ export default function MapScreen() {
                   <Btn kind="s" label="Save spot" disabled={!ready} onPress={() => save('Spot')} />
                 </>
               )}
-              <Btn label="Send this spot" disabled={!ready} onPress={send} />
+              {pinning ? <Btn label="Send this spot" disabled={!ready} onPress={send} /> : null}
             </View>
 
             <Section title="On the map" />

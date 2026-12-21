@@ -13,6 +13,7 @@ import { handleNotification, LATE_MS, recordToInbox, resetMutes } from './handle
 import { emptyLedger, useLedger, type LedgerRow } from './ledger';
 import { openFromNotification, resetOpenState } from './open';
 import { readExact, readPermission, resetStatus, setStatus } from './permissions';
+import { TEST_PING_ID } from './testping';
 import { usePings } from './pings';
 import { fingerprint, toTriggers } from './triggers';
 import type { OsTrigger, Planner, PingRequest, Problem, ReconcileResult, Snap } from './types';
@@ -74,11 +75,19 @@ export function planPreview(at: Ms = getEnv().now()): { key: string; at: Ms; tit
 
 const IDENTIFIER_PREFIX = 'lokin:';
 
-/** What the OS holds: the engine's identifiers, and how many others (the deprecated `scheduleDaily`). */
-async function scheduledIds(): Promise<{ ours: Set<string>; foreign: number }> {
+/** The one-off "Send a test ping" from Pings. It is not planned, so a reconcile must leave it alone. */
+const KEEP = new Set([TEST_PING_ID]);
+
+/**
+ * What the OS holds: the engine's identifiers, and every other one. The others were scheduled by
+ * builds from before the engine (random ids, kept in `notifIds` that the store migrations dropped),
+ * or by the deprecated `scheduleDaily`. Nothing tracks them, so they repeat forever next to the
+ * engine's own pings: the same alarm or reminder twice.
+ */
+async function scheduledIds(): Promise<{ ours: Set<string>; foreign: string[] }> {
   const all = (await Notifications.getAllScheduledNotificationsAsync()).map((n) => n.identifier);
-  const ours = new Set(all.filter((id) => id.startsWith(IDENTIFIER_PREFIX)));
-  return { ours, foreign: all.length - ours.size };
+  const ours = new Set(all.filter((id) => id.startsWith(IDENTIFIER_PREFIX) && !KEEP.has(id)));
+  return { ours, foreign: all.filter((id) => !id.startsWith(IDENTIFIER_PREFIX)) };
 }
 
 /**
@@ -148,10 +157,18 @@ async function run(reason: string): Promise<ReconcileResult> {
   if (nativeRing) pushRings(toRings(collected.requests.filter(isRingRequest), at, env.tz()));
   const triggers = toTriggers(requests, { at, tz: env.tz(), deviceTz: env.deviceTz(), quiet: env.quiet(), briefOn: pings.briefOn, exact: exact === 'granted', showOnLock: pings.showOnLock });
   const os = await scheduledIds();
-  // Android refuses an app's 501st alarm, so notifications scheduled outside the engine use up room too.
-  const { kept: wanted, dropped } = budget(triggers, Math.max(0, budgetFor() - os.foreign));
-
   const problems = new Set<Problem>();
+  // Orphans from older builds go. One that cannot be cancelled still uses up room: Android refuses an app's 501st alarm.
+  let foreign = 0;
+  for (const id of os.foreign) {
+    try {
+      await Notifications.cancelScheduledNotificationAsync(id);
+    } catch {
+      foreign += 1;
+    }
+  }
+  const { kept: wanted, dropped } = budget(triggers, Math.max(0, budgetFor() - foreign));
+
   if (invalid) problems.add('invalid-request');
   if (dropped.length) problems.add('budget');
   if (exact === 'denied' && wanted.some((t) => t.wantsExact)) problems.add('exact-denied');

@@ -9,7 +9,8 @@ jest.mock('expo-updates', () => ({
   fetchUpdateAsync: jest.fn(async () => ({ isNew: false })),
   reloadAsync: jest.fn(async () => undefined),
 }));
-jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { extra: { gitSha: 'abc1234' } } } }));
+const INSTALLED = Date.parse('2026-12-18T13:20:00Z');
+jest.mock('expo-application', () => ({ getLastUpdateTimeAsync: jest.fn() }));
 
 const Updates = jest.requireMock('expo-updates') as {
   isEnabled: boolean;
@@ -17,9 +18,13 @@ const Updates = jest.requireMock('expo-updates') as {
   fetchUpdateAsync: jest.Mock;
   reloadAsync: jest.Mock;
 };
-const Constants = jest.requireMock('expo-constants') as { default: { expoConfig: { extra: { gitSha: string | null } } } };
+const App = jest.requireMock('expo-application') as { getLastUpdateTimeAsync: jest.Mock };
 
-const releases = (tags: string[]) => tags.map((tag_name) => ({ tag_name, html_url: `https://github.com/r/${tag_name}` }));
+/** Releases, newest first. A tag is published an hour after the install unless its time is given. */
+const releases = (tags: (string | [string, string])[]) => tags.map((t) => {
+  const [tag_name, at] = Array.isArray(t) ? t : [t, new Date(INSTALLED + 3_600_000).toISOString()];
+  return { tag_name, html_url: `https://github.com/r/${tag_name}`, published_at: at };
+});
 
 beforeEach(() => {
   useUpdate.setState({ status: 'idle', apkUrl: null });
@@ -27,7 +32,7 @@ beforeEach(() => {
   Updates.checkForUpdateAsync.mockReset().mockResolvedValue({ isAvailable: false });
   Updates.fetchUpdateAsync.mockReset().mockResolvedValue({ isNew: false });
   Updates.reloadAsync.mockReset().mockResolvedValue(undefined);
-  Constants.default.expoConfig.extra.gitSha = 'abc1234';
+  App.getLastUpdateTimeAsync.mockReset().mockResolvedValue(new Date(INSTALLED));
   global.fetch = jest.fn(async () => ({ ok: true, json: async () => releases([]) })) as unknown as typeof fetch;
   jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
 });
@@ -62,9 +67,10 @@ describe('OTA-check for updates', () => {
     expect(useUpdate.getState()).toEqual({ status: 'apk-ready', apkUrl: 'https://github.com/r/apk-zzzzzzz' });
   });
 
-  it('OTA-05 the current build\'s own apk release is not offered as an update', async () => {
+  it('OTA-05 the build this phone installed, or an older one, is not offered as an update', async () => {
     asAndroid();
-    global.fetch = jest.fn(async () => ({ ok: true, json: async () => releases(['apk-abc1234']) })) as unknown as typeof fetch;
+    // Published 5 minutes before the install: the very release that was downloaded and installed.
+    global.fetch = jest.fn(async () => ({ ok: true, json: async () => releases([['apk-abc1234', new Date(INSTALLED - 300_000).toISOString()]]) })) as unknown as typeof fetch;
     await checkForUpdate();
     expect(useUpdate.getState().status).toBe('up-to-date');
   });
@@ -77,9 +83,9 @@ describe('OTA-check for updates', () => {
     expect(Linking.openURL).toHaveBeenCalledWith('https://github.com/r/apk-zzzzzzz');
   });
 
-  it('OTA-07 without a stamped gitSha (a dev build), the apk check is skipped', async () => {
+  it('OTA-07 without an install time (a dev build), the apk check is skipped', async () => {
     asAndroid();
-    Constants.default.expoConfig.extra.gitSha = null;
+    App.getLastUpdateTimeAsync.mockRejectedValue(new Error('no native module'));
     global.fetch = jest.fn(async () => ({ ok: true, json: async () => releases(['apk-zzzzzzz']) })) as unknown as typeof fetch;
     await checkForUpdate();
     expect(useUpdate.getState().status).toBe('up-to-date');

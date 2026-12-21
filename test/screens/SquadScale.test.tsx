@@ -64,6 +64,17 @@ describe('Squad with hundreds of people', () => {
     expect(screen.getByText('Don’t ghost them')).toBeTruthy();
   }, SLOW);
 
+  it('a small squad gets the search bar too, and one person alone does not', async () => {
+    useSquad.setState(bigSquad(3, Date.parse(NOW)));
+    await renderScreen(<People />);
+    await act(async () => { fireEvent.changeText(screen.getByLabelText('Search your squad'), 'bela'); });
+    expect(screen.getByText('Results')).toBeTruthy();
+    expect(screen.getByText('Bela Shah 1')).toBeTruthy();
+    useSquad.setState(bigSquad(1, Date.parse(NOW)));
+    await renderScreen(<People />);
+    expect(screen.queryByLabelText('Search your squad')).toBeNull();
+  }, SLOW);
+
   it('logging from a search result updates that row in place, and Undo puts it back', async () => {
     const id = 'big-415';
     expect(liveCalls(id)).toHaveLength(0);

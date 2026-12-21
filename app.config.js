@@ -9,9 +9,10 @@ module.exports = ({ config }) => {
     const scheme = `com.googleusercontent.apps.${iosId.replace('.apps.googleusercontent.com', '')}`;
     plugins.push(['@react-native-google-signin/google-signin', { iosUrlScheme: scheme }]);
   }
-  // The CI apk job sets this to the commit's short SHA, matching the `apk-<sha>` release tag it
-  // builds. A running app compares this against GitHub's latest release to offer an update
-  // (src/features/shell/ota.ts). Missing outside that job (local runs, Expo Go, OTA bundles).
-  const gitSha = process.env.GIT_SHA_SHORT || config.extra?.gitSha || null;
-  return { ...config, plugins, extra: { ...config.extra, gitSha } };
+  // Only for the one build that went out stamped (apk-201124a). The stamp changed that build's
+  // fingerprint, so over-the-air updates published without it never reached it. CI publishes each
+  // update a second time with this set, so it still matches. Unset, the config is exactly what it
+  // was before the stamp, so every other build keeps its fingerprint. Never set it for a new build.
+  const gitSha = process.env.GIT_SHA_SHORT;
+  return gitSha ? { ...config, plugins, extra: { ...config.extra, gitSha } } : { ...config, plugins };
 };

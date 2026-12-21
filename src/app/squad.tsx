@@ -197,8 +197,8 @@ function QuickSheet({ p, since, onClose }: { p: Person | null; since: number | n
 const MAX_HEROES = 3;
 /** Group-style lists stay plain up to this many people. Past it the lists are virtualised. */
 const VIRTUAL_FROM = 30;
-/** The search bar shows from this many people. Fewer fit on one screen. */
-export const SEARCH_FROM = 12;
+/** The search bar shows from this many people: with two or more there is someone to look for. */
+export const SEARCH_FROM = 2;
 /** On a big squad Don’t ghost them shows this many, then "Show more". Everyone is never further than this away. */
 export const GHOST_PEEK = 8;
 /** The face strip holds the people who need you first. The rest are in the lists below. */

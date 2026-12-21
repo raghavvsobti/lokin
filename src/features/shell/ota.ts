@@ -1,4 +1,3 @@
-import Constants from 'expo-constants';
 import { AppState, Linking, Platform } from 'react-native';
 import { create } from 'zustand';
 
@@ -36,17 +35,31 @@ async function tryOta(): Promise<boolean> {
   return got.isNew;
 }
 
-/** The GitHub release page for a newer APK build than this one, Android only. Null with nothing newer. */
+/** A release this long after the app was installed is a newer build. The gap covers the download and install of that same release. */
+const NEWER_BY_MS = 15 * 60_000;
+
+type Release = { tag_name: string; html_url: string; published_at: string };
+
+/**
+ * The GitHub release page for a newer Android build than the one installed, or null. "Newer" is a
+ * release published after this app was last installed or updated on the phone. That time comes
+ * from Android itself, so an over-the-air update cannot change it.
+ */
 async function latestApk(): Promise<string | null> {
   if (Platform.OS !== 'android') return null;
-  const mySha = Constants.expoConfig?.extra?.gitSha as string | undefined | null;
-  if (!mySha) return null; // a local, Expo Go, or OTA-only build has nothing to compare against
+  let installed: number;
+  try {
+    const app = require('expo-application') as typeof import('expo-application');
+    installed = (await app.getLastUpdateTimeAsync()).getTime();
+  } catch {
+    return null; // a dev build or Expo Go has no install of its own to compare
+  }
   const res = await fetch(`https://api.github.com/repos/${REPO}/releases`);
   if (!res.ok) throw new Error(`github releases: ${res.status}`);
-  const releases = (await res.json()) as { tag_name: string; html_url: string }[];
+  const releases = (await res.json()) as Release[];
   const apk = releases.find((r) => r.tag_name.startsWith('apk-'));
-  if (!apk || apk.tag_name === `apk-${mySha}`) return null;
-  return apk.html_url;
+  if (!apk) return null;
+  return Date.parse(apk.published_at) > installed + NEWER_BY_MS ? apk.html_url : null;
 }
 
 /** Background check: silent, run on launch and whenever the app returns to the front. */

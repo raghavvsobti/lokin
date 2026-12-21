@@ -239,10 +239,8 @@ jobs:
         id: sha
         run: echo "short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
       - name: Generate the native Android project
-        # Stamped into app.config.js's extra.gitSha, so an installed APK can tell whether a GitHub
-        # release is a newer build than itself (src/features/shell/ota.ts).
-        env:
-          GIT_SHA_SHORT: ${{ steps.sha.outputs.short }}
+        # Nothing per-build goes into the app config: it is part of the runtime fingerprint, and a
+        # build whose fingerprint differs from the update's never receives over-the-air updates.
         run: npx expo prebuild --platform android --no-install
       - name: Signing key fingerprint (for the Google Android client id)
         run: keytool -list -v -keystore android/app/debug.keystore -storepass android -alias androiddebugkey | grep -E 'SHA1|SHA-1|SHA256' || true
@@ -300,6 +298,13 @@ jobs:
           npx --yes eas-cli@latest update --channel production --platform android --non-interactive \
             --message "$(git log -1 --pretty=%s | head -c 200)"
           echo "OTA PUBLISHED"
+          # apk-201124a was built with its commit stamped into the app config, which gave it a
+          # fingerprint of its own. The same update again, stamped the same way, reaches it.
+          for sha in 201124a; do
+            echo "RUNTIME for apk-$sha $(GIT_SHA_SHORT=$sha npx expo-updates runtimeversion:resolve --platform android 2>/dev/null | tail -1 | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).runtimeVersion)}catch{console.log("?")}})')"
+            GIT_SHA_SHORT=$sha npx --yes eas-cli@latest update --channel production --platform android --non-interactive \
+              --message "$(git log -1 --pretty=%s | head -c 180) (for apk-$sha)" || echo "OTA for apk-$sha FAILED"
+          done
 
   e2e-android:
     needs: apk

@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSprin
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { addressOf, askLocation, findPlace, firstFix, watchFix, type Fix } from '@/features/places/geo';
+import { cityOf } from '@/features/places/cities';
 import { EARTH_UNDER, pitchFor } from '@/features/places/globe';
 import { LiveMap, type FriendPin, type LiveMapRef, type MapMode } from '@/features/places/LiveMap';
 import { aimAbove, distanceM, distanceText, fitTarget, friendLines, geoKey, findPeople, groupLabel, groupPins, needsGeocode, nearestSaved, popDelay, shareText, zoomFor, type Spot } from '@/features/places/logic';
@@ -88,6 +89,16 @@ export default function MapScreen() {
   /* ---------- friends ---------- */
 
   const folks = useMemo(() => live(people).filter((p) => p.city?.trim()), [people]);
+  // A city saved before the app knew every city has no time zone yet. Fill it in, so the midnight
+  // wish lands at their midnight. Only ever adds a zone, never changes one.
+  useEffect(() => {
+    for (const p of folks) {
+      if (p.tz) continue;
+      const tz = cityOf(p.city!)?.tz;
+      if (tz) useSquad.getState().updatePerson(p.id, { tz });
+    }
+  }, [folks]);
+
   // Each person's city is looked up once and kept. A new city is a new key.
   useEffect(() => {
     const keys = folks.map((p) => geoKey(p.id, p.city!));

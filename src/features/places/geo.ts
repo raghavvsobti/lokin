@@ -1,5 +1,6 @@
 import * as Location from 'expo-location';
 
+import { cityOf } from './cities';
 import { addressLine, type Spot } from './logic';
 
 export type Fix = Spot & { accuracy: number | null };
@@ -49,10 +50,16 @@ export async function addressOf(s: Spot): Promise<string> {
   }
 }
 
-/** The first match for typed text, or null. */
+/**
+ * Where typed text is, or null. A city or town name is found in the bundled list first: instant,
+ * offline and the same on every phone. Anything else (a street, a cafe, a tiny village) goes to
+ * the phone's own geocoder.
+ */
 export async function findPlace(text: string): Promise<Spot | null> {
   const q = text.trim();
   if (!q) return null;
+  const city = cityOf(q);
+  if (city) return { lat: city.lat, lng: city.lng };
   try {
     const r = await Location.geocodeAsync(q);
     return r?.[0] ? { lat: r[0].latitude, lng: r[0].longitude } : null;

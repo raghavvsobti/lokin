@@ -262,6 +262,19 @@ describe('Map, the live part', () => {
       expect(geo.findPlace).not.toHaveBeenCalledWith('roh');
     });
 
+    it('SQUAD-Map-86 a city saved without a time zone gets its zone when the map opens, and a set zone is left alone', async () => {
+      const rohan = ROHAN();
+      const a = { ...rohan, id: 'a', name: 'Aman', city: 'Chandigarh', tz: undefined };
+      const b = { ...rohan, id: 'b', name: 'Bela', city: 'Chandigarh', tz: 'Europe/London' };
+      const c = { ...rohan, id: 'c', name: 'Cy', city: 'Smallville', tz: undefined };
+      useSquad.setState({ people: [a, b, c] as never });
+      await renderScreen(<Map />);
+      const by = (id: string) => useSquad.getState().people.find((p) => p.id === id)!;
+      expect(by('a').tz).toBe('Asia/Kolkata');
+      expect(by('b').tz).toBe('Europe/London');
+      expect(by('c').tz).toBeUndefined();
+    });
+
     it('SQUAD-Map-78 a failed lookup shows nobody and is not retried on every render', async () => {
       useSquad.setState({ people: [{ ...ROHAN(), city: 'Nowhere' }] });
       geo.findPlace.mockResolvedValue(null);

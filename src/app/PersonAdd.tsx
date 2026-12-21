@@ -6,6 +6,7 @@ import { CALLING_CODES, firstName, fmtDM, looksLikePhone, normalizePhone } from 
 import { AdjustPhoto } from '@/features/squad/AdjustPhoto';
 import { EditRow, Face, NotFound } from '@/features/squad/parts';
 import { findZones, zoneByName, zoneOf, type Zone } from '@/features/squad/zones';
+import { cityOf, cityText, findCities, type City } from '@/features/places/cities';
 import { livePeople, PRONOUNS, RELS, usePerson, useSquad, type Birthday, type DayMonth, type Pronoun, type Rel } from '@/features/squad/store';
 import { pickPhotos, removeMedia, takePhoto, type MediaRef } from '@/lib/media';
 import { back, go } from '@/lib/routes';
@@ -88,7 +89,10 @@ export default function PersonAdd() {
   const customOk = Number.isInteger(customDays) && customDays >= 1 && customDays <= 365;
   const gap = every === 'Never' ? null : every === 'Custom' ? (customOk ? customDays : null) : Number(every.split(' ')[0]);
   const dirty = JSON.stringify({ ...f, everyDays: gap }) !== JSON.stringify(initial) || spoke;
-  const matches = f.city.trim() && !f.tz ? findZones(f.city, 5) : [];
+  // Any city or town can be typed. The list offers real ones as you type, until the text names one exactly.
+  const cityHit = useMemo(() => cityOf(f.city), [f.city]);
+  const cityIdeas = useMemo(() => (f.city.trim() && !cityHit ? findCities(f.city, 5) : []), [f.city, cityHit]);
+  const matches = f.city.trim() && !f.tz && !cityIdeas.length ? findZones(f.city, 5) : [];
 
   const toggle = (k: Exclude<Open, null>) => setOpen((o) => (o === k ? null : k));
 
@@ -124,7 +128,8 @@ export default function PersonAdd() {
   };
 
   const chooseZone = (z: Zone) => setF((o) => ({ ...o, city: z.city, tz: z.tz }));
-  const typeCity = (city: string) => setF((o) => ({ ...o, city, tz: zoneByName(city)?.tz }));
+  const chooseCity = (c: City) => setF((o) => ({ ...o, city: cityText(c), tz: c.tz || undefined }));
+  const typeCity = (city: string) => setF((o) => ({ ...o, city, tz: cityOf(city)?.tz || zoneByName(city)?.tz }));
 
   const fromPhone = async () => {
     const got = await pickContact();
@@ -225,7 +230,17 @@ export default function PersonAdd() {
         </EditRow>
         <EditRow title="Their city" sub="For the 12 am wish" trail={f.city || 'Add'} open={open === 'city'} onToggle={() => toggle('city')}>
           <Sub label="City" value={f.city} onChange={typeCity} placeholder="Search a city" />
-          {zone ? <T size={14} lh={19} color="sub" style={{ paddingBottom: 12 }}>{`Time zone ${zone.tz.replace(/_/g, ' ')}`}</T> : null}
+          {zone ? <T size={14} lh={19} color="sub" style={{ paddingBottom: 12 }}>{`${cityHit ? `${cityHit.name}, ${cityHit.country}. ` : ''}Time zone ${zone.tz.replace(/_/g, ' ')}`}</T> : null}
+          {cityIdeas.length ? (
+            <View style={{ paddingBottom: 8 }}>
+              {cityIdeas.map((c) => (
+                <Pressable key={`${c.name}|${c.cc}|${c.lat}`} onPress={() => chooseCity(c)} accessibilityRole="button" accessibilityLabel={`${c.name}, ${c.country}`} style={{ minHeight: 44, justifyContent: 'center' }}>
+                  <T lh={22}>{c.name}</T>
+                  <T size={13} lh={18} color="sub">{c.country}</T>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
           {matches.length ? (
             <View style={{ paddingBottom: 8 }}>
               {matches.map((z) => (
@@ -236,7 +251,7 @@ export default function PersonAdd() {
               ))}
             </View>
           ) : null}
-          {f.city.trim() && !f.tz ? <T size={14} lh={19} color="sub" style={{ paddingBottom: 12 }}>We can’t find that zone. The wish will fire at your midnight.</T> : null}
+          {f.city.trim() && !f.tz && !cityIdeas.length ? <T size={14} lh={19} color="sub" style={{ paddingBottom: 12 }}>We can’t find that zone. The wish will fire at your midnight.</T> : null}
         </EditRow>
         <EditRow lead="heart" title="Anniversary" trail={f.anniversary ? fmtDM(f.anniversary) : 'Add'} open={open === 'anniversary'} onToggle={() => toggle('anniversary')}>
           <View style={{ gap: 10, paddingBottom: 12 }}>

@@ -314,9 +314,32 @@ describe('PersonAdd', () => {
     await typeName('Mo');
     await fireEvent.press(screen.getByLabelText('Their city, Add'));
     await fireEvent.changeText(screen.getByLabelText('City'), 'Dub');
-    await fireEvent.press(screen.getByLabelText('Dubai, Asia/Dubai'));
+    await fireEvent.press(screen.getByLabelText('Dubai, United Arab Emirates'));
     await save();
     expect(live()[0]).toEqual(expect.objectContaining({ tz: 'Asia/Dubai', city: 'Dubai' }));
+  });
+
+  it('SQUAD-PersonAdd-30 any city typed in full is taken as it is, with its own time zone', async () => {
+    await renderScreen(<PersonAdd />);
+    await typeName('Raghav');
+    await fireEvent.press(screen.getByLabelText('Their city, Add'));
+    await fireEvent.changeText(screen.getByLabelText('City'), 'chand');
+    expect(screen.getByLabelText('Chandigarh, India')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('City'), 'Chandigarh');
+    expect(screen.getByText('Chandigarh, India. Time zone Asia/Kolkata')).toBeTruthy();
+    expect(screen.queryByText('We can’t find that zone. The wish will fire at your midnight.')).toBeNull();
+    await save();
+    expect(live().find((p) => p.name === 'Raghav')).toEqual(expect.objectContaining({ tz: 'Asia/Kolkata', city: 'Chandigarh' }));
+  });
+
+  it('SQUAD-PersonAdd-31 picking a smaller namesake keeps its country, so the map finds the same place', async () => {
+    await renderScreen(<PersonAdd />);
+    await typeName('Ali');
+    await fireEvent.press(screen.getByLabelText('Their city, Add'));
+    await fireEvent.changeText(screen.getByLabelText('City'), 'hyderab');
+    await fireEvent.press(screen.getByLabelText('Hyderabad, Pakistan'));
+    await save();
+    expect(live().find((p) => p.name === 'Ali')).toEqual(expect.objectContaining({ tz: 'Asia/Karachi', city: 'Hyderabad, Pakistan' }));
   });
 
   it('SQUAD-PersonAdd-11 free text with no zone stores the city only and says so', async () => {

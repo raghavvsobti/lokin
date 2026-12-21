@@ -75,7 +75,7 @@ describe('SCROLL-Card scroll lock on the Screen time page', () => {
     useScrollLock.setState({ ...empty(), on: true });
     mockPhone.granted = true;
     await renderScreen(<ScrollLockCard />);
-    await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Limit and settings: 30 a day' })); });
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Limit and settings: 30 a day, Strict' })); });
     await act(async () => { fireEvent.press(screen.getByText('50')); });
     expect(useScrollLock.getState().limit).toBe(50);
     await act(async () => { fireEvent.changeText(screen.getByLabelText('Your own limit'), '0'); });
@@ -89,13 +89,59 @@ describe('SCROLL-Card scroll lock on the Screen time page', () => {
     useScrollLock.setState({ ...empty(), on: true });
     mockPhone.granted = true;
     await renderScreen(<ScrollLockCard />);
-    await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Limit and settings: 30 a day' })); });
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Limit and settings: 30 a day, Strict' })); });
     await act(async () => { fireEvent.press(screen.getByText('YouTube Shorts')); });
     expect(useScrollLock.getState().feeds.youtube).toBe(false);
-    await act(async () => { fireEvent.press(screen.getByText('Show the count while I scroll')); });
+    await act(async () => { fireEvent.press(screen.getByText('Show the flame and the count while I scroll')); });
     expect(useScrollLock.getState().counter).toBe(false);
     await act(async () => { fireEvent.press(screen.getByText('Off stops the counting and the limit.')); });
     expect(useScrollLock.getState().on).toBe(false);
     expect(screen.getByRole('button', { name: 'Turn on Scroll lock' })).toBeTruthy();
+  });
+
+  it('SCROLL-Card-07 the flame burns down with the count and is out on a spent day', async () => {
+    useScrollLock.setState({ ...empty(), on: true });
+    mockPhone.granted = true;
+    mockPhone.json = counted(2, 1);
+    await renderScreen(<ScrollLockCard />);
+    expect(screen.getByTestId('mascot-blazing')).toBeTruthy();
+    expect(screen.getByText('Blazing')).toBeTruthy();
+  });
+
+  it('SCROLL-Card-10 the flame is out on a spent day', async () => {
+    useScrollLock.setState({ ...empty(), on: true });
+    mockPhone.granted = true;
+    mockPhone.json = counted(20, 12);
+    await renderScreen(<ScrollLockCard />);
+    expect(screen.getByTestId('mascot-asleep')).toBeTruthy();
+    expect(screen.getByText('Burnt out')).toBeTruthy();
+  });
+
+  it('SCROLL-Card-08 strict, medium and easy can be picked, each saying what it does', async () => {
+    useScrollLock.setState({ ...empty(), on: true });
+    mockPhone.granted = true;
+    await renderScreen(<ScrollLockCard />);
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Limit and settings: 30 a day, Strict' })); });
+    expect(screen.getByTestId('scroll-mode-line').props.children).toMatch(/stays shut until tomorrow/);
+    await act(async () => { fireEvent.press(screen.getByText('Medium')); });
+    expect(useScrollLock.getState().mode).toBe('medium');
+    expect(screen.getByTestId('scroll-mode-line').props.children).toMatch(/wait a minute/);
+    await act(async () => { fireEvent.press(screen.getByText('Easy')); });
+    expect(useScrollLock.getState().mode).toBe('easy');
+    expect(screen.getByTestId('scroll-mode-line').props.children).toMatch(/3 more, every other time/);
+  });
+
+  it('SCROLL-Card-09 friends\' Reels and the Shorts ask each have a switch, and extras show on the card', async () => {
+    useScrollLock.setState({ ...empty(), on: true, mode: 'easy' });
+    mockPhone.granted = true;
+    mockPhone.json = JSON.stringify({ day: today(), bonus: 3, trapped: true, days: { [today()]: { [IG]: 31 } } });
+    await renderScreen(<ScrollLockCard />);
+    expect(screen.getByText('Easy mode gave 3 extra today.')).toBeTruthy();
+    expect(screen.getByText(/look-up turned into scrolling/)).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Limit and settings: 30 a day, Easy' })); });
+    await act(async () => { fireEvent.press(screen.getByText('Let Reels from friends through')); });
+    expect(useScrollLock.getState().shared).toBe(false);
+    await act(async () => { fireEvent.press(screen.getByText('Ask when I open Shorts')); });
+    expect(useScrollLock.getState().lookup).toBe(false);
   });
 });

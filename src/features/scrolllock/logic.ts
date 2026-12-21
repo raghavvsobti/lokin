@@ -4,8 +4,15 @@
  * which apps it knows, the settings it hands the service, and reading the counts back.
  */
 
-/** A short-video feed Scroll lock can watch. `ids` are the view ids its player goes by inside that app. */
-export type Feed = { key: string; pkg: string; label: string; name: string; ids: readonly string[] };
+import { LOOKS } from '@/features/flame/art';
+import type { Mood } from '@/features/flame/mood';
+
+/**
+ * A short-video feed Scroll lock can watch. `ids` are the view ids its player goes by inside
+ * that app. `shared` are view ids that only show on a video a friend sent. `ask` marks an app
+ * where a video is often looked up on purpose.
+ */
+export type Feed = { key: string; pkg: string; label: string; name: string; ids: readonly string[]; shared: readonly string[]; ask: boolean };
 
 /**
  * The feeds, and how each player is recognised. The ids are the apps' own and can change when
@@ -13,15 +20,31 @@ export type Feed = { key: string; pkg: string; label: string; name: string; ids:
  * out as an ordinary update.
  */
 export const FEEDS: readonly Feed[] = [
-  { key: 'instagram', pkg: 'com.instagram.android', label: 'Instagram Reels', name: 'Reels', ids: ['clips_viewer_view_pager'] },
-  { key: 'youtube', pkg: 'com.google.android.youtube', label: 'YouTube Shorts', name: 'Shorts', ids: ['reel_recycler'] },
+  { key: 'instagram', pkg: 'com.instagram.android', label: 'Instagram Reels', name: 'Reels', ids: ['clips_viewer_view_pager'], shared: ['clips_sent_by', 'reel_viewer_message_composer', 'reply_bar_container_scroll_view', 'sender_username_or_fullname'], ask: false },
+  { key: 'youtube', pkg: 'com.google.android.youtube', label: 'YouTube Shorts', name: 'Shorts', ids: ['reel_recycler'], shared: [], ask: true },
 ];
 
 export const LIMITS = [10, 20, 30, 50, 100] as const;
 export const LIMIT_MIN = 1;
 export const LIMIT_MAX = 500;
 
-export type LockSettings = { on: boolean; limit: number; counter: boolean; feeds: Record<string, boolean> };
+/** What happens past the limit. */
+export type Mode = 'strict' | 'medium' | 'easy';
+export const MODES: readonly { key: Mode; label: string; line: string }[] = [
+  { key: 'strict', label: 'Strict', line: 'Past the limit the player stays shut until tomorrow.' },
+  { key: 'medium', label: 'Medium', line: 'Past the limit you wait a minute, then get one more video. Then the wall again.' },
+  { key: 'easy', label: 'Easy', line: 'Past the limit you get 3 more, every other time the wall comes up.' },
+];
+export const modeOf = (label: string): Mode => MODES.find((m) => m.label === label)?.key ?? 'strict';
+
+export type LockSettings = {
+  on: boolean; limit: number; counter: boolean; feeds: Record<string, boolean>;
+  mode: Mode;
+  /** Videos a friend sent play free and are not counted. */
+  shared: boolean;
+  /** YouTube asks "Looking something up?" and lets that one video through. */
+  lookup: boolean;
+};
 
 /** A typed limit as a whole number in range, or null. */
 export function parseLimit(text: string): number | null {
@@ -31,14 +54,49 @@ export function parseLimit(text: string): number | null {
   return n >= LIMIT_MIN && n <= LIMIT_MAX ? n : null;
 }
 
+export type ServiceShape = { d: string; fill?: string; stroke?: string; sw?: number };
+export type ServiceLook = { k: number; disc: string; shapes: ServiceShape[] };
+export type ServiceConfig = {
+  on: boolean; limit: number; mode: Mode; counter: boolean; shared: boolean; lookup: boolean;
+  apps: { pkg: string; name: string; ids: string[]; shared: string[]; ask: boolean }[];
+  looks: Record<Mood, ServiceLook>;
+};
+
+/** lokin's flame in its four moods, as plain path data the service draws over the player. */
+export function serviceLooks(): Record<Mood, ServiceLook> {
+  const out = {} as Record<Mood, ServiceLook>;
+  for (const mood of Object.keys(LOOKS) as Mood[]) {
+    const l = LOOKS[mood];
+    out[mood] = { k: l.k, disc: l.disc, shapes: [...l.shapes, ...l.zs].map((s) => ({ ...s })) };
+  }
+  return out;
+}
+
 /** The settings in the shape the service reads. Only the feeds that are switched on go in. */
-export function serviceConfig(s: LockSettings): { on: boolean; limit: number; counter: boolean; apps: { pkg: string; name: string; ids: string[] }[] } {
-  const apps = FEEDS.filter((f) => s.feeds[f.key] !== false).map((f) => ({ pkg: f.pkg, name: f.name, ids: [...f.ids] }));
-  return { on: s.on && apps.length > 0, limit: Math.max(LIMIT_MIN, Math.min(LIMIT_MAX, Math.round(s.limit))), counter: s.counter, apps };
+export function serviceConfig(s: LockSettings): ServiceConfig {
+  const apps = FEEDS.filter((f) => s.feeds[f.key] !== false).map((f) => ({ pkg: f.pkg, name: f.name, ids: [...f.ids], shared: [...f.shared], ask: f.ask }));
+  const mode: Mode = s.mode === 'medium' || s.mode === 'easy' ? s.mode : 'strict';
+  return {
+    on: s.on && apps.length > 0, limit: Math.max(LIMIT_MIN, Math.min(LIMIT_MAX, Math.round(s.limit))), mode,
+    counter: s.counter, shared: s.shared !== false, lookup: s.lookup !== false, apps, looks: serviceLooks(),
+  };
+}
+
+/**
+ * How the flame feels about today's scrolling. It burns down as the count climbs: bright with
+ * plenty left, asleep once the day is spent. The service draws the same mood by the same rule.
+ */
+export function flameOf(total: number, limit: number): { mood: Mood; name: string; line: string } {
+  const cap = Math.max(1, limit);
+  if (total >= cap) return { mood: 'asleep', name: 'Burnt out', line: 'Your flame is out for today. It lights again tomorrow.' };
+  if (total * 4 >= cap * 3) return { mood: 'shivering', name: 'Flickering', line: 'Nearly out. A few more and the wall comes up.' };
+  if (total * 5 >= cap * 2) return { mood: 'warm', name: 'Burning down', line: 'Every video takes a little of the flame.' };
+  return { mood: 'blazing', name: 'Blazing', line: 'Plenty of flame left. Keep it that way.' };
 }
 
 export type DayCount = { day: string; total: number; byFeed: Record<string, number> };
-export type Counts = { today: DayCount; week: DayCount[] };
+/** `bonus` is how many extra videos the mode handed out today. `trapped` is true once a look-up turned into scrolling. */
+export type Counts = { today: DayCount; week: DayCount[]; bonus: number; trapped: boolean };
 
 const dayBefore = (day: string, n: number): string => {
   const d = new Date(`${day}T12:00:00Z`);
@@ -54,8 +112,12 @@ const dayBefore = (day: string, n: number): string => {
 export function readCounts(json: string | null | undefined, fallbackDay: string): Counts {
   let day = fallbackDay;
   let days: Record<string, Record<string, unknown>> = {};
+  let bonus = 0;
+  let trapped = false;
   try {
-    const o = JSON.parse(json ?? '') as { day?: unknown; days?: unknown };
+    const o = JSON.parse(json ?? '') as { day?: unknown; days?: unknown; bonus?: unknown; trapped?: unknown };
+    if (typeof o.bonus === 'number' && Number.isFinite(o.bonus) && o.bonus > 0) bonus = Math.floor(o.bonus);
+    trapped = o.trapped === true;
     if (typeof o.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.day)) day = o.day;
     if (o.days && typeof o.days === 'object') days = o.days as typeof days;
   } catch { /* zeros */ }
@@ -73,7 +135,7 @@ export function readCounts(json: string | null | undefined, fallbackDay: string)
     return { day: d, total, byFeed };
   };
   const week = [6, 5, 4, 3, 2, 1, 0].map((n) => one(dayBefore(day, n)));
-  return { today: week[6]!, week };
+  return { today: week[6]!, week, bonus, trapped };
 }
 
 /** The big line: how today stands against the limit. A count past the limit shows as the limit. */

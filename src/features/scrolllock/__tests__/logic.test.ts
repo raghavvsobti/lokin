@@ -1,15 +1,15 @@
-import { FEEDS, parseLimit, readCounts, serviceConfig, split, standing } from '../logic';
+import { FEEDS, flameOf, modeOf, parseLimit, readCounts, serviceConfig, split, standing } from '../logic';
 
 const IG = 'com.instagram.android';
 const YT = 'com.google.android.youtube';
-const settings = (over: object = {}) => ({ on: true, limit: 30, counter: true, feeds: { instagram: true, youtube: true }, ...over });
+const settings = (over: object = {}) => ({ on: true, limit: 30, counter: true, feeds: { instagram: true, youtube: true }, mode: 'strict' as const, shared: true, lookup: true, ...over });
 
 describe('SCROLL scroll lock', () => {
   it('SCROLL-01 the service gets the limit and only the feeds that are switched on, each with its player ids', () => {
-    expect(serviceConfig(settings())).toEqual({
-      on: true, limit: 30, counter: true,
-      apps: [{ pkg: IG, name: 'Reels', ids: ['clips_viewer_view_pager'] }, { pkg: YT, name: 'Shorts', ids: ['reel_recycler'] }],
-    });
+    const cfg = serviceConfig(settings());
+    expect(cfg).toEqual(expect.objectContaining({ on: true, limit: 30, counter: true, mode: 'strict', shared: true, lookup: true }));
+    expect(cfg.apps.map((a) => [a.pkg, a.name, a.ids, a.ask])).toEqual([[IG, 'Reels', ['clips_viewer_view_pager'], false], [YT, 'Shorts', ['reel_recycler'], true]]);
+    expect(cfg.apps[0]!.shared).toContain('clips_sent_by');
     expect(serviceConfig(settings({ feeds: { instagram: false, youtube: true } })).apps.map((a) => a.pkg)).toEqual([YT]);
   });
 
@@ -47,6 +47,7 @@ describe('SCROLL scroll lock', () => {
     for (const bad of [null, undefined, '', 'not json', '[]', '{"day":5,"days":7}', '{"days":{"2026-12-22":{"a":"x","b":-4,"c":null}}}']) {
       const c = readCounts(bad, '2026-12-22');
       expect(c.today).toEqual({ day: '2026-12-22', total: 0, byFeed: {} });
+      expect([c.bonus, c.trapped]).toEqual([0, false]);
       expect(c.week).toHaveLength(7);
     }
   });
@@ -63,5 +64,41 @@ describe('SCROLL scroll lock', () => {
     expect(split({ instagram: 3, youtube: 9 })).toBe('9 Shorts, 3 Reels');
     expect(split({ instagram: 0 })).toBe('');
     expect(split({})).toBe('');
+  });
+
+  it('SCROLL-10 the mode goes to the service, and anything unknown is strict', () => {
+    expect(serviceConfig(settings({ mode: 'easy' })).mode).toBe('easy');
+    expect(serviceConfig(settings({ mode: 'medium' })).mode).toBe('medium');
+    expect(serviceConfig(settings({ mode: 'whatever' })).mode).toBe('strict');
+    expect(modeOf('Easy')).toBe('easy');
+    expect(modeOf('?')).toBe('strict');
+    expect(serviceConfig(settings({ shared: false, lookup: false }))).toEqual(expect.objectContaining({ shared: false, lookup: false }));
+  });
+
+  it('SCROLL-11 the service gets the flame in all four moods as plain paths', () => {
+    const { looks } = serviceConfig(settings());
+    expect(Object.keys(looks).sort()).toEqual(['asleep', 'blazing', 'shivering', 'warm']);
+    for (const l of Object.values(looks)) {
+      expect(l.k).toBeGreaterThan(0);
+      expect(l.shapes.length).toBeGreaterThan(2);
+      for (const sh of l.shapes) expect(sh.d).toMatch(/^M/);
+    }
+    expect(looks.asleep.k).toBeLessThan(looks.blazing.k);
+  });
+
+  it('SCROLL-12 the flame burns down as the count climbs', () => {
+    expect(flameOf(0, 30).mood).toBe('blazing');
+    expect(flameOf(11, 30).mood).toBe('blazing');
+    expect(flameOf(12, 30).mood).toBe('warm');
+    expect(flameOf(22, 30).mood).toBe('warm');
+    expect(flameOf(23, 30).mood).toBe('shivering');
+    expect(flameOf(29, 30).mood).toBe('shivering');
+    expect(flameOf(30, 30)).toEqual(expect.objectContaining({ mood: 'asleep', name: 'Burnt out' }));
+    expect(flameOf(1, 1).mood).toBe('asleep');
+  });
+
+  it('SCROLL-13 today\'s extras and a sprung scroll trap are read back', () => {
+    const c = readCounts(JSON.stringify({ day: '2026-12-22', bonus: 3, trapped: true, days: {} }), 'x');
+    expect([c.bonus, c.trapped]).toEqual([3, true]);
   });
 });

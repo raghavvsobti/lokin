@@ -13,16 +13,26 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * The two things Scroll lock draws over Reels and Shorts: a small running count while there is
- * room left, and a wall once the day's limit is spent. Both are accessibility overlays, which
- * need no "draw over other apps" permission.
+ * What Scroll lock draws over Reels and Shorts: the flame with the running count, a small chip
+ * that asks or tells one thing, and the wall once the day is spent. All are accessibility
+ * overlays, which need no "draw over other apps" permission.
  */
-class Overlays(private val ctx: Context, private val onLeave: () -> Unit) {
+class Overlays(private val ctx: Context) {
+  /** One button on the wall. A button that is not `ready` shows its label greyed and does nothing. */
+  class Action(val label: String, val primary: Boolean, val ready: Boolean, val tap: () -> Unit)
+
   private val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-  private var pill: TextView? = null
+  private var pill: LinearLayout? = null
+  private var pillFlame: MascotView? = null
+  private var pillCount: TextView? = null
+  private var pillTag: TextView? = null
+  private var chip: TextView? = null
+  private var chipTouch = false
   private var wall: LinearLayout? = null
+  private var wallFlame: MascotView? = null
   private var wallTitle: TextView? = null
-  private var wallButton: TextView? = null
+  private var wallSub: TextView? = null
+  private var wallButtons: LinearLayout? = null
 
   private fun dp(v: Int): Int = (v * ctx.resources.displayMetrics.density).toInt()
 
@@ -33,41 +43,83 @@ class Overlays(private val ctx: Context, private val onLeave: () -> Unit) {
       if (stroke != null) setStroke(dp(2), stroke)
     }
 
-  /** The running count, top middle. Touches pass straight through it. */
-  fun showPill(count: Int, limit: Int) {
-    hideWall()
-    val left = limit - count
-    val tv = pill ?: TextView(ctx).apply {
-      setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-      typeface = Typeface.DEFAULT_BOLD
-      setPadding(dp(14), dp(7), dp(14), dp(7))
-      gravity = Gravity.CENTER
-      val lp = WindowManager.LayoutParams(
-        WindowManager.LayoutParams.WRAP_CONTENT,
-        WindowManager.LayoutParams.WRAP_CONTENT,
-        WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-        PixelFormat.TRANSLUCENT,
-      )
-      lp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-      lp.y = dp(46)
-      if (!attach(this, lp)) return
-      pill = this
-    }
-    tv.text = "$count / $limit"
-    // Cream while there is plenty left, orange for the last fifth, red on the last one.
-    val (bg, fg) = when {
-      left <= 1 -> Pair(Color.parseColor("#E5484D"), Color.WHITE)
-      left <= maxOf(2, limit / 5) -> Pair(Color.parseColor("#FF5C39"), Color.parseColor("#17140F"))
-      else -> Pair(Color.parseColor("#FBF8F1"), Color.parseColor("#17140F"))
-    }
-    tv.background = rounded(bg, 18, Color.parseColor("#17140F"))
-    tv.setTextColor(fg)
+  private fun text(sp: Float, color: Int, bold: Boolean): TextView = TextView(ctx).apply {
+    setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
+    setTextColor(color)
+    if (bold) typeface = Typeface.DEFAULT_BOLD
   }
 
-  /** The wall: covers the player, takes every touch, and offers the one way out. */
-  fun showWall(name: String, limit: Int) {
+  private fun params(w: Int, h: Int, touch: Boolean): WindowManager.LayoutParams {
+    var flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+    if (!touch) flags = flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+    return WindowManager.LayoutParams(w, h, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, flags, PixelFormat.TRANSLUCENT)
+  }
+
+  /**
+   * The flame and the count, top middle. Touches pass straight through. `tag` is a second, small
+   * line ("From a friend"), or null. `hot` 0 is calm, 1 the last stretch, 2 the last one or over.
+   */
+  fun showPill(look: ScrollStore.Look?, count: String, tag: String?, hot: Int) {
+    hideWall()
+    if (pill == null) {
+      val box = LinearLayout(ctx).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(6), dp(4), dp(14), dp(4))
+      }
+      val flame = MascotView(ctx)
+      val words = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(6), 0, 0, 0) }
+      val n = text(16f, INK, true)
+      val t = text(11f, INK, false)
+      words.addView(n)
+      words.addView(t)
+      box.addView(flame, LinearLayout.LayoutParams(dp(34), dp(34)))
+      box.addView(words)
+      val lp = params(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, false)
+      lp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+      lp.y = dp(44)
+      if (!attach(box, lp)) return
+      pill = box
+      pillFlame = flame
+      pillCount = n
+      pillTag = t
+    }
+    pillFlame?.show(look, false)
+    pillCount?.text = count
+    pillTag?.text = tag ?: ""
+    pillTag?.visibility = if (tag == null) View.GONE else View.VISIBLE
+    val bg = when (hot) { 2 -> RED; 1 -> ORANGE; else -> CREAM }
+    val fg = if (hot == 2) Color.WHITE else INK
+    pill?.background = rounded(bg, 22, INK)
+    pillCount?.setTextColor(fg)
+    pillTag?.setTextColor(fg)
+  }
+
+  /** A line under the count. With `tap` it is a question to tap. Without, it only tells. */
+  fun showChip(label: String, tap: (() -> Unit)?) {
+    val touch = tap != null
+    if (chip != null && chipTouch != touch) hideChip()
+    val tv = chip ?: text(14f, CREAM, true).apply {
+      setPadding(dp(16), dp(10), dp(16), dp(10))
+      gravity = Gravity.CENTER
+      minimumHeight = dp(44)
+      background = rounded(INK, 22, CREAM)
+      val lp = params(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, touch)
+      lp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+      lp.y = dp(96)
+      if (!attach(this, lp)) return
+      chip = this
+      chipTouch = touch
+    }
+    tv.text = label
+    tv.setOnClickListener(if (tap == null) null else View.OnClickListener { tap.invoke() })
+    tv.isClickable = touch
+  }
+
+  /** The wall: covers the player, takes every touch, and offers the ways on. */
+  fun showWall(look: ScrollStore.Look?, title: String, sub: String, actions: List<Action>) {
     hidePill()
+    hideChip()
     if (wall == null) {
       val box = LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL
@@ -77,62 +129,71 @@ class Overlays(private val ctx: Context, private val onLeave: () -> Unit) {
         // Swallow every touch, so nothing underneath can be scrolled.
         isClickable = true
       }
-      val title = TextView(ctx).apply {
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f)
-        typeface = Typeface.DEFAULT_BOLD
-        setTextColor(Color.parseColor("#FBF8F1"))
-        gravity = Gravity.CENTER
-      }
-      val sub = TextView(ctx).apply {
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-        setTextColor(Color.parseColor("#D8D2C4"))
-        gravity = Gravity.CENTER
-        text = "Scroll lock from lokin. It opens again tomorrow. The rest of the app still works."
-        setPadding(0, dp(12), 0, dp(28))
-      }
-      val button = TextView(ctx).apply {
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-        typeface = Typeface.DEFAULT_BOLD
-        setTextColor(Color.parseColor("#17140F"))
-        gravity = Gravity.CENTER
-        background = rounded(Color.parseColor("#FF5C39"), 28)
-        setPadding(dp(28), dp(16), dp(28), dp(16))
-        minimumHeight = dp(56)
-        setOnClickListener { onLeave() }
-      }
-      box.addView(title, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-      box.addView(sub, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-      box.addView(button, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-      val lp = WindowManager.LayoutParams(
-        WindowManager.LayoutParams.MATCH_PARENT,
-        WindowManager.LayoutParams.MATCH_PARENT,
-        WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-        PixelFormat.TRANSLUCENT,
-      )
+      val flame = MascotView(ctx)
+      val t = text(30f, CREAM, true).apply { gravity = Gravity.CENTER; setPadding(0, dp(18), 0, 0) }
+      val s = text(17f, Color.parseColor("#D8D2C4"), false).apply { gravity = Gravity.CENTER; setPadding(0, dp(10), 0, dp(24)) }
+      val buttons = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+      val wide = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+      box.addView(flame, LinearLayout.LayoutParams(dp(150), dp(150)))
+      box.addView(t, wide)
+      box.addView(s, wide)
+      box.addView(buttons, wide)
+      val lp = params(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, true)
+      lp.flags = lp.flags or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
       if (!attach(box, lp)) return
       wall = box
-      wallTitle = title
-      wallButton = button
+      wallFlame = flame
+      wallTitle = t
+      wallSub = s
+      wallButtons = buttons
     }
-    wallTitle?.text = if (limit == 1) "That’s your 1 for today" else "That’s your $limit for today"
-    wallButton?.text = "Leave $name"
+    wallFlame?.show(look, true)
+    wallTitle?.text = title
+    wallSub?.text = sub
+    val row = wallButtons ?: return
+    // The buttons are redrawn each time: the wait on one of them counts down.
+    row.removeAllViews()
+    for (a in actions) {
+      val fill = if (!a.ready) Color.parseColor("#3A362E") else if (a.primary) ORANGE else CREAM
+      val b = text(18f, if (a.ready) INK else Color.parseColor("#A39D8F"), true).apply {
+        gravity = Gravity.CENTER
+        background = rounded(fill, 28)
+        setPadding(dp(24), dp(14), dp(24), dp(14))
+        minimumHeight = dp(56)
+        text = a.label
+        if (a.ready) setOnClickListener { a.tap() }
+      }
+      val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+      lp.topMargin = dp(10)
+      row.addView(b, lp)
+    }
   }
 
   fun hidePill() {
     pill?.let { detach(it) }
     pill = null
+    pillFlame = null
+    pillCount = null
+    pillTag = null
+  }
+
+  fun hideChip() {
+    chip?.let { detach(it) }
+    chip = null
   }
 
   fun hideWall() {
     wall?.let { detach(it) }
     wall = null
+    wallFlame = null
     wallTitle = null
-    wallButton = null
+    wallSub = null
+    wallButtons = null
   }
 
   fun hideAll() {
     hidePill()
+    hideChip()
     hideWall()
   }
 
@@ -143,5 +204,12 @@ class Overlays(private val ctx: Context, private val onLeave: () -> Unit) {
 
   private fun detach(v: View) {
     try { wm.removeView(v) } catch (_: Exception) { /* already gone */ }
+  }
+
+  companion object {
+    private val INK = Color.parseColor("#17140F")
+    private val CREAM = Color.parseColor("#FBF8F1")
+    private val ORANGE = Color.parseColor("#FF5C39")
+    private val RED = Color.parseColor("#E5484D")
   }
 }

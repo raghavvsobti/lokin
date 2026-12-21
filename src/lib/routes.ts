@@ -39,9 +39,21 @@ export const ROUTES: readonly string[] = [
   'WordCheck', 'Words',
 ];
 
+/**
+ * The tab roots by the names people see on the tab bar (Today, Squad, Glow, Brain, Stash). Links
+ * written with these names open the same pages as the canvas names (Main, People, Health, ...).
+ */
+export const TAB_ALIASES: Readonly<Record<string, string>> = {
+  Today: '/',
+  Squad: '/squad',
+  Glow: '/glow',
+  Brain: '/brain',
+  Stash: '/stash',
+};
+
 /** True when `name` is a screen. */
 export function isRoute(name: string): boolean {
-  return ROUTES.includes(name);
+  return ROUTES.includes(name) || name in TAB_ALIASES;
 }
 
 /** Screens that show one record. Opened without an `id` they open their list instead, never "the first one". */
@@ -85,7 +97,23 @@ export function decideRoute(s: SettingsLike, segment: string): string | null {
 
 /** Path for a screen named like its artboard, e.g. path('ManifestSession') -> '/ManifestSession'. */
 export function path(name: string): string {
-  return (TAB_ROOTS as Record<string, string>)[name] ?? `/${name}`;
+  return (TAB_ROOTS as Record<string, string>)[name] ?? TAB_ALIASES[name] ?? `/${name}`;
+}
+
+const lower = (s: string) => s.toLowerCase();
+
+/**
+ * The page a typed or old web address means, for addresses no screen matches: `/People`,
+ * `/Squad`, `/person?id=..` (any case). Null when it names no screen.
+ */
+export function resolveAddress(pathname: string): string | null {
+  const name = pathname.replace(/^\/+|\/+$/g, '').split('/')[0] ?? '';
+  if (!name) return null;
+  const names = [...Object.keys(TAB_ROOTS), ...Object.keys(TAB_ALIASES), ...ROUTES];
+  const hit = names.find((n) => lower(n) === lower(name));
+  if (hit) return path(hit);
+  const root = Object.values(TAB_ROOTS).find((p) => lower(p) === `/${lower(name)}`);
+  return root ?? null;
 }
 
 /** Open a screen by artboard name. Tab roots pop back to the existing root. */

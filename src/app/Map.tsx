@@ -21,6 +21,7 @@ import { useStat } from '@/lib/stats';
 import { dayKey, now } from '@/lib/time';
 import { useTheme } from '@/theme';
 import { Btn, Card, Field, Group, Header, Icon, Note, Press, Screen, Section, Seg, T, toast } from '@/ui';
+import { openUrl } from '@/lib/open-url';
 
 /** Before the first fix the map shows the whole world. */
 const WORLD = { lat: 20, lng: 30, zoom: 2 };
@@ -332,7 +333,7 @@ export default function MapScreen() {
               <T size={14} lh={19} color="sub" style={{ marginTop: 10 }}>{lines.honest}</T>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
                 <Btn label="WhatsApp" disabled={!whoPerson.phone} onPress={() => { void openWhatsApp('', whoPerson.phone); }} />
-                <Btn kind="s" label="Call" disabled={!callUrl} onPress={() => { if (callUrl) void Linking.openURL(callUrl).catch(() => undefined); }} />
+                <Btn kind="s" label="Call" disabled={!callUrl} onPress={() => { if (callUrl) void openUrl(callUrl).catch(() => undefined); }} />
                 <Btn kind="s" label="Open profile" onPress={() => go('Person', { id: whoPerson.id })} />
               </View>
               {whoPerson.phone ? null : <T size={14} lh={19} color="sub" style={{ marginTop: 8 }}>Add their number on their profile to message or call.</T>}

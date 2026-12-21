@@ -9,10 +9,10 @@ module.exports = ({ config }) => {
     const scheme = `com.googleusercontent.apps.${iosId.replace('.apps.googleusercontent.com', '')}`;
     plugins.push(['@react-native-google-signin/google-signin', { iosUrlScheme: scheme }]);
   }
-  // Only for the one build that went out stamped (apk-201124a). The stamp changed that build's
-  // fingerprint, so over-the-air updates published without it never reached it. CI publishes each
-  // update a second time with this set, so it still matches. Unset, the config is exactly what it
-  // was before the stamp, so every other build keeps its fingerprint. Never set it for a new build.
-  const gitSha = process.env.GIT_SHA_SHORT;
-  return gitSha ? { ...config, plugins, extra: { ...config.extra, gitSha } } : { ...config, plugins };
+  // One build (apk-201124a) went out with an empty `extra.gitSha` key, and the app config is part of
+  // the runtime fingerprint. CI publishes each update a second time with LOKIN_GITSHA_KEY=1 so
+  // that build still matches. Without it the config is exactly what every other build has.
+  // Nothing per-build may go into this config: a build whose fingerprint differs from the
+  // update's never receives over-the-air updates.
+  return process.env.LOKIN_GITSHA_KEY === '1' ? { ...config, plugins, extra: { ...config.extra, gitSha: null } } : { ...config, plugins };
 };

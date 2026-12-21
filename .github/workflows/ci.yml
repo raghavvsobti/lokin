@@ -298,13 +298,11 @@ jobs:
           npx --yes eas-cli@latest update --channel production --platform android --non-interactive \
             --message "$(git log -1 --pretty=%s | head -c 200)"
           echo "OTA PUBLISHED"
-          # apk-201124a was built with its commit stamped into the app config, which gave it a
-          # fingerprint of its own. The same update again, stamped the same way, reaches it.
-          for sha in 201124a; do
-            echo "RUNTIME for apk-$sha $(GIT_SHA_SHORT=$sha npx expo-updates runtimeversion:resolve --platform android 2>/dev/null | tail -1 | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).runtimeVersion)}catch{console.log("?")}})')"
-            GIT_SHA_SHORT=$sha npx --yes eas-cli@latest update --channel production --platform android --non-interactive \
-              --message "$(git log -1 --pretty=%s | head -c 180) (for apk-$sha)" || echo "OTA for apk-$sha FAILED"
-          done
+          # apk-201124a was built with an empty `gitSha` key in its app config, which gave it a
+          # fingerprint of its own. The same update again, with that key, reaches it.
+          echo "RUNTIME for apk-201124a $(LOKIN_GITSHA_KEY=1 npx expo-updates runtimeversion:resolve --platform android 2>/dev/null | tail -1 | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).runtimeVersion)}catch{console.log("?")}})')"
+          LOKIN_GITSHA_KEY=1 npx --yes eas-cli@latest update --channel production --platform android --non-interactive \
+            --message "$(git log -1 --pretty=%s | head -c 180) (older build)" || echo "OTA for the older build FAILED"
 
   e2e-android:
     needs: apk

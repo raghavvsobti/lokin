@@ -32,7 +32,7 @@ A React Native app for iPhone and Android. It runs your routine, remembers your 
 | Module | What it does | Limits |
 | --- | --- | --- |
 | Journal | Daily entry with mood, photo and a question to answer. Look back at old pages, including this day last year | Private to you. Text syncs encrypted. Photos stay on the phone and need export |
-| Live map | Share your location with chosen people for 15 min, 1 hour or 8 hours. See theirs on a map | Sharer turns it on. It stops by itself. Needs background location permission and uses battery. OpenStreetMap data, no Google Maps bill |
+| Live map | Share your location with chosen people for 15 min, 1 hour or 8 hours. See theirs on a map. Far out the map is the Earth as a globe in space with a warm glow where your people are. Close in it is a 3D city: the camera leans back and buildings stand up | Sharer turns it on. It stops by itself. Needs background location permission and uses battery. OpenStreetMap data, no Google Maps bill. The phone draws the globe itself (its map engine is flat) and hands over to the street map as you pinch in. The web map is one engine that is a globe all the way. The look is lokin's own, in `src/features/places/map-style.ts` |
 | Flash cards | Children flip cards, earn stars, and see hard cards more often | Kid profile inside a parent's account. No Google login, location or medicine tips |
 | Screen time | Time spent per app, with limits you set | Android only. You switch on Usage Access by hand. Covers the phone it runs on, and data stays there |
 

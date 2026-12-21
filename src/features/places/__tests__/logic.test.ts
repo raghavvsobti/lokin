@@ -1,4 +1,4 @@
-import { addressLine, distanceM, distanceText, fanOffsets, fanOut, firstName, fitTarget, friendLines, geoKey, mapsUrl, nearestSaved, needsGeocode, popDelay, shareText, stepToward, zoomFor } from '../logic';
+import { addressLine, distanceM, distanceText, fanOffsets, fanOut, firstName, fitTarget, friendLines, geoKey, groupLabel, groupPins, mapsUrl, nearestSaved, needsGeocode, popDelay, shareText, stepToward, zoomFor } from '../logic';
 
 const DUBAI = { lat: 25.2048, lng: 55.2708 };
 const MARINA = { lat: 25.0805, lng: 55.1403 };
@@ -92,5 +92,23 @@ describe('places logic', () => {
     expect(popDelay(0)).toBe(0);
     expect(popDelay(3)).toBe(210);
     expect(popDelay(40)).toBe(560);
+  });
+});
+
+describe('PLACES shared bubbles', () => {
+  it('PLACES-Group-01 the label is one name, two names, or a name and how many more', () => {
+    expect(groupLabel(['Rohan Mehta'])).toBe('Rohan');
+    expect(groupLabel(['Rohan Mehta', 'Raghav Sobti'])).toBe('Rohan & Raghav');
+    expect(groupLabel(['Rohan Mehta', 'Raghav Sobti', 'Maya'])).toBe('Rohan & 2 more');
+    expect(groupLabel(['Rohan', ...Array.from({ length: 10 }, (_, i) => `P${i}`)])).toBe('Rohan & 10 more');
+    expect(groupLabel([])).toBe('');
+  });
+
+  it('PLACES-Group-02 people in one place group, in list order, and others stay alone', () => {
+    const a = { id: 'a', lat: 25.2048, lng: 55.2708 };
+    const b = { id: 'b', lat: 51.5, lng: -0.12 };
+    const c = { id: 'c', lat: 25.2049, lng: 55.2707 };
+    expect(groupPins([a, b, c]).map((g) => g.map((p) => p.id))).toEqual([['a', 'c'], ['b']]);
+    expect(groupPins([])).toEqual([]);
   });
 });

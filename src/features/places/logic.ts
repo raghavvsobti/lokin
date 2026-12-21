@@ -122,6 +122,26 @@ export function fanOut(pins: readonly Pin[], size = 56): Record<string, [number,
   return out;
 }
 
+/** People who share a place (about 100 m), together. The order of the list is kept, so the first of a group leads it. */
+export function groupPins<T extends Pin>(pins: readonly T[]): T[][] {
+  const groups = new Map<string, T[]>();
+  for (const p of pins) {
+    const k = `${p.lat.toFixed(3)},${p.lng.toFixed(3)}`;
+    const g = groups.get(k);
+    if (g) g.push(p);
+    else groups.set(k, [p]);
+  }
+  return [...groups.values()];
+}
+
+/** The name under a shared bubble: `Rohan`, `Rohan & Raghav`, `Rohan & 10 more`. */
+export function groupLabel(names: readonly string[]): string {
+  const first = names.map(firstName);
+  if (first.length <= 1) return first[0] ?? '';
+  if (first.length === 2) return `${first[0]} & ${first[1]}`;
+  return `${first[0]} & ${first.length - 1} more`;
+}
+
 /** west, south, east, north: the order MapLibre wants. */
 export type Bounds = [number, number, number, number];
 export type FitTarget = { kind: 'none' } | { kind: 'point'; at: Spot } | { kind: 'bounds'; bounds: Bounds };

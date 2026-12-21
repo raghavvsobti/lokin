@@ -44,6 +44,7 @@
     "expo-updates": "~58.0.23",
     "expo-video": "~58.0.14",
     "jest-expo": "~58.0.16",
+    "maplibre-gl": "^5.24.2",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",

@@ -348,5 +348,8 @@ jest.mock('@maplibre/maplibre-react-native', () => {
   const React = require('react');
   const { View } = require('react-native');
   const box = (name: string) => ({ children, testID }: { children?: unknown; testID?: string }) => React.createElement(View, { testID: testID ?? name }, children);
-  return { Map: box('map'), Camera: () => null, Marker: box('marker') };
+  return { Map: box('map'), Camera: () => null, Marker: box('marker'), GeoJSONSource: box('geojson-source'), Layer: () => null };
 });
+
+// The drawn planet is a GPU shader with touch gestures. Tests get an empty stand-in.
+jest.mock('@/features/places/Globe', () => ({ Globe: () => null }));

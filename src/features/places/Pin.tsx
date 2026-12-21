@@ -6,7 +6,6 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { Face } from '@/features/squad/parts';
 import { T } from '@/ui';
 
-import { firstName } from './logic';
 import type { FriendPin } from './LiveMap';
 
 const CREAM = '#fbf8f1';
@@ -19,7 +18,7 @@ const LABEL = 20;
 export const TIP_LIFT = (BUBBLE + POINTER + LABEL) / 2 - (BUBBLE + POINTER);
 
 /** A bubble with a white ring and a small pointer, springing in after `delay` ms. Snap Map style. */
-function Bubble({ children, name, delay, selected, onPress, label, tone }: { children: ReactNode; name: string; delay: number; selected?: boolean; onPress?: () => void; label: string; tone?: string }) {
+function Bubble({ children, name, delay, selected, onPress, label, tone, count = 1 }: { children: ReactNode; name: string; delay: number; selected?: boolean; onPress?: () => void; label: string; tone?: string; count?: number }) {
   const reduce = useReducedMotion();
   const pop = useSharedValue(reduce ? 1 : 0);
   const sel = useSharedValue(selected ? 1 : 0);
@@ -38,17 +37,24 @@ function Bubble({ children, name, delay, selected, onPress, label, tone }: { chi
         style={{ width: BUBBLE, height: BUBBLE, borderRadius: BUBBLE / 2, backgroundColor: CREAM, alignItems: 'center', justifyContent: 'center', borderWidth: selected ? 3 : 0, borderColor: tone ?? INK, elevation: 5, shadowColor: INK, shadowOpacity: 0.3, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } }}>
         {children}
       </Pressable>
-      <View style={{ minHeight: LABEL, maxWidth: 120, paddingHorizontal: 7, borderRadius: LABEL / 2, backgroundColor: INK, justifyContent: 'center', marginTop: POINTER }}>
+      {count > 1 ? (
+        <View pointerEvents="none" style={{ position: 'absolute', top: -4, left: '50%', marginLeft: BUBBLE / 2 - 18, minWidth: 24, height: 24, paddingHorizontal: 6, borderRadius: 12, backgroundColor: HERO.pop, borderWidth: 2, borderColor: CREAM, alignItems: 'center', justifyContent: 'center' }}>
+          <T size={12} lh={16} w={700} color={INK}>{count}</T>
+        </View>
+      ) : null}
+      <View style={{ minHeight: LABEL, maxWidth: 160, paddingHorizontal: 7, borderRadius: LABEL / 2, backgroundColor: INK, justifyContent: 'center', marginTop: POINTER }}>
         <T size={12} lh={16} w={700} color={CREAM} center>{name}</T>
       </View>
     </Animated.View>
   );
 }
 
-/** A friend on the map: their face in a ringed bubble, first name under it. */
+/** A friend on the map: their face in a ringed bubble, first name under it. People in one place share one bubble, with a count. */
 export function FriendBubble({ f, selected, onPress }: { f: FriendPin; selected: boolean; onPress: () => void }) {
+  const many = f.ids.length > 1;
   return (
-    <Bubble name={firstName(f.name)} delay={f.delay} selected={selected} onPress={onPress} label={`${f.name}, saved in ${f.city}`}>
+    <Bubble name={f.label} delay={f.delay} selected={selected} onPress={onPress} count={f.ids.length}
+      label={many ? `${f.label}, saved in ${f.city}` : `${f.name}, saved in ${f.city}`}>
       <Face p={f.person} size={BUBBLE - 8} />
     </Bubble>
   );

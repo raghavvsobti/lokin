@@ -6,6 +6,8 @@ import { empty, usePlaces } from '@/features/places/store';
 import { seed as squadSeed, useSquad } from '@/features/squad/store';
 import { registry } from '@/lib/registry';
 import { empty as noSettings, useSettings } from '@/lib/settings';
+import { within } from '@testing-library/react-native';
+
 import { act, fireEvent, renderScreen, screen } from '../render';
 
 jest.mock('@/features/places/geo', () => ({
@@ -18,13 +20,14 @@ jest.mock('@/features/places/geo', () => ({
 // A map stand-in that lets a test move the map and reports where the screen sent the camera.
 const flown: unknown[] = [];
 const fitted: unknown[] = [];
-let api: { onMoveStart: () => void; onSettle: (c: { lat: number; lng: number }, zoom: number, byUser: boolean) => void; friends: { id: string; name: string; offset: number[] }[]; selectedId: string | null; onPickFriend: (id: string) => void } | null = null;
+let earthed = 0;
+let api: { onMode?: (m: 'earth' | 'streets') => void; onMoveStart: () => void; onSettle: (c: { lat: number; lng: number }, zoom: number, byUser: boolean) => void; friends: { id: string; name: string; label: string; ids: string[]; offset: number[] }[]; selectedId: string | null; onPickFriend: (id: string) => void } | null = null;
 jest.mock('@/features/places/LiveMap', () => {
   const React = require('react');
   const { View } = require('react-native');
   return {
     LiveMap: (p: { ref?: { current: unknown }; onMoveStart: () => void; onSettle: never; friends: never; selectedId: never; onPickFriend: never }) => {
-      React.useImperativeHandle(p.ref, () => ({ flyTo: (...a: unknown[]) => flown.push(a), fit: (...a: unknown[]) => fitted.push(a) }));
+      React.useImperativeHandle(p.ref, () => ({ flyTo: (...a: unknown[]) => flown.push(a), fit: (...a: unknown[]) => fitted.push(a), earth: () => { earthed += 1; } }));
       api = p;
       return React.createElement(View, { testID: 'live-map' });
     },
@@ -42,6 +45,7 @@ beforeEach(async () => {
   useSettings.setState({ ...noSettings(), mode: 'local', onboarded: true, name: 'Sam' });
   flown.length = 0;
   fitted.length = 0;
+  earthed = 0;
   useSquad.setState({ people: [], calls: [] });
   jest.clearAllMocks();
 });
@@ -53,6 +57,29 @@ describe('Map, the live part', () => {
     expect(screen.getByText('Zoom in to pick a spot')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Save as Home' }).props.accessibilityState?.disabled).toBe(true);
     expect(screen.getByRole('button', { name: 'Find me' })).toBeTruthy();
+  });
+
+  it('SQUAD-Map-80 a first visit opens on the whole Earth: no pin to drop, no Earth button to press', async () => {
+    await renderScreen(<Map />);
+    expect(screen.queryByTestId('center-pin', { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'See the whole Earth' })).toBeNull();
+  });
+
+  it('SQUAD-Map-81 down on the streets the pin is back and the Earth button pulls all the way out', async () => {
+    await renderScreen(<Map />);
+    await act(async () => { api!.onMode!('streets'); });
+    expect(screen.getByTestId('center-pin', { includeHiddenElements: true })).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'See the whole Earth' })); });
+    expect(earthed).toBe(1);
+    await act(async () => { api!.onMode!('earth'); });
+    expect(screen.queryByTestId('center-pin', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('SQUAD-Map-82 a visit that left off in a city opens back on its streets', async () => {
+    usePlaces.setState({ ...empty(), last: { ...SPOT, zoom: 15 } });
+    await renderScreen(<Map />);
+    expect(screen.getByTestId('center-pin', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'See the whole Earth' })).toBeTruthy();
   });
 
   it('SQUAD-Map-51 Find me asks once, flies to you at street zoom and starts following', async () => {
@@ -156,14 +183,35 @@ describe('Map, the live part', () => {
       expect(api!.friends).toHaveLength(1);
     });
 
-    it('SQUAD-Map-72 two friends in one city fan out, and a failed lookup shows nobody', async () => {
+    it('SQUAD-Map-72 two friends in one city share one bubble named for both', async () => {
       const rohan = ROHAN();
-      const other = { ...rohan, id: 'zed', name: 'Zed' };
+      const other = { ...rohan, id: 'zed', name: 'Raghav Sobti' };
       useSquad.setState({ people: [rohan, other] });
       geo.findPlace.mockResolvedValue(DUBAI);
       await renderScreen(<Map />);
-      expect(api!.friends).toHaveLength(2);
-      expect(api!.friends[0]!.offset).not.toEqual(api!.friends[1]!.offset);
+      expect(api!.friends).toHaveLength(1);
+      expect(api!.friends[0]).toEqual(expect.objectContaining({ id: rohan.id, label: 'Rohan & Raghav', ids: [rohan.id, 'zed'], offset: [0, 0] }));
+    });
+
+    it('SQUAD-Map-83 a crowd in one city is the first name and how many more, and its bubble opens the list of them', async () => {
+      const rohan = ROHAN();
+      const crowd = Array.from({ length: 10 }, (_, i) => ({ ...rohan, id: `p${i}`, name: `Friend${i} Kumar` }));
+      const far = { ...rohan, id: 'lon', name: 'Maya Shah', city: 'London' };
+      useSquad.setState({ people: [rohan, ...crowd, far] });
+      usePlaces.setState({ geo: { ...Object.fromEntries([rohan, ...crowd].map((p) => [geoKey(p.id, 'Dubai'), DUBAI])), [geoKey('lon', 'London')]: { lat: 51.5, lng: -0.12 } } });
+      await renderScreen(<Map />);
+      expect(api!.friends.map((f) => f.label)).toEqual(['Rohan & 10 more', 'Maya']);
+      await act(async () => { api!.onPickFriend(rohan.id); });
+      expect(flown[0]).toEqual([expect.objectContaining(DUBAI), 11]);
+      expect(api!.selectedId).toBe(rohan.id);
+      expect(screen.getByTestId('crowd-card')).toBeTruthy();
+      expect(screen.getByText('11 people in Dubai')).toBeTruthy();
+      expect(screen.queryByTestId('friend-card')).toBeNull();
+      // Picking one of them from the list opens that person's own card.
+      await act(async () => { fireEvent.press(within(screen.getByTestId('crowd-card')).getByText('Friend3 Kumar')); });
+      expect(api!.selectedId).toBe('p3');
+      expect(screen.getByTestId('friend-card')).toBeTruthy();
+      expect(screen.queryByTestId('crowd-card')).toBeNull();
     });
 
     it('SQUAD-Map-78 a failed lookup shows nobody and is not retried on every render', async () => {

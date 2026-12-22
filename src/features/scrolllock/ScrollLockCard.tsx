@@ -6,7 +6,7 @@ import { HERO, useTheme } from '@/theme';
 import { Mascot } from '@/features/flame/Mascot';
 import { Btn, Card, Field, Pills, Seg, Sheet, T, Toggles, Track } from '@/ui';
 
-import { FEEDS, flameOf, LIMITS, MODES, modeOf, parseLimit, split, standing, type Counts } from './logic';
+import { costLine, FEEDS, flameOf, LIMITS, MODES, modeOf, parseLimit, split, standing, streakLine, type Counts } from './logic';
 import { canLock, counts, openAccessibility, openAppInfo, push, serviceOn } from './phone';
 import { useScrollLock } from './store';
 
@@ -53,6 +53,7 @@ export function ScrollLockCard() {
   const st = standing(data.today.total, s.limit);
   const flame = flameOf(data.today.total, s.limit);
   const mode = MODES.find((m) => m.key === s.mode) ?? MODES[0]!;
+  const streak = streakLine(data.streak);
   const parts = split(data.today.byFeed);
   const live = s.on && granted;
   const peak = Math.max(s.limit, ...data.week.map((d) => d.total), 1);
@@ -78,7 +79,14 @@ export function ScrollLockCard() {
 
         {live ? (
           <View testID="scroll-today" style={{ marginTop: 14 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <View testID="scroll-streak" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, backgroundColor: c.fill }}>
+              <Mascot mood={data.streak > 0 ? 'blazing' : 'asleep'} size={56} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <T size={22} lh={27} w={800} title>{streak.title}</T>
+                <T size={14} lh={19} color="sub">{streak.sub}</T>
+              </View>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 14 }}>
               <Mascot mood={flame.mood} size={84} disc />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
@@ -91,6 +99,7 @@ export function ScrollLockCard() {
             </View>
             <View style={{ marginTop: 8 }}><Track pct={Math.min(100, (st.used / s.limit) * 100)} color={st.spent ? c.danger : undefined} h={8} /></View>
             <T size={15} lh={20} w={600} color={st.spent ? 'danger' : 'ink'} style={{ marginTop: 8 }}>{st.line}</T>
+            {data.today.total > 0 ? <T testID="scroll-cost" size={14} lh={19} color="sub" style={{ marginTop: 2 }}>{`What it cost: ${costLine(data.today.total, data.mins, data.visits)}.`}</T> : null}
             {parts ? <T size={14} lh={19} color="sub" style={{ marginTop: 2 }}>{parts}</T> : null}
             {data.bonus > 0 ? <T size={14} lh={19} color="sub" style={{ marginTop: 2 }}>{`${mode.label} mode gave ${data.bonus} extra today.`}</T> : null}
             {data.trapped ? <T size={14} lh={19} color="sub" style={{ marginTop: 2 }}>A look-up turned into scrolling today. The ask is off until tomorrow.</T> : null}
@@ -134,11 +143,12 @@ export function ScrollLockCard() {
           <Btn kind="s" label="Set" disabled={typed === null} onPress={() => { if (typed !== null) { s.setLimit(typed); setCustom(''); } }} />
         </View>
         {custom.trim() && typed === null ? <T size={14} lh={19} color="danger">A whole number from 1 to 500.</T> : null}
-        <T size={14} lh={19} color="sub">Each new video counts one, across every app below. Your flame burns down as the count climbs. The rest of the app still works.</T>
+        <T size={14} lh={19} color="sub">Each new video counts one, across every app below. Your flame burns down as the count climbs. Stop at the wall and your streak grows.</T>
 
         <T w={600} style={{ marginTop: 6 }}>Past the limit</T>
         <Seg options={MODES.map((m) => m.label)} value={mode.label} onChange={(v) => s.setMode(modeOf(v))} />
         <T testID="scroll-mode-line" size={14} lh={19} color="sub">{mode.line}</T>
+        {s.mode !== 'strict' ? <T size={14} lh={19} color="sub">Extra videos burn your streak.</T> : null}
 
         <T w={600} style={{ marginTop: 6 }}>Count these</T>
         <Toggles rows={FEEDS.map((f) => ({ title: f.label, on: s.feeds[f.key] !== false, onChange: (v: boolean) => s.setFeed(f.key, v) }))} />
@@ -146,7 +156,9 @@ export function ScrollLockCard() {
         <Toggles rows={[
           { title: 'Let Reels from friends through', sub: 'A Reel opened from a chat plays free and is not counted. Swipe on to other Reels and counting starts again.', on: s.shared, onChange: s.setShared },
           { title: 'Ask when I open Shorts', sub: 'Say you are looking something up and that video is free. Swipe through more than two and it counts as scrolling. The ask then stays off until tomorrow.', on: s.lookup, onChange: s.setLookup },
-          { title: 'Show the flame and the count while I scroll', sub: 'At the top of every Reel and Short.', on: s.counter, onChange: s.setCounter },
+          { title: 'Breathers', sub: 'A few seconds of pause when you come back for more, and every few videos once your flame is low. The scroll stops being automatic.', on: s.bumps, onChange: s.setBumps },
+          { title: 'Fade the screen', sub: 'The video gets darker as your flame dies. Less shine, less pull.', on: s.dim, onChange: s.setDim },
+          { title: 'Show the flame and the count while I scroll', sub: 'Your flame and how many you have watched. No total, so there is nothing to spend down.', on: s.counter, onChange: s.setCounter },
           { title: 'Scroll lock', sub: 'Off stops the counting and the limit.', on: s.on, onChange: (v: boolean) => { s.setOn(v); if (!v) setOpen(false); } },
         ]} />
       </Sheet>

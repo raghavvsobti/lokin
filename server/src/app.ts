@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import { verifyGoogleIdToken, type GoogleVerifier } from './auth/google';
 import { authRouter } from './auth/routes';
 import type { Config } from './config';
+import { funRouter, giphySource, type GifSource } from './fun/routes';
 import { fail } from './http';
 import { mediaRouter } from './media/routes';
 import { createR2Store } from './media/r2';
@@ -17,6 +18,8 @@ export interface Deps {
   verifyGoogle?: GoogleVerifier;
   /** Defaults to a real R2 store when the R2 credentials are set, else null (photo sync is off). */
   media?: MediaStore | null;
+  /** Defaults to GIPHY when its key is set, else null (Scroll lock's covers go without GIFs). */
+  gifs?: GifSource | null;
 }
 
 const defaultMedia = (config: Config): MediaStore | null =>
@@ -24,7 +27,7 @@ const defaultMedia = (config: Config): MediaStore | null =>
     ? createR2Store(config.r2AccountId, config.r2AccessKeyId, config.r2SecretAccessKey, config.r2Bucket)
     : null;
 
-export function createApp({ db, config, verifyGoogle = verifyGoogleIdToken, media = defaultMedia(config) }: Deps): Express {
+export function createApp({ db, config, verifyGoogle = verifyGoogleIdToken, media = defaultMedia(config), gifs = config.giphyApiKey ? giphySource(config.giphyApiKey) : null }: Deps): Express {
   const app = express();
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
@@ -57,6 +60,7 @@ export function createApp({ db, config, verifyGoogle = verifyGoogleIdToken, medi
   app.use(authRouter(db, config, verifyGoogle, media));
   app.use(syncRouter(db));
   app.use(mediaRouter(db, media));
+  app.use(funRouter(gifs));
 
   app.use((_req, res) => fail(res, 404, 'not_found', 'No such route.'));
 

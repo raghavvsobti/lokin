@@ -33,6 +33,7 @@ Without `MONGODB_URI` (and outside production) the server uses a throwaway in-me
 | `R2_ACCESS_KEY_ID` | An R2 API token's access key id. Server only, never sent to a phone. |
 | `R2_SECRET_ACCESS_KEY` | That token's secret access key. Server only, never sent to a phone. |
 | `R2_BUCKET` | A private R2 bucket in that account. Default `lokin-media`. |
+| `GIPHY_API_KEY` | Optional. A free GIPHY API key (developers.giphy.com, "Create an API Key", type API). Turns on the funny GIFs on Scroll lock's covers. Without it the covers show the flame and the line only. |
 | `PORT` | Set by Render. Default 3000. |
 
 ## MongoDB Atlas

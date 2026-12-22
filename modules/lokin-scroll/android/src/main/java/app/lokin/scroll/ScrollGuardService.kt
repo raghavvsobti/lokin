@@ -12,12 +12,19 @@ import android.view.accessibility.AccessibilityNodeInfo
 /**
  * Scroll lock. Watches only the apps picked in lokin, and in them only one thing: whether the
  * Reels or Shorts player is on screen, found by the player's view id. Each new video in that
- * player counts one. While there is room left the flame and the count ride along. Past the
- * day's limit the player is covered, and what the wall offers depends on the mode:
+ * player counts one.
  *
+ * The aim is to make the scroll less sweet, not only to end it. So before the limit:
+ *  - the flame rides along with the count and burns down as it climbs,
+ *  - the screen fades as the flame dies,
+ *  - breathers cover the player for a few seconds: on coming back to it, and every few videos
+ *    once the flame is low. A scroll that keeps getting interrupted stops being automatic.
+ *
+ * Past the day's limit the player is covered, and what the wall offers depends on the mode:
  *  - strict: nothing. It opens again tomorrow.
- *  - medium: one more video, after a minute's wait.
- *  - easy: three more, every other time the wall comes up.
+ *  - medium: one more video after a wait. The wait grows by a minute each time.
+ *  - easy: three more, every other time at the wall.
+ * Taking extras burns the streak. Leaving at the wall keeps it.
  *
  * Two things are never held against the count: a video a friend sent, and a video that was
  * looked up on purpose. A look-up that turns into swiping is a scroll trap: the swipes are
@@ -46,11 +53,24 @@ class ScrollGuardService : AccessibilityService(), SharedPreferences.OnSharedPre
   private var waitFrom = 0L
   /** The wall that is up now may hand out easy's three more. */
   private var easyOffer = false
-  private var note: String? = null
+  /** The wall is what the cover shows now. */
+  private var walled = false
+  /** A breather covers the player until this moment. 0 when none is up. */
+  private var bumpUntil = 0L
+  private var bumpTitle = ""
+  private var bumpAsk = false
+  private var coverSeq = 0
+  private var coverKey = ""
+  private var coverGif: String? = null
+  private var wallTitle = ""
+  /** Watching time not yet written down, and when it was last measured. */
+  private var pendingMs = 0L
+  private var lastTickAt = 0L
 
   private val poll = object : Runnable {
     override fun run() {
       look(true)
+      clock()
       if (inPlayer != null) handler.postDelayed(this, POLL_MS)
     }
   }
@@ -58,9 +78,12 @@ class ScrollGuardService : AccessibilityService(), SharedPreferences.OnSharedPre
     missing = false
     if (playerOf(rootInActiveWindow) == null) leavePlayer()
   }
-  private val clearChip = Runnable {
-    note = null
-    overlays?.hideChip()
+  private val clearChip = Runnable { overlays?.hideChip() }
+  private val tick: Runnable = Runnable {
+    val app = inPlayer
+    if (app != null && overlays?.coverUp == true) {
+      if (bumpUntil > 0L) bump(app) else if (walled) wall(app, ScrollStore.total(this))
+    }
   }
 
   override fun onServiceConnected() {
@@ -102,6 +125,7 @@ class ScrollGuardService : AccessibilityService(), SharedPreferences.OnSharedPre
 
   override fun onDestroy() {
     try { ScrollStore.prefs(this).unregisterOnSharedPreferenceChangeListener(this) } catch (_: Exception) {}
+    flushClock()
     handler.removeCallbacksAndMessages(null)
     overlays?.hideAll()
     super.onDestroy()
@@ -154,42 +178,65 @@ class ScrollGuardService : AccessibilityService(), SharedPreferences.OnSharedPre
     }
   }
 
+  /** Count watching time. Only while the video itself can be seen: time behind a cover is not watching. */
+  private fun clock() {
+    val now = SystemClock.uptimeMillis()
+    if (inPlayer != null && overlays?.coverUp != true && lastTickAt > 0L) pendingMs += minOf(now - lastTickAt, 2 * POLL_MS)
+    lastTickAt = now
+    if (pendingMs >= FLUSH_MS) flushClock()
+  }
+
+  private fun flushClock() {
+    val s = (pendingMs / 1000L).toInt()
+    if (s <= 0) return
+    pendingMs -= s * 1000L
+    ScrollStore.addSecs(this, s)
+  }
+
   private fun enterPlayer(app: ScrollStore.App) {
     val now = SystemClock.uptimeMillis()
     val fresh = inPlayer == null
     inPlayer = app
-    if (fresh) {
-      page = -1
-      lookup = false
-      lookupSwipes = 0
-      // Opening the player shows a video: that one counts, unless a friend sent it. Popping out
-      // and straight back does not count it twice.
-      val counted = !shared && now - lastPlayerAt > REENTER_MS
-      if (counted) ScrollStore.add(this, app.pkg)
-      handler.removeCallbacks(poll)
-      handler.postDelayed(poll, POLL_MS)
-      lastPlayerAt = now
-      render()
-      // Where videos are often looked up on purpose, ask. Only while there is room: past the
-      // limit the wall asks instead.
-      if (counted && app.ask && cfg.lookup && !overlaysWall() && !ScrollStore.trapped(this)) {
-        chip("Looking something up? Tap here", ASK_MS) { startLookup(app, true) }
-      }
-      return
-    }
     lastPlayerAt = now
+    if (!fresh) return
+    page = -1
+    lookup = false
+    lookupSwipes = 0
+    lastTickAt = now
+    handler.removeCallbacks(poll)
+    handler.postDelayed(poll, POLL_MS)
+    // Opening the player shows a video: that one counts, unless a friend sent it. Popping out
+    // and straight back does not count it twice.
+    val counted = !shared && now - lastVisitEndAt > REENTER_MS
+    if (!counted) { render(); return }
+    ScrollStore.add(this, app.pkg)
+    val visit = ScrollStore.bumpVisits(this)
+    render()
+    if (walled) return
+    val ask = app.ask && cfg.lookup && !ScrollStore.trapped(this)
+    // Coming back for more is the habit itself. From the second visit, a pause before the feed:
+    // a few seconds is enough for "do I want this?" to get a word in.
+    if (cfg.bumps && visit >= 2) {
+      startBump(app, line("enter", "Back again? Visit {visit} today."), minOf(2 + visit, 8) * 1000L, ask)
+    } else if (ask) {
+      chip("Looking something up? Tap here", ASK_MS) { startLookup(app) }
+    }
   }
 
-  private fun overlaysWall(): Boolean = overlays?.wallUp == true
+  private var lastVisitEndAt = 0L
 
   private fun leavePlayer() {
-    if (inPlayer != null) lastPlayerAt = SystemClock.uptimeMillis()
+    if (inPlayer != null) lastVisitEndAt = SystemClock.uptimeMillis()
+    clock()
+    flushClock()
     inPlayer = null
+    lastTickAt = 0L
     missing = false
     shared = false
     lookup = false
     easyOffer = false
-    note = null
+    walled = false
+    bumpUntil = 0L
     handler.removeCallbacks(poll)
     handler.removeCallbacks(confirmGone)
     handler.removeCallbacks(clearChip)
@@ -234,25 +281,32 @@ class ScrollGuardService : AccessibilityService(), SharedPreferences.OnSharedPre
       ScrollStore.add(this, app.pkg, lookupSwipes)
       lookupSwipes = 0
       render()
-      if (!overlaysWall()) chip("That turned into scrolling. Counting again.", NOTE_MS, null)
+      if (!walled) startBump(app, line("trap", "That turned into scrolling. Counting again."), 5000L, false)
       return
     }
-    if (!shared) ScrollStore.add(this, app.pkg)
+    if (shared) { render(); return }
+    val total = ScrollStore.add(this, app.pkg)
     render()
+    if (walled || !cfg.bumps) return
+    // The lower the flame, the more often the scroll is broken, and the longer each break.
+    val m = mood(total)
+    val every = when (m) { "warm" -> 6; "shivering" -> 3; else -> 0 }
+    if (every > 0 && total % every == 0) startBump(app, line("bump", "Breathe. {n} today."), if (m == "warm") 4000L else 6000L, false)
   }
 
-  /** The person says they came for one video. The one on screen is handed back if it was counted. */
-  private fun startLookup(app: ScrollStore.App, refund: Boolean) {
-    if (refund) ScrollStore.add(this, app.pkg, -1)
+  /** The person says they came for one video. The one on screen was counted on the way in and is handed back. */
+  private fun startLookup(app: ScrollStore.App) {
+    ScrollStore.add(this, app.pkg, -1)
     lookup = true
     lookupSwipes = 0
+    bumpUntil = 0L
     handler.removeCallbacks(clearChip)
+    handler.removeCallbacks(tick)
     overlays?.hideChip()
     render()
   }
 
   private fun chip(label: String, ms: Long, tap: (() -> Unit)?) {
-    note = label
     overlays?.showChip(label, tap)
     handler.removeCallbacks(clearChip)
     handler.postDelayed(clearChip, ms)
@@ -269,83 +323,148 @@ class ScrollGuardService : AccessibilityService(), SharedPreferences.OnSharedPre
     }
   }
 
-  /** The flame and the count while there is room, the wall once it is spent. */
+  private fun minutes(): Int = ((ScrollStore.secs(this) * 1000L + pendingMs) / 60_000L).toInt()
+
+  /** One of the lines for this moment, with today's numbers written in. */
+  private fun line(kind: String, fallback: String): String {
+    val list = cfg.lines[kind]
+    val raw = if (list.isNullOrEmpty()) fallback else list.random()
+    return raw.replace("{n}", ScrollStore.total(this).toString())
+      .replace("{min}", maxOf(1, minutes()).toString())
+      .replace("{visit}", ScrollStore.bumpVisitsPeek(this).toString())
+      .replace("{streak}", ScrollStore.streak(this).toString())
+  }
+
+  /** A fresh showing of the cover: a new key, and a GIF picked for it if the phone has any. */
+  private fun newCover() {
+    coverSeq += 1
+    coverKey = "c$coverSeq"
+    coverGif = if (cfg.gifs.isEmpty()) null else cfg.gifs.random()
+  }
+
+  private fun facts(): String {
+    val n = ScrollStore.total(this)
+    val m = minutes()
+    return if (m >= 1) "$n today. $m min you will not get back." else "$n today."
+  }
+
+  /** Cover the player for a few seconds. Leaving is always one tap away. Going on means waiting. */
+  private fun startBump(app: ScrollStore.App, title: String, ms: Long, ask: Boolean) {
+    newCover()
+    bumpTitle = title
+    bumpAsk = ask
+    bumpUntil = SystemClock.uptimeMillis() + ms
+    overlays?.hideChip()
+    bump(app)
+  }
+
+  private fun bump(app: ScrollStore.App) {
+    val left = bumpUntil - SystemClock.uptimeMillis()
+    if (left <= 0) {
+      bumpUntil = 0L
+      overlays?.hideCover()
+      render()
+      return
+    }
+    val actions = ArrayList<Overlays.Action>()
+    actions.add(Overlays.Action("Leave ${app.name}", true, true) { leave() })
+    if (bumpAsk) actions.add(Overlays.Action("I’m looking something up", false, true) { overlays?.hideCover(); startLookup(app) })
+    actions.add(Overlays.Action("Back to ${app.name} in ${(left + 999) / 1000}", false, false) {})
+    overlays?.showCover(coverKey, cfg.looks[mood(ScrollStore.total(this))], coverGif, bumpTitle, facts(), actions)
+    handler.removeCallbacks(tick)
+    handler.postDelayed(tick, 1000)
+  }
+
+  /** The flame, the count and the fade while there is room. The wall once it is spent. */
   private fun render() {
     val app = inPlayer ?: return
     val total = ScrollStore.total(this)
     val allowed = cfg.limit + ScrollStore.bonus(this)
     val free = shared || lookup
     if (!free && total > allowed) { wall(app, total); return }
-    handler.removeCallbacks(tick)
-    easyOffer = false
-    overlays?.hideWall()
+    if (walled) {
+      walled = false
+      easyOffer = false
+      handler.removeCallbacks(tick)
+      overlays?.hideCover()
+    }
+    // A breather is up: it owns the screen until it ends.
+    if (bumpUntil > 0L) return
+    val limit = maxOf(1, cfg.limit)
+    // The fade starts at two fifths of the limit and is deepest at the limit.
+    val used = minOf(total, limit) * 100 / limit
+    overlays?.showShade(if (!cfg.dim || free || used < 40) 0 else 20 + (used - 40) * 2)
     if (!cfg.counter && !free) { overlays?.hidePill(); return }
     val left = allowed - total
     val hot = if (free) 0 else if (left <= 0) 2 else if (left <= maxOf(2, cfg.limit / 5)) 1 else 0
-    val tag = if (shared) "From a friend. Not counted" else if (lookup) "Looking something up" else if (total > cfg.limit) "Extra time" else null
-    overlays?.showPill(cfg.looks[mood(total)], "$total / ${cfg.limit}", tag, hot)
-  }
-
-  private val tick: Runnable = object : Runnable {
-    override fun run() {
-      val app = inPlayer ?: return
-      if (overlaysWall()) wall(app, ScrollStore.total(this@ScrollGuardService))
+    val tag = when {
+      shared -> "From a friend. Not counted"
+      lookup -> "Looking something up"
+      total > cfg.limit -> "Extra time"
+      left <= 0 -> "Last one"
+      hot == 1 -> "$left left"
+      else -> null
     }
+    overlays?.showPill(cfg.looks[mood(total)], total.toString(), tag, hot)
   }
 
   /** The wall and what it offers. Called again each second while a wait counts down. */
   private fun wall(app: ScrollStore.App, total: Int) {
     val now = SystemClock.uptimeMillis()
-    if (!overlaysWall()) {
-      // A new time at the wall. Easy hands out three more every other time, starting with the first.
-      easyOffer = cfg.mode == ScrollStore.EASY && ScrollStore.bumpWalls(this) % 2 == 1
+    if (!walled) {
+      walled = true
+      bumpUntil = 0L
+      newCover()
+      wallTitle = line("wall", "That’s your ${cfg.limit} for today")
+      easyOffer = cfg.mode == ScrollStore.EASY && ScrollStore.wallEpisode(this)
       if (cfg.mode == ScrollStore.MEDIUM && waitFrom == 0L) waitFrom = now
     }
+    val streak = ScrollStore.streak(this)
+    val risk = if (streak >= 1) " It burns your $streak day streak." else ""
     val actions = ArrayList<Overlays.Action>()
     actions.add(Overlays.Action("Leave ${app.name}", true, true) { leave() })
-    var sub = "It opens again tomorrow. The rest of the app still works."
+    var sub = "${facts()} It opens again tomorrow."
     when (cfg.mode) {
       ScrollStore.EASY -> {
         if (easyOffer) {
           actions.add(Overlays.Action("3 more", false, true) { grant(3) })
-          sub = "Easy mode: three more this time. Next time the wall stays shut."
+          sub = "${facts()} Easy mode: 3 more this time.$risk"
         } else {
-          sub = "Easy mode had its three more. This time the wall stays shut. Leave and it offers again next time."
+          sub = "${facts()} No extras this time. Easy mode offers them every other time."
         }
       }
       ScrollStore.MEDIUM -> {
-        val wait = WAIT_MS - (now - waitFrom)
+        val need = WAIT_MS * minOf(1 + ScrollStore.grants(this), 5)
+        val wait = need - (now - waitFrom)
         if (wait <= 0) {
           actions.add(Overlays.Action("One more", false, true) { grant(1) })
-          sub = "Medium mode: the minute is up. One more video, then the wall again."
+          sub = "${facts()} The wait is up. One more, then the wall again.$risk"
         } else {
           val s = ((wait + 999) / 1000).toInt()
           actions.add(Overlays.Action("One more in ${s / 60}:${String.format(java.util.Locale.US, "%02d", s % 60)}", false, false) {})
-          sub = "Medium mode: one more video after a minute. The wait runs even if you leave."
+          sub = "${facts()} One more after the wait. Each one makes the next wait a minute longer.$risk"
           handler.removeCallbacks(tick)
           handler.postDelayed(tick, 1000)
         }
       }
     }
     if (app.ask && cfg.lookup && cfg.mode != ScrollStore.STRICT && !ScrollStore.trapped(this)) {
-      actions.add(Overlays.Action("I’m looking something up", false, true) { startLookup(app, true) })
+      actions.add(Overlays.Action("I’m looking something up", false, true) { startLookup(app) })
     }
-    val n = cfg.limit
-    overlays?.showWall(cfg.looks["asleep"], if (n == 1) "That’s your 1 for today" else "That’s your $n for today", sub, actions)
+    overlays?.showCover(coverKey, cfg.looks["asleep"], coverGif, wallTitle, sub, actions)
   }
 
-  /** Easy's three more, or medium's one more. The video on screen is the first of them. */
+  /** Easy's three more, or medium's one more. The video on screen is the first of them. The streak pays for it. */
   private fun grant(n: Int) {
     val over = ScrollStore.total(this) - (cfg.limit + ScrollStore.bonus(this))
     // The video that raised the wall is already counted, so the extras are topped up to cover it.
-    ScrollStore.addBonus(this, maxOf(n, over + n - 1))
+    ScrollStore.grant(this, maxOf(n, over + n - 1))
+    ScrollStore.burnStreak(this)
     waitFrom = 0L
-    easyOffer = false
-    handler.removeCallbacks(tick)
     render()
   }
 
-  /** The wall's way out: go back out of the player. If Back lands on the player again, go home. */
+  /** The way out: go back out of the player. If Back lands on the player again, go home. */
   private fun leave() {
     performGlobalAction(GLOBAL_ACTION_BACK)
     handler.postDelayed({
@@ -362,7 +481,7 @@ class ScrollGuardService : AccessibilityService(), SharedPreferences.OnSharedPre
     private const val BURST_MS = 700L
     private const val WAIT_MS = 60_000L
     private const val ASK_MS = 7000L
-    private const val NOTE_MS = 4000L
+    private const val FLUSH_MS = 15_000L
     /** Swipes a look-up may make before it is plainly scrolling. */
     private const val LOOKUP_FREE = 2
   }

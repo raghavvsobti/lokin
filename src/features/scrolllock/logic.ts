@@ -32,8 +32,8 @@ export const LIMIT_MAX = 500;
 export type Mode = 'strict' | 'medium' | 'easy';
 export const MODES: readonly { key: Mode; label: string; line: string }[] = [
   { key: 'strict', label: 'Strict', line: 'Past the limit the player stays shut until tomorrow.' },
-  { key: 'medium', label: 'Medium', line: 'Past the limit you wait a minute, then get one more video. Then the wall again.' },
-  { key: 'easy', label: 'Easy', line: 'Past the limit you get 3 more, every other time the wall comes up.' },
+  { key: 'medium', label: 'Medium', line: 'Past the limit you wait a minute, then get one more video. Each one makes the next wait a minute longer.' },
+  { key: 'easy', label: 'Easy', line: 'Past the limit you get 3 more, every other time you reach the wall.' },
 ];
 export const modeOf = (label: string): Mode => MODES.find((m) => m.label === label)?.key ?? 'strict';
 
@@ -44,6 +44,54 @@ export type LockSettings = {
   shared: boolean;
   /** YouTube asks "Looking something up?" and lets that one video through. */
   lookup: boolean;
+  /** Breathers: a few seconds of cover on coming back, and every few videos once the flame is low. */
+  bumps: boolean;
+  /** The screen fades as the flame dies. */
+  dim: boolean;
+  /** Funny GIFs saved on this phone for the covers. File paths, no `file://`. */
+  gifs: string[];
+};
+
+/**
+ * What the covers say. Hinglish, on purpose: a joke lands where a lecture bounces off. Each line
+ * also does a job. Some name the cost ({min} minutes, {n} videos). Some ask what the last video
+ * was, which nobody can answer. Some point at the body: thumb, eyes, water.
+ * `{n}` today's count, `{min}` minutes watched, `{visit}` visits today, `{streak}` days.
+ */
+export const LINES: Record<'wall' | 'bump' | 'enter' | 'trap', readonly string[]> = {
+  wall: [
+    'Bas kar bhai. Thumb ko bhi chhutti chahiye.',
+    'Reels khatam. Zindagi abhi baaki hai.',
+    'Algorithm khush hua. Tu nahi.',
+    'Aaj ka kota poora. Kal milte hain.',
+    'Mummy sahi kehti thi. Phone rakh de.',
+    '{n} dekh li. Ek bhi yaad hai? Nahi na.',
+    'Dimaag ne resign de diya. Notice period: abhi.',
+    'Abe yaar. Phir wall tak aa gaya?',
+    'Scroll se pet nahi bharta. Uth ja.',
+    'Itna scroll kiya, ab thoda jee bhi le.',
+  ],
+  bump: [
+    'Ruk. Saans le. {n} ho gayi aaj.',
+    '{min} minute gaye. Wapas nahi aayenge.',
+    'Pichli wali kya thi? Yaad nahi na?',
+    'Aankhein hain, treadmill nahi.',
+    'Bas ek aur? Yeh line {n} baar bol chuka hai.',
+    'Paani pi le. Reel kahin nahi ja rahi.',
+    'Flame bujh rahi hai. Tera focus bhi.',
+    'Maza aa raha hai, ya bas ungli chal rahi hai?',
+  ],
+  enter: [
+    'Phir aa gaya? Aaj ki visit number {visit}.',
+    'Kuch kaam tha, ya bas ungli chal padi?',
+    'Wapas? Abhi toh gaya tha.',
+    'Bore ho raha hai. Reel uska ilaaj nahi.',
+    'Ruk. Sach mein dekhna hai, ya aadat hai?',
+  ],
+  trap: [
+    'Dhoondhne aaya tha, doobne laga.',
+    'Ek cheez dekhni thi. Yeh teesri hai.',
+  ],
 };
 
 /** A typed limit as a whole number in range, or null. */
@@ -57,7 +105,9 @@ export function parseLimit(text: string): number | null {
 export type ServiceShape = { d: string; fill?: string; stroke?: string; sw?: number };
 export type ServiceLook = { k: number; disc: string; shapes: ServiceShape[] };
 export type ServiceConfig = {
-  on: boolean; limit: number; mode: Mode; counter: boolean; shared: boolean; lookup: boolean;
+  on: boolean; limit: number; mode: Mode; counter: boolean; shared: boolean; lookup: boolean; bumps: boolean; dim: boolean;
+  lines: Record<string, string[]>;
+  gifs: string[];
   apps: { pkg: string; name: string; ids: string[]; shared: string[]; ask: boolean }[];
   looks: Record<Mood, ServiceLook>;
 };
@@ -78,7 +128,10 @@ export function serviceConfig(s: LockSettings): ServiceConfig {
   const mode: Mode = s.mode === 'medium' || s.mode === 'easy' ? s.mode : 'strict';
   return {
     on: s.on && apps.length > 0, limit: Math.max(LIMIT_MIN, Math.min(LIMIT_MAX, Math.round(s.limit))), mode,
-    counter: s.counter, shared: s.shared !== false, lookup: s.lookup !== false, apps, looks: serviceLooks(),
+    counter: s.counter, shared: s.shared !== false, lookup: s.lookup !== false, bumps: s.bumps !== false, dim: s.dim !== false,
+    lines: Object.fromEntries(Object.entries(LINES).map(([k, v]) => [k, [...v]])),
+    gifs: Array.isArray(s.gifs) ? s.gifs.filter((g) => typeof g === 'string' && g.startsWith('/')) : [],
+    apps, looks: serviceLooks(),
   };
 }
 
@@ -95,8 +148,14 @@ export function flameOf(total: number, limit: number): { mood: Mood; name: strin
 }
 
 export type DayCount = { day: string; total: number; byFeed: Record<string, number> };
-/** `bonus` is how many extra videos the mode handed out today. `trapped` is true once a look-up turned into scrolling. */
-export type Counts = { today: DayCount; week: DayCount[]; bonus: number; trapped: boolean };
+/**
+ * `bonus` is how many extra videos the mode handed out today. `trapped` is true once a look-up
+ * turned into scrolling. `mins` is watching time today, `visits` how often the player was opened,
+ * `streak` the days in a row without going past the limit, today included.
+ */
+export type Counts = { today: DayCount; week: DayCount[]; bonus: number; trapped: boolean; mins: number; visits: number; streak: number };
+
+const whole = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
 
 const dayBefore = (day: string, n: number): string => {
   const d = new Date(`${day}T12:00:00Z`);
@@ -114,9 +173,15 @@ export function readCounts(json: string | null | undefined, fallbackDay: string)
   let days: Record<string, Record<string, unknown>> = {};
   let bonus = 0;
   let trapped = false;
+  let mins = 0;
+  let visits = 0;
+  let streak = 0;
   try {
-    const o = JSON.parse(json ?? '') as { day?: unknown; days?: unknown; bonus?: unknown; trapped?: unknown };
-    if (typeof o.bonus === 'number' && Number.isFinite(o.bonus) && o.bonus > 0) bonus = Math.floor(o.bonus);
+    const o = JSON.parse(json ?? '') as { day?: unknown; days?: unknown; bonus?: unknown; trapped?: unknown; secs?: unknown; visits?: unknown; streak?: unknown };
+    bonus = whole(o.bonus);
+    mins = Math.floor(whole(o.secs) / 60);
+    visits = whole(o.visits);
+    streak = whole(o.streak);
     trapped = o.trapped === true;
     if (typeof o.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.day)) day = o.day;
     if (o.days && typeof o.days === 'object') days = o.days as typeof days;
@@ -135,7 +200,7 @@ export function readCounts(json: string | null | undefined, fallbackDay: string)
     return { day: d, total, byFeed };
   };
   const week = [6, 5, 4, 3, 2, 1, 0].map((n) => one(dayBefore(day, n)));
-  return { today: week[6]!, week, bonus, trapped };
+  return { today: week[6]!, week, bonus, trapped, mins, visits, streak };
 }
 
 /** The big line: how today stands against the limit. A count past the limit shows as the limit. */
@@ -153,4 +218,18 @@ export function split(byFeed: Record<string, number>): string {
     .sort((a, b) => b[1] - a[1])
     .map(([key, n]) => `${n} ${FEEDS.find((f) => f.key === key)?.name ?? key}`)
     .join(', ');
+}
+
+/** `5 day streak`. Days in a row without going past the limit, today included. */
+export function streakLine(streak: number): { title: string; sub: string } {
+  if (streak <= 0) return { title: 'Streak burnt', sub: 'You went past the limit today. A new streak starts tomorrow.' };
+  return { title: streak === 1 ? '1 day streak' : `${streak} day streak`, sub: 'Days in a row inside your limit. Extra videos past the wall burn it.' };
+}
+
+/** `12 videos, 9 min, 4 visits`. What today cost, in plain numbers. */
+export function costLine(total: number, mins: number, visits: number): string {
+  const parts = [total === 1 ? '1 video' : `${total} videos`];
+  if (mins > 0) parts.push(`${mins} min`);
+  if (visits > 0) parts.push(visits === 1 ? '1 visit' : `${visits} visits`);
+  return parts.join(', ');
 }

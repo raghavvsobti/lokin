@@ -18,6 +18,7 @@ const config: Config = {
   r2AccessKeyId: null,
   r2SecretAccessKey: null,
   r2Bucket: 'lokin-media',
+  giphyApiKey: null,
 };
 
 let db: Db;

@@ -27,3 +27,5 @@ services:
         sync: false
       - key: R2_SECRET_ACCESS_KEY
         sync: false
+      - key: GIPHY_API_KEY
+        sync: false

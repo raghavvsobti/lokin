@@ -11,6 +11,8 @@ export interface Config {
   r2SecretAccessKey: string | null;
   /** A private R2 bucket in that account, created ahead of time. */
   r2Bucket: string;
+  /** A GIPHY API key for the funny GIFs on Scroll lock's covers. Null means no GIFs. */
+  giphyApiKey: string | null;
 }
 
 function list(v: string | undefined): string[] {
@@ -55,5 +57,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     r2AccessKeyId: env.R2_ACCESS_KEY_ID?.trim() || null,
     r2SecretAccessKey: env.R2_SECRET_ACCESS_KEY?.trim() || null,
     r2Bucket: env.R2_BUCKET?.trim() || 'lokin-media',
+    giphyApiKey: env.GIPHY_API_KEY?.trim() || null,
   };
 }

@@ -1,8 +1,8 @@
-import { FEEDS, flameOf, modeOf, parseLimit, readCounts, serviceConfig, split, standing } from '../logic';
+import { costLine, FEEDS, flameOf, LINES, modeOf, streakLine, parseLimit, readCounts, serviceConfig, split, standing } from '../logic';
 
 const IG = 'com.instagram.android';
 const YT = 'com.google.android.youtube';
-const settings = (over: object = {}) => ({ on: true, limit: 30, counter: true, feeds: { instagram: true, youtube: true }, mode: 'strict' as const, shared: true, lookup: true, ...over });
+const settings = (over: object = {}) => ({ on: true, limit: 30, counter: true, feeds: { instagram: true, youtube: true }, mode: 'strict' as const, shared: true, lookup: true, bumps: true, dim: true, gifs: [] as string[], ...over });
 
 describe('SCROLL scroll lock', () => {
   it('SCROLL-01 the service gets the limit and only the feeds that are switched on, each with its player ids', () => {
@@ -47,7 +47,7 @@ describe('SCROLL scroll lock', () => {
     for (const bad of [null, undefined, '', 'not json', '[]', '{"day":5,"days":7}', '{"days":{"2026-12-22":{"a":"x","b":-4,"c":null}}}']) {
       const c = readCounts(bad, '2026-12-22');
       expect(c.today).toEqual({ day: '2026-12-22', total: 0, byFeed: {} });
-      expect([c.bonus, c.trapped]).toEqual([0, false]);
+      expect([c.bonus, c.trapped, c.mins, c.visits, c.streak]).toEqual([0, false, 0, 0, 0]);
       expect(c.week).toHaveLength(7);
     }
   });
@@ -100,5 +100,29 @@ describe('SCROLL scroll lock', () => {
   it('SCROLL-13 today\'s extras and a sprung scroll trap are read back', () => {
     const c = readCounts(JSON.stringify({ day: '2026-12-22', bonus: 3, trapped: true, days: {} }), 'x');
     expect([c.bonus, c.trapped]).toEqual([3, true]);
+  });
+
+  it('SCROLL-14 breathers, the fade, the lines and only real file paths for GIFs go to the service', () => {
+    const cfg = serviceConfig(settings({ dim: false, gifs: ['/data/a.gif', 'https://x/y.gif', 7] }));
+    expect([cfg.bumps, cfg.dim]).toEqual([true, false]);
+    expect(cfg.gifs).toEqual(['/data/a.gif']);
+    expect(Object.keys(cfg.lines).sort()).toEqual(['bump', 'enter', 'trap', 'wall']);
+    for (const list of Object.values(LINES)) {
+      expect(list.length).toBeGreaterThan(1);
+      for (const l of list) expect(l.replace(/\{(n|min|visit|streak)\}/g, '')).not.toMatch(/[{}]/);
+    }
+  });
+
+  it('SCROLL-15 minutes, visits and the streak are read back', () => {
+    const c = readCounts(JSON.stringify({ day: '2026-12-22', secs: 545, visits: 4, streak: 5, days: {} }), 'x');
+    expect([c.mins, c.visits, c.streak]).toEqual([9, 4, 5]);
+  });
+
+  it('SCROLL-16 the streak and the cost read as plain lines', () => {
+    expect(streakLine(5).title).toBe('5 day streak');
+    expect(streakLine(1).title).toBe('1 day streak');
+    expect(streakLine(0).title).toBe('Streak burnt');
+    expect(costLine(12, 9, 4)).toBe('12 videos, 9 min, 4 visits');
+    expect(costLine(1, 0, 1)).toBe('1 video, 1 visit');
   });
 });

@@ -10,6 +10,7 @@ import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 /**
  * What Scroll lock keeps on the phone: the settings lokin's screen writes, how many Reels and
@@ -21,6 +22,10 @@ object ScrollStore {
   const val KEY_CONFIG = "config"
   private const val KEY_COUNTS = "counts"
   private const val KEY_TODAY = "today"
+  private const val KEY_START = "start"
+  private const val KEY_BURNT = "burnt"
+  /** Two walls closer together than this are one time at the wall. */
+  private const val EPISODE_MS = 5 * 60_000L
   private const val KEEP_DAYS = 35
 
   const val STRICT = "strict"
@@ -46,10 +51,18 @@ object ScrollStore {
    */
   class Config(
     val on: Boolean, val limit: Int, val mode: String, val counter: Boolean, val shared: Boolean, val lookup: Boolean,
+    /** Pause screens that break the scroll, more often as the flame dies. */
+    val bumps: Boolean,
+    /** The screen fades as the flame dies. */
+    val dim: Boolean,
     val apps: List<App>, val looks: Map<String, Look>,
+    /** What the covers say, by moment: wall, bump, enter, trap. Written in lokin's screen code, so the words can change without a new build. */
+    val lines: Map<String, List<String>>,
+    /** GIF files on this phone, for the covers. */
+    val gifs: List<String>,
   )
 
-  val OFF = Config(false, 0, STRICT, true, false, false, emptyList(), emptyMap())
+  val OFF = Config(false, 0, STRICT, true, false, false, false, false, emptyList(), emptyMap(), emptyMap(), emptyList())
 
   fun prefs(ctx: Context): SharedPreferences = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -79,6 +92,12 @@ object ScrollStore {
     return out
   }
 
+  private fun lines(o: JSONObject?): Map<String, List<String>> {
+    val out = HashMap<String, List<String>>()
+    if (o != null) for (k in o.keys()) out[k] = strings(o.optJSONArray(k))
+    return out
+  }
+
   fun config(ctx: Context): Config {
     val raw = prefs(ctx).getString(KEY_CONFIG, null) ?: return OFF
     return try {
@@ -94,7 +113,8 @@ object ScrollStore {
       val mode = o.optString("mode", STRICT).let { if (it == MEDIUM || it == EASY) it else STRICT }
       Config(
         o.optBoolean("on", false), maxOf(0, o.optInt("limit", 0)), mode, o.optBoolean("counter", true),
-        o.optBoolean("shared", false), o.optBoolean("lookup", false), apps, looks(o.optJSONObject("looks")),
+        o.optBoolean("shared", false), o.optBoolean("lookup", false), o.optBoolean("bumps", false), o.optBoolean("dim", false),
+        apps, looks(o.optJSONObject("looks")), lines(o.optJSONObject("lines")), strings(o.optJSONArray("gifs")),
       )
     } catch (_: Exception) {
       OFF
@@ -102,7 +122,33 @@ object ScrollStore {
   }
 
   fun setConfig(ctx: Context, json: String) {
-    prefs(ctx).edit().putString(KEY_CONFIG, json).apply()
+    val p = prefs(ctx)
+    val e = p.edit().putString(KEY_CONFIG, json)
+    // The day the lock was first switched on. The streak starts there.
+    if (p.getString(KEY_START, null) == null && (try { JSONObject(json).optBoolean("on", false) } catch (_: Exception) { false })) e.putString(KEY_START, today())
+    e.apply()
+  }
+
+  /** Days from one 2026-12-22 style day to another. 0 when either will not parse. */
+  private fun daysBetween(from: String, to: String): Int = try {
+    val f = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
+    ((f.parse(to)!!.time - f.parse(from)!!.time) / 86_400_000L).toInt()
+  } catch (_: Exception) { 0 }
+
+  /**
+   * Days in a row without going past the limit, today included. Taking extra videos burns it
+   * back to 0. Stopping at the wall keeps it.
+   */
+  fun streak(ctx: Context): Int {
+    val p = prefs(ctx)
+    val burnt = p.getString(KEY_BURNT, null)
+    if (burnt != null) return maxOf(0, daysBetween(burnt, today()))
+    val start = p.getString(KEY_START, null) ?: return 0
+    return maxOf(0, daysBetween(start, today())) + 1
+  }
+
+  fun burnStreak(ctx: Context) {
+    prefs(ctx).edit().putString(KEY_BURNT, today()).apply()
   }
 
   /** Today on this phone's clock, as 2026-12-22. A new day starts everything again. */
@@ -148,17 +194,45 @@ object ScrollStore {
 
   fun bonus(ctx: Context): Int = day(ctx).optInt("bonus", 0)
 
-  fun addBonus(ctx: Context, n: Int) {
+  /**
+   * The wall came up. Returns true when easy mode offers its three more this time: every other
+   * time at the wall, starting with the first. Walking out and straight back in is the same time.
+   */
+  fun wallEpisode(ctx: Context): Boolean {
     val o = day(ctx)
-    save(ctx, o.put("bonus", o.optInt("bonus", 0) + n))
+    val now = System.currentTimeMillis()
+    if (now - o.optLong("wallAt", 0L) > EPISODE_MS) {
+      val n = o.optInt("walls", 0) + 1
+      o.put("walls", n).put("offer", n % 2 == 1)
+    }
+    save(ctx, o.put("wallAt", now))
+    return o.optBoolean("offer", false)
   }
 
-  /** One more time the wall came up today. Returns the new number. */
-  fun bumpWalls(ctx: Context): Int {
+  /** Extras were handed out: `n` more allowed today, the offer is used, and one more grant is on the day's tally. */
+  fun grant(ctx: Context, n: Int) {
     val o = day(ctx)
-    val n = o.optInt("walls", 0) + 1
-    save(ctx, o.put("walls", n))
+    save(ctx, o.put("bonus", o.optInt("bonus", 0) + n).put("offer", false).put("wallAt", System.currentTimeMillis()).put("grants", o.optInt("grants", 0) + 1))
+  }
+
+  fun grants(ctx: Context): Int = day(ctx).optInt("grants", 0)
+
+  /** One more time the player was opened today. Returns the new number. */
+  fun bumpVisits(ctx: Context): Int {
+    val o = day(ctx)
+    val n = o.optInt("visits", 0) + 1
+    save(ctx, o.put("visits", n))
     return n
+  }
+
+  fun bumpVisitsPeek(ctx: Context): Int = day(ctx).optInt("visits", 0)
+
+  fun secs(ctx: Context): Int = day(ctx).optInt("secs", 0)
+
+  fun addSecs(ctx: Context, n: Int) {
+    if (n <= 0) return
+    val o = day(ctx)
+    save(ctx, o.put("secs", o.optInt("secs", 0) + n))
   }
 
   fun trapped(ctx: Context): Boolean = day(ctx).optBoolean("trapped", false)
@@ -167,7 +241,10 @@ object ScrollStore {
     save(ctx, day(ctx).put("trapped", true))
   }
 
-  /** For lokin's screen: `{"day":"2026-12-22","bonus":3,"days":{"2026-12-22":{"com.instagram.android":12}}}`. */
-  fun readJson(ctx: Context): String =
-    JSONObject().put("day", today()).put("bonus", bonus(ctx)).put("trapped", trapped(ctx)).put("days", counts(ctx)).toString()
+  /** For lokin's screen: `{"day":"2026-12-22","bonus":3,"secs":540,"visits":4,"streak":5,"days":{"2026-12-22":{"com.instagram.android":12}}}`. */
+  fun readJson(ctx: Context): String {
+    val d = day(ctx)
+    return JSONObject().put("day", today()).put("bonus", d.optInt("bonus", 0)).put("trapped", d.optBoolean("trapped", false))
+      .put("secs", d.optInt("secs", 0)).put("visits", d.optInt("visits", 0)).put("streak", streak(ctx)).put("days", counts(ctx)).toString()
+  }
 }

@@ -113,7 +113,7 @@ describe('SCROLL-Card scroll lock on the Screen time page', () => {
     mockPhone.granted = true;
     mockPhone.json = counted(20, 12);
     await renderScreen(<ScrollLockCard />);
-    expect(screen.getByTestId('mascot-asleep')).toBeTruthy();
+    expect(screen.getAllByTestId('mascot-asleep').length).toBeGreaterThan(0);
     expect(screen.getByText('Burnt out')).toBeTruthy();
   });
 
@@ -143,5 +143,28 @@ describe('SCROLL-Card scroll lock on the Screen time page', () => {
     expect(useScrollLock.getState().shared).toBe(false);
     await act(async () => { fireEvent.press(screen.getByText('Ask when I open Shorts')); });
     expect(useScrollLock.getState().lookup).toBe(false);
+  });
+
+  it('SCROLL-Card-11 the streak leads the card, with what today cost under it', async () => {
+    useScrollLock.setState({ ...empty(), on: true });
+    mockPhone.granted = true;
+    mockPhone.json = JSON.stringify({ day: today(), secs: 545, visits: 4, streak: 5, days: { [today()]: { [IG]: 12 } } });
+    await renderScreen(<ScrollLockCard />);
+    expect(screen.getByText('5 day streak')).toBeTruthy();
+    expect(screen.getByText('What it cost: 12 videos, 9 min, 4 visits.')).toBeTruthy();
+  });
+
+  it('SCROLL-Card-12 a burnt streak says so, and breathers and the fade each have a switch', async () => {
+    useScrollLock.setState({ ...empty(), on: true, mode: 'medium' });
+    mockPhone.granted = true;
+    mockPhone.json = JSON.stringify({ day: today(), streak: 0, bonus: 1, days: { [today()]: { [IG]: 31 } } });
+    await renderScreen(<ScrollLockCard />);
+    expect(screen.getByText('Streak burnt')).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Limit and settings: 30 a day, Medium' })); });
+    expect(screen.getByText('Extra videos burn your streak.')).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByText('Breathers')); });
+    expect(useScrollLock.getState().bumps).toBe(false);
+    await act(async () => { fireEvent.press(screen.getByText('Fade the screen')); });
+    expect(useScrollLock.getState().dim).toBe(false);
   });
 });

@@ -25,7 +25,7 @@ export function counts(today: string): Counts {
   return readCounts(json, today);
 }
 
-const settingsOf = (s: LockSettings): LockSettings => ({ on: s.on, limit: s.limit, counter: s.counter, feeds: s.feeds, mode: s.mode, shared: s.shared, lookup: s.lookup });
+const settingsOf = (s: LockSettings): LockSettings => ({ on: s.on, limit: s.limit, counter: s.counter, feeds: s.feeds, mode: s.mode, shared: s.shared, lookup: s.lookup, bumps: s.bumps, dim: s.dim, gifs: s.gifs });
 
 /** Hand the service the settings as they are now. */
 export function push(s: LockSettings = useScrollLock.getState()): void {

@@ -23,10 +23,16 @@ type Live = { clock: SharedValue<number>; breath: SharedValue<number>; wake: Sha
 
 const FILL = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
 const rnd = (i: number, n: number) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1;
+const STARS = Array.from({ length: 45 }, (_, i) => ({ x: rnd(i, 1), y: rnd(i, 2) * 0.5, s: 1 + rnd(i, 3) * 2 }));
 
-function Twinkle({ x, y, size, phase, clock, wake }: { x: number; y: number; size: number; phase: number; clock: SharedValue<number>; wake: SharedValue<number> }) {
-  const style = useAnimatedStyle(() => ({ opacity: (0.3 + 0.7 * (0.5 + 0.5 * Math.sin(clock.value * 260 + phase))) * (1 - wake.value) }));
-  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x, top: y, width: size, height: size, borderRadius: size / 2, backgroundColor: '#fdf6e0' }, style]} />;
+/** A third of the stars, twinkling together: one moving view for the set, not one for each star. */
+function Twinkle({ set, W, H, clock, wake }: { set: number; W: number; H: number; clock: SharedValue<number>; wake: SharedValue<number> }) {
+  const style = useAnimatedStyle(() => ({ opacity: (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(clock.value * (220 + set * 45) + set * 2.1))) * (1 - wake.value) }));
+  return (
+    <Animated.View pointerEvents="none" style={[FILL, style]}>
+      {STARS.filter((_, i) => i % 3 === set).map((s, i) => <View key={i} style={{ position: 'absolute', left: s.x * W, top: s.y * H, width: s.s, height: s.s, borderRadius: s.s / 2, backgroundColor: '#fdf6e0' }} />)}
+    </Animated.View>
+  );
 }
 
 /** A speck that drifts up and sways: dust in a beam, a spark off a lamp. */
@@ -84,7 +90,6 @@ function Smoke({ x, y, h, i, clock }: { x: number; y: number; h: number; i: numb
   );
 }
 
-const STARS = Array.from({ length: 46 }, (_, i) => ({ x: rnd(i, 1), y: rnd(i, 2) * 0.5, s: 1 + rnd(i, 3) * 2, p: rnd(i, 4) * 6.28 }));
 
 /** A temple court at night: moon, stars, stone steps, oil lamps and incense. */
 function Night({ W, H, cx, groundY, size, clock, wake, still }: Stage & Live) {
@@ -116,7 +121,7 @@ function Night({ W, H, cx, groundY, size, clock, wake, still }: Stage & Live) {
         <Rect x={0} y={groundY + 18} width={W} height={1.5} fill="#ffcf8a" opacity={0.25} />
         <Rect width={W} height={H} fill="url(#n-warm)" />
       </Svg>
-      {still ? null : STARS.map((s, i) => <Twinkle key={i} x={s.x * W} y={s.y * H} size={s.s} phase={s.p} clock={clock} wake={wake} />)}
+      {still ? null : [0, 1, 2].map((set) => <Twinkle key={set} set={set} W={W} H={H} clock={clock} wake={wake} />)}
       {still ? null : [-1, 1].map((k, i) => <Smoke key={i} x={cx + k * Math.min(size * 0.52, edge)} y={groundY - 2} h={size * 0.7} i={i} clock={clock} />)}
       {lamps.map((l) => <Diya key={l.i} {...l} clock={clock} />)}
       {still ? null : Array.from({ length: 8 }, (_, i) => <Drift key={i} x={cx + (rnd(i, 7) - 0.5) * size * 1.8} y={groundY} rise={size * 0.9} size={2 + (i % 2)} ms={6000 + i * 900} phase={rnd(i, 9)} color="#ffcf8a" clock={clock} />)}

@@ -59,6 +59,7 @@ const STORY_MS = 3500;
 const FADE_MS = 450;
 export const OPEN_MS = STORY_MS + FADE_MS;
 const SKIP_MS = 180;
+const HUSH_MS = 160;
 // The beats of the story, as shares of STORY_MS.
 const BEAT = { spark: [0, 0.1], eyes: [0.08, 0.2], halo: [0.14, 0.34], gold: [0.2, 0.46], reach: [0.44, 0.56], wave: [0.56, 0.82], tree: [0.56, 0.86], petals: [0.6, 1], aura: [0.5, 0.92], swell: [0.84, 1] } as const;
 
@@ -67,7 +68,7 @@ const RAYS = 20;
 const ASLEEP: Record<Scene, keyof typeof METALS> = { night: 'stone', gold: 'stone', dawn: 'dawn', dusk: 'dusk' };
 const TREE: Record<Scene, string> = { night: '#0d0a1c', gold: '#0b0805', dawn: '#2a1626', dusk: '#150b1c' };
 // Petals that fall once the tree is alight: where each starts, how far it sways, when it lets go.
-const PETALS = Array.from({ length: 22 }, (_, i) => { const r = (n: number) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1; return { x: r(1), sway: 14 + r(2) * 26, at: r(3) * 0.55, spin: (r(4) - 0.5) * 900, s: 7 + r(5) * 6, pink: i % 3 !== 0 }; });
+const PETALS = Array.from({ length: 12 }, (_, i) => { const r = (n: number) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1; return { x: r(1), sway: 14 + r(2) * 26, at: r(3) * 0.55, spin: (r(4) - 0.5) * 900, s: 7 + r(5) * 6, pink: i % 3 !== 0 }; });
 
 /** 0 before `a`, 1 after `b`, a straight line between. */
 function seg(w: number, a: number, b: number): number {
@@ -124,10 +125,11 @@ function StatueLock({ name, bio, asking, onBio, onPin, extra, opening = false, o
     ended.current = false;
     haptic.tap();
     if (reduce) { finish(); return; }
-    wake.value = withTiming(1, { duration: STORY_MS, easing: Easing.linear });
-    fade.value = withDelay(STORY_MS, withTiming(0, { duration: FADE_MS, easing: Easing.out(Easing.quad) }, (fin) => { if (fin) runOnJS(finish)(); }));
+    // A short hush first: the phone's own unlock sheet is still sliding away, and frames drop while it does.
+    wake.value = withDelay(HUSH_MS, withTiming(1, { duration: STORY_MS, easing: Easing.linear }));
+    fade.value = withDelay(HUSH_MS + STORY_MS, withTiming(0, { duration: FADE_MS, easing: Easing.out(Easing.quad) }, (fin) => { if (fin) runOnJS(finish)(); }));
     // The hand meets the ground, then the light arrives: two beats the fingers can feel.
-    beats.current = [setTimeout(() => haptic.success(), STORY_MS * BEAT.wave[0]), setTimeout(() => haptic.tap(), STORY_MS * BEAT.swell[0])];
+    beats.current = [setTimeout(() => haptic.success(), HUSH_MS + STORY_MS * BEAT.wave[0]), setTimeout(() => haptic.tap(), HUSH_MS + STORY_MS * BEAT.swell[0])];
     return () => beats.current.forEach(clearTimeout);
   }, [opening, reduce, wake, fade, finish]);
 
@@ -159,6 +161,12 @@ function StatueLock({ name, bio, asking, onBio, onPin, extra, opening = false, o
   const touchY = top + TOUCH.y * k;
   const tall = size * ratio;
 
+  // The big lights are drawn small and stretched by the GPU. A glow drawn at full size is a picture
+  // of many megabytes, made on the main thread the moment it first shows: that was the stutter.
+  const LIGHT = 150;
+  const auraK = (size * 2.2) / LIGHT;
+  const raysK = (size * 2) / 260;
+  const bloomK = (reach * 2) / LIGHT;
   const root = useAnimatedStyle(() => ({ opacity: fade.value }));
   const body = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.012 * (0.5 - 0.5 * Math.cos(breath.value * Math.PI * 2)) }] }));
   // The dark over the scene lifts as he wakes.
@@ -176,16 +184,15 @@ function StatueLock({ name, bio, asking, onBio, onPin, extra, opening = false, o
   const wave = useAnimatedStyle(() => { const t = seg(wake.value, BEAT.wave[0], BEAT.wave[1]); const e = 1 - (1 - t) * (1 - t); return { opacity: t > 0 ? (1 - t) * 0.95 : 0, transform: [{ scale: 0.1 + e * 3.4 }] }; });
   const wave2 = useAnimatedStyle(() => { const t = seg(wake.value, BEAT.wave[0] + 0.06, BEAT.wave[1] + 0.06); const e = 1 - (1 - t) * (1 - t); return { opacity: t > 0 ? (1 - t) * 0.7 : 0, transform: [{ scale: 0.1 + e * 3.4 }] }; });
   const ground = useAnimatedStyle(() => { const t = seg(wake.value, BEAT.wave[0], BEAT.wave[1]); return { opacity: t > 0 ? 0.9 * (1 - t * 0.5) : 0, transform: [{ scaleX: 0.05 + t * 1.4 }] }; });
-  const aura = useAnimatedStyle(() => { const t = ease(wake.value, BEAT.aura[0], BEAT.aura[1]); return { opacity: t * (0.8 + 0.2 * Math.sin(clock.value * 1200)), transform: [{ scale: 0.4 + 0.9 * t }] }; });
-  const raysA = useAnimatedStyle(() => { const t = ease(wake.value, BEAT.aura[0], BEAT.aura[1]); return { opacity: 0.75 * t, transform: [{ rotate: `${clock.value * 2400}deg` }, { scale: 0.6 + 1.3 * t }] }; });
+  const aura = useAnimatedStyle(() => { const t = ease(wake.value, BEAT.aura[0], BEAT.aura[1]); return { opacity: t * (0.8 + 0.2 * Math.sin(clock.value * 1200)), transform: [{ scale: (0.4 + 0.9 * t) * auraK }] }; });
+  const raysA = useAnimatedStyle(() => { const t = ease(wake.value, BEAT.aura[0], BEAT.aura[1]); return { opacity: 0.75 * t, transform: [{ rotate: `${clock.value * 2400}deg` }, { scale: (0.6 + 1.3 * t) * raysK }] }; });
   // The end: the light swells from the brow until it is the whole screen.
-  const bloom = useAnimatedStyle(() => { const t = ease(wake.value, BEAT.swell[0], BEAT.swell[1]); return { opacity: Math.min(1, t * 2), transform: [{ scale: 0.1 + t * 1.2 }] }; });
+  const bloom = useAnimatedStyle(() => { const t = ease(wake.value, BEAT.swell[0], BEAT.swell[1]); return { opacity: Math.min(1, t * 2), transform: [{ scale: (0.1 + t * 1.2) * bloomK }] }; });
   const ui = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, wake.value * 14) }));
   const ringA = useAnimatedStyle(() => ({ opacity: 0.5 * (1 - ring.value), transform: [{ scale: 1 + 0.45 * ring.value }] }));
 
   const hello = name ? `${greet(Math.floor(min / 60))}, ${name}.` : 'Welcome back.';
   const line = LINES[Number(day.slice(8, 10)) % LINES.length]!;
-  const B = reach * 2;
   const halo = size * 0.84;
   const stage = { W, H, cx: headX, headY, groundY, size };
   const ink = { main: CREAM, soft: SOFT };
@@ -197,11 +204,11 @@ function StatueLock({ name, bio, asking, onBio, onPin, extra, opening = false, o
       <Tree {...stage} wake={wake} from={BEAT.tree[0]} to={BEAT.tree[1]} tint={TREE[scene]} />
 
       {/* Behind him: the wide light, the turning rays and the ring of the halo. */}
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: headX - size * 1.1, top: headY - size * 1.1, width: size * 2.2, height: size * 2.2, opacity: 0 }, aura]}>
-        <Glow size={size * 2.2} />
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: headX - LIGHT / 2, top: headY - LIGHT / 2, width: LIGHT, height: LIGHT, opacity: 0 }, aura]}>
+        <Glow size={LIGHT} />
       </Animated.View>
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: headX - size, top: headY - size, width: size * 2, height: size * 2, opacity: 0 }, raysA]}>
-        <Rays size={size * 2} />
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: headX - 130, top: headY - 130, width: 260, height: 260, opacity: 0 }, raysA]}>
+        <Rays size={260} />
       </Animated.View>
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: headX - halo / 2, top: headY - halo / 2, width: halo, height: halo, opacity: 0 }, haloA]}>
         <Halo size={halo} />
@@ -232,8 +239,8 @@ function StatueLock({ name, bio, asking, onBio, onPin, extra, opening = false, o
       </Animated.View>
 
       {reduce ? null : PETALS.map((f, i) => <Petal key={i} {...f} W={W} from={headY - size * 0.7} drop={groundY - headY + size * 0.9} wake={wake} />)}
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: headX - B / 2, top: headY - B / 2, width: B, height: B, opacity: 0 }, bloom]}>
-        <Bloom size={B} />
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: headX - LIGHT / 2, top: headY - LIGHT / 2, width: LIGHT, height: LIGHT, opacity: 0 }, bloom]}>
+        <Bloom size={LIGHT} />
       </Animated.View>
 
       <View style={{ flex: 1, paddingTop: insets.top + 20, paddingBottom: insets.bottom + 20, paddingHorizontal: 28, alignItems: 'center' }}>

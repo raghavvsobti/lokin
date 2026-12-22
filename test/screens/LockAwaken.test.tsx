@@ -1,5 +1,6 @@
-import { screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 
+import { AwakeningLock } from '@/ui/lock/awakening';
 import { LOCK_LOOKS, sceneAt } from '@/ui/lock/scenes';
 import { LockScreen, OPEN_MS } from '@/ui/lock-screen';
 
@@ -27,6 +28,17 @@ describe('the meditation lock', () => {
     await renderScreen(<LockScreen name="" bio={false} asking={false} onBio={() => {}} onPin={() => {}} look={look} opening onOpened={() => {}} />);
     expect(screen.getByLabelText('Skip')).toBeTruthy();
     expect(JSON.stringify(screen.toJSON())).not.toContain('eyes');
+  });
+
+  it('LOCK-27 a picture that cannot be drawn leaves the still figure and a lock that still opens', async () => {
+    const quiet = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const Broken = () => { throw new Error('no canvas'); };
+    const onPin = jest.fn();
+    await renderScreen(<AwakeningLock name="" bio={false} asking={false} onBio={() => {}} onPin={onPin} art={Broken} />);
+    expect(screen.getByLabelText('A figure meditating on a lotus')).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByLabelText('Unlock')); });
+    expect(onPin).toHaveBeenCalled();
+    quiet.mockRestore();
   });
 
   it('LOCK-25 locked: nothing to skip, so no tap can open it', async () => {

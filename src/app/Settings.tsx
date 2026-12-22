@@ -17,6 +17,7 @@ import { QuietHoursSheet, quietLine } from '@/features/shell/QuietHours';
 import { exportEverything } from '@/features/shell/export';
 import { nameError, cleanName } from '@/features/shell/name';
 import { applyUpdate, checkForUpdate, useUpdate } from '@/features/shell/ota';
+import { LockLookSheet } from '@/features/shell/LockLook';
 import { ThemePicker } from '@/features/shell/ThemePicker';
 import { applyDemo } from '@/lib/demo';
 import { eraseThisPhone } from '@/lib/erase';
@@ -27,6 +28,7 @@ import { go } from '@/lib/routes';
 import { setSettings, useSettings, type Appearance } from '@/lib/settings';
 import { useStat } from '@/lib/stats';
 import { now } from '@/lib/time';
+import { LOOK_NAMES } from '@/ui/lock/scenes';
 import { Rise } from '@/features/today/Rise';
 import { themeOf, useTheme } from '@/theme';
 import { Btn, Card, ConfirmSheet, Field, Group, Header, Icon, Pills, Row, Screen, Section, Seg, Sheet, Switch, T, toast, useBreakpoint, type IconName } from '@/ui';
@@ -52,7 +54,7 @@ type Week = (typeof WEEKS)[number];
 const toWeek = { system: 'Match phone', mon: 'Monday', sun: 'Sunday' } as const;
 const fromWeek: Record<Week, 'system' | 'mon' | 'sun'> = { 'Match phone': 'system', Monday: 'mon', Sunday: 'sun' };
 
-type Sheets = null | 'name' | 'quiet' | 'export' | 'signout' | 'delete' | 'sample-off' | 'looks' | 'theme' | 'clock' | 'week' | 'where' | 'drop';
+type Sheets = null | 'name' | 'quiet' | 'export' | 'signout' | 'delete' | 'sample-off' | 'looks' | 'theme' | 'clock' | 'week' | 'where' | 'drop' | 'lock-look';
 
 export default function Settings() {
   const { c, theme } = useTheme();
@@ -195,6 +197,7 @@ export default function Settings() {
       <Group rows={[
         ...(web ? [] : [{ lead: ic('finger'), title: 'App lock', sub: `${Bio()} or phone ${pin()} when you open lokin`, trail: s.appLock ? 'On' : 'Off', onPress: () => void toggleLock() }]),
         ...(!web && s.appLock ? [{ lead: ic('clock'), title: 'Wait a minute before locking', sub: s.lockAfterSec ? 'Locks after 1 minute away' : 'Locks the moment you leave', trail: s.lockAfterSec ? 'On' : 'Off', onPress: () => setSettings({ lockAfterSec: s.lockAfterSec ? 0 : 60 }) }] : []),
+        ...(!web && s.appLock ? [{ lead: <Icon name="lock" size={22} />, title: 'Lock screen look', sub: 'The scene behind the Buddha', trail: LOOK_NAMES[s.lockLook], onPress: () => setOpen('lock-look') }] : []),
         { lead: ic('clock'), title: 'Travel time', sub: 'Reminders follow the phone clock', trail: s.travelTime ? 'On' : 'Off', onPress: () => setSettings({ travelTime: !s.travelTime }) },
         { lead: <Icon name="save" size={22} />, title: 'Permissions', onPress: () => go('Setup', { from: 'Settings' }) },
       ]} />
@@ -274,6 +277,7 @@ export default function Settings() {
         <Pills options={LOOKS} value={toLook[s.appearance]} onChange={(l) => setSettings({ appearance: fromLook[l] })} />
         <Btn label="Done" onPress={close} />
       </Sheet>
+      <LockLookSheet open={open === 'lock-look'} onClose={close} />
       <Sheet open={open === 'clock'} onClose={close} title="Time format">
         <Pills options={CLOCKS} value={toClock[s.timeFormat]} onChange={(l) => setSettings({ timeFormat: fromClock[l] })} />
         <Btn label="Done" onPress={close} />

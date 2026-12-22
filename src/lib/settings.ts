@@ -6,6 +6,9 @@ import type { Raw } from './deep';
 import { persisted } from './store';
 import { now, parseClock, setZoneSource, type Min, type Ms, type Weekday } from './time';
 
+/** The scenes on the App lock cover. `auto` follows the time of day. */
+export const LOCK_LOOKS = ['auto', 'night', 'sunrise', 'gold', 'classic'] as const;
+export type LockLook = (typeof LOCK_LOOKS)[number];
 /** How lokin looks: follow the phone or force a theme. */
 export type Appearance = 'system' | 'light' | 'dark';
 /** The colour themes. The palettes live in `@/theme/themes`, in the same order. */
@@ -35,6 +38,8 @@ export type SettingsData = {
   demoLoadedAt: Ms | null;
   appLock: boolean;
   lockAfterSec: 0 | 60 | 300;
+  /** The scene on the App lock cover. `auto` follows the time of day. */
+  lockLook: LockLook;
   hidePreviews: boolean;
   appearance: Appearance;
   /** Web layout on wide windows: the Bento icon rail, or the Classic text side menu. Phones ignore it. */
@@ -87,6 +92,7 @@ export const empty = (): SettingsData => ({
   demoLoadedAt: null,
   appLock: false,
   lockAfterSec: 0,
+  lockLook: 'auto',
   hidePreviews: false,
   appearance: 'system',
   webLayout: 'bento',
@@ -146,7 +152,7 @@ function fromV1(old: Raw, now: Ms): Raw {
 export const useSettings = persisted('settings', {
   version: 2,
   empty,
-  local: ['mode', 'demo', 'demoLoadedAt', 'appLock', 'lockAfterSec', 'hidePreviews', 'onboarding', 'lastExportAt', 'tourSeen'],
+  local: ['mode', 'demo', 'demoLoadedAt', 'appLock', 'lockAfterSec', 'lockLook', 'hidePreviews', 'onboarding', 'lastExportAt', 'tourSeen'],
   sync: 'doc',
   migrations: { 2: (old, ctx) => fromV1(old, ctx.now) },
   actions: (): SettingsActions => ({
@@ -188,6 +194,7 @@ const CHECKS: { [K in keyof SettingsData]: Check<SettingsData[K]> } = {
   demoLoadedAt: orNull(instant),
   appLock: bool,
   lockAfterSec: oneOf<0 | 60 | 300>(0, 60, 300),
+  lockLook: oneOf<LockLook>(...LOCK_LOOKS),
   hidePreviews: bool,
   appearance: oneOf('system', 'light', 'dark'),
   webLayout: oneOf('bento', 'classic'),

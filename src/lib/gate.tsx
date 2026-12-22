@@ -185,7 +185,7 @@ export function Gate({ children, lockExtra }: { children: ReactNode; /** Shown u
         </View>
       ) : showLock || (lockOn && peek) || opening ? (
         <LockScreen name={firstName(settings.name)} bio={bio} asking={asking} onBio={() => void unlock('bio')} onPin={() => void unlock('any')}
-          extra={showLock ? lockExtra : null} opening={opening && !showLock} onOpened={() => setOpening(false)} />
+          extra={showLock ? lockExtra : null} look={settings.lockLook} opening={opening && !showLock} onOpened={() => setOpening(false)} />
       ) : null}
     </View>
   );

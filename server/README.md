@@ -34,12 +34,6 @@ Without `MONGODB_URI` (and outside production) the server uses a throwaway in-me
 | `R2_SECRET_ACCESS_KEY` | That token's secret access key. Server only, never sent to a phone. |
 | `R2_BUCKET` | A private R2 bucket in that account. Default `lokin-media`. |
 | `GIPHY_API_KEY` | Optional. A free GIPHY API key (developers.giphy.com, "Create an API Key", type API). Turns on the funny GIFs on Scroll lock's covers. Without it the covers show the flame and the line only. |
-| `AI_ALLOWED_EMAILS` | Who may use lokinAi: account emails with commas between, or `*` for every account. Empty means nobody. Every answer spends your credit and anyone may sign up, so name people. New accounts do not prove their email, so only list addresses that already have a lokin account. |
-| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Claude for lokinAi. The model defaults to `claude-haiku-5-5`. |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | Gemini for lokinAi. The model defaults to `gemini-3.8-flash`. |
-| `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_BASE_URL` | Any service in the OpenAI chat format. Set all three (the address defaults to OpenAI). |
-| `AI_PROVIDER` | `claude`, `gemini` or `openai`: which one answers when several have a key. The app can switch between them. |
-| `AI_DAILY_LIMIT` | Model calls a day for one account, default 300. One message can take a few calls. The whole server stops at five times this. |
 | `PORT` | Set by Render. Default 3000. |
 
 ## MongoDB Atlas

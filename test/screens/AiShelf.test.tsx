@@ -26,7 +26,12 @@ describe('AI-Screen lokinAi', () => {
     await press(screen.getByText('Sounds good'));
     expect(useAi.getState().consent).toBe(true);
     expect(screen.getByLabelText('Message to lokinAi')).toBeTruthy();
-    expect(screen.getByText(/Sign in to your lokin account/)).toBeTruthy();
+    expect(screen.getByText('Add your key')).toBeTruthy();
+    expect(screen.getByLabelText('Claude key').props.secureTextEntry).toBe(true);
+    expect(screen.getByText('How to get a Claude key')).toBeTruthy();
+    await press(screen.getByRole('tab', { name: 'Gemini' }));
+    expect(screen.getByText('How to get a Gemini key')).toBeTruthy();
+    expect(screen.getByText(/Create API key/)).toBeTruthy();
   });
 
   it('AI-Screen-02 a link fills the box and never sends', async () => {

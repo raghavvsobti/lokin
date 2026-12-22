@@ -7,30 +7,38 @@ import { useLists } from '@/features/lists/store';
 import { useNotes } from '@/features/notes/store';
 import { useSquad } from '@/features/squad/store';
 import { useTasks } from '@/features/tasks/store';
-import { api, ApiError } from '@/lib/cloud';
 import { registry } from '@/lib/registry';
 import type { StoreName } from '@/lib/store';
 import { addDays, dayKey, now, weekday } from '@/lib/time';
 
 import { AREAS, checkPatch, look, SEALED } from '../areas';
 import { base64, history, send, stop, undoLast, useAiLive } from '../engine';
+import { __resetKeys, keyProblem, loadKeys, pickKey, removeKey, saveKey, useAiKeys } from '../keys';
 import { habitReports, insights } from '../patterns';
 import { planCheckins } from '../planner';
 import { systemPrompt } from '../prompt';
+import { AiError, guess, providerOf } from '../providers';
 import { empty, useAi } from '../store';
 import { runTool, toolsFor, writesOf } from '../tools';
 
-jest.mock('@/lib/cloud', () => ({ ...jest.requireActual('@/lib/cloud'), api: jest.fn() }));
-const mockApi = api as jest.Mock;
+const mockAsk = jest.fn();
+jest.mock('../providers', () => {
+  const real = jest.requireActual('../providers');
+  return { ...real, providerOf: (id: string, k: { key: string }) => (k.key === 'REAL' ? real.providerOf(id, k) : { id, model: 'm', ask: mockAsk }) };
+});
+const mockApi = mockAsk;
 
 const yes = { photos: {}, hide: [] as string[], confirm: async () => true };
 const run = (name: string, input: Record<string, unknown>, ctx: Partial<typeof yes> = {}) => runTool(name, input, { ...yes, ...ctx });
-const reply = (text: string, calls: { id: string; name: string; input: Record<string, unknown> }[] = []) => ({ text, calls, raw: [{ t: text }], provider: 'claude', model: 'm' });
+const reply = (text: string, calls: { id: string; name: string; input: Record<string, unknown> }[] = []) => ({ text, calls, raw: [{ t: text }] });
 
-beforeEach(() => {
+beforeEach(async () => {
   registry.resetAll();
   useAiLive.setState({ busy: false, doing: '', ask: null, undo: null });
   mockApi.mockReset();
+  __resetKeys();
+  await loadKeys();
+  useAiKeys.setState({ loaded: true, keys: { claude: { key: 'K' } } });
 });
 
 describe('AI-Areas what it may see', () => {
@@ -160,7 +168,7 @@ describe('AI-Turn one message', () => {
   it('AI-Turn-01 runs what the model asks, sends the results back with its own turn untouched, and can undo it all', async () => {
     mockApi.mockResolvedValueOnce(reply('On it.', [{ id: 'c1', name: 'add_task', input: { title: 'Milk' } }, { id: 'c2', name: 'log_water', input: { ml: 250 } }])).mockResolvedValueOnce(reply('Done, both.'));
     await send('add milk and log a glass');
-    const second = mockApi.mock.calls[1]![2] as { messages: { role: string; raw?: unknown; results?: { id: string }[] }[] };
+    const second = mockApi.mock.calls[1]![0] as { messages: { role: string; raw?: unknown; results?: { id: string }[] }[] };
     expect(second.messages.at(-2)).toEqual({ role: 'assistant', raw: [{ t: 'On it.' }] });
     expect(second.messages.at(-1)!.results!.map((r) => r.id)).toEqual(['c1', 'c2']);
     expect(useAi.getState().msgs.at(-1)).toMatchObject({ role: 'ai', text: 'Done, both.', did: ['Task: Milk', 'Water: 250 ml'] });
@@ -177,10 +185,10 @@ describe('AI-Turn one message', () => {
   });
 
   it('AI-Turn-03 an error is said in words, and is not sent as history later', async () => {
-    mockApi.mockRejectedValueOnce(new ApiError(401, 'unauthorized', 'x'));
+    mockApi.mockRejectedValueOnce(new AiError(401));
     await send('hi');
     expect(useAi.getState().msgs.at(-1)).toMatchObject({ failed: true });
-    expect(useAi.getState().msgs.at(-1)!.text).toContain('Sign in');
+    expect(useAi.getState().msgs.at(-1)!.text).toContain('refused');
     expect(history(useAi.getState().msgs)).toEqual([{ role: 'user', text: 'hi' }]);
     expect(useAiLive.getState().busy).toBe(false);
   });
@@ -233,5 +241,103 @@ describe('AI-Notice what stands out, with no model', () => {
     expect(reqs.filter((r) => r.when.type === 'daily')).toHaveLength(2);
     for (const r of reqs.filter((x) => x.when.type === 'once')) expect(r.body).toBe('Gym abhi bhi baaki hai.');
     expect(planCheckins({ ai: { ...empty(), consent: true, checkins: false } }, at)).toEqual([]);
+  });
+});
+
+describe('AI-Key each person brings their own', () => {
+  const store = jest.requireMock('expo-secure-store') as { getItemAsync: (k: string) => Promise<string | null> };
+
+  it('AI-Key-01 a key is tried first, then kept in the keystore only', async () => {
+    useAiKeys.setState({ loaded: true, keys: {} });
+    mockApi.mockResolvedValueOnce(reply('ok'));
+    await saveKey('gemini', { key: ' SECRETKEY ' });
+    expect(await store.getItemAsync('lokin.ai.keys')).toContain('SECRETKEY');
+    expect(useAi.getState().provider).toBe('gemini');
+    expect(JSON.stringify(registry.snapshotAll())).not.toContain('SECRETKEY');
+    expect(systemPrompt({ at: now(), name: '', ai: useAi.getState() })).not.toContain('SECRETKEY');
+    await removeKey('gemini');
+    expect(await store.getItemAsync('lokin.ai.keys')).toBeNull();
+  });
+
+  it('AI-Key-02 a refused key is not saved', async () => {
+    useAiKeys.setState({ loaded: true, keys: {} });
+    mockApi.mockRejectedValueOnce(new AiError(401));
+    await expect(saveKey('claude', { key: 'BAD' })).rejects.toMatchObject({ status: 401 });
+    expect(useAiKeys.getState().keys).toEqual({});
+  });
+
+  it('AI-Key-03 the picked key answers, else the first there is', () => {
+    const both = { claude: { key: 'a' }, gemini: { key: 'b' } };
+    expect([pickKey(both, 'gemini'), pickKey(both, null), pickKey({ gemini: { key: 'b' } }, 'claude'), pickKey({}, 'claude')]).toEqual(['gemini', 'claude', 'gemini', null]);
+    expect([guess('sk-ant-abc'), guess('AIzaX'), guess('sk-x')]).toEqual(['claude', 'gemini', null]);
+  });
+
+  it('AI-Key-04 typed keys are checked, and another service needs a model and https', () => {
+    expect(keyProblem('claude', { key: '' })).toBeTruthy();
+    expect(keyProblem('claude', { key: 'a b' })).toBeTruthy();
+    expect(keyProblem('claude', { key: 'ab' })).toBeNull();
+    expect(keyProblem('openai', { key: 'ab' })).toBeTruthy();
+    expect(keyProblem('openai', { key: 'ab', model: 'm', base: 'http://x.y' })).toBeTruthy();
+    expect(keyProblem('openai', { key: 'ab', model: 'm', base: 'https://x.y/v1' })).toBeNull();
+  });
+
+  it('AI-Key-06 erasing the app forgets the key held in memory', () => {
+    useAi.getState().setPrefs({ consent: true });
+    expect(useAiKeys.getState().keys.claude).toBeTruthy();
+    registry.resetAll();
+    expect(useAiKeys.getState().keys).toEqual({});
+  });
+
+  it('AI-Key-05 with no key nothing is sent', async () => {
+    useAiKeys.setState({ loaded: true, keys: {} });
+    await send('hi');
+    expect(mockApi).not.toHaveBeenCalled();
+    expect(useAi.getState().msgs.at(-1)!.failed).toBe(true);
+  });
+});
+
+describe('AI-Wire what each service is sent', () => {
+  const ask = { system: 'be kind', messages: [{ role: 'user' as const, text: 'hi', images: [{ mime: 'image/jpeg', data: 'QUJD' }] }], tools: [{ name: 'add_task', description: 'Add', schema: { type: 'object' } }] };
+  const calls: { url: string; headers: Record<string, string>; body: Record<string, unknown> }[] = [];
+  const old = globalThis.fetch;
+  const answer = (out: unknown, status = 200) => {
+    calls.length = 0;
+    globalThis.fetch = (async (url: string, init: { headers: Record<string, string>; body: string }) => { calls.push({ url, headers: init.headers, body: JSON.parse(init.body) }); return { ok: status < 400, status, json: async () => out }; }) as never;
+  };
+  afterEach(() => { globalThis.fetch = old; });
+  const back = (raw: unknown, id: string) => ({ ...ask, messages: [...ask.messages, { role: 'assistant' as const, raw }, { role: 'tool' as const, results: [{ id, name: 'add_task', output: 'ok' }] }] });
+
+  it('AI-Wire-01 Claude: its own turn goes back untouched, thinking included', async () => {
+    const content = [{ type: 'thinking', thinking: 'x', signature: 'sig' }, { type: 'text', text: 'Done.' }, { type: 'tool_use', id: 't1', name: 'add_task', input: { title: 'Milk' } }];
+    answer({ content });
+    const p = providerOf('claude', { key: 'REAL' });
+    const out = await p.ask(ask);
+    expect(out).toEqual({ text: 'Done.', calls: [{ id: 't1', name: 'add_task', input: { title: 'Milk' } }], raw: content });
+    expect(calls[0]).toMatchObject({ url: 'https://api.anthropic.com/v1/messages', headers: { 'x-api-key': 'REAL' }, body: { model: 'claude-haiku-5-5', system: 'be kind' } });
+    await p.ask(back(out.raw, 't1'));
+    expect((calls[1]!.body.messages as unknown[]).slice(1)).toEqual([{ role: 'assistant', content }, { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: 'ok' }] }]);
+  });
+
+  it('AI-Wire-02 Gemini: the thought signature survives, thoughts are hidden, and the key is not in the address', async () => {
+    const parts = [{ text: 'hmm', thought: true }, { text: 'Adding.' }, { functionCall: { name: 'add_task', args: { title: 'Milk' } }, thoughtSignature: 'SIG' }];
+    answer({ candidates: [{ content: { role: 'model', parts } }] });
+    const p = providerOf('gemini', { key: 'REAL' });
+    const out = await p.ask(ask);
+    expect(out).toMatchObject({ text: 'Adding.', calls: [{ id: 'local-2', name: 'add_task' }] });
+    expect(calls[0]!.url).not.toContain('REAL');
+    await p.ask(back(out.raw, 'local-2'));
+    expect((calls[1]!.body.contents as unknown[]).slice(1)).toEqual([{ role: 'model', parts }, { role: 'user', parts: [{ functionResponse: { name: 'add_task', response: { result: 'ok' } } }] }]);
+  });
+
+  it('AI-Wire-03 another service: its address and model, and broken arguments become an empty input', async () => {
+    const message = { role: 'assistant', content: null, tool_calls: [{ id: 'c1', type: 'function', function: { name: 'add_task', arguments: '{bad' } }] };
+    answer({ choices: [{ message }] });
+    expect(await providerOf('openai', { key: 'REAL', model: 'm', base: 'https://home.test/v1/' }).ask(ask)).toEqual({ text: '', calls: [{ id: 'c1', name: 'add_task', input: {} }], raw: message });
+    expect(calls[0]).toMatchObject({ url: 'https://home.test/v1/chat/completions', body: { model: 'm' } });
+  });
+
+  it('AI-Wire-04 a refusal carries its status and reason', async () => {
+    answer({ error: { message: 'credit balance is too low' } }, 400);
+    await expect(providerOf('claude', { key: 'REAL' }).ask(ask)).rejects.toMatchObject({ status: 400, detail: 'credit balance is too low' });
   });
 });

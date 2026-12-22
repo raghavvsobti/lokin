@@ -4,17 +4,17 @@ import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 
-import { aiStatus, MAX_PHOTOS, sayError, send, stop, undoLast, useAiLive, type AiStatus } from '@/features/ai/engine';
+import { MAX_PHOTOS, send, stop, undoLast, useAiLive } from '@/features/ai/engine';
+import { KeyBox } from '@/features/ai/KeyBox';
+import { loadKeys, useAiKeys } from '@/features/ai/keys';
 import { insights } from '@/features/ai/patterns';
 import { PrefsSheet } from '@/features/ai/PrefsSheet';
 import { useAi, type ChatMsg } from '@/features/ai/store';
 import { canListen, canSpeak, hush, listen, speak } from '@/features/ai/voice';
 import { Mascot } from '@/features/flame/Mascot';
-import { cloudConfigured, loadCloud, useCloud } from '@/lib/cloud';
 import { haptic } from '@/lib/haptics';
 import { pickPhotos, takePhoto, uriOf, type MediaRef } from '@/lib/media';
 import { live } from '@/lib/record';
-import { go } from '@/lib/routes';
 import { useStat } from '@/lib/stats';
 import { useNow } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
@@ -62,35 +62,22 @@ export default function Ai() {
   const at = useNow(60_000);
   const ai = useAi();
   const { busy, doing, ask: question, undo } = useAiLive();
-  const user = useCloud((s) => s.user);
+  const { loaded, keys } = useAiKeys();
   const mood = useStat('flame.mood') ?? 'warm';
   // A link may fill the box. It never sends by itself: a message can change things in the app.
   const [text, setText] = useState(() => (typeof ask === 'string' ? ask.slice(0, 2000) : ''));
   const [photos, setPhotos] = useState<MediaRef[]>([]);
   const [prefs, setPrefs] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [status, setStatus] = useState<AiStatus | null>(null);
-  const [trouble, setTrouble] = useState<string | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
   const greeted = useRef(false);
   const msgs = useMemo(() => live(ai.msgs), [ai.msgs]);
   const notes = useMemo(() => insights(at, ai.hide).slice(0, 3), [at, ai.hide]);
   const hi = ai.lang === 'Hinglish';
-  const canTalk = ai.consent && !!user && status?.ready === true && status.allowed;
+  const hasKey = Object.keys(keys).length > 0;
+  const canTalk = ai.consent && hasKey;
 
-  useEffect(() => { void loadCloud(); return () => hush(); }, []);
-  const check = useCallback(async () => {
-    setTrouble(null);
-    try {
-      const s = await aiStatus();
-      setStatus(s);
-      if (!s.ready) setTrouble('The server has no model key yet. Add ANTHROPIC_API_KEY or GEMINI_API_KEY to it.');
-      else if (!s.allowed) setTrouble('This account is not on the lokinAi list yet. Add its email to AI_ALLOWED_EMAILS on the server.');
-    } catch (e) {
-      setTrouble(sayError(e));
-    }
-  }, []);
-  useEffect(() => { if (user && cloudConfigured()) void check(); }, [user, check]);
+  useEffect(() => { void loadKeys(); return () => hush(); }, []);
 
   const say = useCallback(async (words: string, pics: MediaRef[] = []) => {
     hush();
@@ -165,7 +152,7 @@ export default function Ai() {
         {!ai.consent ? (
           <Card style={{ gap: 12 }}>
             <T size={22} lh={27} w={800} title>Before we talk</T>
-            <T size={16} lh={23}>To answer you, lokin sends your message, your photos for it, and the parts of the app it needs to a model: Claude, Gemini or the one your server uses.</T>
+            <T size={16} lh={23}>To answer you, this device sends your message, its photos and the parts of the app it needs straight to the model you pick, with your own key. lokin’s server sees none of it.</T>
             <T size={16} lh={23}>It can see your habits, tasks, journal, health logs, squad and lists. You switch off any of them in settings.</T>
             <T size={16} lh={23} w={600}>It never sees your notes, the vault, the private log or time capsules.</T>
             <T size={16} lh={23}>It adds and changes things when you ask. You get an Undo. It asks before it deletes.</T>
@@ -174,16 +161,11 @@ export default function Ai() {
           </Card>
         ) : null}
 
-        {ai.consent && !user ? (
+        {ai.consent && loaded && !hasKey ? (
           <Card style={{ gap: 10 }}>
-            <T size={16} lh={23}>{msgs.length < 2 && notes.length ? 'Sign in to your lokin account to talk. What I noticed works without it.' : 'Sign in to your lokin account to talk.'}</T>
-            <Btn label="Sign in" onPress={() => go('SignIn', { from: 'Ai' })} />
-          </Card>
-        ) : null}
-        {ai.consent && user && trouble ? (
-          <Card style={{ gap: 10 }}>
-            <T size={16} lh={23} accessibilityLiveRegion="polite">{trouble}</T>
-            <Btn kind="s" label="Try again" onPress={() => { void check(); }} />
+            <T size={22} lh={27} w={800} title>Add your key</T>
+            <T size={16} lh={23}>lokinAi thinks with your own Claude or Gemini key. Make one, paste it here once.</T>
+            <KeyBox />
           </Card>
         ) : null}
 
@@ -230,7 +212,7 @@ export default function Ai() {
         <Btn label="Take a photo" onPress={() => { void addPhotos(true); }} />
         <Btn kind="s" label="Pick from gallery" onPress={() => { void addPhotos(false); }} />
       </Sheet>
-      <PrefsSheet open={prefs} onClose={() => setPrefs(false)} status={status} />
+      <PrefsSheet open={prefs} onClose={() => setPrefs(false)} />
     </Screen>
   );
 }

@@ -16,11 +16,11 @@ export class ApiError extends Error {
 const TIMEOUT_MS = 20_000;
 
 /** One call to the API. Sends the session token when there is one. Render free plans sleep, so the timeout is generous. */
-export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown, token?: string | null, timeoutMs: number = TIMEOUT_MS): Promise<T> {
+export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown, token?: string | null): Promise<T> {
   if (!cloudConfigured()) throw new ApiError(0, 'not_configured', 'Sync is not set up in this build.');
   const t = token === undefined ? await readToken() : token;
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   let res: Response;
   try {
     res = await fetch(`${apiUrl()}${path}`, {

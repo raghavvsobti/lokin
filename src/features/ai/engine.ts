@@ -4,7 +4,6 @@
  */
 import { create } from 'zustand';
 
-import { api, ApiError } from '@/lib/cloud';
 import { deepEqual } from '@/lib/deep';
 import { readMediaBytes, type MediaRef } from '@/lib/media';
 import { reconcile } from '@/lib/notify';
@@ -13,23 +12,14 @@ import { useSettings } from '@/lib/settings';
 import type { StoreName } from '@/lib/store';
 import { now } from '@/lib/time';
 
+import { activeKey, loadKeys } from './keys';
 import { systemPrompt } from './prompt';
+import { AiError, type AiMessage } from './providers';
 import { useAi, type ChatMsg } from './store';
 import { runTool, toolsFor, writesOf } from './tools';
 
-type Call = { id: string; name: string; input: Record<string, unknown> };
-type Reply = { text: string; calls: Call[]; raw: unknown; provider: string; model: string };
-type Wire =
-  | { role: 'user'; text: string; images?: { mime: string; data: string }[] }
-  | { role: 'assistant'; text: string }
-  | { role: 'assistant'; raw: unknown }
-  | { role: 'tool'; results: { id: string; name: string; output: string }[] };
-
-export type AiStatus = { ready: boolean; allowed: boolean; providers: { id: string; model: string }[] };
-
 const STEPS = 8;
 const HISTORY = 16;
-const TIMEOUT_MS = 100_000;
 export const MAX_PHOTOS = 4;
 
 type Undo = { msgId: string; before: Map<StoreName, unknown>; after: Map<StoreName, unknown> };
@@ -45,19 +35,20 @@ type Live = {
 export const useAiLive = create<Live>(() => ({ busy: false, doing: '', ask: null, undo: null }));
 
 let turn = 0;
+let line_: AbortController | null = null;
 
 const DOING: Record<string, string> = { look: 'Looking', open_screen: 'Opening it', remember: 'Remembering' };
 
 /** What went wrong, in words for a person. */
-export function sayError(e: unknown): string {
-  if (e instanceof ApiError) {
-    if (e.code === 'not_configured' && e.status === 0) return 'This build has no lokin server set, so I cannot think here.';
-    if (e.status === 401) return 'Sign in to your lokin account first. Settings, then Account.';
-    if (e.code === 'offline') return 'I cannot reach the lokin server. It naps when nobody uses it, so try again in a minute.';
-    if (e.status === 404) return 'The lokin server is older than this app. Give it a few minutes to update.';
-    return e.message;
-  }
-  return 'Something broke on my side. Try again.';
+export const sayError = (e: unknown): string => sayKeyError(e, activeKey()?.name ?? 'The model');
+export function sayKeyError(e: unknown, name: string): string {
+  if (!(e instanceof AiError)) return 'Something broke on my side. Try again.';
+  if (e.status === 0) return `I cannot reach ${name}. Check your connection and try again.`;
+  if (e.status === 401 || e.status === 403 || /api[ _]key/i.test(e.detail)) return `${name} refused that key. Copy it again and save it in lokinAi settings.`;
+  if (e.status === 402 || /credit|billing|quota/i.test(e.detail)) return `Your ${name} account is out of credit or over its limit. Top it up, or wait for it to reset.`;
+  if (e.status === 429 || e.status === 529 || e.status === 503) return `${name} is busy or you hit its limit. Try again in a minute.`;
+  if (e.status === 404) return `${name} does not know that model. Clear the model name in settings to use the usual one.`;
+  return e.detail ? `${name} said no: ${e.detail}` : `${name} did not answer. Try again.`;
 }
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -82,8 +73,8 @@ async function imagesOf(photos: readonly MediaRef[]): Promise<{ mime: string; da
 }
 
 /** Earlier messages as plain text: old photos and tool steps are named, not sent again. */
-export function history(msgs: readonly ChatMsg[]): Wire[] {
-  const out: Wire[] = [];
+export function history(msgs: readonly ChatMsg[]): AiMessage[] {
+  const out: AiMessage[] = [];
   for (const m of msgs.filter((x) => !x.failed && x.deletedAt === null).slice(-HISTORY)) {
     if (m.role === 'user') out.push({ role: 'user', text: `${m.text}${m.photos?.length ? `\n(${m.photos.length} photo${m.photos.length > 1 ? 's' : ''} sent then)` : ''}`.trim() || '(photo)' });
     else {
@@ -104,6 +95,7 @@ const askPerson = (question: string): Promise<boolean> =>
 /** Stop waiting for this turn. What was already changed stays, and can be undone. */
 export function stop(): void {
   turn += 1;
+  line_?.abort();
   useAiLive.getState().ask?.answer(false);
   useAiLive.setState({ busy: false, doing: '', ask: null });
 }
@@ -118,6 +110,8 @@ export async function send(text: string, photos: readonly MediaRef[] = []): Prom
   const sent = photos.slice(0, MAX_PHOTOS);
   const asked = ai.push({ role: 'user', text: text.trim(), ...(sent.length ? { photos: [...sent] } : {}) });
   useAiLive.setState({ busy: true, doing: 'Thinking', undo: null });
+  const line = new AbortController();
+  line_ = line;
 
   const did: string[] = [];
   const copies = new Map<StoreName, unknown>();
@@ -127,14 +121,15 @@ export async function send(text: string, photos: readonly MediaRef[] = []): Prom
     const names = Object.fromEntries(sent.map((p, i) => [`P${i + 1}`, p]));
     const images = await imagesOf(sent);
     const label = sent.length ? `\n(Photos attached: ${Object.keys(names).join(', ')})` : '';
-    const wire: Wire[] = [...before, { role: 'user', text: `${asked.text || 'What is this? File it where it belongs.'}${label}`, ...(images.length ? { images } : {}) }];
+    const wire: AiMessage[] = [...before, { role: 'user', text: `${asked.text || 'What is this? File it where it belongs.'}${label}`, ...(images.length ? { images } : {}) }];
+    await loadKeys();
+    // One model for the whole turn: its own signed answers go back to it.
+    const model = activeKey()?.provider;
+    if (!model) throw new AiError(401);
     for (let step = 0; step < STEPS; step++) {
       // Read fresh each step: an area may have been switched off, and the digest moves with each change.
       const s = useAi.getState();
-      const reply = await api<Reply>('POST', '/ai/chat', {
-        ...(s.provider ? { provider: s.provider } : {}),
-        system: systemPrompt({ at: now(), name: useSettings.getState().name, ai: s }), messages: wire, tools: toolsFor(s.hide),
-      }, undefined, TIMEOUT_MS);
+      const reply = await model.ask({ system: systemPrompt({ at: now(), name: useSettings.getState().name, ai: s }), messages: wire, tools: toolsFor(s.hide) }, line.signal);
       if (!current()) break;
       if (reply.text) said = reply.text;
       if (!reply.calls.length) break;
@@ -156,7 +151,8 @@ export async function send(text: string, photos: readonly MediaRef[] = []): Prom
       if (step === STEPS - 1 && !said) said = 'That took too many steps. Ask me for one part at a time.';
     }
   } catch (e) {
-    error = sayError(e);
+    // Stopping hangs up the line on purpose. That is not an error.
+    if (current()) error = sayError(e);
   }
 
   if (did.length) void reconcile('lokinai').catch(() => undefined);
@@ -179,6 +175,3 @@ export function undoLast(): boolean {
   void reconcile('lokinai-undo').catch(() => undefined);
   return true;
 }
-
-/** Whether the server can answer, and with which models. Throws like `api`. */
-export const aiStatus = (): Promise<AiStatus> => api<AiStatus>('GET', '/ai/status');

@@ -3,30 +3,21 @@ import { View } from 'react-native';
 import { Btn, Group, Seg, Sheet, T, Toggles, toast } from '@/ui';
 
 import { visible } from './areas';
-import type { AiStatus } from './engine';
+import { KeyBox } from './KeyBox';
 import { HEATS, LANGS, useAi } from './store';
 import { canSpeak } from './voice';
 
-const NAME: Record<string, string> = { claude: 'Claude', gemini: 'Gemini', openai: 'Other' };
-
 /** How lokinAi talks, what it may see, and what it remembers. */
-export function PrefsSheet({ open, onClose, status }: { open: boolean; onClose: () => void; status: AiStatus | null }) {
+export function PrefsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const s = useAi();
-  const models = status?.providers ?? [];
-  const model = models.find((p) => p.id === s.provider) ?? models[0];
   return (
     <Sheet open={open} onClose={onClose} title="lokinAi">
       <T w={600}>Language</T>
       <Seg options={LANGS} value={s.lang} onChange={(lang) => s.setPrefs({ lang })} />
       <T w={600}>How hard it goes on you</T>
       <Seg options={HEATS} value={s.heat} onChange={(heat) => s.setPrefs({ heat })} />
-      {models.length > 1 && model ? (
-        <>
-          <T w={600}>Brain</T>
-          <Seg options={models.map((p) => NAME[p.id] ?? p.id)} value={NAME[model.id] ?? model.id} onChange={(v) => s.setPrefs({ provider: models.find((p) => (NAME[p.id] ?? p.id) === v)?.id ?? null })} />
-        </>
-      ) : null}
-      {model ? <T size={14} lh={19} color="sub">{`Answers come from ${NAME[model.id] ?? model.id}, ${model.model}.`}</T> : null}
+      <T w={600}>Your model key</T>
+      <KeyBox />
       <Toggles rows={[
         { title: 'Flame button', sub: 'On Today, Squad, Glow, Brain, Stash and More', on: s.bubble, onChange: (bubble) => s.setPrefs({ bubble }) },
         { title: 'Two check-ins a day', sub: 'After lunch and in the evening, with what still needs doing', on: s.checkins, onChange: (checkins) => s.setPrefs({ checkins }) },

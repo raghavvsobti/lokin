@@ -19,7 +19,6 @@ const config: Config = {
   r2SecretAccessKey: null,
   r2Bucket: 'lokin-media',
   giphyApiKey: null,
-  aiProvider: 'claude', anthropicApiKey: null, anthropicModel: 'm', geminiApiKey: null, geminiModel: 'm', openaiApiKey: null, openaiModel: 'm', openaiBaseUrl: 'https://x.test/v1', aiAllowedEmails: [], aiDailyLimit: 300,
 };
 
 let db: Db;

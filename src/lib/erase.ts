@@ -13,7 +13,7 @@ import { storage } from './storage';
 export type EraseReport = { stores: number; notifications: number; files: number };
 
 /** SecureStore keys lokin owns. SecureStore cannot list keys, so each one is named here. */
-const SECURE_KEYS = ['lokin.recovery-phrase'];
+const SECURE_KEYS = ['lokin.recovery-phrase', 'lokin.ai.keys'];
 
 /** Settings keys that survive an erase with `keepIdentity`. */
 const IDENTITY_KEYS = ['name', 'mode', 'onboarded', 'createdAt', 'homeTz', 'wakeMin'] as const;

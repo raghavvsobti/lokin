@@ -19,7 +19,7 @@ export function LockLookSheet({ open, onClose }: { open: boolean; onClose: () =>
     <>
       <Sheet open={open && !show} onClose={onClose} title="Lock screen look">
         <Pills options={NAMES} value={LOOK_NAMES[look]} onChange={(n) => setSettings({ lockLook: LOCK_LOOKS[NAMES.indexOf(n)] as LockLook })} />
-        <Note>Time of day shows sunrise in the morning, gold by day, sunset in the evening and the temple at night.</Note>
+        <Note>Awakening is the first cover, grown up. Time of day shows the statue at sunrise in the morning, in gold by day, at sunset in the evening and in the temple at night.</Note>
         <Btn label="See it" kind="s" onPress={() => setShow(true)} />
         <Btn label="Done" onPress={onClose} />
       </Sheet>

@@ -7,7 +7,7 @@ import { persisted } from './store';
 import { now, parseClock, setZoneSource, type Min, type Ms, type Weekday } from './time';
 
 /** The scenes on the App lock cover. `auto` follows the time of day. */
-export const LOCK_LOOKS = ['auto', 'night', 'sunrise', 'gold', 'classic'] as const;
+export const LOCK_LOOKS = ['bodhi', 'auto', 'night', 'sunrise', 'gold', 'classic'] as const;
 export type LockLook = (typeof LOCK_LOOKS)[number];
 /** How lokin looks: follow the phone or force a theme. */
 export type Appearance = 'system' | 'light' | 'dark';
@@ -92,7 +92,7 @@ export const empty = (): SettingsData => ({
   demoLoadedAt: null,
   appLock: false,
   lockAfterSec: 0,
-  lockLook: 'auto',
+  lockLook: 'bodhi',
   hidePreviews: false,
   appearance: 'system',
   webLayout: 'bento',

@@ -6,8 +6,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, G, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import { Icon } from './icon';
+import { AwakeningLock } from './lock/awakening';
 import { ClassicLock } from './lock/classic';
-import { BOX, Buddha, ELBOW, ForeDown, LAP_TURN, METALS, OpenEyes, TOUCH, URNA } from './lock/buddha';
+import { BOX, Buddha, ELBOW, ForeDown, LAP_TURN, METALS, TOUCH, URNA } from './lock/buddha';
 import { Tree } from './lock/tree';
 import { SceneView, sceneAt, type LockLook, type Scene } from './lock/scenes';
 import { T } from './text';
@@ -82,13 +83,13 @@ function ease(w: number, a: number, b: number): number {
 
 /**
  * The App lock cover: a stone Buddha sitting in the dark under the bodhi tree, in the scene the
- * person picked. Unlocking plays the night of the awakening: a spark at the brow, the eyes open,
+ * person picked. Unlocking plays the night of the awakening: a spark at the brow (the eyes stay closed),
  * the halo lights, gold runs down the stone, the right hand reaches down and touches the earth, a
  * wave of light rolls out, the tree catches light leaf by leaf, petals fall, and the light grows
  * into the app. A tap anywhere skips it. Fixed colours, the same in every theme.
  */
 export function LockScreen(p: LockScreenProps) {
-  return p.look === 'classic' ? <ClassicLock {...p} /> : <StatueLock {...p} />;
+  return p.look === 'classic' ? <ClassicLock {...p} /> : p.look === 'bodhi' ? <AwakeningLock {...p} /> : <StatueLock {...p} />;
 }
 
 function StatueLock({ name, bio, asking, onBio, onPin, extra, opening = false, onOpened, look = 'auto' }: LockScreenProps) {
@@ -163,7 +164,6 @@ function StatueLock({ name, bio, asking, onBio, onPin, extra, opening = false, o
   // The dark over the scene lifts as he wakes.
   const veil = useAnimatedStyle(() => ({ opacity: 0.58 * (1 - ease(wake.value, BEAT.halo[0], BEAT.aura[1])) }));
   const spark = useAnimatedStyle(() => { const t = seg(wake.value, BEAT.spark[0], BEAT.spark[1]); return { opacity: t * (1 - seg(wake.value, BEAT.eyes[1], BEAT.halo[1])), transform: [{ scale: 0.2 + 1.1 * t + 0.25 * Math.sin(clock.value * 3000) * t }, { rotate: `${clock.value * 4000}deg` }] }; });
-  const eyes = useAnimatedStyle(() => ({ opacity: ease(wake.value, BEAT.eyes[0], BEAT.eyes[1]) }));
   const haloA = useAnimatedStyle(() => { const t = ease(wake.value, BEAT.halo[0], BEAT.halo[1]); return { opacity: t, transform: [{ scale: 0.25 + 0.75 * t + 0.03 * Math.sin(clock.value * 900) }, { rotate: `${clock.value * 1400}deg` }] }; });
   // Gold runs down the stone from the crown: a window that opens downward over the golden statue.
   const pour = useAnimatedStyle(() => ({ transform: [{ translateY: -tall * (1 - ease(wake.value, BEAT.gold[0], BEAT.gold[1])) }] }));
@@ -225,9 +225,6 @@ function StatueLock({ name, bio, asking, onBio, onPin, extra, opening = false, o
           <Animated.View style={[{ transformOrigin: `${ELBOW.x * k}px ${ELBOW.y * k}px` }, arm]}>
             <ForeDown size={size} metal={METALS.gold} id="reach" />
           </Animated.View>
-        </Animated.View>
-        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, opacity: 0 }, eyes]}>
-          <OpenEyes size={size} id="eyes" />
         </Animated.View>
         <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: URNA.x * k - 17, top: URNA.y * k - 17, width: 34, height: 34, opacity: 0 }, spark]}>
           <Glint size={34} />

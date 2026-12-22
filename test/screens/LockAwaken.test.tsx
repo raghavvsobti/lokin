@@ -23,6 +23,12 @@ describe('the meditation lock', () => {
     expect(screen.queryByTestId('lock-screen')).toBeNull();
   });
 
+  it.each(['bodhi', 'night'] as const)('LOCK-26 the %s look never shows opened eyes, locked or opening', async (look) => {
+    await renderScreen(<LockScreen name="" bio={false} asking={false} onBio={() => {}} onPin={() => {}} look={look} opening onOpened={() => {}} />);
+    expect(screen.getByLabelText('Skip')).toBeTruthy();
+    expect(JSON.stringify(screen.toJSON())).not.toContain('eyes');
+  });
+
   it('LOCK-25 locked: nothing to skip, so no tap can open it', async () => {
     await renderScreen(<LockScreen name="" bio asking={false} onBio={() => {}} onPin={() => {}} />);
     expect(screen.queryByLabelText('Skip')).toBeNull();
@@ -30,6 +36,7 @@ describe('the meditation lock', () => {
 
   it('LOCK-22 the look: a picked scene holds, and Time of day follows the clock', () => {
     expect(LOCK_LOOKS).toContain('classic');
+    expect(LOCK_LOOKS[0]).toBe('bodhi');
     expect(sceneAt('night', 12)).toBe('night');
     expect(sceneAt('gold', 2)).toBe('gold');
     expect(sceneAt('sunrise', 23)).toBe('dawn');

@@ -5,15 +5,15 @@ import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect,
 import { LOCK_LOOKS, type LockLook } from '@/lib/settings';
 
 export { LOCK_LOOKS, type LockLook };
-export const LOOK_NAMES: Record<LockLook, string> = { auto: 'Time of day', night: 'Night temple', sunrise: 'Sunrise', gold: 'Gold in the dark', classic: 'Old one' };
+export const LOOK_NAMES: Record<LockLook, string> = { bodhi: 'Awakening', auto: 'Time of day', night: 'Night temple', sunrise: 'Sunrise', gold: 'Gold in the dark', classic: 'Old one' };
 export type Scene = 'night' | 'dawn' | 'dusk' | 'gold';
 
 /** The scene on screen for a chosen look at an hour of the day. */
 export function sceneAt(look: LockLook, hour: number): Scene {
   if (look === 'night' || look === 'gold') return look;
   if (look === 'sunrise') return 'dawn';
-  // The old cover draws itself. Night is the nearest scene for anything that still asks.
-  if (look === 'classic') return 'night';
+  // The old cover and the awakening draw themselves. Night is the nearest scene for anything that still asks.
+  if (look === 'classic' || look === 'bodhi') return 'night';
   return hour >= 5 && hour < 10 ? 'dawn' : hour >= 10 && hour < 17 ? 'gold' : hour >= 17 && hour < 20 ? 'dusk' : 'night';
 }
 

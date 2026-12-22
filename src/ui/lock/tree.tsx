@@ -54,16 +54,20 @@ export function Tree({ W, H, cx, headY, groundY, size, wake, from, to, tint }: S
   const top = headY - size * 0.86;
   const leaves = leavesFor(W, cx, top, size);
   const fork = headY - size * 0.22;
-  const t = size * 0.11;
+  const t = size * 0.085;
   const trunk = `M${cx - t * 1.5} ${groundY} C${cx - t} ${groundY - size * 0.4} ${cx - t * 0.8} ${fork + size * 0.3} ${cx - t * 0.7} ${fork} C${cx - t * 1.6} ${fork - size * 0.2} ${cx - size * 0.5} ${fork - size * 0.3} ${cx - size * 0.78} ${fork - size * 0.34} C${cx - size * 0.46} ${fork - size * 0.42} ${cx - t * 1.2} ${fork - size * 0.36} ${cx - t * 0.2} ${fork - size * 0.16} C${cx - t * 0.3} ${fork - size * 0.36} ${cx - t * 0.6} ${fork - size * 0.5} ${cx - t * 1.6} ${fork - size * 0.62} C${cx} ${fork - size * 0.56} ${cx + t * 0.5} ${fork - size * 0.4} ${cx + t * 0.3} ${fork - size * 0.16} C${cx + t * 1.3} ${fork - size * 0.36} ${cx + size * 0.46} ${fork - size * 0.44} ${cx + size * 0.8} ${fork - size * 0.38} C${cx + size * 0.5} ${fork - size * 0.28} ${cx + t * 1.6} ${fork - size * 0.2} ${cx + t * 0.7} ${fork} C${cx + t * 0.8} ${fork + size * 0.3} ${cx + t} ${groundY - size * 0.4} ${cx + t * 1.5} ${groundY} Z`;
   const span = (to - from) / (RINGS + 1);
+  // The dark tree thins out as its leaves take the light, so no black branch is left on a bright sky.
+  const dark = useAnimatedStyle(() => ({ opacity: 1 - 0.75 * Math.max(0, Math.min(1, (wake.value - from) / (to - from))) }));
   const lit = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, (wake.value - from) / (to - from))) * 0.3 }));
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: W, height: H }}>
+      <Animated.View style={dark}>
       <Svg width={W} height={H}>
-        <Path d={trunk} fill={tint} stroke="#000000" strokeOpacity={0.3} strokeWidth={1} />
-        {leaves.map((l, i) => <Path key={i} d={LEAF} transform={`translate(${l.x.toFixed(1)} ${l.y.toFixed(1)}) rotate(${l.r.toFixed(1)}) scale(${l.s.toFixed(2)})`} fill={tint} stroke="#000000" strokeOpacity={0.25} strokeWidth={0.8} />)}
+        <Path d={trunk} fill={tint} />
+        {leaves.map((l, i) => <Path key={i} d={LEAF} transform={`translate(${l.x.toFixed(1)} ${l.y.toFixed(1)}) rotate(${l.r.toFixed(1)}) scale(${l.s.toFixed(2)})`} fill={tint} />)}
       </Svg>
+      </Animated.View>
       <Animated.View style={[{ position: 'absolute', left: 0, top: 0, opacity: 0 }, lit]}>
         <Svg width={W} height={H}><Path d={trunk} fill="#8a5a1c" stroke="#ffe9a8" strokeWidth={1.5} /></Svg>
       </Animated.View>

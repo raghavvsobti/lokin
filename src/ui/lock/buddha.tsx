@@ -15,7 +15,6 @@ export const METALS = {
 /** The statue's box. The point between the brows is at `URNA`. */
 export const BOX = { w: 400, h: 484 };
 export const URNA = { x: 200, y: 96 };
-export const EYES = { y: 112 };
 
 
 // Rows of hair curls, laid over the cap. Each is a small lit bead.
@@ -70,7 +69,7 @@ const PETALS_DOWN = petals(8, 200, 446, 160, 30, 30, false);
 
 /**
  * A seated Buddha in meditation, drawn as a cast statue: hands in the lap, robe over one shoulder,
- * on a lotus throne. `open` 0 to 1 is how far the eyes have opened.
+ * on a lotus throne. The eyes are closed and stay closed.
  */
 export function Buddha({ size, metal, id, fore = 'lap' }: { size: number; metal: Metal; id: string; /** `none` leaves out the right forearm, for the one that swings down to touch the earth. */ fore?: 'lap' | 'none' }) {
   const m = metal;
@@ -182,25 +181,6 @@ export function ForeDown({ size, metal, id }: { size: number; metal: Metal; id: 
       <Path d={FORE_DOWN} fill={`url(#${id}-fd)`} stroke={m.rim} strokeOpacity={0.6} strokeWidth={1.6} />
       <Path d="M84 388 l0 20 M88 388 l0 22 M92 388 l0 20" stroke={m.line} strokeOpacity={0.4} strokeWidth={1.1} strokeLinecap="round" />
       <Path d="M82 372 C88 376 94 376 99 372" stroke={m.line} strokeOpacity={0.35} strokeWidth={1.2} fill="none" strokeLinecap="round" />
-    </Svg>
-  );
-}
-
-/** The opened eyes, laid over the statue as the lock opens. Same box as the statue. */
-export function OpenEyes({ size, id }: { size: number; id: string }) {
-  return (
-    <Svg width={size} height={(size * BOX.h) / BOX.w} viewBox={`0 0 ${BOX.w} ${BOX.h}`}>
-      <Defs>
-        <RadialGradient id={`${id}-eye`} cx="0.5" cy="0.5" r="0.5"><Stop offset="0" stopColor="#ffffff" stopOpacity="1" /><Stop offset="0.35" stopColor="#fff3c0" stopOpacity="0.9" /><Stop offset="1" stopColor="#ffcf6b" stopOpacity="0" /></RadialGradient>
-      </Defs>
-      <Ellipse cx={185} cy={112} rx={26} ry={16} fill={`url(#${id}-eye)`} opacity={0.8} />
-      <Ellipse cx={215} cy={112} rx={26} ry={16} fill={`url(#${id}-eye)`} opacity={0.8} />
-      <Circle cx={URNA.x} cy={URNA.y} r={16} fill={`url(#${id}-eye)`} />
-      <Path d="M174 113 C180 105 190 105 196 112 C190 118 181 118 174 113 Z" fill="#fffdf2" stroke="#5e380c" strokeWidth={1.2} />
-      <Path d="M204 112 C210 105 220 105 226 113 C219 118 210 118 204 112 Z" fill="#fffdf2" stroke="#5e380c" strokeWidth={1.2} />
-      <Circle cx={185.500} cy={112} r={4} fill="#b9791a" /><Circle cx={185.500} cy={112} r={1.8} fill="#2a1606" />
-      <Circle cx={214.500} cy={112} r={4} fill="#b9791a" /><Circle cx={214.500} cy={112} r={1.8} fill="#2a1606" />
-      <Circle cx={URNA.x} cy={URNA.y} r={3.4} fill="#ffffff" />
     </Svg>
   );
 }

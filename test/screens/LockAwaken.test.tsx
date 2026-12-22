@@ -14,13 +14,18 @@ describe('the meditation lock', () => {
     expect(screen.getByText('Use phone PIN instead')).toBeTruthy();
   });
 
-  it('LOCK-21 opening: the awakening plays with no controls, and nothing under it is blocked', async () => {
+  it('LOCK-21 opening: the awakening plays with no controls, and one tap anywhere skips it', async () => {
     await renderScreen(<LockScreen name="Raghav" bio asking={false} onBio={() => {}} onPin={() => {}} opening onOpened={() => {}} />);
-    const cover = screen.getByTestId('lock-opening');
-    expect(cover.props.pointerEvents).toBe('none');
+    expect(screen.getByTestId('lock-opening')).toBeTruthy();
+    expect(screen.getByLabelText('Skip')).toBeTruthy();
     expect(screen.queryByLabelText(/^Unlock with/)).toBeNull();
     expect(screen.queryByText('Use phone PIN instead')).toBeNull();
     expect(screen.queryByTestId('lock-screen')).toBeNull();
+  });
+
+  it('LOCK-25 locked: nothing to skip, so no tap can open it', async () => {
+    await renderScreen(<LockScreen name="" bio asking={false} onBio={() => {}} onPin={() => {}} />);
+    expect(screen.queryByLabelText('Skip')).toBeNull();
   });
 
   it('LOCK-22 the look: a picked scene holds, and Time of day follows the clock', () => {
@@ -31,7 +36,7 @@ describe('the meditation lock', () => {
     expect([6, 12, 18, 23, 3].map((h) => sceneAt('auto', h))).toEqual(['dawn', 'gold', 'dusk', 'night', 'night']);
   });
 
-  it('LOCK-23 the open is under a second', () => { expect(OPEN_MS).toBeLessThan(1000); });
+  it('LOCK-23 the awakening has room to be seen, and is not a wait', () => { expect(OPEN_MS).toBeGreaterThan(2500); expect(OPEN_MS).toBeLessThanOrEqual(4000); });
 
   it.each(LOCK_LOOKS)('LOCK-24 the %s look draws the statue and the unlock button', async (look) => {
     await renderScreen(<LockScreen name="" bio={false} asking={false} onBio={() => {}} onPin={() => {}} look={look} />);

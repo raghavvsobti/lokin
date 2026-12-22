@@ -91,7 +91,7 @@ The app speaks Gen Z. Tabs: Today, Squad (people), Glow (health), Brain (learnin
 | Notifications | One inbox for every ping with unread dots and Mark all read. Each item opens the screen it is about. Pings turns each kind on or off | 1 |
 | App header and tab bar | Tab screens share a header: lokin logo, a bell with the unread count, and your avatar for Settings. The tab bar floats as a pill above the bottom edge | 1 |
 | Settings additions | App lock, sync status and sign out | 1 |
-| Lock screen look | The App lock cover is a statue of the Buddha in meditation. The scene is a choice in Settings: a temple at night, sunrise over mountains, gold under one light, or Time of day, which picks one by the hour. See it plays the cover and the unlock without locking. Unlocking opens the eyes and floods the screen with light in under a second | 1 |
+| Lock screen look | The App lock cover is a statue of the Buddha in meditation. The scene is a choice in Settings: a temple at night, sunrise over mountains, gold under one light, or Time of day, which picks one by the hour. See it plays the cover and the unlock without locking. While locked he is cold stone in a dimmed scene under the bodhi tree. Unlocking plays the awakening in about four seconds: a spark at the brow, the eyes open, the halo lights, gold runs down the stone, the right hand touches the earth and light rolls out, the tree lights leaf by leaf, petals fall, and the light grows into the app. A tap anywhere skips it. The old cover stays as a look | 1 |
 
 Prices here are records of what you paid. The app still does no budgeting or money tracking.
 

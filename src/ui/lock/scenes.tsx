@@ -86,12 +86,10 @@ function Smoke({ x, y, h, i, clock }: { x: number; y: number; h: number; i: numb
 
 const STARS = Array.from({ length: 46 }, (_, i) => ({ x: rnd(i, 1), y: rnd(i, 2) * 0.5, s: 1 + rnd(i, 3) * 2, p: rnd(i, 4) * 6.28 }));
 
-/** A temple at night: moon, stars, a carved stone niche, oil lamps and incense. */
-function Night({ W, H, cx, headY, groundY, size, clock, wake, still }: Stage & Live) {
+/** A temple court at night: moon, stars, stone steps, oil lamps and incense. */
+function Night({ W, H, cx, groundY, size, clock, wake, still }: Stage & Live) {
   const moon = { x: W * 0.86, y: Math.max(H * 0.085, 58), r: Math.min(W * 0.06, 26) };
   const nw = Math.min(size * 0.6, W * 0.47);
-  const top = headY - size * 0.36;
-  const niche = `M${cx - nw} ${groundY} L${cx - nw} ${top + nw * 0.9} C${cx - nw} ${top + nw * 0.2} ${cx - nw * 0.5} ${top - nw * 0.12} ${cx} ${top - nw * 0.3} C${cx + nw * 0.5} ${top - nw * 0.12} ${cx + nw} ${top + nw * 0.2} ${cx + nw} ${top + nw * 0.9} L${cx + nw} ${groundY} Z`;
   const edge = W / 2 - 24;
   const lamps = [-0.56, -0.3, 0.3, 0.56].map((k, i) => ({ x: cx + Math.sign(k) * Math.min(Math.abs(k) * size, edge), y: groundY + (Math.abs(k) > 0.5 ? 42 : 48), s: Math.abs(k) > 0.5 ? 10 : 11.5, i }));
   return (
@@ -112,9 +110,6 @@ function Night({ W, H, cx, headY, groundY, size, clock, wake, still }: Stage & L
         <Circle cx={moon.x - moon.r * 0.3} cy={moon.y - moon.r * 0.2} r={moon.r * 0.16} fill="#b9c2ea" opacity={0.5} />
         <Circle cx={moon.x + moon.r * 0.25} cy={moon.y + moon.r * 0.3} r={moon.r * 0.22} fill="#b9c2ea" opacity={0.4} />
         <Circle cx={moon.x + moon.r * 0.1} cy={moon.y - moon.r * 0.45} r={moon.r * 0.1} fill="#b9c2ea" opacity={0.4} />
-        {/* The niche the statue sits in, lit from below by the lamps. */}
-        <Path d={niche} fill="url(#n-stone)" stroke="#6b5a8e" strokeOpacity={0.55} strokeWidth={2} />
-        <Path d={niche} fill="none" stroke="#ffcf8a" strokeOpacity={0.14} strokeWidth={10} />
         <Rect x={0} y={groundY} width={W} height={H - groundY} fill="url(#n-floor)" />
         <Rect x={cx - nw - 10} y={groundY - 4} width={nw * 2 + 20} height={22} rx={5} fill="url(#n-step)" />
         <Rect x={0} y={groundY + 18} width={W} height={34} fill="url(#n-step)" opacity={0.8} />

@@ -1,12 +1,14 @@
-import { useEffect, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
+import { cancelAnimation } from 'react-native-reanimated';
 import Animated, { Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, G, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import { Icon } from './icon';
 import { ClassicLock } from './lock/classic';
-import { BOX, Buddha, METALS, OpenEyes, URNA } from './lock/buddha';
+import { BOX, Buddha, ELBOW, ForeDown, LAP_TURN, METALS, OpenEyes, TOUCH, URNA } from './lock/buddha';
+import { Tree } from './lock/tree';
 import { SceneView, sceneAt, type LockLook, type Scene } from './lock/scenes';
 import { T } from './text';
 import { bio as bioName } from '@/lib/bio';
@@ -51,21 +53,39 @@ const LINES = [
 const greet = (h: number) => (h < 5 ? 'Up late' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : h < 22 ? 'Evening' : 'Up late');
 
 /** How long the awakening plays before the app shows, in ms. */
-export const OPEN_MS = 880;
-const FADE_MS = 260;
+/** The awakening, then the fade into the app. A tap skips both. */
+const STORY_MS = 3500;
+const FADE_MS = 450;
+export const OPEN_MS = STORY_MS + FADE_MS;
+const SKIP_MS = 180;
+// The beats of the story, as shares of STORY_MS.
+const BEAT = { spark: [0, 0.1], eyes: [0.08, 0.2], halo: [0.14, 0.34], gold: [0.2, 0.46], reach: [0.44, 0.56], wave: [0.56, 0.82], tree: [0.56, 0.86], petals: [0.6, 1], aura: [0.5, 0.92], swell: [0.84, 1] } as const;
 
 const RAYS = 20;
-// Sparks thrown out from the brow as the eyes open.
-const SPARKS = Array.from({ length: 16 }, (_, i) => (i / 16) * Math.PI * 2 + (i % 2 ? 0.1 : 0));
-const METAL: Record<Scene, keyof typeof METALS> = { night: 'bronze', dawn: 'dawn', dusk: 'dusk', gold: 'gold' };
-// Words sit on a bright sky at dawn, so they go dark there.
-const INK_ON: Record<Scene, { main: string; soft: string }> = { night: { main: CREAM, soft: SOFT }, gold: { main: CREAM, soft: SOFT }, dusk: { main: CREAM, soft: SOFT }, dawn: { main: CREAM, soft: 'rgba(251,248,241,0.86)' } };
+// Before he wakes the statue is cold stone, except against the sun, where it is a dark shape.
+const ASLEEP: Record<Scene, keyof typeof METALS> = { night: 'stone', gold: 'stone', dawn: 'dawn', dusk: 'dusk' };
+const TREE: Record<Scene, string> = { night: '#0d0a1c', gold: '#0b0805', dawn: '#2a1626', dusk: '#150b1c' };
+// Petals that fall once the tree is alight: where each starts, how far it sways, when it lets go.
+const PETALS = Array.from({ length: 22 }, (_, i) => { const r = (n: number) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1; return { x: r(1), sway: 14 + r(2) * 26, at: r(3) * 0.55, spin: (r(4) - 0.5) * 900, s: 7 + r(5) * 6, pink: i % 3 !== 0 }; });
+
+/** 0 before `a`, 1 after `b`, a straight line between. */
+function seg(w: number, a: number, b: number): number {
+  'worklet';
+  return Math.max(0, Math.min(1, (w - a) / (b - a)));
+}
+/** The same, eased in and out. */
+function ease(w: number, a: number, b: number): number {
+  'worklet';
+  const t = seg(w, a, b);
+  return t * t * (3 - 2 * t);
+}
 
 /**
- * The App lock cover: a statue of the Buddha in meditation, in the scene the person picked (a temple
- * at night, sunrise over mountains, gold under one light, or whichever fits the hour). It breathes
- * slowly. Unlocking opens its eyes and the light from the brow floods the screen into the app, in
- * under a second. Fixed colours, the same in every theme.
+ * The App lock cover: a stone Buddha sitting in the dark under the bodhi tree, in the scene the
+ * person picked. Unlocking plays the night of the awakening: a spark at the brow, the eyes open,
+ * the halo lights, gold runs down the stone, the right hand reaches down and touches the earth, a
+ * wave of light rolls out, the tree catches light leaf by leaf, petals fall, and the light grows
+ * into the app. A tap anywhere skips it. Fixed colours, the same in every theme.
  */
 export function LockScreen(p: LockScreenProps) {
   return p.look === 'classic' ? <ClassicLock {...p} /> : <StatueLock {...p} />;
@@ -80,6 +100,8 @@ function StatueLock({ name, bio, asking, onBio, onPin, extra, opening = false, o
   const wake = useSharedValue(0);
   const fade = useSharedValue(1);
   const ring = useSharedValue(0);
+  const ended = useRef(false);
+  const beats = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => {
     if (reduce) return;
@@ -89,20 +111,36 @@ function StatueLock({ name, bio, asking, onBio, onPin, extra, opening = false, o
     ring.value = withRepeat(withTiming(1, { duration: 2200, easing: Easing.out(Easing.quad) }), -1, false);
   }, [reduce, breath, clock, ring]);
 
+  const finish = useCallback(() => {
+    if (ended.current) return;
+    ended.current = true;
+    beats.current.forEach(clearTimeout);
+    onOpened?.();
+  }, [onOpened]);
+
   useEffect(() => {
     if (!opening) return;
-    haptic.success();
-    const done = () => onOpened?.();
-    if (reduce) { done(); return; }
-    wake.value = withTiming(1, { duration: OPEN_MS - FADE_MS, easing: Easing.bezier(0.3, 0, 0.3, 1) });
-    fade.value = withDelay(OPEN_MS - FADE_MS, withTiming(0, { duration: FADE_MS, easing: Easing.out(Easing.quad) }, (fin) => { if (fin) runOnJS(done)(); }));
-  }, [opening, reduce, wake, fade, onOpened]);
+    ended.current = false;
+    haptic.tap();
+    if (reduce) { finish(); return; }
+    wake.value = withTiming(1, { duration: STORY_MS, easing: Easing.linear });
+    fade.value = withDelay(STORY_MS, withTiming(0, { duration: FADE_MS, easing: Easing.out(Easing.quad) }, (fin) => { if (fin) runOnJS(finish)(); }));
+    // The hand meets the ground, then the light arrives: two beats the fingers can feel.
+    beats.current = [setTimeout(() => haptic.success(), STORY_MS * BEAT.wave[0]), setTimeout(() => haptic.tap(), STORY_MS * BEAT.swell[0])];
+    return () => beats.current.forEach(clearTimeout);
+  }, [opening, reduce, wake, fade, finish]);
+
+  /** A tap during the story: the light lets go at once. */
+  const skip = () => {
+    if (!opening || ended.current) return;
+    cancelAnimation(fade);
+    fade.value = withTiming(0, { duration: SKIP_MS }, (fin) => { if (fin) runOnJS(finish)(); });
+  };
 
   const at = useNow();
   const min = minOf(at);
   const day = dayKey(at);
   const scene = sceneAt(look, Math.floor(min / 60));
-  const ink = INK_ON[scene];
 
   // The statue stands between the clock and the buttons, as large as that space allows.
   const areaTop = insets.top + 128;
@@ -116,44 +154,87 @@ function StatueLock({ name, bio, asking, onBio, onPin, extra, opening = false, o
   const headY = top + URNA.y * k;
   const groundY = top + 440 * k;
   const reach = Math.hypot(Math.max(headX, W - headX), Math.max(headY, H - headY));
+  const touchX = left + TOUCH.x * k;
+  const touchY = top + TOUCH.y * k;
+  const tall = size * ratio;
 
   const root = useAnimatedStyle(() => ({ opacity: fade.value }));
   const body = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.012 * (0.5 - 0.5 * Math.cos(breath.value * Math.PI * 2)) }] }));
-  const eyes = useAnimatedStyle(() => ({ opacity: Math.min(1, wake.value / 0.16) }));
-  const aura = useAnimatedStyle(() => ({ opacity: 0.5 + 0.3 * (0.5 - 0.5 * Math.cos(breath.value * Math.PI * 2)), transform: [{ scale: 0.94 + 0.1 * (0.5 - 0.5 * Math.cos(breath.value * Math.PI * 2)) }] }));
-  const raysA = useAnimatedStyle(() => { const t = Math.max(0, (wake.value - 0.18) / 0.82); return { opacity: Math.min(1, t * 2.2), transform: [{ rotate: `${clock.value * 360 + t * 50}deg` }, { scale: 0.5 + 2.6 * t }] }; });
-  // The flood: light that starts at the brow and grows past every corner.
-  const bloom = useAnimatedStyle(() => { const t = Math.max(0, (wake.value - 0.3) / 0.7); return { opacity: Math.min(1, t * 3), transform: [{ scale: 0.05 + t * t * 1.26 }] }; });
-  const white = useAnimatedStyle(() => ({ opacity: Math.max(0, (wake.value - 0.6) / 0.4) }));
-  const ui = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, wake.value * 4) }));
+  // The dark over the scene lifts as he wakes.
+  const veil = useAnimatedStyle(() => ({ opacity: 0.58 * (1 - ease(wake.value, BEAT.halo[0], BEAT.aura[1])) }));
+  const spark = useAnimatedStyle(() => { const t = seg(wake.value, BEAT.spark[0], BEAT.spark[1]); return { opacity: t * (1 - seg(wake.value, BEAT.eyes[1], BEAT.halo[1])), transform: [{ scale: 0.2 + 1.1 * t + 0.25 * Math.sin(clock.value * 3000) * t }, { rotate: `${clock.value * 4000}deg` }] }; });
+  const eyes = useAnimatedStyle(() => ({ opacity: ease(wake.value, BEAT.eyes[0], BEAT.eyes[1]) }));
+  const haloA = useAnimatedStyle(() => { const t = ease(wake.value, BEAT.halo[0], BEAT.halo[1]); return { opacity: t, transform: [{ scale: 0.25 + 0.75 * t + 0.03 * Math.sin(clock.value * 900) }, { rotate: `${clock.value * 1400}deg` }] }; });
+  // Gold runs down the stone from the crown: a window that opens downward over the golden statue.
+  const pour = useAnimatedStyle(() => ({ transform: [{ translateY: -tall * (1 - ease(wake.value, BEAT.gold[0], BEAT.gold[1])) }] }));
+  const pourIn = useAnimatedStyle(() => ({ transform: [{ translateY: tall * (1 - ease(wake.value, BEAT.gold[0], BEAT.gold[1])) }] }));
+  const edge = useAnimatedStyle(() => { const t = ease(wake.value, BEAT.gold[0], BEAT.gold[1]); return { opacity: t > 0 && t < 1 ? 1 : 0, transform: [{ translateY: tall * t }] }; });
+  // Once all gold, the lap forearm gives way to the one that swings down to the earth.
+  const swap = useAnimatedStyle(() => ({ opacity: wake.value >= BEAT.reach[0] ? 1 : 0 }));
+  const unswap = useAnimatedStyle(() => ({ opacity: wake.value >= BEAT.reach[0] ? 0 : 1 }));
+  const arm = useAnimatedStyle(() => ({ transform: [{ rotate: `${LAP_TURN * (1 - ease(wake.value, BEAT.reach[0], BEAT.reach[1]))}deg` }] }));
+  const wave = useAnimatedStyle(() => { const t = seg(wake.value, BEAT.wave[0], BEAT.wave[1]); const e = 1 - (1 - t) * (1 - t); return { opacity: t > 0 ? (1 - t) * 0.95 : 0, transform: [{ scale: 0.1 + e * 3.4 }] }; });
+  const wave2 = useAnimatedStyle(() => { const t = seg(wake.value, BEAT.wave[0] + 0.06, BEAT.wave[1] + 0.06); const e = 1 - (1 - t) * (1 - t); return { opacity: t > 0 ? (1 - t) * 0.7 : 0, transform: [{ scale: 0.1 + e * 3.4 }] }; });
+  const ground = useAnimatedStyle(() => { const t = seg(wake.value, BEAT.wave[0], BEAT.wave[1]); return { opacity: t > 0 ? 0.9 * (1 - t * 0.5) : 0, transform: [{ scaleX: 0.05 + t * 1.4 }] }; });
+  const aura = useAnimatedStyle(() => { const t = ease(wake.value, BEAT.aura[0], BEAT.aura[1]); return { opacity: t * (0.8 + 0.2 * Math.sin(clock.value * 1200)), transform: [{ scale: 0.4 + 0.9 * t }] }; });
+  const raysA = useAnimatedStyle(() => { const t = ease(wake.value, BEAT.aura[0], BEAT.aura[1]); return { opacity: 0.75 * t, transform: [{ rotate: `${clock.value * 2400}deg` }, { scale: 0.6 + 1.3 * t }] }; });
+  // The end: the light swells from the brow until it is the whole screen.
+  const bloom = useAnimatedStyle(() => { const t = ease(wake.value, BEAT.swell[0], BEAT.swell[1]); return { opacity: Math.min(1, t * 2), transform: [{ scale: 0.1 + t * 1.2 }] }; });
+  const ui = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, wake.value * 14) }));
   const ringA = useAnimatedStyle(() => ({ opacity: 0.5 * (1 - ring.value), transform: [{ scale: 1 + 0.45 * ring.value }] }));
 
   const hello = name ? `${greet(Math.floor(min / 60))}, ${name}.` : 'Welcome back.';
   const line = LINES[Number(day.slice(8, 10)) % LINES.length]!;
   const B = reach * 2;
+  const halo = size * 0.84;
+  const stage = { W, H, cx: headX, headY, groundY, size };
+  const ink = { main: CREAM, soft: SOFT };
 
   return (
-    <Animated.View testID={opening ? 'lock-opening' : 'lock-screen'} pointerEvents={opening ? 'none' : 'auto'} style={[{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: '#07060f', overflow: 'hidden' }, root]}>
-      <SceneView scene={scene} W={W} H={H} cx={headX} headY={headY} groundY={groundY} size={size} clock={clock} breath={breath} wake={wake} still={reduce} />
+    <Animated.View testID={opening ? 'lock-opening' : 'lock-screen'} style={[{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: '#07060f', overflow: 'hidden' }, root]}>
+      <SceneView scene={scene} {...stage} clock={clock} breath={breath} wake={wake} still={reduce} />
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: '#05040c', opacity: 0.58 }, veil]} />
+      <Tree {...stage} wake={wake} from={BEAT.tree[0]} to={BEAT.tree[1]} tint={TREE[scene]} />
 
-      {/* The statue, with a soft light behind the head at night. */}
-      {scene === 'night' ? (
-        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: headX - size * 0.42, top: headY - size * 0.42, width: size * 0.84, height: size * 0.84 }, aura]}>
-          <Glow size={size * 0.84} />
-        </Animated.View>
-      ) : null}
-      <Animated.View style={[{ position: 'absolute', left, top, width: size, height: size * ratio, transformOrigin: 'bottom' }, body]} accessible accessibilityRole="image" accessibilityLabel="A figure meditating on a lotus">
-        <Buddha size={size} metal={METALS[METAL[scene]]} id="statue" />
-        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0 }, eyes]}>
-          <OpenEyes size={size} id="eyes" />
-        </Animated.View>
+      {/* Behind him: the wide light, the turning rays and the ring of the halo. */}
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: headX - size * 1.1, top: headY - size * 1.1, width: size * 2.2, height: size * 2.2, opacity: 0 }, aura]}>
+        <Glow size={size * 2.2} />
       </Animated.View>
-
-      {/* The awakening: rays, sparks, then the flood of light. */}
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: headX - size, top: headY - size, width: size * 2, height: size * 2, opacity: 0 }, raysA]}>
         <Rays size={size * 2} />
       </Animated.View>
-      {reduce ? null : SPARKS.map((a, i) => <Spark key={i} angle={a} i={i} x={headX} y={headY} reach={reach * 0.8} wake={wake} />)}
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: headX - halo / 2, top: headY - halo / 2, width: halo, height: halo, opacity: 0 }, haloA]}>
+        <Halo size={halo} />
+      </Animated.View>
+
+      {/* The earth answers the touch: light along the ground and rings rolling out from the fingers. */}
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: touchY - 3, width: W, height: 6, borderRadius: 3, backgroundColor: '#ffe9a8', opacity: 0 }, ground]} />
+      {[wave, wave2].map((w, i) => <Animated.View key={i} pointerEvents="none" style={[{ position: 'absolute', left: touchX - size * 0.2, top: touchY - size * 0.035, width: size * 0.4, height: size * 0.07, borderRadius: size * 0.2, borderWidth: 1.5, borderColor: i ? '#ffcf6b' : '#fff6dc', opacity: 0 }, w]} />)}
+
+      <Animated.View style={[{ position: 'absolute', left, top, width: size, height: tall, transformOrigin: 'bottom' }, body]} accessible accessibilityRole="image" accessibilityLabel="A figure meditating on a lotus">
+        <Buddha size={size} metal={METALS[ASLEEP[scene]]} id="stone" />
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: size, height: tall, overflow: 'hidden' }, pour]}>
+          <Animated.View style={pourIn}>
+            <Animated.View style={unswap}><Buddha size={size} metal={METALS.gold} id="gold" /></Animated.View>
+            <Animated.View style={[{ position: 'absolute', left: 0, top: 0, opacity: 0 }, swap]}><Buddha size={size} metal={METALS.gold} id="gold2" fore="none" /></Animated.View>
+          </Animated.View>
+        </Animated.View>
+        {/* The bright line where the gold is still running. */}
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: size * 0.08, top: -3, width: size * 0.84, height: 6, borderRadius: 3, backgroundColor: '#fffbe6', opacity: 0, shadowColor: '#ffd98a', shadowOpacity: 1, shadowRadius: 12 }, edge]} />
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, opacity: 0 }, swap]}>
+          <Animated.View style={[{ transformOrigin: `${ELBOW.x * k}px ${ELBOW.y * k}px` }, arm]}>
+            <ForeDown size={size} metal={METALS.gold} id="reach" />
+          </Animated.View>
+        </Animated.View>
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, opacity: 0 }, eyes]}>
+          <OpenEyes size={size} id="eyes" />
+        </Animated.View>
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: URNA.x * k - 17, top: URNA.y * k - 17, width: 34, height: 34, opacity: 0 }, spark]}>
+          <Glint size={34} />
+        </Animated.View>
+      </Animated.View>
+
+      {reduce ? null : PETALS.map((f, i) => <Petal key={i} {...f} W={W} from={headY - size * 0.7} drop={groundY - headY + size * 0.9} wake={wake} />)}
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: headX - B / 2, top: headY - B / 2, width: B, height: B, opacity: 0 }, bloom]}>
         <Bloom size={B} />
       </Animated.View>
@@ -195,8 +276,8 @@ function StatueLock({ name, bio, asking, onBio, onPin, extra, opening = false, o
         </Animated.View>
       </View>
 
-      {/* The last of the light: the whole screen goes warm white, then clears to the app. */}
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: '#fff6dc', opacity: 0 }, white]} />
+      {/* While the story plays, one tap anywhere lets it go. */}
+      {opening ? <Pressable testID="lock-skip" onPress={skip} accessibilityRole="button" accessibilityLabel="Skip" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} /> : null}
     </Animated.View>
   );
 }
@@ -260,13 +341,44 @@ function Bloom({ size }: { size: number }) {
   );
 }
 
-function Spark({ angle, i, x, y, reach, wake }: { angle: number; i: number; x: number; y: number; reach: number; wake: SharedValue<number> }) {
-  const d = 3 + (i % 3);
-  const far = reach * (0.6 + (i % 5) * 0.1);
+/** The ring of the halo: two bands and a wreath of small flames. */
+function Halo({ size }: { size: number }) {
+  const c = size / 2;
+  const r = c * 0.84;
+  return (
+    <Svg width={size} height={size}>
+      <Circle cx={c} cy={c} r={r} fill="none" stroke="#ffe9a8" strokeWidth={3} />
+      <Circle cx={c} cy={c} r={r * 0.9} fill="none" stroke="#ffcf6b" strokeWidth={1.2} opacity={0.8} />
+      {Array.from({ length: 28 }, (_, i) => {
+        const a = (i / 28) * Math.PI * 2;
+        const x = c + Math.cos(a) * r, y = c + Math.sin(a) * r;
+        const len = c * (i % 2 ? 0.1 : 0.16);
+        const tx = c + Math.cos(a) * (r + len), ty = c + Math.sin(a) * (r + len);
+        const nx = -Math.sin(a) * len * 0.36, ny = Math.cos(a) * len * 0.36;
+        return <Path key={i} d={`M${(x + nx).toFixed(1)} ${(y + ny).toFixed(1)} Q${((x + tx) / 2 + nx * 0.6).toFixed(1)} ${((y + ty) / 2 + ny * 0.6).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)} Q${((x + tx) / 2 - nx * 0.6).toFixed(1)} ${((y + ty) / 2 - ny * 0.6).toFixed(1)} ${(x - nx).toFixed(1)} ${(y - ny).toFixed(1)} Z`} fill={i % 2 ? '#ffcf6b' : '#fff3c0'} opacity={0.9} />;
+      })}
+    </Svg>
+  );
+}
+
+/** The first spark at the brow: a four-point star. */
+function Glint({ size }: { size: number }) {
+  const c = size / 2;
+  return (
+    <Svg width={size} height={size}>
+      <Defs><RadialGradient id="glint" cx="0.5" cy="0.5" r="0.5"><Stop offset="0" stopColor="#ffffff" stopOpacity="1" /><Stop offset="0.4" stopColor="#fff3c0" stopOpacity="0.5" /><Stop offset="1" stopColor="#ffcf6b" stopOpacity="0" /></RadialGradient></Defs>
+      <Circle cx={c} cy={c} r={c} fill="url(#glint)" />
+      <Path d={`M${c} 0 L${c + 2.5} ${c - 2.5} L${size} ${c} L${c + 2.5} ${c + 2.5} L${c} ${size} L${c - 2.5} ${c + 2.5} L0 ${c} L${c - 2.5} ${c - 2.5} Z`} fill="#ffffff" />
+    </Svg>
+  );
+}
+
+/** A flower petal let go by the tree: it falls, sways and turns. */
+function Petal({ x, sway, at, spin, s, pink, W, from, drop, wake }: { x: number; sway: number; at: number; spin: number; s: number; pink: boolean; W: number; from: number; drop: number; wake: SharedValue<number> }) {
+  const a = BEAT.petals[0] + at * (BEAT.petals[1] - BEAT.petals[0]) * 0.6;
   const style = useAnimatedStyle(() => {
-    const t = Math.max(0, Math.min(1, (wake.value - 0.1) / 0.6));
-    const e = 1 - (1 - t) * (1 - t);
-    return { opacity: t > 0 ? 1 - t : 0, transform: [{ translateX: Math.cos(angle) * far * e }, { translateY: Math.sin(angle) * far * e }, { scale: 1 + t }] };
+    const t = seg(wake.value, a, a + 0.34);
+    return { opacity: t > 0 ? Math.min(1, t * 6) * (1 - t * t * 0.6) : 0, transform: [{ translateY: t * drop }, { translateX: Math.sin(t * 7 + at * 9) * sway }, { rotate: `${t * spin}deg` }, { scaleX: 0.5 + 0.5 * Math.cos(t * 11 + at * 5) }] };
   });
-  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x - d / 2, top: y - d / 2, width: d, height: d, borderRadius: d, backgroundColor: i % 3 ? '#fff6dc' : '#ffcf6b', opacity: 0 }, style]} />;
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x * W, top: from, width: s, height: s * 1.4, borderTopLeftRadius: s, borderTopRightRadius: s * 0.2, borderBottomRightRadius: s, borderBottomLeftRadius: s * 0.2, backgroundColor: pink ? '#ffc2d4' : '#fff3c0', opacity: 0 }, style]} />;
 }

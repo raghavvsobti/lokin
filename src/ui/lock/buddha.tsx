@@ -7,6 +7,8 @@ export const METALS = {
   gold: { hi: '#fff3c0', mid: '#e3ab3f', lo: '#9a5f18', deep: '#4a2a0a', rim: '#fff8dc', line: '#5e380c', robe: '#d99a2c', robeLo: '#7d4a10', from: 'top' },
   bronze: { hi: '#f6c77a', mid: '#8a6a4a', lo: '#3b2c44', deep: '#17112b', rim: '#cfd8ff', line: '#120d24', robe: '#74563f', robeLo: '#2a1f38', from: 'below' },
   dawn: { hi: '#b9785a', mid: '#5b3441', lo: '#2c1a2c', deep: '#170e1c', rim: '#ffe2a8', line: '#120a16', robe: '#4a2a38', robeLo: '#221424', from: 'behind' },
+  // Before the awakening: cold, unlit stone.
+  stone: { hi: '#8d8194', mid: '#4b4257', lo: '#241e30', deep: '#110d1a', rim: '#a9b0de', line: '#0c0914', robe: '#3c3448', robeLo: '#1b1626', from: 'top' },
   dusk: { hi: '#9a5d6e', mid: '#45294a', lo: '#21142f', deep: '#120b1d', rim: '#ffc48a', line: '#0e0818', robe: '#3a2242', robeLo: '#1a1028', from: 'behind' },
 } as const satisfies Record<string, Metal>;
 
@@ -70,7 +72,7 @@ const PETALS_DOWN = petals(8, 200, 446, 160, 30, 30, false);
  * A seated Buddha in meditation, drawn as a cast statue: hands in the lap, robe over one shoulder,
  * on a lotus throne. `open` 0 to 1 is how far the eyes have opened.
  */
-export function Buddha({ size, metal, id }: { size: number; metal: Metal; id: string }) {
+export function Buddha({ size, metal, id, fore = 'lap' }: { size: number; metal: Metal; id: string; /** `none` leaves out the right forearm, for the one that swings down to touch the earth. */ fore?: 'lap' | 'none' }) {
   const m = metal;
   const u = (n: string) => `url(#${id}-${n})`;
   // Light from the top runs hi to lo down the form. Lamps below turn it round. Backlight leaves the front dark.
@@ -117,7 +119,7 @@ export function Buddha({ size, metal, id }: { size: number; metal: Metal; id: st
       {FOLDS.map((d, i) => <Path key={i} d={d} stroke={m.line} strokeOpacity={0.4} strokeWidth={1.5} fill="none" strokeLinecap="round" />)}
       {FOLDS.map((d, i) => <Path key={`h${i}`} d={d} transform="translate(3 2)" stroke={m.rim} strokeOpacity={m.from === 'behind' ? 0.1 : 0.22} strokeWidth={1} fill="none" strokeLinecap="round" />)}
       <Path d="M230 168 C214 196 180 258 142 314" stroke={m.rim} strokeOpacity={0.5} strokeWidth={1.6} fill="none" />
-      <Path d={FORE_L} fill={u('limb')} stroke={m.rim} strokeOpacity={rimO} strokeWidth={rimW} />
+      {fore === 'lap' ? <Path d={FORE_L} fill={u('limb')} stroke={m.rim} strokeOpacity={rimO} strokeWidth={rimW} /> : null}
       <Path d={ARM_L} fill={u('limb')} stroke={m.rim} strokeOpacity={rimO} strokeWidth={rimW} />
       <Ellipse cx={110} cy={244} rx={10} ry={38} fill={u('shine')} opacity={m.from === 'behind' ? 0.1 : 0.45} />
       <Ellipse cx={200} cy={318} rx={70} ry={14} fill={u('shade')} opacity={0.6} />
@@ -160,6 +162,26 @@ export function Buddha({ size, metal, id }: { size: number; metal: Metal; id: st
       {PETALS_DOWN.map((p) => <Path key={p.key} d={p.d} transform={p.t} fill={u('petalD')} stroke={m.rim} strokeOpacity={rimO * 0.45} strokeWidth={1} />)}
       {PETALS_UP.map((p) => <Path key={p.key} d={p.d} transform={p.t} fill={u('petal')} stroke={m.rim} strokeOpacity={rimO * 0.8} strokeWidth={1.1} />)}
       {PETALS_UP.map((p) => <Path key={`v${p.key}`} d="M0 -6 L0 -44" transform={p.t} stroke={m.line} strokeOpacity={0.25} strokeWidth={1} />)}
+    </Svg>
+  );
+}
+
+/** The elbow the right forearm turns about, and where its fingers meet the ground. */
+export const ELBOW = { x: 110, y: 294 };
+export const TOUCH = { x: 86, y: 412 };
+/** How far the earth-touching forearm is turned back to lie where the lap forearm was, in degrees. */
+export const LAP_TURN = -58;
+const FORE_DOWN = 'M94 286 C86 312 80 346 79 376 C78 392 79 404 82 411 C86 416 93 413 96 404 C99 380 108 340 126 304 C130 290 104 278 94 286 Z';
+
+/** The right forearm reaching down over the knee, fingers to the ground. Same box as the statue. */
+export function ForeDown({ size, metal, id }: { size: number; metal: Metal; id: string }) {
+  const m = metal;
+  return (
+    <Svg width={size} height={(size * BOX.h) / BOX.w} viewBox={`0 0 ${BOX.w} ${BOX.h}`}>
+      <Defs><LinearGradient id={`${id}-fd`} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={m.hi} /><Stop offset="0.55" stopColor={m.mid} /><Stop offset="1" stopColor={m.lo} /></LinearGradient></Defs>
+      <Path d={FORE_DOWN} fill={`url(#${id}-fd)`} stroke={m.rim} strokeOpacity={0.6} strokeWidth={1.6} />
+      <Path d="M84 388 l0 20 M88 388 l0 22 M92 388 l0 20" stroke={m.line} strokeOpacity={0.4} strokeWidth={1.1} strokeLinecap="round" />
+      <Path d="M82 372 C88 376 94 376 99 372" stroke={m.line} strokeOpacity={0.35} strokeWidth={1.2} fill="none" strokeLinecap="round" />
     </Svg>
   );
 }

@@ -7,7 +7,7 @@ import { Mascot } from '@/features/flame/Mascot';
 import { Btn, Card, Field, Pills, Seg, Sheet, T, Toggles, Track } from '@/ui';
 
 import { costLine, FEEDS, flameOf, LIMITS, MODES, modeOf, parseLimit, split, standing, streakLine, type Counts } from './logic';
-import { canLock, counts, openAccessibility, openAppInfo, push, serviceOn } from './phone';
+import { canLock, canTest, counts, openAccessibility, openAppInfo, push, serviceOn, testAction, type TestAction } from './phone';
 import { useScrollLock } from './store';
 
 const STEPS = [
@@ -40,6 +40,8 @@ export function ScrollLockCard() {
     const sub = AppState.addEventListener('change', (st) => { if (st === 'active') refresh(); });
     return () => sub.remove();
   }, [refresh]);
+
+  const run = (a: TestAction) => { testAction(a); refresh(); };
 
   if (!able) {
     return (
@@ -161,6 +163,17 @@ export function ScrollLockCard() {
           { title: 'Show the flame and the count while I scroll', sub: 'Your flame and how many you have watched. No total, so there is nothing to spend down.', on: s.counter, onChange: s.setCounter },
           { title: 'Scroll lock', sub: 'Off stops the counting and the limit.', on: s.on, onChange: (v: boolean) => { s.setOn(v); if (!v) setOpen(false); } },
         ]} />
+
+        {canTest() ? (
+          <View testID="scroll-testing" style={{ gap: 8, marginTop: 6 }}>
+            <T w={600}>Testing</T>
+            <T size={14} lh={19} color="sub">For trying the lock out. These change real numbers on this phone.</T>
+            <Btn kind="s" label="Set streak to 0" onPress={() => run('streak0')} />
+            <Btn kind="s" label="Start a new streak" onPress={() => run('streakNew')} />
+            <Btn kind="s" label="Reset today’s count" onPress={() => run('today')} />
+            <T testID="scroll-seen" size={13} lh={18} color="sub">{`Seen today: player found ${data.enters} times, ${data.swipes} swipes, ${data.visits} visits. Streak ${data.streak}.`}</T>
+          </View>
+        ) : null}
       </Sheet>
     </>
   );

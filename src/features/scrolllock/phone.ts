@@ -19,6 +19,14 @@ export async function openAppInfo(): Promise<void> {
   try { await LokinScroll?.openAppInfo(); } catch { /* no such page on this phone */ }
 }
 
+export type TestAction = 'streak0' | 'streakNew' | 'today';
+/** True when this build carries the try-it-out actions. */
+export const canTest = (): boolean => typeof LokinScroll?.test === 'function';
+/** Burn the streak, start a new one, or wipe today's count. For trying the lock out. */
+export function testAction(a: TestAction): void {
+  try { LokinScroll?.test?.(a); } catch { /* nothing changed */ }
+}
+
 export function counts(today: string): Counts {
   let json: string | null = null;
   try { json = LokinScroll?.read() ?? null; } catch { /* zeros */ }

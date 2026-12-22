@@ -5,7 +5,7 @@ import { empty, useScrollLock } from '@/features/scrolllock/store';
 
 import { act, renderScreen, screen } from '../render';
 
-const mockPhone = { can: true, granted: false, json: '' as string, pushed: [] as unknown[], opened: [] as string[] };
+const mockPhone = { can: true, granted: false, json: '' as string, pushed: [] as unknown[], opened: [] as string[], tests: [] as string[], canTest: true };
 jest.mock('@/features/scrolllock/phone', () => {
   const logic = jest.requireActual('@/features/scrolllock/logic');
   return {
@@ -16,6 +16,8 @@ jest.mock('@/features/scrolllock/phone', () => {
     openAccessibility: async () => { mockPhone.opened.push('accessibility'); },
     openAppInfo: async () => { mockPhone.opened.push('info'); },
     startScrollLock: () => undefined,
+    canTest: () => mockPhone.canTest,
+    testAction: (a: string) => { mockPhone.tests.push(a); if (a === 'streak0') mockPhone.json = JSON.stringify({ ...JSON.parse(mockPhone.json || '{}'), streak: 0 }); },
   };
 });
 
@@ -166,5 +168,31 @@ describe('SCROLL-Card scroll lock on the Screen time page', () => {
     expect(useScrollLock.getState().bumps).toBe(false);
     await act(async () => { fireEvent.press(screen.getByText('Fade the screen')); });
     expect(useScrollLock.getState().dim).toBe(false);
+  });
+
+  it('SCROLL-Card-13 the testing buttons set the streak to 0, start a new one and reset today', async () => {
+    useScrollLock.setState({ ...empty(), on: true });
+    mockPhone.granted = true;
+    mockPhone.tests = [];
+    mockPhone.json = JSON.stringify({ day: today(), streak: 5, enters: 14, swipes: 9, visits: 3, days: { [today()]: { [IG]: 12 } } });
+    await renderScreen(<ScrollLockCard />);
+    expect(screen.getByText('5 day streak')).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Limit and settings: 30 a day, Strict' })); });
+    expect(screen.getByTestId('scroll-seen').props.children).toBe('Seen today: player found 14 times, 9 swipes, 3 visits. Streak 5.');
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Set streak to 0' })); });
+    expect(screen.getByText('Streak burnt')).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Start a new streak' })); });
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Reset today’s count' })); });
+    expect(mockPhone.tests).toEqual(['streak0', 'streakNew', 'today']);
+  });
+
+  it('SCROLL-Card-14 a build from before the testing actions shows no testing buttons', async () => {
+    useScrollLock.setState({ ...empty(), on: true });
+    mockPhone.granted = true;
+    mockPhone.canTest = false;
+    await renderScreen(<ScrollLockCard />);
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Limit and settings: 30 a day, Strict' })); });
+    expect(screen.queryByTestId('scroll-testing')).toBeNull();
+    mockPhone.canTest = true;
   });
 });

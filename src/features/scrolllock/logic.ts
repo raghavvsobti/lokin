@@ -151,9 +151,10 @@ export type DayCount = { day: string; total: number; byFeed: Record<string, numb
 /**
  * `bonus` is how many extra videos the mode handed out today. `trapped` is true once a look-up
  * turned into scrolling. `mins` is watching time today, `visits` how often the player was opened,
- * `streak` the days in a row without going past the limit, today included.
+ * `streak` the days in a row without going past the limit, today included. `enters` and `swipes`
+ * say how the service saw today: times it found the player, and scrolls it took for a new video.
  */
-export type Counts = { today: DayCount; week: DayCount[]; bonus: number; trapped: boolean; mins: number; visits: number; streak: number };
+export type Counts = { today: DayCount; week: DayCount[]; bonus: number; trapped: boolean; mins: number; visits: number; streak: number; enters: number; swipes: number };
 
 const whole = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
 
@@ -176,8 +177,12 @@ export function readCounts(json: string | null | undefined, fallbackDay: string)
   let mins = 0;
   let visits = 0;
   let streak = 0;
+  let enters = 0;
+  let swipes = 0;
   try {
-    const o = JSON.parse(json ?? '') as { day?: unknown; days?: unknown; bonus?: unknown; trapped?: unknown; secs?: unknown; visits?: unknown; streak?: unknown };
+    const o = JSON.parse(json ?? '') as { day?: unknown; days?: unknown; bonus?: unknown; trapped?: unknown; secs?: unknown; visits?: unknown; streak?: unknown; enters?: unknown; swipes?: unknown };
+    enters = whole(o.enters);
+    swipes = whole(o.swipes);
     bonus = whole(o.bonus);
     mins = Math.floor(whole(o.secs) / 60);
     visits = whole(o.visits);
@@ -200,7 +205,7 @@ export function readCounts(json: string | null | undefined, fallbackDay: string)
     return { day: d, total, byFeed };
   };
   const week = [6, 5, 4, 3, 2, 1, 0].map((n) => one(dayBefore(day, n)));
-  return { today: week[6]!, week, bonus, trapped, mins, visits, streak };
+  return { today: week[6]!, week, bonus, trapped, mins, visits, streak, enters, swipes };
 }
 
 /** The big line: how today stands against the limit. A count past the limit shows as the limit. */

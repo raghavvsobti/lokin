@@ -116,6 +116,8 @@ describe('SCROLL scroll lock', () => {
   it('SCROLL-15 minutes, visits and the streak are read back', () => {
     const c = readCounts(JSON.stringify({ day: '2026-12-22', secs: 545, visits: 4, streak: 5, days: {} }), 'x');
     expect([c.mins, c.visits, c.streak]).toEqual([9, 4, 5]);
+    const d = readCounts(JSON.stringify({ day: '2026-12-22', enters: 14, swipes: 9, days: {} }), 'x');
+    expect([d.enters, d.swipes]).toEqual([14, 9]);
   });
 
   it('SCROLL-16 the streak and the cost read as plain lines', () => {

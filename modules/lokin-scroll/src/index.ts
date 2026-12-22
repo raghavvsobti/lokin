@@ -7,6 +7,8 @@ type Native = {
   setConfig(json: string): void;
   /** Counts as JSON: `{ day, days: { [day]: { [pkg]: count } } }`. */
   read(): string;
+  /** Try-it-out actions: `streak0`, `streakNew`, `today`. Missing in builds from before they were added. */
+  test?(action: string): void;
   openAccessibility(): Promise<boolean>;
   openAppInfo(): Promise<boolean>;
 };

@@ -24,6 +24,8 @@ object ScrollStore {
   private const val KEY_TODAY = "today"
   private const val KEY_START = "start"
   private const val KEY_BURNT = "burnt"
+  /** Written after a test action, so the running service drops what it holds in memory. */
+  const val KEY_POKE = "poke"
   /** Two walls closer together than this are one time at the wall. */
   private const val EPISODE_MS = 5 * 60_000L
   private const val KEEP_DAYS = 35
@@ -227,6 +229,31 @@ object ScrollStore {
 
   fun bumpVisitsPeek(ctx: Context): Int = day(ctx).optInt("visits", 0)
 
+  /** One more on a plain tally for today: `enters` (times the player was found) or `swipes` (scrolls that brought a new video). */
+  fun tally(ctx: Context, key: String) {
+    val o = day(ctx)
+    save(ctx, o.put(key, o.optInt(key, 0) + 1))
+  }
+
+  /**
+   * For trying things out from lokin's settings. `streak0` burns the streak, `streakNew` starts
+   * one today, `today` wipes today's count, extras and scroll trap.
+   */
+  fun test(ctx: Context, action: String) {
+    val p = prefs(ctx)
+    val e = p.edit()
+    when (action) {
+      "streak0" -> e.putString(KEY_BURNT, today())
+      "streakNew" -> e.remove(KEY_BURNT).putString(KEY_START, today())
+      "today" -> {
+        val all = counts(ctx)
+        all.remove(today())
+        e.putString(KEY_COUNTS, all.toString()).remove(KEY_TODAY)
+      }
+    }
+    e.putLong(KEY_POKE, System.currentTimeMillis()).apply()
+  }
+
   fun secs(ctx: Context): Int = day(ctx).optInt("secs", 0)
 
   fun addSecs(ctx: Context, n: Int) {
@@ -245,6 +272,6 @@ object ScrollStore {
   fun readJson(ctx: Context): String {
     val d = day(ctx)
     return JSONObject().put("day", today()).put("bonus", d.optInt("bonus", 0)).put("trapped", d.optBoolean("trapped", false))
-      .put("secs", d.optInt("secs", 0)).put("visits", d.optInt("visits", 0)).put("streak", streak(ctx)).put("days", counts(ctx)).toString()
+      .put("secs", d.optInt("secs", 0)).put("visits", d.optInt("visits", 0)).put("streak", streak(ctx)).put("enters", d.optInt("enters", 0)).put("swipes", d.optInt("swipes", 0)).put("days", counts(ctx)).toString()
   }
 }

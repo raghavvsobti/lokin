@@ -46,8 +46,16 @@ class ScrollGuardService : AccessibilityService(), SharedPreferences.OnSharedPre
 
   /** The video on screen was sent by a friend. */
   private var shared = false
-  /** A look-up is running: the person said they came for one video. */
-  private var lookup = false
+  /**
+   * A look-up pass runs until this moment: the person said they came for one video. 0 when none.
+   * It outlives leaving the player, so searching and opening a second video does not ask again.
+   */
+  private var lookupUntil = 0L
+  private val lookup: Boolean get() = lookupUntil != 0L
+  /** No "Looking something up?" before this moment. Asked once, it stays quiet for a while whatever the answer. */
+  private var askQuietUntil = 0L
+  /** The last entry into the player counted its video. A scroll event that caused the entry must not count it again. */
+  private var enteredCounted = false
   private var lookupSwipes = 0
   /** When the wait for medium's one more began. 0 when no wait is running. */
   private var waitFrom = 0L
@@ -71,6 +79,7 @@ class ScrollGuardService : AccessibilityService(), SharedPreferences.OnSharedPre
     override fun run() {
       look(true)
       clock()
+      if (lookup && SystemClock.uptimeMillis() >= lookupUntil) { lookupUntil = 0L; render() }
       if (inPlayer != null) handler.postDelayed(this, POLL_MS)
     }
   }
@@ -95,6 +104,16 @@ class ScrollGuardService : AccessibilityService(), SharedPreferences.OnSharedPre
 
   override fun onSharedPreferenceChanged(prefs: SharedPreferences?, key: String?) {
     if (key == ScrollStore.KEY_CONFIG) reload()
+    if (key == ScrollStore.KEY_POKE) {
+      // A test action changed the numbers underneath. Start from a clean slate.
+      waitFrom = 0L
+      lookupUntil = 0L
+      askQuietUntil = 0L
+      lastVisitEndAt = 0L
+      bumpUntil = 0L
+      if (walled) { walled = false; overlays?.hideCover() }
+      if (inPlayer != null) render()
+    }
   }
 
   /** Take the settings as they are now. The system is told to send events for the picked apps only. */
@@ -199,21 +218,29 @@ class ScrollGuardService : AccessibilityService(), SharedPreferences.OnSharedPre
     inPlayer = app
     lastPlayerAt = now
     if (!fresh) return
-    page = -1
-    lookup = false
-    lookupSwipes = 0
+    enteredCounted = false
     lastTickAt = now
     handler.removeCallbacks(poll)
     handler.postDelayed(poll, POLL_MS)
-    // Opening the player shows a video: that one counts, unless a friend sent it. Popping out
-    // and straight back does not count it twice.
-    val counted = !shared && now - lastVisitEndAt > REENTER_MS
-    if (!counted) { render(); return }
+    ScrollStore.tally(this, "enters")
+    if (lookup && now >= lookupUntil) lookupUntil = 0L
+    val away = now - lastVisitEndAt
+    // During a look-up, opening a video is free: that is what the pass is for. The page number is
+    // kept, so a swipe to another video is still seen as a swipe.
+    if (lookup || shared || away <= REENTER_MS) { render(); return }
+    // Opening the player shows a video: that one counts. Popping out and straight back does not
+    // count it twice.
+    page = -1
+    enteredCounted = true
     ScrollStore.add(this, app.pkg)
-    val visit = ScrollStore.bumpVisits(this)
+    // A visit is coming back after a real gap. Some players drop out of sight between videos:
+    // that is not a new visit, and must not bring a breather or a question with every video.
+    val newVisit = away > VISIT_GAP_MS
+    val visit = if (newVisit) ScrollStore.bumpVisits(this) else ScrollStore.bumpVisitsPeek(this)
     render()
-    if (walled) return
-    val ask = app.ask && cfg.lookup && !ScrollStore.trapped(this)
+    if (walled || !newVisit) return
+    val ask = app.ask && cfg.lookup && now >= askQuietUntil && !ScrollStore.trapped(this)
+    if (ask) askQuietUntil = now + ASK_QUIET_MS
     // Coming back for more is the habit itself. From the second visit, a pause before the feed:
     // a few seconds is enough for "do I want this?" to get a word in.
     if (cfg.bumps && visit >= 2) {
@@ -233,7 +260,6 @@ class ScrollGuardService : AccessibilityService(), SharedPreferences.OnSharedPre
     lastTickAt = 0L
     missing = false
     shared = false
-    lookup = false
     easyOffer = false
     walled = false
     bumpUntil = 0L
@@ -246,7 +272,11 @@ class ScrollGuardService : AccessibilityService(), SharedPreferences.OnSharedPre
 
   /** A scroll in a watched app. Only the player's own pager counts: comments and captions scroll too. */
   private fun onScroll(e: AccessibilityEvent) {
-    if (inPlayer == null) look(true)
+    if (inPlayer == null) {
+      look(true)
+      // This scroll is what brought the player into view, and the entry counted its video.
+      if (enteredCounted) { enteredCounted = false; lastBurstAt = SystemClock.uptimeMillis(); return }
+    }
     val app = inPlayer ?: return
     val id = e.source?.viewIdResourceName ?: return
     if (app.ids.none { id == "${app.pkg}:id/$it" }) return
@@ -272,11 +302,12 @@ class ScrollGuardService : AccessibilityService(), SharedPreferences.OnSharedPre
   /** A new video came up in the player. */
   private fun next(app: ScrollStore.App) {
     shared = sharedOn(rootInActiveWindow, app)
+    ScrollStore.tally(this, "swipes")
     if (lookup) {
       lookupSwipes += 1
       if (lookupSwipes <= LOOKUP_FREE) { render(); return }
       // The scroll trap: came for one thing, kept swiping. Those swipes count after all.
-      lookup = false
+      lookupUntil = 0L
       ScrollStore.setTrapped(this)
       ScrollStore.add(this, app.pkg, lookupSwipes)
       lookupSwipes = 0
@@ -297,7 +328,8 @@ class ScrollGuardService : AccessibilityService(), SharedPreferences.OnSharedPre
   /** The person says they came for one video. The one on screen was counted on the way in and is handed back. */
   private fun startLookup(app: ScrollStore.App) {
     ScrollStore.add(this, app.pkg, -1)
-    lookup = true
+    lookupUntil = SystemClock.uptimeMillis() + LOOKUP_MS
+    askQuietUntil = lookupUntil
     lookupSwipes = 0
     bumpUntil = 0L
     handler.removeCallbacks(clearChip)
@@ -481,6 +513,12 @@ class ScrollGuardService : AccessibilityService(), SharedPreferences.OnSharedPre
     private const val BURST_MS = 700L
     private const val WAIT_MS = 60_000L
     private const val ASK_MS = 7000L
+    /** How long one "I'm looking something up" lasts. */
+    private const val LOOKUP_MS = 10 * 60_000L
+    /** After the question was shown, how long before it may be shown again. */
+    private const val ASK_QUIET_MS = 20 * 60_000L
+    /** Back in the player after less than this is the same visit. */
+    private const val VISIT_GAP_MS = 60_000L
     private const val FLUSH_MS = 15_000L
     /** Swipes a look-up may make before it is plainly scrolling. */
     private const val LOOKUP_FREE = 2

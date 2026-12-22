@@ -27,6 +27,9 @@ class LokinScrollModule : Module() {
 
     Function("read") { ScrollStore.readJson(ctx) }
 
+    // Try-it-out actions from the settings sheet: streak0, streakNew, today.
+    Function("test") { action: String -> ScrollStore.test(ctx, action) }
+
     AsyncFunction("openAccessibility") {
       ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
       true

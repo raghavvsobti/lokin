@@ -72,6 +72,9 @@ async function imagesOf(photos: readonly MediaRef[]): Promise<{ mime: string; da
   return out;
 }
 
+/** Stands in for the person before a nudge lokinAi sent on its own. Sent to the model, never shown. */
+export const NUDGED = '(I said nothing. You checked in on me on your own, like you do every hour.)';
+
 /** Earlier messages as plain text: old photos and tool steps are named, not sent again. */
 export function history(msgs: readonly ChatMsg[]): AiMessage[] {
   const out: AiMessage[] = [];
@@ -79,6 +82,8 @@ export function history(msgs: readonly ChatMsg[]): AiMessage[] {
     if (m.role === 'user') out.push({ role: 'user', text: `${m.text}${m.photos?.length ? `\n(${m.photos.length} photo${m.photos.length > 1 ? 's' : ''} sent then)` : ''}`.trim() || '(photo)' });
     else {
       const text = [m.text, m.did?.length ? `(Changed then: ${m.did.join('; ')})` : ''].filter(Boolean).join('\n');
+      // A nudge came with nobody asking. The model is told so, in a line the chat never shows.
+      if (text && m.nudge && out[out.length - 1]?.role !== 'user') out.push({ role: 'user', text: NUDGED });
       if (text) out.push({ role: 'assistant', text });
     }
   }

@@ -9,6 +9,7 @@ import { MAX_PHOTOS, send, stop, undoLast, useAiLive } from '@/features/ai/engin
 import { KeyBox } from '@/features/ai/KeyBox';
 import { typedSoFar } from '@/features/ai/typed';
 import { loadKeys, useAiKeys } from '@/features/ai/keys';
+import { MOM_HOURS, momDay, momLine } from '@/features/ai/mom';
 import { insights } from '@/features/ai/patterns';
 import { PrefsSheet } from '@/features/ai/PrefsSheet';
 import { useAi, type ChatMsg } from '@/features/ai/store';
@@ -18,7 +19,7 @@ import { haptic } from '@/lib/haptics';
 import { pickPhotos, takePhoto, uriOf, type MediaRef } from '@/lib/media';
 import { live } from '@/lib/record';
 import { useStat } from '@/lib/stats';
-import { useNow } from '@/lib/time';
+import { atMin, dayKey, now, useNow } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
 import { Btn, Card, Field, Group, Header, Icon, IconBtn, MediaStrip, Screen, Sheet, T, toast } from '@/ui';
 
@@ -98,7 +99,7 @@ function Bubble({ m, last, canUndo, reading, typing, onTyped, onRead, onRetry }:
 
 export default function Ai() {
   const { c } = useTheme();
-  const { ask, checkin, talk, from, n: countParam } = useLocalSearchParams<{ ask?: string; checkin?: string; talk?: string; from?: string; n?: string }>();
+  const { ask, checkin, say: nudgeWords, talk, from, n: countParam } = useLocalSearchParams<{ ask?: string; checkin?: string; say?: string; talk?: string; from?: string; n?: string }>();
   const at = useNow(60_000);
   const ai = useAi();
   const { busy, doing, ask: question, undo } = useAiLive();
@@ -168,10 +169,24 @@ export default function Ai() {
   // Opened by a ping, the flame over a Reel, or a quick way in: start once, with words lokin wrote.
   useEffect(() => {
     if (greeted.current || !canTalk || useAiLive.getState().busy) return;
-    if (checkin) { greeted.current = true; void say(CHECKIN, [], false, true); }
-    else if (from === 'reels') { greeted.current = true; void say(fromReels(Math.min(9999, Math.max(0, Math.floor(Number(countParam)) || 0)))); }
+    // A tapped nudge: its own words land in the chat as lokinAi's line. Nothing is sent until the person answers.
+    if (checkin && nudgeWords) { greeted.current = true; useAi.getState().nudge(String(nudgeWords).slice(0, 400)); }
+    // An older ping that carries no words: ask the model, with a line the chat never shows.
+    else if (checkin) { greeted.current = true; void say(CHECKIN, [], false, true); }
+    else if (from === 'reels') { greeted.current = true; void say(fromReels(Math.min(9999, Math.max(0, Math.floor(Number(countParam)) || 0))), [], false, true); }
+    else if (ai.hourly && !ask) {
+      // Opened without a tap: this hour's nudge is waiting in the chat all the same.
+      greeted.current = true;
+      const hour = new Date(now()).getHours();
+      const last = [...useAi.getState().msgs].reverse().find((m) => m.nudge);
+      if ((MOM_HOURS as readonly number[]).includes(hour) && !(last && last.createdAt >= atMin(dayKey(now()), hour * 60))) {
+        const line = momLine(momDay(now()), hour, { hi: ai.lang !== 'English', heat: ai.heat, hide: ai.hide });
+        if (line) useAi.getState().nudge(line);
+      }
+      if (talk === '1' && canListen()) void dictate();
+    }
     else if (talk === '1' && canListen()) { greeted.current = true; void dictate(); }
-  }, [checkin, from, countParam, talk, canTalk, say, dictate]);
+  }, [checkin, nudgeWords, from, countParam, talk, ask, canTalk, say, dictate, ai.hourly, ai.lang, ai.heat, ai.hide]);
 
   const submit = () => {
     if (!text.trim() && !photos.length) return;

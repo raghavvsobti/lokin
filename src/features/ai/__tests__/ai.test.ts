@@ -12,7 +12,7 @@ import type { StoreName } from '@/lib/store';
 import { addDays, dayKey, now, weekday } from '@/lib/time';
 
 import { AREAS, checkPatch, look, SEALED } from '../areas';
-import { base64, history, send, stop, undoLast, useAiLive } from '../engine';
+import { NUDGED, base64, history, send, stop, undoLast, useAiLive } from '../engine';
 import { __resetKeys, keyProblem, loadKeys, pickKey, removeKey, saveKey, useAiKeys } from '../keys';
 import { habitReports, insights } from '../patterns';
 import { MOM_HOURS, momLine, nudgesAt, type MomDay } from '../mom';
@@ -278,6 +278,29 @@ describe('AI-Turn one message', () => {
     await send('Check in on me.', [], { hidden: true });
     expect(useAi.getState().msgs.map((m) => [m.role, m.hidden === true])).toEqual([['user', true], ['ai', false]]);
     expect(history(useAi.getState().msgs)[0]).toEqual({ role: 'user', text: 'Check in on me.' });
+  });
+
+  it('AI-Turn-09 a nudge is lokinAi speaking first: said once a day, and the model is told nobody asked', async () => {
+    const first = useAi.getState().nudge('Paani pee le.');
+    expect(first).toMatchObject({ role: 'ai', text: 'Paani pee le.', nudge: true });
+    expect(useAi.getState().nudge('Paani pee le.')).toBeNull();
+    expect(mockApi).not.toHaveBeenCalled();
+    expect(history(useAi.getState().msgs)).toEqual([{ role: 'user', text: NUDGED }, { role: 'assistant', text: 'Paani pee le.' }]);
+    mockApi.mockResolvedValueOnce(reply('Shabaash.'));
+    await send('pee liya');
+    const wire = (mockApi.mock.calls[0]![0] as { messages: { role: string; text?: string }[] }).messages;
+    expect(wire.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
+    expect(useAi.getState().msgs.some((m) => m.text === NUDGED)).toBe(false);
+    useAi.setState({ msgs: useAi.getState().msgs.map((m) => (m.nudge ? { ...m, createdAt: m.createdAt - 2 * 86_400_000 } : m)) });
+    useAi.getState().nudge('Gym chale jana.');
+    expect(useAi.getState().msgs.filter((m) => m.nudge).map((m) => m.text)).toEqual(['Gym chale jana.']);
+  });
+
+  it('AI-Turn-10 every ping carries its own words for the chat', () => {
+    const on = { ai: { ...empty(), consent: true } };
+    const reqs = [...planCheckins(on, now()), ...planMom(on, now())];
+    expect(reqs.length).toBeGreaterThan(10);
+    for (const r of reqs) expect(r.params).toMatchObject({ say: r.body });
   });
 
   it('AI-Turn-02 undo refuses when the person changed something there since', async () => {

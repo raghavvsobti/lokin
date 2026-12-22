@@ -1,7 +1,7 @@
 import { create, type BaseRecord } from '@/lib/record';
 import type { MediaRef } from '@/lib/media';
 import { persisted } from '@/lib/store';
-import { dayKey, type Ms } from '@/lib/time';
+import { dayKey, now, type Ms } from '@/lib/time';
 
 import { addSpend, type Spend } from './spend';
 import type { Pace, Tone } from './voice';
@@ -13,7 +13,7 @@ export const HEATS = ['Soft', 'Straight', 'Roast me'] as const;
 export type Heat = (typeof HEATS)[number];
 
 /** One line of the chat. `did` lists what lokinAi changed in the app for it. */
-export type ChatMsg = BaseRecord & { role: 'user' | 'ai'; text: string; photos?: MediaRef[]; did?: string[]; failed?: boolean; /** Sent by the app for the person (a tapped check-in), so it is not shown as theirs. */ hidden?: boolean };
+export type ChatMsg = BaseRecord & { role: 'user' | 'ai'; text: string; photos?: MediaRef[]; did?: string[]; failed?: boolean; /** Sent by the app for the person (a tapped check-in), so it is not shown as theirs. */ hidden?: boolean; /** lokinAi wrote first: an hourly nudge or a check-in, written on the phone with no model. */ nudge?: boolean };
 
 export type AiData = {
   msgs: ChatMsg[];
@@ -60,6 +60,8 @@ export const seed = (at: Ms): AiData => ({ ...empty(), msgs: [create<ChatMsg>({ 
 
 type AiActions = {
   push: (m: Pick<ChatMsg, 'role' | 'text'> & Partial<Pick<ChatMsg, 'photos' | 'did' | 'failed' | 'hidden'>>) => ChatMsg;
+  /** lokinAi speaks first. Nudges from other days leave, and the same words are not said twice in a day. Null when already said. */
+  nudge: (text: string) => ChatMsg | null;
   clearChat: () => void;
   /** Take lines out of the chat (a failed try, before trying again). */
   drop: (ids: readonly string[]) => void;
@@ -85,6 +87,15 @@ export const useAi = persisted('ai', {
     push: (m) => {
       const row = create<ChatMsg>(m);
       set((s) => ({ msgs: [...s.msgs, row].slice(-MSG_CAP) }));
+      return row;
+    },
+    nudge: (text) => {
+      const words = text.trim();
+      const today = dayKey(now());
+      const kept = get().msgs.filter((m) => !m.nudge || dayKey(m.createdAt) === today);
+      if (!words || kept.some((m) => m.nudge && m.text === words)) { set({ msgs: kept }); return null; }
+      const row = create<ChatMsg>({ role: 'ai', text: words, nudge: true });
+      set({ msgs: [...kept, row].slice(-MSG_CAP) });
       return row;
     },
     clearChat: () => set({ msgs: [] }),

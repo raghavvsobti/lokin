@@ -55,6 +55,17 @@ describe('AI-Screen lokinAi', () => {
     expect(screen.queryByText(/Check in on me/)).toBeNull();
   });
 
+  it('AI-Screen-05 a tapped nudge lands as lokinAi\'s own line and nothing is sent', async () => {
+    useAi.setState({ consent: true });
+    useAiKeys.setState({ loaded: true, keys: { claude: { key: 'K1234' } } });
+    params.mockReturnValue({ checkin: 'hour', say: 'Paani pee le. Abhi tak 200 of 3000 ml hua hai.' });
+    await renderScreen(<Ai />);
+    expect(screen.getByText('Paani pee le. Abhi tak 200 of 3000 ml hua hai.')).toBeTruthy();
+    expect(screen.queryByText(/Check in on me/)).toBeNull();
+    expect(useAi.getState().msgs).toHaveLength(1);
+    expect(useAi.getState().msgs[0]).toMatchObject({ role: 'ai', nudge: true });
+  });
+
   it('AI-Screen-03 areas can be switched off in settings', async () => {
     await renderScreen(<Ai />);
     await press(screen.getByLabelText('lokinAi settings'));

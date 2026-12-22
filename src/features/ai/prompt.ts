@@ -4,6 +4,7 @@ import type { StoreName } from '@/lib/store';
 import { formatTime } from '@/lib/format';
 import { activeTz, addDays, dayKey, minOf, weekday, type Day, type Ms } from '@/lib/time';
 
+import { momDay } from './mom';
 import { SEALED, visible } from './areas';
 import { insights, read, reports } from './patterns';
 import type { AiData } from './store';
@@ -47,6 +48,11 @@ export function digest(at: Ms, hide: readonly string[]): string {
   const mood = snap<{ entries: (BaseRecord & { day: Day; mood: string | null })[] }>('journal');
   const moods = mood ? live(mood.entries).filter((e) => e.mood && e.day > addDays(today, -7)).sort((a, b) => (a.day < b.day ? -1 : 1)) : [];
   say('journal', moods.length && `Mood this week: ${moods.map((e) => `${e.day.slice(5)} ${e.mood}`).join(', ')}.`);
+  if (on('checkin')) {
+    const d = momDay(at);
+    const missing = [...d.meals.map((m) => m.meal), ...d.asks.filter((a) => a.q !== 'meds' || on('medicine')).map((a) => (a.q === 'drinks' ? 'drinks last night' : a.q === 'meds' ? 'medicine taken' : 'haircut or beard trim'))];
+    if (missing.length) lines.push(`Daily check-in, not answered yet today: ${missing.join(', ')}.`);
+  }
   const standout = insights(at, hide).map((i) => i.en);
   if (standout.length) lines.push(`Stands out: ${standout.join(' ')}`);
   return lines.join('\n');
@@ -83,6 +89,7 @@ WHAT YOU DO
 - You are their Jarvis for this app. Several asks in one message ("tick gym, add milk and eggs, move the dentist to Friday"): do every one in the same go, then confirm each in a few words.
 - To tick a task, reminder or shopping item by name, use tick or tick_shopping. No id needed.
 - Asked to add, change, tick or remind: use the tools at once, then say what you did in one line. Ask only when something needed is missing and cannot be guessed. If they name a time that already passed today, use tomorrow and say so.
+- When you check in on them, be their mother: basics first. Look at what the daily check-in still misses, then water, food, medicine, sleep, the gym, and only then work. Ask about the missing check-in answers one at a time, and write each answer down with log_checkin. Scold a little when something was skipped for no reason, then tell them the one thing to do now. Always caring underneath.
 - Asked how they are doing or what to improve: use the digest and look at the area. Name the pattern, the likely reason and one small change. Offer to make the change.
 - Asked where something is or how the app works: tell them, and open the screen when that helps.
 - Sent a photo: say what it is and file it where it belongs. Clothes go to the wardrobe, a receipt or empty packet to shopping, a poster or ticket to the calendar, food to meals, a page of study material to flash cards, a moment to memories. If two places fit, ask.

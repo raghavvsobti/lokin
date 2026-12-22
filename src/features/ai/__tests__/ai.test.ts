@@ -15,11 +15,14 @@ import { AREAS, checkPatch, look, SEALED } from '../areas';
 import { base64, history, send, stop, undoLast, useAiLive } from '../engine';
 import { __resetKeys, keyProblem, loadKeys, pickKey, removeKey, saveKey, useAiKeys } from '../keys';
 import { habitReports, insights } from '../patterns';
-import { planCheckins } from '../planner';
+import { MOM_HOURS, momLine, nudgesAt, type MomDay } from '../mom';
+import { planCheckins, planMom } from '../planner';
+import { useCheckin } from '@/features/checkin/store';
 import { systemPrompt } from '../prompt';
 import { AiError, guess, listModels, MODELS, providerOf, PROVIDERS } from '../providers';
 import { addSpend, byModel, money, priceOf, spendLine, tokens, total } from '../spend';
 import { empty, useAi } from '../store';
+import { typedSoFar } from '../typed';
 import { nameVoices, spoken } from '../voice';
 import { useMedicine } from '@/features/medicine/store';
 import { useToday } from '@/features/today/store';
@@ -326,6 +329,72 @@ describe('AI-Notice what stands out, with no model', () => {
     expect(reqs.filter((r) => r.when.type === 'daily')).toHaveLength(2);
     for (const r of reqs.filter((x) => x.when.type === 'once')) expect(r.body).toBe('Gym abhi bhi baaki hai.');
     expect(planCheckins({ ai: { ...empty(), consent: true, checkins: false } }, at)).toEqual([]);
+  });
+});
+
+describe('AI-Typed an answer is written out', () => {
+  it('AI-Typed-01 grows by whole words and always ends, a long answer in about four seconds', () => {
+    const text = 'Gym ho gaya, ab paani pee le.';
+    expect(typedSoFar(text, 0)).toBe('Gym');
+    expect(typedSoFar(text, 3)).toBe('Gym ho');
+    expect(typedSoFar(text, 100)).toBe(text);
+    const long = 'word '.repeat(600).trim();
+    let ticks = 0;
+    while (typedSoFar(long, ticks) !== long) ticks++;
+    expect(ticks * 30).toBeLessThanOrEqual(4200);
+  });
+});
+
+describe('AI-Mom a nudge every hour', () => {
+  const day = (p: Partial<MomDay> = {}): MomDay => ({ water: null, habits: [], gym: null, meals: [], asks: [], dueToday: 0, ...p });
+
+  it('AI-Mom-01 says what is missing, scolds only after hours of waiting, and soft never scolds', () => {
+    const d = day({ water: { goal: 3000, drunk: 200 } });
+    expect(momLine(d, 11, { hi: true, heat: 'Straight' })).toBe('Paani pee le. Abhi tak 200 of 3000 ml hua hai.');
+    expect(momLine(d, 18, { hi: true, heat: 'Straight' })).toContain('Main pooch nahi rahi');
+    expect(momLine(d, 18, { hi: false, heat: 'Soft' })).toBe('Drink some water. 200 of 3000 ml so far.');
+    expect(momLine(day({ gym: 'Push' }), 10, { hi: true, heat: 'Straight' })).toBe('Aaj Push day hai. Gym chale jana.');
+  });
+
+  it('AI-Mom-02 an hour with nothing missing is quiet, done things are not nagged, bedtime always comes', () => {
+    expect(momLine(day(), 11, { hi: true, heat: 'Roast me' })).toBeNull();
+    expect(momLine(day({ water: { goal: 3000, drunk: 3000 } }), 16, { hi: false, heat: 'Straight' })).toBeNull();
+    expect(momLine(day(), 13, { hi: true, heat: 'Straight' })).toBe('Sab ho gaya abhi tak. Shabaash.');
+    expect(momLine(day(), 22, { hi: true, heat: 'Soft' })).toContain('So ja ab');
+    expect(nudgesAt(day({ water: { goal: 3000, drunk: 0 }, habits: [{ name: 'Read', time: 600 }] }), 15, ['water']).map((n) => n.id)).toEqual(['habit:Read']);
+  });
+
+  it('AI-Mom-03 every unanswered part of the daily check-in gets asked, once its hour has come', () => {
+    const d = day({ meals: [{ meal: 'breakfast', from: 600 }, { meal: 'dinner', from: 1260 }], asks: [{ q: 'drinks', from: 540 }, { q: 'meds', from: 720 }, { q: 'groom', from: 1080 }] });
+    expect(nudgesAt(d, 9).map((n) => n.id)).toEqual(['ask:drinks']);
+    expect(nudgesAt(d, 13).map((n) => n.id).sort()).toEqual(['ask:drinks', 'ask:meds', 'meal:breakfast']);
+    expect(nudgesAt(d, 21).map((n) => n.id)).toEqual(expect.arrayContaining(['ask:groom', 'meal:dinner']));
+    expect(nudgesAt(d, 13, ['medicine']).map((n) => n.id)).not.toContain('ask:meds');
+  });
+
+  it('AI-Mom-04 planned on the hour for the rest of today, a plain line on other days, off when switched off', () => {
+    const at = now();
+    const on = { ai: { ...empty(), consent: true, lang: 'Hinglish' as const } };
+    expect(planMom({ ai: empty() }, at)).toEqual([]);
+    expect(planMom({ ai: { ...on.ai, hourly: false } }, at)).toEqual([]);
+    const reqs = planMom(on, at, () => day({ gym: 'Legs' }));
+    expect(reqs.filter((r) => r.when.type === 'daily')).toHaveLength(MOM_HOURS.length);
+    const today = reqs.filter((r) => r.when.type === 'once');
+    for (const r of today) { expect((r.when as { at: number }).at).toBeGreaterThan(at); expect(r.kind).toBe('coach'); expect(r.body.length).toBeGreaterThan(5); }
+    expect(new Set(reqs.map((r) => r.key)).size).toBe(reqs.length);
+  });
+
+  it('AI-Mom-05 it sees what the check-in misses and writes the answers down', async () => {
+    useCheckin.setState({ on: true, days: [] });
+    expect(systemPrompt({ at: now(), name: '', ai: empty() })).toMatch(/Daily check-in, not answered yet today: .*drinks last night/);
+    expect(systemPrompt({ at: now(), name: '', ai: { ...empty(), hide: ['checkin'] } })).not.toContain('not answered yet today');
+    const r = await run('log_checkin', { meal: 'lunch', what: 'Dal chawal', food: 'healthy', drinks: 'None', groom: [] });
+    expect(r.did).toBe('Check-in: lunch: Dal chawal, drinks last night: none, no haircut or trim');
+    const d = useCheckin.getState().days.find((x) => x.day === dayKey())!;
+    expect(d).toMatchObject({ drinks: 'None', groom: [], meals: { lunch: { what: 'Dal chawal', food: 'Healthy', skipped: false } } });
+    expect((await run('log_checkin', { meal: 'dinner' })).out).toMatch(/^Not done/);
+    expect((await run('log_checkin', {})).out).toMatch(/^Not done/);
+    expect(systemPrompt({ at: now(), name: '', ai: empty() })).not.toMatch(/not answered yet today: [^.]*drinks last night/);
   });
 });
 

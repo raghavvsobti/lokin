@@ -49,7 +49,7 @@ const touch = (dx: number, dy: number, t: number) => ({
 describe('Sheet swipe down', () => {
   beforeEach(() => { useTestClock('2026-12-10T10:00:00Z'); });
 
-  it('SHEET-Swipe-01 a downward drag on the body at the top closes the sheet', async () => {
+  it('SHEET-Swipe-01 a downward drag on a body that fits closes the sheet', async () => {
     const onClose = jest.fn();
     await renderScreen(<Sheet open onClose={onClose} title="Rename"><Text>body</Text></Sheet>);
     const pan = screen.getByTestId('sheet-body-pan', { hidden: true }).props;
@@ -64,12 +64,14 @@ describe('Sheet swipe down', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('SHEET-Swipe-02 scrolled down or a sideways drag does not claim the move', async () => {
+  it('SHEET-Swipe-02 a sideways drag, or any drag on a body that scrolls, does not claim the move', async () => {
     const onClose = jest.fn();
     await renderScreen(<Sheet open onClose={onClose} title="Rename"><Text>body</Text></Sheet>);
     const pan = screen.getByTestId('sheet-body-pan', { hidden: true }).props;
     expect(pan.onMoveShouldSetResponderCapture(touch(40, 40, 100))).toBe(false);
-    await fireEvent.scroll(screen.getByTestId('sheet-body', { hidden: true }), { nativeEvent: { contentOffset: { x: 0, y: 80 } } });
+    const body = screen.getByTestId('sheet-body', { hidden: true });
+    await act(async () => { body.props.onLayout({ nativeEvent: { layout: { height: 300 } } }); body.props.onContentSizeChange(320, 900); });
+    expect(screen.getByTestId('sheet-body', { hidden: true }).props.showsVerticalScrollIndicator).toBe(true);
     expect(screen.getByTestId('sheet-body-pan', { hidden: true }).props.onMoveShouldSetResponderCapture(touch(0, 60, 100))).toBe(false);
     expect(onClose).not.toHaveBeenCalled();
   });

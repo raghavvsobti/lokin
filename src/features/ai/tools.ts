@@ -7,6 +7,8 @@ import { deleteAlarm, saveAlarm } from '@/features/alarms/actions';
 import { newAlarm } from '@/features/alarms/store';
 import { useCalendar } from '@/features/calendar/store';
 import { addCardTo } from '@/features/cards/actions';
+import { DRINKS, FOODS, GROOMS, MEALS } from '@/features/checkin/logic';
+import { useCheckin } from '@/features/checkin/store';
 import { FEATURES } from '@/features/discover/catalog';
 import { useGoals } from '@/features/goals/store';
 import { setMeal } from '@/features/glow/actions';
@@ -497,6 +499,39 @@ const TOOLS: readonly Tool[] = [
       const m = byName(live(useMedicine.getState().meds), { name: text(i, 'medicine') }, (x) => x.name, 'medicine');
       if (!useMedicine.getState().logDose(m.id)) throw new Refuse('It could not be logged.');
       return { out: 'Logged.', did: `Took: ${m.name}` };
+    },
+  },
+  {
+    name: 'log_checkin', writes: ['checkin'],
+    description: 'Write down an answer to today\'s daily check-in, from what they told you. Any mix of: a meal, drinks last night, grooming, medicine taken.',
+    schema: O({
+      meal: E(MEALS), what: S('What they ate, in their words.'), food: E(FOODS), skipped: { type: 'boolean', description: 'They skipped this meal.' },
+      drinks: E(DRINKS), groom: { type: 'array', items: E(GROOMS), description: 'What got done today. An empty list means neither.' },
+      meds: { type: 'boolean', description: 'True only when they say they took today\'s medicine.' },
+    }),
+    run: (i) => {
+      const today = dayKey(now());
+      const c = useCheckin.getState();
+      const did: string[] = [];
+      const meal = MEALS.find((m) => m === text(i, 'meal').toLowerCase());
+      if (meal) {
+        const skipped = i.skipped === true;
+        const what = text(i, 'what', 200);
+        if (!skipped && !what) throw new Refuse('what is missing: say what they ate, or set skipped.');
+        const food = FOODS.find((f) => f.toLowerCase() === text(i, 'food').toLowerCase()) ?? null;
+        c.answerMeal(today, meal, { what: skipped ? '' : what, food: skipped ? null : food, skipped });
+        did.push(skipped ? `${meal} skipped` : `${meal}: ${what}`);
+      }
+      const drinks = DRINKS.find((d) => d.toLowerCase() === text(i, 'drinks').toLowerCase());
+      if (drinks) { c.answerDrinks(today, drinks); did.push(`drinks last night: ${drinks.toLowerCase()}`); }
+      if (Array.isArray(i.groom)) {
+        const g = GROOMS.filter((x) => listOf(i.groom).some((v) => typeof v === 'string' && v.toLowerCase() === x.toLowerCase()));
+        c.answerGroom(today, g);
+        did.push(g.length ? g.join(' and ').toLowerCase() : 'no haircut or trim');
+      }
+      if (i.meds === true) { c.answerMeds(today, true); did.push('medicine taken'); }
+      if (!did.length) throw new Refuse('Nothing to write. Give a meal, drinks, groom or meds.');
+      return { out: 'Written down.', did: `Check-in: ${did.join(', ')}` };
     },
   },
   {

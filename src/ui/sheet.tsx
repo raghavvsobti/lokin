@@ -19,7 +19,7 @@ const LEAVE_MS = 180;
 
 /**
  * Bottom sheet frame: a scrim that fades in (tap to close) and a card with a grab handle and a title.
- * It springs up from the bottom. Drag the handle or the title down to dismiss, or drag the body down while it is scrolled to the top: past 120 px or a quick
+ * It springs up from the bottom. Drag the handle or the title down to dismiss, or drag the body down when all of it fits without scrolling: past 120 px or a quick
  * flick it leaves, otherwise it springs back. Reduce motion: a plain fade, no drag travel.
  * Used by `MonthField` and `ConfirmSheet`.
  */
@@ -46,13 +46,21 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   close.current = onClose;
   const room = useRef(height);
   room.current = height;
-  const top = useRef(true);
+  // A body that scrolls keeps every drag for its own scroll. The sheet and the scroll fought over the same finger and the scroll lost: it felt frozen.
+  const fits = useRef(true);
+  const box = useRef({ view: 0, content: 0 });
+  const [scrolls, setScrolls] = useState(false);
+  const size = (next: Partial<{ view: number; content: number }>) => {
+    box.current = { ...box.current, ...next };
+    const now = box.current.content <= box.current.view + 1;
+    fits.current = now;
+    setScrolls(!now);
+  };
   const still = useRef(reduce);
   still.current = reduce;
 
   useEffect(() => {
     if (!open) return;
-    top.current = true;
     y.value = reduce ? 0 : height;
     fade.value = 0;
     fade.value = withTiming(1, { duration: reduce ? 160 : 220, easing: EASE_OUT });
@@ -76,10 +84,10 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     onPanResponderTerminate: () => { y.value = withSpring(0, SETTLE); },
   }), [y, fade]);
 
-  // A downward drag on the body also closes the sheet, but only from the top of the scroll. It claims
+  // A downward drag on the body also closes the sheet, but only when the body has nothing to scroll. It claims
   // the move, never the start, so taps on buttons inside keep working.
   const bodyPan = useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponderCapture: (_e, g) => !still.current && top.current && g.dy > 10 && Math.abs(g.dy) > Math.abs(g.dx) * 1.5,
+    onMoveShouldSetPanResponderCapture: (_e, g) => !still.current && fits.current && g.dy > 10 && Math.abs(g.dy) > Math.abs(g.dx) * 1.5,
     onPanResponderMove: (_e, g) => { y.value = g.dy > 0 ? g.dy : 0; },
     onPanResponderRelease: (_e, g) => {
       if (sheetVerdict(g.dy, g.vy) === 'dismiss') {
@@ -111,7 +119,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
                   <T size={20} lh={25} w={600} title accessibilityRole="header">{title}</T>
                 </View>
                 <View testID="sheet-body-pan" {...bodyPan.panHandlers} style={{ flexShrink: 1 }}>
-                  <ScrollView testID="sheet-body" scrollEventThrottle={16} onScroll={(e) => { top.current = e.nativeEvent.contentOffset.y <= 0; }} style={{ flexGrow: 0, flexShrink: 1, maxHeight: bodyMax }} contentContainerStyle={{ gap: 16, paddingTop: 8, paddingBottom: 8 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+                  <ScrollView testID="sheet-body" onLayout={(e) => size({ view: e.nativeEvent.layout.height })} onContentSizeChange={(_w, h) => size({ content: h })} nestedScrollEnabled overScrollMode="always" style={{ flexGrow: 0, flexShrink: 1, maxHeight: bodyMax }} contentContainerStyle={{ gap: 16, paddingTop: 8, paddingBottom: 8 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={scrolls} persistentScrollbar={scrolls}>
                     {children}
                   </ScrollView>
                 </View>

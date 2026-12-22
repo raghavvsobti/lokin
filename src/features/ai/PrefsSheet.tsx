@@ -163,6 +163,7 @@ export function PrefsSheet({ open, onClose, start = 'menu' }: { open: boolean; o
           <Toggles rows={[
             { title: 'Flame button', sub: 'On every page with the tab bar', on: s.bubble, onChange: (bubble) => s.setPrefs({ bubble }) },
             { title: 'Two check-ins a day', sub: 'After lunch and in the evening', on: s.checkins, onChange: (checkins) => s.setPrefs({ checkins }) },
+            { title: 'A nudge every hour', sub: 'Water, gym, meals and what is still open. Quiet when nothing is missing', on: s.hourly, onChange: (hourly) => s.setPrefs({ hourly }) },
           ]} />
           {s.msgs.length ? <Btn kind="s" label="Clear this chat" color="danger" onPress={() => { s.clearChat(); close(); }} /> : null}
         </>

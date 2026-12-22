@@ -2,10 +2,12 @@ import '@/features/flame/selectors';
 
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { Image, Keyboard, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import { MAX_PHOTOS, send, stop, undoLast, useAiLive } from '@/features/ai/engine';
 import { KeyBox } from '@/features/ai/KeyBox';
+import { typedSoFar } from '@/features/ai/typed';
 import { loadKeys, useAiKeys } from '@/features/ai/keys';
 import { insights } from '@/features/ai/patterns';
 import { PrefsSheet } from '@/features/ai/PrefsSheet';
@@ -37,18 +39,35 @@ const MUTE = '<path d="M16 9.5l5 5M21 9.5l-5 5"/>';
 const STOP = '<rect x="6.5" y="6.5" width="11" height="11" rx="2.5"/>';
 const CHECKIN = 'Check in on me. What still needs doing today, and what should I do first?';
 
-function Bubble({ m, last, canUndo, reading, onRead, onRetry }: { m: ChatMsg; last: boolean; canUndo: boolean; reading: boolean; onRead?: () => void; onRetry?: () => void }) {
+/** An answer written out as if typed. A tap shows the rest at once. */
+function useTyped(text: string, on: boolean, onDone: () => void): string {
+  const [ticks, setTicks] = useState(0);
+  const shown = on ? typedSoFar(text, ticks) : text;
+  const done = shown.length >= text.length;
+  const end = useRef(onDone);
+  end.current = onDone;
+  useEffect(() => {
+    if (!on) return;
+    if (done) { end.current(); return; }
+    const t = setInterval(() => setTicks((n) => n + 1), 30);
+    return () => clearInterval(t);
+  }, [on, done]);
+  return shown;
+}
+
+function Bubble({ m, last, canUndo, reading, typing, onTyped, onRead, onRetry }: { m: ChatMsg; last: boolean; canUndo: boolean; reading: boolean; typing: boolean; onTyped: () => void; onRead?: () => void; onRetry?: () => void }) {
   const { c } = useTheme();
   const mine = m.role === 'user';
+  const shown = useTyped(m.text, typing, onTyped);
   return (
     <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '88%', gap: 6 }}>
       {m.photos?.length ? <MediaStrip items={m.photos} /> : null}
       {m.text ? (
         <View accessible accessibilityLabel={`${mine ? 'You' : 'lokinAi'}: ${m.text}`} style={{ paddingVertical: 11, paddingHorizontal: 15, borderRadius: 20, borderBottomRightRadius: mine ? 6 : 20, borderBottomLeftRadius: mine ? 20 : 6, backgroundColor: mine ? c.ink : c.card, borderWidth: 1.5, borderColor: mine ? c.ink : c.line }}>
-          <T size={17} lh={24} color={mine ? c.onink : 'ink'} selectable>{m.text}</T>
+          <T size={17} lh={24} color={mine ? c.onink : 'ink'} selectable={!typing} onPress={typing ? onTyped : undefined} testID={typing ? 'typing' : undefined}>{typing ? `${shown}▍` : m.text}</T>
         </View>
       ) : null}
-      {m.did?.length ? (
+      {m.did?.length && !typing ? (
         <View style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 16, backgroundColor: HERO.mint, borderWidth: 1.5, borderColor: '#17140f', gap: 2 }}>
           {m.did.map((d, i) => <T key={`${i}${d}`} size={15} lh={21} w={600} color="#17140f">{`✓ ${d}`}</T>)}
           {last && canUndo ? (
@@ -58,7 +77,7 @@ function Bubble({ m, last, canUndo, reading, onRead, onRetry }: { m: ChatMsg; la
           ) : null}
         </View>
       ) : null}
-      {!mine && (onRead || onRetry) ? (
+      {!mine && !typing && (onRead || onRetry) ? (
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {onRetry ? (
             <Pressable onPress={onRetry} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: c.fill, borderWidth: 1.5, borderColor: c.line, justifyContent: 'center' }}>
@@ -91,6 +110,10 @@ export default function Ai() {
   const [prefs, setPrefs] = useState(false);
   const [adding, setAdding] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
+  const reduce = useReducedMotion();
+  /** The answer being written out now. */
+  const [typingId, setTypingId] = useState<string | null>(null);
+  const down = (animated: boolean) => scroll.current?.scrollToEnd({ animated });
   const greeted = useRef(false);
   const speaking = useVoice((x) => x.speaking);
   const readingId = useVoice((x) => x.msgId);
@@ -104,6 +127,12 @@ export default function Ai() {
   const canTalk = ai.consent && hasKey;
 
   useEffect(() => { void loadKeys(); return () => { loop.current = false; hush(); }; }, []);
+  // The newest line stays in view: when one is sent, when one arrives, and when the keyboard comes up or goes.
+  useEffect(() => {
+    const subs = [Keyboard.addListener('keyboardDidShow', () => down(true)), Keyboard.addListener('keyboardDidHide', () => down(true))];
+    return () => subs.forEach((x) => x.remove());
+  }, []);
+  useEffect(() => { if (msgs.length > 1) down(true); }, [msgs.length, busy]);
 
   /** Send, then read the answer out when reading is on or the person spoke. */
   const say = useCallback(async (words: string, pics: MediaRef[] = [], byVoice = false) => {
@@ -113,8 +142,9 @@ export default function Ai() {
     const s = useAi.getState();
     const answer = s.msgs[s.msgs.length - 1];
     if (answer?.role !== 'ai' || answer.failed) { loop.current = false; return; }
+    if (!reduce) setTypingId(answer.id);
     if (aloud) speak(answer.text, s, answer.id);
-  }, []);
+  }, [reduce]);
 
   const dictate = useCallback(async () => {
     haptic.tap();
@@ -206,7 +236,7 @@ export default function Ai() {
     )} />}
       style={{ paddingHorizontal: 0, paddingBottom: 0 }} footer={ai.consent ? composer : undefined}>
       <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12, gap: 12 }} keyboardShouldPersistTaps="handled"
-        onContentSizeChange={() => { if (msgs.length > 1 || busy) scroll.current?.scrollToEnd({ animated: false }); }}>
+        onContentSizeChange={() => { if (msgs.length > 1 || busy) down(typingId === null); }}>
         {msgs.length < 2 ? <View style={{ alignItems: 'center', paddingVertical: 6 }}><Mascot mood={mood} size={132} disc /></View> : null}
 
         {!ai.consent ? (
@@ -240,7 +270,7 @@ export default function Ai() {
           const last = i === msgs.length - 1;
           const before = msgs[i - 1];
           return (
-            <Bubble key={m.id} m={m} last={last} canUndo={undo?.msgId === m.id} reading={speaking && readingId === m.id}
+            <Bubble key={m.id} m={m} last={last} canUndo={undo?.msgId === m.id} reading={speaking && readingId === m.id} typing={typingId === m.id} onTyped={() => setTypingId(null)}
               onRead={m.role === 'ai' && canSpeak() && !m.failed && (last || readingId === m.id) && !busy ? () => { if (speaking && readingId === m.id) quiet(); else { loop.current = false; speak(m.text, ai, m.id); } } : undefined}
               onRetry={last && m.failed && !busy && canTalk && before?.role === 'user' ? () => { ai.drop([m.id, before.id]); void say(before.text, before.photos ?? []); } : undefined} />
           );

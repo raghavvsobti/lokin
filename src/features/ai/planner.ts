@@ -1,6 +1,7 @@
 import { registerPlanner, type PingRequest, type Snap } from '@/lib/notify';
 import { atMin, dayKey, type Ms } from '@/lib/time';
 
+import { MOM_HOURS, PLAIN_HOURS, momDay, momLine, type MomDay } from './mom';
 import { insights } from './patterns';
 import type { AiData } from './store';
 
@@ -32,4 +33,26 @@ export function planCheckins(snap: Snap, at: Ms, notes = insights): PingRequest[
   });
 }
 
-registerPlanner('ai', ['ai', 'habits', 'tasks', 'water', 'squad', 'glow'], (snap, at) => planCheckins(snap, at));
+/**
+ * One nudge an hour, like a mother would. Today's are written from what is still missing, and
+ * written again on every change, so a glass of water drunk is not nagged about. An hour with
+ * nothing missing stays quiet. Other days have no numbers yet and get a plain reminder.
+ */
+export function planMom(snap: Snap, at: Ms, dayOf: (at: Ms) => MomDay = momDay): PingRequest[] {
+  const ai = snap.ai as AiData | undefined;
+  if (!ai?.consent || !ai.hourly) return [];
+  const hi = ai.lang !== 'English';
+  const today = dayKey(at);
+  const day = dayOf(at);
+  return MOM_HOURS.flatMap((hour): PingRequest[] => {
+    const base = { kind: 'coach' as const, ownerId: 'ai', title: 'lokinAi', to: 'Ai', params: { checkin: 'hour' } };
+    const when = atMin(today, hour * 60);
+    const body = when > at ? momLine(day, hour, { hi, heat: ai.heat, hide: ai.hide }) : null;
+    return [
+      ...(body ? [{ ...base, key: `coach:ai:h${hour}-today`, when: { type: 'once' as const, at: when }, body }] : []),
+      { ...base, key: `coach:ai:h${hour}`, when: { type: 'daily' as const, min: hour * 60 }, skip: [today], body: PLAIN_HOURS[hour]![hi ? 'hi' : 'en'] },
+    ];
+  });
+}
+
+registerPlanner('ai', ['ai', 'habits', 'tasks', 'water', 'squad', 'glow', 'gym', 'checkin'], (snap, at) => [...planCheckins(snap, at), ...planMom(snap, at)]);

@@ -435,14 +435,14 @@ class ScrollGuardService : AccessibilityService(), SharedPreferences.OnSharedPre
     val left = allowed - total
     val hot = if (free) 0 else if (left <= 0) 2 else if (left <= maxOf(2, cfg.limit / 5)) 1 else 0
     val tag = when {
-      shared -> "From a friend. Not counted"
+      shared -> null
       lookup -> "Looking something up"
       total > cfg.limit -> "Extra time"
       left <= 0 -> "Last one"
       hot == 1 -> "$left left"
       else -> null
     }
-    overlays?.showPill(cfg.looks[mood(total)], total.toString(), tag, hot)
+    overlays?.showPill(cfg.looks[mood(total)], total.toString(), tag, hot, shared)
   }
 
   /** The wall and what it offers. Called again each second while a wait counts down. */

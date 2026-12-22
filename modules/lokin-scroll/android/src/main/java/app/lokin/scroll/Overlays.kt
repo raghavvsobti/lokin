@@ -36,6 +36,7 @@ class Overlays(private val ctx: Context) {
   private var pillTag: TextView? = null
   private var pillText = ""
   private var pillTouch = false
+  private var pillSmall = false
   /** What a tap on the flame does. Null lets touches pass through to the video. */
   var onPill: (() -> Unit)? = null
   private var chip: TextView? = null
@@ -89,28 +90,30 @@ class Overlays(private val ctx: Context) {
 
   /**
    * The flame with the count beside it, top middle, like a streak badge. Touches pass straight
-   * through. `tag` is a second, small line ("From a friend"), or null. `hot` 0 is calm, 1 the
-   * last stretch, 2 the last one or over.
+   * through. `tag` is a second, small line ("Last one"), or null. `hot` 0 is calm, 1 the
+   * last stretch, 2 the last one or over. `small` is the quiet badge on a friend's Reel: the
+   * flame and the number, nothing else, so it covers less of the sender's name.
    */
-  fun showPill(look: ScrollStore.Look?, count: String, tag: String?, hot: Int) {
+  fun showPill(look: ScrollStore.Look?, count: String, tag: String?, hot: Int, small: Boolean = false) {
     val touch = onPill != null
-    if (pill != null && pillTouch != touch) hidePill()
+    if (pill != null && (pillTouch != touch || pillSmall != small)) hidePill()
     if (pill == null) {
       val box = LinearLayout(ctx).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(6), dp(4), dp(16), dp(4))
+        if (small) setPadding(dp(6), dp(2), dp(12), dp(2)) else setPadding(dp(6), dp(4), dp(16), dp(4))
       }
       val flame = MascotView(ctx)
-      val words = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(4), 0, 0, 0) }
-      val n = text(24f, CREAM, true)
+      val words = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(if (small) 2 else 4), 0, 0, 0) }
+      val n = text(if (small) 17f else 24f, CREAM, true).apply { if (small) includeFontPadding = false }
       val t = text(11f, CREAM, false)
       words.addView(n)
       words.addView(t)
-      box.addView(flame, LinearLayout.LayoutParams(dp(40), dp(40)))
+      val side = dp(if (small) 28 else 40)
+      box.addView(flame, LinearLayout.LayoutParams(side, side).apply { gravity = Gravity.CENTER_VERTICAL })
       box.addView(words)
       if (touch) {
-        box.minimumHeight = dp(48)
+        box.minimumHeight = dp(if (small) 36 else 48)
         box.contentDescription = "Open lokinAi"
         box.setOnClickListener { onPill?.invoke() }
       }
@@ -119,6 +122,7 @@ class Overlays(private val ctx: Context) {
       lp.y = dp(44)
       if (!attach(box, lp)) return
       pillTouch = touch
+      pillSmall = small
       pill = box
       pillFlame = flame
       pillCount = n
@@ -129,7 +133,7 @@ class Overlays(private val ctx: Context) {
     pillCount?.text = count
     pillTag?.text = tag ?: ""
     pillTag?.visibility = if (tag == null) View.GONE else View.VISIBLE
-    pill?.background = rounded(Color.parseColor("#E617140F"), 26, when (hot) { 2 -> RED; 1 -> ORANGE; else -> CREAM })
+    pill?.background = rounded(Color.parseColor("#E617140F"), if (pillSmall) 18 else 26, when (hot) { 2 -> RED; 1 -> ORANGE; else -> CREAM })
     pillCount?.setTextColor(when (hot) { 2 -> RED; 1 -> ORANGE; else -> CREAM })
     // Each new video makes the flame jump: the count is felt, not only read.
     if (pillText.isNotEmpty() && pillText != count) {

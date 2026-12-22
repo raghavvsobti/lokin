@@ -5,12 +5,13 @@ import { empty, useScrollLock } from '@/features/scrolllock/store';
 
 import { act, renderScreen, screen } from '../render';
 
-const mockPhone = { can: true, granted: false, json: '' as string, pushed: [] as unknown[], opened: [] as string[], tests: [] as string[], canTest: true };
+const mockPhone = { can: true, granted: false, json: '' as string, pushed: [] as unknown[], opened: [] as string[], tests: [] as string[], canTest: true, canOff: true };
 jest.mock('@/features/scrolllock/phone', () => {
   const logic = jest.requireActual('@/features/scrolllock/logic');
   return {
     canLock: () => mockPhone.can,
     serviceOn: () => mockPhone.granted,
+    serviceOff: () => { if (mockPhone.canOff) mockPhone.granted = false; return mockPhone.canOff; },
     counts: (day: string) => logic.readCounts(mockPhone.json, day),
     push: (s: unknown) => { mockPhone.pushed.push(s); },
     openAccessibility: async () => { mockPhone.opened.push('accessibility'); },
@@ -194,5 +195,29 @@ describe('SCROLL-Card scroll lock on the Screen time page', () => {
     await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Limit and settings: 30 a day, Strict' })); });
     expect(screen.queryByTestId('scroll-testing')).toBeNull();
     mockPhone.canTest = true;
+  });
+
+  it('SCROLL-Card-15 the access switch turns the permission off in the app, and on through the phone settings', async () => {
+    useScrollLock.setState({ ...empty(), on: true });
+    mockPhone.granted = true;
+    await renderScreen(<ScrollLockCard />);
+    await act(async () => { fireEvent.press(screen.getByText('Accessibility access')); });
+    expect(mockPhone.granted).toBe(false);
+    expect(mockPhone.opened).toEqual([]);
+    expect(screen.getByText(/not counted or capped/)).toBeTruthy();
+    expect(useScrollLock.getState().on).toBe(true);
+    await act(async () => { fireEvent.press(screen.getByText('Accessibility access')); });
+    expect(mockPhone.opened).toEqual(['accessibility']);
+  });
+
+  it('SCROLL-Card-16 when the app cannot turn it off itself, the phone settings open, and the switch stays on', async () => {
+    useScrollLock.setState({ ...empty(), on: false });
+    mockPhone.granted = true;
+    mockPhone.canOff = false;
+    await renderScreen(<ScrollLockCard />);
+    await act(async () => { fireEvent.press(screen.getByText('Accessibility access')); });
+    expect(mockPhone.opened).toEqual(['accessibility']);
+    expect(screen.getByText(/Bank apps can refuse/)).toBeTruthy();
+    mockPhone.canOff = true;
   });
 });

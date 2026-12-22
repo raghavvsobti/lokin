@@ -97,6 +97,7 @@ class ScrollGuardService : AccessibilityService(), SharedPreferences.OnSharedPre
 
   override fun onServiceConnected() {
     super.onServiceConnected()
+    running = this
     overlays = Overlays(this)
     ScrollStore.prefs(this).registerOnSharedPreferenceChangeListener(this)
     reload()
@@ -143,6 +144,7 @@ class ScrollGuardService : AccessibilityService(), SharedPreferences.OnSharedPre
   override fun onInterrupt() {}
 
   override fun onDestroy() {
+    if (running === this) running = null
     try { ScrollStore.prefs(this).unregisterOnSharedPreferenceChangeListener(this) } catch (_: Exception) {}
     flushClock()
     handler.removeCallbacksAndMessages(null)
@@ -506,6 +508,22 @@ class ScrollGuardService : AccessibilityService(), SharedPreferences.OnSharedPre
   }
 
   companion object {
+    /** The service while the system has it running, so lokin's own switch can turn it off. */
+    @Volatile private var running: ScrollGuardService? = null
+
+    /**
+     * Give up the accessibility permission, the same as switching it off in the phone's settings.
+     * Android lets a service do this for itself, but never the reverse. False when it is not running.
+     */
+    fun turnOff(): Boolean {
+      val s = running ?: return false
+      return try {
+        s.handler.post { s.leavePlayer() }
+        s.disableSelf()
+        true
+      } catch (_: Exception) { false }
+    }
+
     private const val CHECK_GAP_MS = 300L
     private const val POLL_MS = 1000L
     private const val GONE_MS = 450L

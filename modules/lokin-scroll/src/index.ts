@@ -9,6 +9,8 @@ type Native = {
   read(): string;
   /** Try-it-out actions: `streak0`, `streakNew`, `today`. Missing in builds from before they were added. */
   test?(action: string): void;
+  /** Gives up the accessibility permission. False when the service was not running. Missing in older builds. */
+  turnOff?(): boolean;
   openAccessibility(): Promise<boolean>;
   openAppInfo(): Promise<boolean>;
 };

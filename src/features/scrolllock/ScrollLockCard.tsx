@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
 
 import { dayKey } from '@/lib/time';
@@ -7,7 +7,7 @@ import { Mascot } from '@/features/flame/Mascot';
 import { Btn, Card, Field, Pills, Seg, Sheet, T, Toggles, Track } from '@/ui';
 
 import { costLine, FEEDS, flameOf, LIMITS, MODES, modeOf, parseLimit, split, standing, streakLine, type Counts } from './logic';
-import { canLock, canTest, counts, openAccessibility, openAppInfo, push, serviceOn, testAction, type TestAction } from './phone';
+import { canLock, canTest, counts, openAccessibility, openAppInfo, push, serviceOff, serviceOn, testAction, type TestAction } from './phone';
 import { useScrollLock } from './store';
 
 const STEPS = [
@@ -43,6 +43,17 @@ export function ScrollLockCard() {
 
   const run = (a: TestAction) => { testAction(a); refresh(); };
 
+  // Off happens at once. On is the phone's to give, so that way opens its Accessibility page.
+  const recheck = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (recheck.current) clearTimeout(recheck.current); }, []);
+  const setAccess = (on: boolean) => {
+    if (on) { if (!s.on) s.setOn(true); void openAccessibility(); return; }
+    if (!serviceOff()) { void openAccessibility(); return; }
+    setGranted(false);
+    // The phone takes a moment to write it down. Then show what it really says.
+    recheck.current = setTimeout(refresh, 1200);
+  };
+
   if (!able) {
     return (
       <Card>
@@ -70,6 +81,15 @@ export function ScrollLockCard() {
 
   return (
     <>
+      {s.on || granted ? (
+        <Toggles rows={[{
+          title: 'Accessibility access',
+          sub: granted
+            ? 'Bank apps can refuse to open while this is on. Turn it off here, then back on after.'
+            : 'Off. Reels and Shorts are not counted or capped. Turning it on opens your phone’s settings: pick lokin Scroll lock.',
+          on: granted, onChange: setAccess,
+        }]} />
+      ) : null}
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1, minWidth: 0 }}>

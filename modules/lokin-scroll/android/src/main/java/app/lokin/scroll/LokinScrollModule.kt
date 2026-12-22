@@ -25,6 +25,9 @@ class LokinScrollModule : Module() {
 
     Function("setConfig") { json: String -> ScrollStore.setConfig(ctx, json) }
 
+    // Off for real: the permission itself goes. True when the service was running to do it.
+    Function("turnOff") { ScrollGuardService.turnOff() }
+
     Function("read") { ScrollStore.readJson(ctx) }
 
     // Try-it-out actions from the settings sheet: streak0, streakNew, today.

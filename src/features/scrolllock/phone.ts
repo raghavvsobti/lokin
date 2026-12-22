@@ -11,6 +11,11 @@ export function serviceOn(): boolean {
   try { return LokinScroll?.isOn() ?? false; } catch { return false; }
 }
 
+/** Give up the accessibility permission from inside lokin. False when this build or phone could not. */
+export function serviceOff(): boolean {
+  try { return LokinScroll?.turnOff?.() ?? false; } catch { return false; }
+}
+
 export async function openAccessibility(): Promise<void> {
   try { await LokinScroll?.openAccessibility(); } catch { /* no such page on this phone */ }
 }

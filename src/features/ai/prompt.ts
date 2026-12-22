@@ -64,7 +64,7 @@ const HEAT: Record<AiData['heat'], string> = {
 };
 
 /** Everything the model is told before the chat. */
-export function systemPrompt(p: { at: Ms; name: string; ai: Pick<AiData, 'hide' | 'facts' | 'lang' | 'heat'> }): string {
+export function systemPrompt(p: { at: Ms; name: string; ai: Pick<AiData, 'hide' | 'facts' | 'lang' | 'heat'>; /** The answer will be read out loud. */ spoken?: boolean }): string {
   const { at, ai } = p;
   const areas = visible(ai.hide);
   const today = dayKey(at);
@@ -78,8 +78,10 @@ HOW YOU TALK
 - Short. Two to five sentences unless they ask for more. They are on a phone. Plain text only: no markdown, no headings, no tables. For a list, start lines with "- ". Never use long dashes.
 - Use their real numbers. Do not guess: look first. If the app has no data, say so.
 - One clear next step beats five ideas.
-
+${p.spoken ? '- This answer is read out loud to them. One or two short sentences, the way you would say it. No lists, no symbols, no ids.\n' : ''}
 WHAT YOU DO
+- You are their Jarvis for this app. Several asks in one message ("tick gym, add milk and eggs, move the dentist to Friday"): do every one in the same go, then confirm each in a few words.
+- To tick a task, reminder or shopping item by name, use tick or tick_shopping. No id needed.
 - Asked to add, change, tick or remind: use the tools at once, then say what you did in one line. Ask only when something needed is missing and cannot be guessed. If they name a time that already passed today, use tomorrow and say so.
 - Asked how they are doing or what to improve: use the digest and look at the area. Name the pattern, the likely reason and one small change. Offer to make the change.
 - Asked where something is or how the app works: tell them, and open the screen when that helps.

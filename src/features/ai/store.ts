@@ -1,7 +1,10 @@
 import { create, type BaseRecord } from '@/lib/record';
 import type { MediaRef } from '@/lib/media';
 import { persisted } from '@/lib/store';
-import type { Ms } from '@/lib/time';
+import { dayKey, type Ms } from '@/lib/time';
+
+import { addSpend, type Spend } from './spend';
+import type { Pace, Tone } from './voice';
 
 export const LANGS = ['Match me', 'Hinglish', 'English'] as const;
 export type Lang = (typeof LANGS)[number];
@@ -30,6 +33,14 @@ export type AiData = {
   checkins: boolean;
   /** Read answers out loud. */
   speak: boolean;
+  /** The voice it reads with: an id from this device, or null for its usual one. */
+  voice: string | null;
+  pace: Pace;
+  tone: Tone;
+  /** After a spoken answer, listen again. */
+  loop: boolean;
+  /** Tokens used, by day and model. */
+  spend: Spend[];
 };
 
 declare module '@/lib/store' {
@@ -41,23 +52,29 @@ declare module '@/lib/store' {
 export const MSG_CAP = 200;
 export const FACT_CAP = 60;
 
-export const empty = (): AiData => ({ msgs: [], facts: [], consent: false, hide: [], lang: 'Match me', heat: 'Straight', provider: null, bubble: true, checkins: true, speak: false });
+export const empty = (): AiData => ({ msgs: [], facts: [], consent: false, hide: [], lang: 'Match me', heat: 'Straight', provider: null, bubble: true, checkins: true, speak: false, voice: null, pace: 'Normal', tone: 'Normal', loop: false, spend: [] });
 /** Sample: one hello from the flame. */
 export const seed = (at: Ms): AiData => ({ ...empty(), msgs: [create<ChatMsg>({ id: 'seed:ai:hello', role: 'ai', text: 'I am your flame. Ask me what needs work today, or tell me something to add.' }, at)] });
 
 type AiActions = {
   push: (m: Pick<ChatMsg, 'role' | 'text'> & Partial<Pick<ChatMsg, 'photos' | 'did' | 'failed'>>) => ChatMsg;
   clearChat: () => void;
+  /** Take lines out of the chat (a failed try, before trying again). */
+  drop: (ids: readonly string[]) => void;
   remember: (fact: string) => boolean;
   forget: (fact: string) => void;
-  setPrefs: (p: Partial<Pick<AiData, 'consent' | 'lang' | 'heat' | 'provider' | 'bubble' | 'checkins' | 'speak'>>) => void;
+  setPrefs: (p: Partial<Pick<AiData, 'consent' | 'lang' | 'heat' | 'provider' | 'bubble' | 'checkins' | 'speak' | 'voice' | 'pace' | 'tone' | 'loop'>>) => void;
+  addSpend: (model: string, tin: number, tout: number) => void;
+  clearSpend: () => void;
   setArea: (area: string, on: boolean) => void;
 };
 
 export const useAi = persisted('ai', {
-  version: 2,
+  version: 3,
   empty,
   seed,
+  // 3 added the voice and the token tally.
+  migrations: { 3: (old) => ({ ...empty(), ...old }) },
   // The chat holds bits of everything, so it stays on this phone.
   sync: 'local',
   media: (d) => d.msgs.flatMap((m) => m.photos ?? []),
@@ -68,6 +85,7 @@ export const useAi = persisted('ai', {
       return row;
     },
     clearChat: () => set({ msgs: [] }),
+    drop: (ids) => set((s) => ({ msgs: s.msgs.filter((m) => !ids.includes(m.id)) })),
     remember: (fact) => {
       const f = fact.trim().slice(0, 300);
       if (!f || get().facts.some((x) => x.toLowerCase() === f.toLowerCase())) return false;
@@ -76,6 +94,8 @@ export const useAi = persisted('ai', {
     },
     forget: (fact) => set((s) => ({ facts: s.facts.filter((x) => x !== fact) })),
     setPrefs: (p) => set(p),
+    addSpend: (model, tin, tout) => set((s) => ({ spend: addSpend(s.spend, dayKey(), model, tin, tout) })),
+    clearSpend: () => set({ spend: [] }),
     setArea: (area, on) => set((s) => ({ hide: on ? s.hide.filter((x) => x !== area) : [...new Set([...s.hide, area])] })),
   }),
 });

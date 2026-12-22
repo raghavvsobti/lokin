@@ -14,6 +14,7 @@ export type ScrollLockActions = {
   setLookup: (lookup: boolean) => void;
   setBumps: (bumps: boolean) => void;
   setDim: (dim: boolean) => void;
+  setAi: (ai: boolean) => void;
   setGifs: (gifs: string[], at: number) => void;
 };
 
@@ -24,7 +25,7 @@ declare module '@/lib/store' {
 }
 
 /** Off until switched on. 30 a day, strict, the count showing, every feed watched, friends' videos and look-ups let through. */
-export const empty = (): ScrollLockData => ({ on: false, limit: 30, counter: true, feeds: Object.fromEntries(FEEDS.map((f) => [f.key, true])), mode: 'strict', shared: true, lookup: true, bumps: true, dim: true, gifs: [], gifsAt: 0 });
+export const empty = (): ScrollLockData => ({ on: false, limit: 30, counter: true, feeds: Object.fromEntries(FEEDS.map((f) => [f.key, true])), mode: 'strict', shared: true, lookup: true, bumps: true, dim: true, ai: true, gifs: [], gifsAt: 0 });
 
 /** Sample data: still off, with a tighter limit to show the setting is yours to pick. */
 export const seed = (): ScrollLockData => ({ ...empty(), limit: 20 });
@@ -34,10 +35,10 @@ export const seed = (): ScrollLockData => ({ ...empty(), limit: 20 });
  * not here, so they keep counting while lokin is closed.
  */
 export const useScrollLock = persisted('scrolllock', {
-  version: 4,
+  version: 5,
   // 3 added the mode and the two ways through. 4 added breathers, the fade and the GIFs.
   // A lock set up before then keeps its settings and gets the new ones at their defaults.
-  migrations: { 3: (old) => ({ ...empty(), ...(old as Partial<ScrollLockData>) }), 4: (old) => ({ ...empty(), ...(old as Partial<ScrollLockData>) }) },
+  migrations: { 3: (old) => ({ ...empty(), ...(old as Partial<ScrollLockData>) }), 4: (old) => ({ ...empty(), ...(old as Partial<ScrollLockData>) }), 5: (old) => ({ ...empty(), ...(old as Partial<ScrollLockData>) }) },
   empty,
   seed,
   sync: 'local',
@@ -51,6 +52,7 @@ export const useScrollLock = persisted('scrolllock', {
     setLookup: (lookup) => set({ lookup }),
     setBumps: (bumps) => set({ bumps }),
     setDim: (dim) => set({ dim }),
+    setAi: (ai) => set({ ai }),
     setGifs: (gifs, at) => set({ gifs, gifsAt: at }),
   }),
 });

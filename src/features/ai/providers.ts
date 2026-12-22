@@ -17,7 +17,7 @@ export type AiMessage =
 export type AiRequest = { system: string; messages: AiMessage[]; tools: AiTool[] };
 export type AiCall = { id: string; name: string; input: Record<string, unknown> };
 /** `raw` goes back as `{ role: 'assistant', raw }` with the tool results. */
-export type AiReply = { text: string; calls: AiCall[]; raw: unknown };
+export type AiReply = { text: string; calls: AiCall[]; raw: unknown; /** Tokens this one answer used. */ usage?: { in: number; out: number } };
 export type AiProvider = { id: ProviderId; model: string; ask: (req: AiRequest, signal?: AbortSignal) => Promise<AiReply> };
 
 /** Why a model did not answer. `status` is its HTTP status, 0 when it could not be reached. */
@@ -81,6 +81,7 @@ const MAX_TOKENS = 8000;
 
 type Json = Record<string, unknown>;
 const obj = (v: unknown): Json => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Json) : {});
+const n = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
 const arr = (v: unknown): Json[] => (Array.isArray(v) ? v.map(obj) : []);
 
 async function call(url: string, headers: Record<string, string>, body?: unknown, signal?: AbortSignal): Promise<Json> {
@@ -134,6 +135,7 @@ function claude(key: string, model: string): AiProvider {
         text: blocks.filter((b) => b.type === 'text').map((b) => String(b.text ?? '')).join('\n').trim(),
         calls: blocks.filter((b) => b.type === 'tool_use').map((b): AiCall => ({ id: String(b.id), name: String(b.name), input: obj(b.input) })),
         raw: out.content ?? [],
+        usage: { in: n(obj(out.usage).input_tokens) + n(obj(out.usage).cache_creation_input_tokens) + n(obj(out.usage).cache_read_input_tokens), out: n(obj(out.usage).output_tokens) },
       };
     },
   };
@@ -170,6 +172,7 @@ function gemini(key: string, model: string): AiProvider {
         }),
         // The whole turn goes back untouched: Gemini refuses a function call that lost its signature.
         raw: { role: 'model', ...content },
+        usage: { in: n(obj(out.usageMetadata).promptTokenCount), out: n(obj(out.usageMetadata).candidatesTokenCount) + n(obj(out.usageMetadata).thoughtsTokenCount) },
       };
     },
   };
@@ -202,6 +205,7 @@ function openai(key: string, model: string, base: string): AiProvider {
           return { id: String(t.id), name: String(f.name), input: obj(input) };
         }),
         raw: msg,
+        usage: { in: n(obj(out.usage).prompt_tokens), out: n(obj(out.usage).completion_tokens) },
       };
     },
   };

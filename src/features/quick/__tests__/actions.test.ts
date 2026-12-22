@@ -20,7 +20,7 @@ describe('quick actions list', () => {
   it('QUICK-01 every id is unique and every id the owner asked for is there', () => {
     const ids = QUICK_ACTIONS.map((a) => a.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids).toEqual(expect.arrayContaining(['note', 'task', 'reminder', 'manifest', 'zen', 'water', 'mood', 'coffee', 'alcohol', 'haircut', 'beard', 'checkin', 'habit', 'search']));
+    expect(ids).toEqual(expect.arrayContaining(['note', 'task', 'reminder', 'manifest', 'zen', 'water', 'mood', 'coffee', 'alcohol', 'haircut', 'beard', 'checkin', 'habit', 'ai', 'search']));
     expect(QUICK_META.map((m) => m.id)).toEqual(ids);
   });
 

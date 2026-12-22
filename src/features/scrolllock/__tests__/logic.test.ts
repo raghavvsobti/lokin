@@ -2,7 +2,7 @@ import { costLine, FEEDS, flameOf, LINES, modeOf, streakLine, parseLimit, readCo
 
 const IG = 'com.instagram.android';
 const YT = 'com.google.android.youtube';
-const settings = (over: object = {}) => ({ on: true, limit: 30, counter: true, feeds: { instagram: true, youtube: true }, mode: 'strict' as const, shared: true, lookup: true, bumps: true, dim: true, gifs: [] as string[], ...over });
+const settings = (over: object = {}) => ({ on: true, limit: 30, counter: true, feeds: { instagram: true, youtube: true }, mode: 'strict' as const, shared: true, lookup: true, bumps: true, dim: true, ai: true, gifs: [] as string[], ...over });
 
 describe('SCROLL scroll lock', () => {
   it('SCROLL-01 the service gets the limit and only the feeds that are switched on, each with its player ids', () => {

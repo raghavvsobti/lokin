@@ -11,8 +11,8 @@ import { keyProblem, pickKey, removeKey, saveKey, setModel, useAiKeys } from './
 import { guess, listModels, MODELS, OPENAI_BASE, PROVIDERS, type KeyInfo, type ModelOption, type ProviderId } from './providers';
 import { useAi } from './store';
 
-/** One model to pick: its name, what it is good for, and a tag. */
-function ModelRow({ m, on, onPress }: { m: ModelOption; on: boolean; onPress: () => void }) {
+/** One choice in a list: its name, a line about it, and a tag. */
+export function ModelRow({ m, on, onPress }: { m: ModelOption; on: boolean; onPress: () => void }) {
   const { c } = useTheme();
   return (
     <Pressable onPress={() => { haptic.tap(); onPress(); }} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={[m.name, m.tag, m.line].filter(Boolean).join('. ')}

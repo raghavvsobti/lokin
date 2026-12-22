@@ -15,10 +15,13 @@ import { addSkill } from '@/features/grow/actions';
 import { addHabit, archiveHabit, tickHabit } from '@/features/habits/actions';
 import { useHabits } from '@/features/habits/store';
 import { useJournal } from '@/features/journal/store';
+import { MODES } from '@/features/habits/types';
 import { addShop } from '@/features/lists/actions';
 import { AISLES, useLists } from '@/features/lists/store';
+import { useMedicine } from '@/features/medicine/store';
 import { useMemories } from '@/features/memories/store';
 import { cityOf } from '@/features/places/cities';
+import { logCoffee } from '@/features/quick/stores';
 import { useReading } from '@/features/reading/store';
 import { parseLimit } from '@/features/scrolllock/logic';
 import { useScrollLock } from '@/features/scrolllock/store';
@@ -26,6 +29,7 @@ import { findPeopleByName, logCall } from '@/features/squad/actions';
 import { useSquad } from '@/features/squad/store';
 import { useSupplies } from '@/features/supplies/store';
 import { addTodo } from '@/features/tasks/actions';
+import { setMode } from '@/features/today/actions';
 import { useTasks } from '@/features/tasks/store';
 import { COLORS, MORE_COLORS, useWardrobe } from '@/features/wardrobe/store';
 import { addWater } from '@/features/water/actions';
@@ -124,6 +128,19 @@ function personBy(name: string) {
   if (hit.length !== 1) throw new Refuse(hit.length ? `Several people match: ${hit.map((p) => p.name).join(', ')}.` : `Nobody called ${name} in Squad.`);
   return hit[0]!;
 }
+/** One record by its id, else by its name: the exact one, else the only one that contains the words. */
+function byName<T extends { id: string }>(rows: readonly T[], i: Json, nameOf: (r: T) => string, what: string): T {
+  const id = text(i, 'id');
+  const byId = id ? rows.find((r) => r.id === id) : undefined;
+  if (byId) return byId;
+  const w = text(i, 'name').toLowerCase();
+  if (!w) throw new Refuse(`Say which ${what}: name is missing.`);
+  const exact = rows.filter((r) => nameOf(r).toLowerCase() === w);
+  const near = exact.length ? exact : rows.filter((r) => nameOf(r).toLowerCase().includes(w));
+  if (near.length === 1) return near[0]!;
+  throw new Refuse(near.length ? `Several match: ${near.slice(0, 8).map(nameOf).join('; ')}. Ask which one.` : `No ${what} called "${text(i, 'name')}".${rows.length ? ` There are: ${rows.slice(0, 12).map(nameOf).join('; ')}.` : ''}`);
+}
+
 /** The record a change or delete names, only in a list that may be edited. */
 function target(i: Json, c: ToolCtx) {
   const area = need(i, 'area');
@@ -154,15 +171,53 @@ const TOOLS: readonly Tool[] = [
     },
   },
   {
-    name: 'finish_task', writes: ['tasks'],
-    description: 'Mark a to-do done, by id.',
-    schema: O({ id: S('Task id from look') }, ['id']),
+    name: 'tick', writes: ['tasks'],
+    description: 'Tick a to-do or a reminder done, by its name or id. `done` false unticks it.',
+    schema: O({ kind: E(['task', 'reminder']), name: S('Its title, or a clear part of it'), id: S('Its id, when you have it'), done: { type: 'boolean', description: 'Default true.' } }, ['kind']),
     run: (i) => {
-      const t = live(useTasks.getState().todos).find((x) => x.id === i.id);
-      if (!t) throw new Refuse('No task with that id.');
-      if (t.doneAt !== null) return { out: 'It was already done.' };
-      useTasks.getState().toggleTodo(t.id);
-      return { out: 'Done.', did: `Finished: ${t.title}` };
+      const want = i.done !== false;
+      const s_ = useTasks.getState();
+      if (text(i, 'kind') === 'reminder') {
+        const r = byName(live(s_.reminders), i, (x) => x.title, 'reminder');
+        if (s_.toggleReminder(r.id) !== want) s_.toggleReminder(r.id);
+        return { out: 'Done.', did: `${want ? 'Ticked' : 'Unticked'}: ${r.title}` };
+      }
+      const t = byName(live(s_.todos).filter((x) => (x.doneAt === null) === want), i, (x) => x.title, want ? 'open task' : 'finished task');
+      s_.toggleTodo(t.id);
+      return { out: 'Done.', did: `${want ? 'Finished' : 'Reopened'}: ${t.title}` };
+    },
+  },
+  {
+    name: 'add_steps', writes: ['tasks'],
+    description: 'Break a to-do into small steps.',
+    schema: O({ name: S('The task title, or part of it'), id: S('Its id, when you have it'), steps: L({ type: 'string' }, 'Steps to add, in order') }, ['steps']),
+    run: (i) => {
+      const t = byName(live(useTasks.getState().todos).filter((x) => x.doneAt === null), i, (x) => x.title, 'open task');
+      const steps = listOf(i.steps).filter((x): x is string => typeof x === 'string' && !!x.trim()).slice(0, 20);
+      if (!steps.length) throw new Refuse('steps is empty.');
+      for (const st of steps) useTasks.getState().addStep(t.id, st.trim().slice(0, 200));
+      return { out: 'Added.', did: `${steps.length} steps on ${t.title}` };
+    },
+  },
+  {
+    name: 'tick_shopping', writes: ['lists'],
+    description: 'Tick things off the shopping list as bought, by name. Send them all in one call.',
+    schema: O({ names: L({ type: 'string' }, 'Things bought'), done: { type: 'boolean', description: 'False puts them back. Default true.' } }, ['names']),
+    run: (i) => {
+      const want = i.done !== false;
+      const hit: string[] = [];
+      const miss: string[] = [];
+      for (const raw of listOf(i.names).slice(0, 60)) {
+        if (typeof raw !== 'string' || !raw.trim()) continue;
+        const w = raw.trim().toLowerCase();
+        const pool = live(useLists.getState().shop).filter((x) => x.done !== want);
+        const item = pool.find((x) => x.name.toLowerCase() === w) ?? pool.find((x) => x.name.toLowerCase().includes(w));
+        if (!item) { miss.push(raw.trim()); continue; }
+        useLists.getState().toggleShop(item.id);
+        hit.push(item.name);
+      }
+      if (!hit.length) throw new Refuse(`None of those are ${want ? 'open on' : 'ticked on'} the list.`);
+      return { out: `Ticked ${hit.length}.${miss.length ? ` Not on the list: ${miss.join(', ')}.` : ''}`, did: `${want ? 'Bought' : 'Back on the list'}: ${hit.join(', ')}` };
     },
   },
   {
@@ -432,6 +487,50 @@ const TOOLS: readonly Tool[] = [
       const name = need(i, 'name', 80);
       addSkill({ name, targetHours: Math.max(1, Math.round(num(i, 'hours') ?? 20)), perWeek: Math.min(7, Math.max(1, Math.round(num(i, 'per_week') ?? 3))), nudge: null });
       return { out: 'Added.', did: `Skill: ${name}` };
+    },
+  },
+  {
+    name: 'log_medicine', writes: ['medicine'],
+    description: 'Log that they took a dose of one of their medicines just now. Only when they say they took it.',
+    schema: O({ medicine: S('Its name in the app') }, ['medicine']),
+    run: (i) => {
+      const m = byName(live(useMedicine.getState().meds), { name: text(i, 'medicine') }, (x) => x.name, 'medicine');
+      if (!useMedicine.getState().logDose(m.id)) throw new Refuse('It could not be logged.');
+      return { out: 'Logged.', did: `Took: ${m.name}` };
+    },
+  },
+  {
+    name: 'log_coffee', writes: ['sips'],
+    description: 'Log one coffee they drank just now.',
+    schema: O({}),
+    run: () => {
+      logCoffee();
+      return { out: 'Logged.', did: 'Coffee logged' };
+    },
+  },
+  {
+    name: 'set_mode', writes: ['today'],
+    description: 'Set the day mode. Sick, Travel, Fasting and Holiday pause the habits that allow it, so streaks hold. Normal ends it.',
+    schema: O({ mode: E(MODES), until: DATE('Last day of the mode. Leave out for tonight.') }, ['mode']),
+    run: (i) => {
+      const mode = MODES.find((m) => m.toLowerCase() === text(i, 'mode').toLowerCase());
+      if (!mode) throw new Refuse(`mode must be one of: ${MODES.join(', ')}.`);
+      const until = text(i, 'until') ? day(i, 'until') : null;
+      if (until && until < dayKey()) throw new Refuse('until is in the past.');
+      setMode(mode, until ? { until } : { end: 'Tonight' });
+      return { out: 'Set.', did: mode === 'Normal' ? 'Back to a normal day' : `${mode} mode${until ? ` until ${until}` : ' for today'}` };
+    },
+  },
+  {
+    name: 'read_pages', writes: ['reading'],
+    description: 'Set the page they are on in a book.',
+    schema: O({ book: S('Title, or part of it'), page: N('The page they reached') }, ['book', 'page']),
+    run: (i) => {
+      const b = byName(live(useReading.getState().books), { name: text(i, 'book') }, (x) => x.title, 'book');
+      const page = Math.round(num(i, 'page') ?? -1);
+      if (page < 0 || page > b.pages) throw new Refuse(`page must be 0 to ${b.pages}.`);
+      useReading.getState().setPage(b.id, page);
+      return { out: 'Saved.', did: `${b.title}: page ${page}` };
     },
   },
   {

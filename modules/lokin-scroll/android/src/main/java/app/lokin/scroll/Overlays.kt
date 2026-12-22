@@ -35,6 +35,9 @@ class Overlays(private val ctx: Context) {
   private var pillCount: TextView? = null
   private var pillTag: TextView? = null
   private var pillText = ""
+  private var pillTouch = false
+  /** What a tap on the flame does. Null lets touches pass through to the video. */
+  var onPill: (() -> Unit)? = null
   private var chip: TextView? = null
   private var chipTouch = false
   private var cover: LinearLayout? = null
@@ -90,6 +93,8 @@ class Overlays(private val ctx: Context) {
    * last stretch, 2 the last one or over.
    */
   fun showPill(look: ScrollStore.Look?, count: String, tag: String?, hot: Int) {
+    val touch = onPill != null
+    if (pill != null && pillTouch != touch) hidePill()
     if (pill == null) {
       val box = LinearLayout(ctx).apply {
         orientation = LinearLayout.HORIZONTAL
@@ -104,10 +109,16 @@ class Overlays(private val ctx: Context) {
       words.addView(t)
       box.addView(flame, LinearLayout.LayoutParams(dp(40), dp(40)))
       box.addView(words)
-      val lp = params(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, false)
+      if (touch) {
+        box.minimumHeight = dp(48)
+        box.contentDescription = "Open lokinAi"
+        box.setOnClickListener { onPill?.invoke() }
+      }
+      val lp = params(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, touch)
       lp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
       lp.y = dp(44)
       if (!attach(box, lp)) return
+      pillTouch = touch
       pill = box
       pillFlame = flame
       pillCount = n

@@ -42,6 +42,7 @@ export const QUICK_META: readonly QuickMeta[] = [
   { id: 'beard', label: 'Log a beard trim', short: 'Beard', icon: 'face', kind: 'log', tone: '#92c7ff', d: RAZOR },
   { id: 'checkin', label: 'Check-in', short: 'Check-in', icon: 'check', kind: 'open', tone: '#ff9a7a' },
   { id: 'habit', label: 'The grind', short: 'Grind', icon: 'today', kind: 'open', tone: '#ff9a7a' },
+  { id: 'ai', label: 'Ask lokinAi', short: 'lokinAi', icon: 'send', kind: 'open', tone: '#ff9a7a', d: '<path d="M12 2.5c.8 3.8 6 6 6 12a6 6 0 01-12 0c0-2.2 1.1-3.4 2.2-4.5 0 1.9 1.2 2.6 1.9 2.6-.7-4.1.4-7.1 1.9-10.1z"/>' },
   { id: 'search', label: 'Search', short: 'Search', icon: 'find', kind: 'open', tone: '#e4dccb' },
 ];
 

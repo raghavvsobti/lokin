@@ -180,6 +180,7 @@ export function ScrollLockCard() {
           { title: 'Ask when I open Shorts', sub: 'Say you are looking something up and that video is free. Swipe through more than two and it counts as scrolling. The ask then stays off until tomorrow.', on: s.lookup, onChange: s.setLookup },
           { title: 'Breathers', sub: 'A few seconds of pause when you come back for more, and every few videos once your flame is low. The scroll stops being automatic.', on: s.bumps, onChange: s.setBumps },
           { title: 'Fade the screen', sub: 'The video gets darker as your flame dies. Less shine, less pull.', on: s.dim, onChange: s.setDim },
+          { title: 'Tap the flame for lokinAi', sub: 'The flame over a Reel becomes a button. One tap and you are out of the feed, talking to lokinAi.', on: s.ai, onChange: s.setAi },
           { title: 'Show the flame and the count while I scroll', sub: 'Your flame and how many you have watched. No total, so there is nothing to spend down.', on: s.counter, onChange: s.setCounter },
           { title: 'Scroll lock', sub: 'Off stops the counting and the limit.', on: s.on, onChange: (v: boolean) => { s.setOn(v); if (!v) setOpen(false); } },
         ]} />

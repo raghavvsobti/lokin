@@ -18,7 +18,11 @@ import { habitReports, insights } from '../patterns';
 import { planCheckins } from '../planner';
 import { systemPrompt } from '../prompt';
 import { AiError, guess, listModels, MODELS, providerOf, PROVIDERS } from '../providers';
+import { addSpend, byModel, money, priceOf, spendLine, tokens, total } from '../spend';
 import { empty, useAi } from '../store';
+import { nameVoices, spoken } from '../voice';
+import { useMedicine } from '@/features/medicine/store';
+import { useToday } from '@/features/today/store';
 import { runTool, toolsFor, writesOf } from '../tools';
 
 const mockAsk = jest.fn();
@@ -161,6 +165,87 @@ describe('AI-Tools what it may do', () => {
       for (const s of writesOf(t.name, {})) expect(registry.has(s)).toBe(true);
     }
     expect(toolsFor([]).length).toBeLessThanOrEqual(60);
+  });
+});
+
+describe('AI-Jarvis ticking and logging by name', () => {
+  it('AI-Jarvis-01 ticks a task by part of its name, and asks when two match', async () => {
+    const { addTodo } = useTasks.getState();
+    addTodo({ title: 'Call the bank' });
+    addTodo({ title: 'Call the dentist' });
+    expect((await run('tick', { kind: 'task', name: 'call' })).out).toMatch(/Several match/);
+    expect((await run('tick', { kind: 'task', name: 'dentist' })).did).toBe('Finished: Call the dentist');
+    expect((await run('tick', { kind: 'task', name: 'dentist' })).out).toMatch(/^Not done/);
+    expect((await run('tick', { kind: 'task', name: 'Dentist', done: false })).did).toBe('Reopened: Call the dentist');
+    await run('add_steps', { name: 'bank', steps: ['Find card', 'Dial'] });
+    expect(useTasks.getState().todos.find((t) => t.title === 'Call the bank')!.steps.map((x) => x.title)).toEqual(['Find card', 'Dial']);
+  });
+
+  it('AI-Jarvis-02 ticks several shopping items in one go and says which were not there', async () => {
+    await run('add_shopping', { items: [{ name: 'Milk' }, { name: 'Brown bread' }] });
+    const r = await run('tick_shopping', { names: ['milk', 'bread', 'ghee'] });
+    expect(r.did).toBe('Bought: Milk, Brown bread');
+    expect(r.out).toContain('ghee');
+    expect(useLists.getState().shop.every((x) => x.done)).toBe(true);
+    expect((await run('tick_shopping', { names: ['milk'] })).out).toMatch(/^Not done/);
+  });
+
+  it('AI-Jarvis-03 sets a day mode, logs a dose that was taken and a coffee', async () => {
+    expect((await run('set_mode', { mode: 'sick' })).did).toBe('Sick mode for today');
+    expect(useToday.getState().mode).toBe('Sick');
+    expect((await run('set_mode', { mode: 'Party' })).out).toMatch(/^Not done/);
+    registry.seedAll(now());
+    const med = useMedicine.getState().meds[0]!;
+    const before = useMedicine.getState().doses.length;
+    expect((await run('log_medicine', { medicine: med.name })).did).toBe(`Took: ${med.name}`);
+    expect(useMedicine.getState().doses).toHaveLength(before + 1);
+    expect((await run('log_coffee', {})).did).toBe('Coffee logged');
+  });
+
+  it('AI-Jarvis-04 a spoken answer is asked to be short, a typed one is not', () => {
+    const p = (spoken_: boolean) => systemPrompt({ at: now(), name: '', ai: empty(), spoken: spoken_ });
+    expect(p(true)).toContain('read out loud');
+    expect(p(false)).not.toContain('read out loud');
+  });
+});
+
+describe('AI-Spend tokens and money', () => {
+  it('AI-Spend-01 every answer is counted, by day and model', async () => {
+    mockApi.mockResolvedValueOnce({ ...reply('', [{ id: 'c', name: 'log_water', input: { ml: 200 } }]), usage: { in: 1000, out: 50 } }).mockResolvedValueOnce({ ...reply('ok'), usage: { in: 1200, out: 20 } });
+    await send('water');
+    expect(useAi.getState().spend).toEqual([{ day: dayKey(), model: 'm', in: 2200, out: 70, calls: 2 }]);
+  });
+
+  it('AI-Spend-02 money uses list prices, and says so when a model has none', () => {
+    const list = addSpend(addSpend([], '2026-12-22', 'claude-sonnet-5-6', 1_000_000, 100_000), '2026-12-21', 'mystery-1', 500, 500);
+    expect(total(list, '2026-12-22')).toMatchObject({ in: 1_000_000, out: 100_000, calls: 1, usd: 3, unpriced: 0 });
+    expect(money(total(list))).toBe('about $3.00, plus a model with no known price');
+    expect(money(total(list, '2026-12-22'))).toBe('about $3.00');
+    expect(spendLine(total([]))).toBe('Nothing yet');
+    expect(money(total(addSpend([], 'd', 'claude-haiku-5-5', 5000, 100)))).toBe('under $0.01');
+    expect(money(total(addSpend([], 'd', 'mystery-1', 5, 5)))).toBe('no price known');
+    expect(byModel(list).map((m) => m.model)).toEqual(['claude-sonnet-5-6', 'mystery-1']);
+    expect([tokens(950), tokens(12_400), tokens(250_000), tokens(1_230_000)]).toEqual(['950', '12.4k', '250k', '1.23M']);
+    expect(priceOf('gemini-3.8-flash')).toEqual({ in: 0.75, out: 3.75 });
+    for (const m of [...MODELS.claude]) expect(priceOf(m.id)).not.toBeNull();
+  });
+
+  it('AI-Spend-03 the tally is not sent to the model and survives a cleared chat', () => {
+    useAi.getState().addSpend('m', 10, 10);
+    useAi.getState().clearChat();
+    expect(useAi.getState().spend).toHaveLength(1);
+    expect(look('ai', { hide: [] })).toMatch(/^No area/);
+  });
+});
+
+describe('AI-Voice reading out loud', () => {
+  it('AI-Voice-01 ticks, bullets, links and emoji are not read', () => {
+    expect(spoken('✓ Done.\n- Milk\n- Eggs 🥚\nSee https://x.y/z **now**')).toBe('Done. Milk. Eggs. See a link now');
+  });
+
+  it('AI-Voice-02 phone voices get names a person can pick, offline first', () => {
+    const named = nameVoices([{ id: 'en-in-x-b-network', lang: 'en-IN', net: true }, { id: 'en-in-x-a-local', lang: 'en-IN', net: false }, { id: 'hi-in-x-a', lang: 'hi-IN', net: false }, { id: 'fr', lang: 'fr-FR', net: false }]);
+    expect(named.map((v) => [v.name, v.id])).toEqual([['Indian English 1', 'en-in-x-a-local'], ['Indian English 2', 'en-in-x-b-network'], ['Hindi', 'hi-in-x-a']]);
   });
 });
 
@@ -309,10 +394,10 @@ describe('AI-Wire what each service is sent', () => {
 
   it('AI-Wire-01 Claude: its own turn goes back untouched, thinking included', async () => {
     const content = [{ type: 'thinking', thinking: 'x', signature: 'sig' }, { type: 'text', text: 'Done.' }, { type: 'tool_use', id: 't1', name: 'add_task', input: { title: 'Milk' } }];
-    answer({ content });
+    answer({ content, usage: { input_tokens: 100, cache_read_input_tokens: 20, output_tokens: 30 } });
     const p = providerOf('claude', { key: 'REAL' });
     const out = await p.ask(ask);
-    expect(out).toEqual({ text: 'Done.', calls: [{ id: 't1', name: 'add_task', input: { title: 'Milk' } }], raw: content });
+    expect(out).toEqual({ text: 'Done.', calls: [{ id: 't1', name: 'add_task', input: { title: 'Milk' } }], raw: content, usage: { in: 120, out: 30 } });
     expect(calls[0]).toMatchObject({ url: 'https://api.anthropic.com/v1/messages', headers: { 'x-api-key': 'REAL' }, body: { model: 'claude-haiku-5-5', system: 'be kind' } });
     await p.ask(back(out.raw, 't1'));
     expect((calls[1]!.body.messages as unknown[]).slice(1)).toEqual([{ role: 'assistant', content }, { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: 'ok' }] }]);
@@ -320,10 +405,10 @@ describe('AI-Wire what each service is sent', () => {
 
   it('AI-Wire-02 Gemini: the thought signature survives, thoughts are hidden, and the key is not in the address', async () => {
     const parts = [{ text: 'hmm', thought: true }, { text: 'Adding.' }, { functionCall: { name: 'add_task', args: { title: 'Milk' } }, thoughtSignature: 'SIG' }];
-    answer({ candidates: [{ content: { role: 'model', parts } }] });
+    answer({ candidates: [{ content: { role: 'model', parts } }], usageMetadata: { promptTokenCount: 50, candidatesTokenCount: 5, thoughtsTokenCount: 7 } });
     const p = providerOf('gemini', { key: 'REAL' });
     const out = await p.ask(ask);
-    expect(out).toMatchObject({ text: 'Adding.', calls: [{ id: 'local-2', name: 'add_task' }] });
+    expect(out).toMatchObject({ text: 'Adding.', calls: [{ id: 'local-2', name: 'add_task' }], usage: { in: 50, out: 12 } });
     expect(calls[0]!.url).not.toContain('REAL');
     await p.ask(back(out.raw, 'local-2'));
     expect((calls[1]!.body.contents as unknown[]).slice(1)).toEqual([{ role: 'model', parts }, { role: 'user', parts: [{ functionResponse: { name: 'add_task', response: { result: 'ok' } } }] }]);
@@ -332,7 +417,7 @@ describe('AI-Wire what each service is sent', () => {
   it('AI-Wire-03 another service: its address and model, and broken arguments become an empty input', async () => {
     const message = { role: 'assistant', content: null, tool_calls: [{ id: 'c1', type: 'function', function: { name: 'add_task', arguments: '{bad' } }] };
     answer({ choices: [{ message }] });
-    expect(await providerOf('openai', { key: 'REAL', model: 'm', base: 'https://home.test/v1/' }).ask(ask)).toEqual({ text: '', calls: [{ id: 'c1', name: 'add_task', input: {} }], raw: message });
+    expect(await providerOf('openai', { key: 'REAL', model: 'm', base: 'https://home.test/v1/' }).ask(ask)).toEqual({ text: '', calls: [{ id: 'c1', name: 'add_task', input: {} }], raw: message, usage: { in: 0, out: 0 } });
     expect(calls[0]).toMatchObject({ url: 'https://home.test/v1/chat/completions', body: { model: 'm' } });
   });
 

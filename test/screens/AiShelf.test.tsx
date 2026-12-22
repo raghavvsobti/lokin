@@ -79,6 +79,21 @@ describe('AI-Model picking a model', () => {
   });
 });
 
+describe('AI-Settings the new pages', () => {
+  it('AI-Settings-01 tokens and cost show on the menu and on their own page', async () => {
+    useAi.setState({ consent: true });
+    useAi.getState().addSpend('claude-sonnet-5-6', 1_000_000, 100_000);
+    await renderScreen(<Ai />);
+    await press(screen.getByLabelText('lokinAi settings'));
+    expect(screen.getByText('Today: 1.10M tokens, about $3.00')).toBeTruthy();
+    await press(screen.getByText('Tokens and cost'));
+    expect(screen.getByLabelText('All time: 1.10M tokens, about $3.00')).toBeTruthy();
+    expect(screen.getAllByText('Sonnet 5.6').length).toBeGreaterThan(0);
+    await press(screen.getByText('Reset the count'));
+    expect(useAi.getState().spend).toEqual([]);
+  });
+});
+
 describe('SHELF-Screen the decks', () => {
   it('SHELF-Screen-01 the shelf lists the decks', async () => {
     await renderScreen(<Decks />);

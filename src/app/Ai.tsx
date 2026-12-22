@@ -10,7 +10,7 @@ import { loadKeys, useAiKeys } from '@/features/ai/keys';
 import { insights } from '@/features/ai/patterns';
 import { PrefsSheet } from '@/features/ai/PrefsSheet';
 import { useAi, type ChatMsg } from '@/features/ai/store';
-import { canListen, canSpeak, hush, listen, speak } from '@/features/ai/voice';
+import { canListen, canSpeak, hush, listen, speak, useVoice } from '@/features/ai/voice';
 import { Mascot } from '@/features/flame/Mascot';
 import { haptic } from '@/lib/haptics';
 import { pickPhotos, takePhoto, uriOf, type MediaRef } from '@/lib/media';
@@ -18,7 +18,7 @@ import { live } from '@/lib/record';
 import { useStat } from '@/lib/stats';
 import { useNow } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
-import { Btn, Card, Field, Group, Header, IconBtn, MediaStrip, Screen, Sheet, T, toast } from '@/ui';
+import { Btn, Card, Field, Group, Header, Icon, IconBtn, MediaStrip, Screen, Sheet, T, toast } from '@/ui';
 
 /** Artboard: design/screens/Ai.dc.html. Talk to lokinAi. */
 
@@ -29,9 +29,15 @@ const STARTERS = [
   { label: 'Roast my habits', ask: 'Roast my habits using my real numbers. Then help me.' },
   { label: 'Night debrief', ask: 'Do a night debrief with me. Ask me three short questions about today, one at a time, then save my mood and a journal line.' },
 ] as const;
+/** Sent when the flame over a Reel was tapped. The count comes from the link, so only its digits are used. */
+const fromReels = (n: number) => `I was scrolling Reels${n > 0 ? `, ${n} today so far` : ''}, and tapped you to get out. Pull me out: what should I do right now instead? One thing.`;
+const SPEAKER = '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z"/>';
+const WAVES = '<path d="M15.5 9a4.2 4.2 0 010 6M18 6.5a8 8 0 010 11"/>';
+const MUTE = '<path d="M16 9.5l5 5M21 9.5l-5 5"/>';
+const STOP = '<rect x="6.5" y="6.5" width="11" height="11" rx="2.5"/>';
 const CHECKIN = 'Check in on me. What still needs doing today, and what should I do first?';
 
-function Bubble({ m, last, canUndo }: { m: ChatMsg; last: boolean; canUndo: boolean }) {
+function Bubble({ m, last, canUndo, reading, onRead, onRetry }: { m: ChatMsg; last: boolean; canUndo: boolean; reading: boolean; onRead?: () => void; onRetry?: () => void }) {
   const { c } = useTheme();
   const mine = m.role === 'user';
   return (
@@ -52,13 +58,28 @@ function Bubble({ m, last, canUndo }: { m: ChatMsg; last: boolean; canUndo: bool
           ) : null}
         </View>
       ) : null}
+      {!mine && (onRead || onRetry) ? (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {onRetry ? (
+            <Pressable onPress={onRetry} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: c.fill, borderWidth: 1.5, borderColor: c.line, justifyContent: 'center' }}>
+              <T size={15} w={600}>Try again</T>
+            </Pressable>
+          ) : null}
+          {onRead && m.text ? (
+            <Pressable onPress={onRead} accessibilityRole="button" accessibilityLabel={reading ? 'Stop reading' : 'Read this out loud'} style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: reading ? c.ink : c.fill, borderWidth: 1.5, borderColor: reading ? c.ink : c.line, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Icon d={reading ? STOP : SPEAKER + WAVES} size={18} color={reading ? c.onink : c.ink} />
+              <T size={15} w={600} color={reading ? c.onink : 'ink'}>{reading ? 'Stop' : 'Read'}</T>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
 }
 
 export default function Ai() {
   const { c } = useTheme();
-  const { ask, checkin } = useLocalSearchParams<{ ask?: string; checkin?: string }>();
+  const { ask, checkin, talk, from, n: countParam } = useLocalSearchParams<{ ask?: string; checkin?: string; talk?: string; from?: string; n?: string }>();
   const at = useNow(60_000);
   const ai = useAi();
   const { busy, doing, ask: question, undo } = useAiLive();
@@ -71,28 +92,56 @@ export default function Ai() {
   const [adding, setAdding] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
   const greeted = useRef(false);
+  const speaking = useVoice((x) => x.speaking);
+  const readingId = useVoice((x) => x.msgId);
+  /** True while a spoken back-and-forth is running: after each answer is read, it listens again. */
+  const loop = useRef(false);
+  const wasSpeaking = useRef(false);
   const msgs = useMemo(() => live(ai.msgs), [ai.msgs]);
   const notes = useMemo(() => insights(at, ai.hide).slice(0, 3), [at, ai.hide]);
   const hi = ai.lang === 'Hinglish';
   const hasKey = Object.keys(keys).length > 0;
   const canTalk = ai.consent && hasKey;
 
-  useEffect(() => { void loadKeys(); return () => hush(); }, []);
+  useEffect(() => { void loadKeys(); return () => { loop.current = false; hush(); }; }, []);
 
-  const say = useCallback(async (words: string, pics: MediaRef[] = []) => {
+  /** Send, then read the answer out when reading is on or the person spoke. */
+  const say = useCallback(async (words: string, pics: MediaRef[] = [], byVoice = false) => {
     hush();
-    await send(words, pics);
+    const aloud = canSpeak() && (byVoice || useAi.getState().speak);
+    await send(words, pics, { spoken: aloud });
     const s = useAi.getState();
     const answer = s.msgs[s.msgs.length - 1];
-    if (s.speak && answer?.role === 'ai') speak(answer.text, s.lang);
+    if (answer?.role !== 'ai' || answer.failed) { loop.current = false; return; }
+    if (aloud) speak(answer.text, s, answer.id);
   }, []);
 
-  // Opened from a check-in ping: start with today, once.
+  const dictate = useCallback(async () => {
+    haptic.tap();
+    hush();
+    const heard = await listen(useAi.getState().lang);
+    if (!heard) { loop.current = false; return; }
+    loop.current = useAi.getState().loop && canSpeak();
+    await say(heard, [], true);
+  }, [say]);
+
+  /** Stop everything that makes sound or waits for it. */
+  const quiet = () => { loop.current = false; hush(); };
+
+  // Keep talking: when the answer has been read to the end, listen again.
   useEffect(() => {
-    if (!checkin || greeted.current || !canTalk || useAiLive.getState().busy) return;
-    greeted.current = true;
-    void say(CHECKIN);
-  }, [checkin, canTalk, say]);
+    const ended = wasSpeaking.current && !speaking;
+    wasSpeaking.current = speaking;
+    if (ended && loop.current && !useAiLive.getState().busy) void dictate();
+  }, [speaking, dictate]);
+
+  // Opened by a ping, the flame over a Reel, or a quick way in: start once, with words lokin wrote.
+  useEffect(() => {
+    if (greeted.current || !canTalk || useAiLive.getState().busy) return;
+    if (checkin) { greeted.current = true; void say(CHECKIN); }
+    else if (from === 'reels') { greeted.current = true; void say(fromReels(Math.min(9999, Math.max(0, Math.floor(Number(countParam)) || 0)))); }
+    else if (talk === '1' && canListen()) { greeted.current = true; void dictate(); }
+  }, [checkin, from, countParam, talk, canTalk, say, dictate]);
 
   const submit = () => {
     if (!text.trim() && !photos.length) return;
@@ -101,6 +150,7 @@ export default function Ai() {
     const pics = photos;
     setText('');
     setPhotos([]);
+    loop.current = false;
     void say(words, pics);
   };
   const addPhotos = async (camera: boolean) => {
@@ -111,15 +161,14 @@ export default function Ai() {
       setPhotos((p) => [...p, ...got].slice(0, MAX_PHOTOS));
     } else if (r.reason !== 'cancelled') toast('That photo could not be opened.');
   };
-  const dictate = async () => {
-    haptic.tap();
-    hush();
-    const heard = await listen(ai.lang);
-    if (heard) void say(heard);
-  };
-
   const composer = (
     <View style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 12, gap: 8 }}>
+      {speaking ? (
+        <Pressable testID="stop-reading" onPress={quiet} accessibilityRole="button" accessibilityLabel="Stop reading" style={{ minHeight: 48, borderRadius: 24, backgroundColor: c.ink, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <Icon d={STOP} size={20} color={c.onink} />
+          <T w={700} color={c.onink}>Stop reading</T>
+        </Pressable>
+      ) : null}
       {photos.length ? (
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
           {photos.map((p, i) => (
@@ -135,7 +184,7 @@ export default function Ai() {
         <View style={{ flex: 1, minHeight: 48, maxHeight: 160, borderRadius: 24, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.card, paddingHorizontal: 16, justifyContent: 'center' }}>
           <Field value={text} onChangeText={setText} placeholder="Tell it or ask it" accessibilityLabel="Message to lokinAi" multiline style={{ maxHeight: 150, paddingVertical: 11 }} />
         </View>
-        {busy ? <Btn label="Stop" kind="s" onPress={stop} style={{ minHeight: 48, paddingHorizontal: 16 }} />
+        {busy ? <Btn label="Stop" kind="s" onPress={() => { loop.current = false; stop(); }} style={{ minHeight: 48, paddingHorizontal: 16 }} />
           : text.trim() || photos.length || !canListen() ? <Btn label="Send" onPress={submit} disabled={!canTalk || (!text.trim() && !photos.length)} style={{ minHeight: 48, paddingHorizontal: 18 }} />
             : <Btn label="Talk" onPress={() => { void dictate(); }} disabled={!canTalk} bg={HERO.pop} color="#17140f" style={{ minHeight: 48, paddingHorizontal: 18 }} />}
       </View>
@@ -143,7 +192,18 @@ export default function Ai() {
   );
 
   return (
-    <Screen scroll={false} header={<Header title="lokinAi" sub={ai.heat === 'Roast me' ? 'Your flame. It has opinions.' : 'Your flame. It knows your day.'} back={{ label: 'Back', to: 'Main' }} right={<IconBtn icon="gear" label="lokinAi settings" onPress={() => setPrefs(true)} />} />}
+    <Screen scroll={false} header={<Header title="lokinAi" sub={ai.heat === 'Roast me' ? 'Your flame. It has opinions.' : 'Your flame. It knows your day.'} back={{ label: 'Back', to: 'Main' }} right={(
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {canSpeak() && ai.consent ? (
+          <Pressable onPress={() => { haptic.tap(); if (speaking) { quiet(); return; } const on = !ai.speak; ai.setPrefs({ speak: on }); toast(on ? 'Answers are read out loud.' : 'Reading is off.'); }}
+            accessibilityRole="switch" accessibilityState={{ checked: ai.speak }} accessibilityLabel={speaking ? 'Stop reading' : 'Read answers out loud'}
+            style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: speaking || ai.speak ? c.ink : c.fill, borderWidth: 1.5, borderColor: speaking || ai.speak ? c.ink : c.line, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon d={speaking ? STOP : SPEAKER + (ai.speak ? WAVES : MUTE)} size={22} color={speaking || ai.speak ? c.onink : c.ink} />
+          </Pressable>
+        ) : null}
+        <IconBtn icon="gear" label="lokinAi settings" onPress={() => setPrefs(true)} />
+      </View>
+    )} />}
       style={{ paddingHorizontal: 0, paddingBottom: 0 }} footer={ai.consent ? composer : undefined}>
       <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12, gap: 12 }} keyboardShouldPersistTaps="handled"
         onContentSizeChange={() => { if (msgs.length > 1 || busy) scroll.current?.scrollToEnd({ animated: false }); }}>
@@ -176,7 +236,15 @@ export default function Ai() {
           </View>
         ) : null}
 
-        {msgs.map((m, i) => <Bubble key={m.id} m={m} last={i === msgs.length - 1} canUndo={undo?.msgId === m.id} />)}
+        {msgs.map((m, i) => {
+          const last = i === msgs.length - 1;
+          const before = msgs[i - 1];
+          return (
+            <Bubble key={m.id} m={m} last={last} canUndo={undo?.msgId === m.id} reading={speaking && readingId === m.id}
+              onRead={m.role === 'ai' && canSpeak() && !m.failed && (last || readingId === m.id) && !busy ? () => { if (speaking && readingId === m.id) quiet(); else { loop.current = false; speak(m.text, ai, m.id); } } : undefined}
+              onRetry={last && m.failed && !busy && canTalk && before?.role === 'user' ? () => { ai.drop([m.id, before.id]); void say(before.text, before.photos ?? []); } : undefined} />
+          );
+        })}
 
         {canTalk && !busy && msgs.length < 2 ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -202,9 +270,6 @@ export default function Ai() {
               <Btn label="Yes" onPress={() => question.answer(true)} style={{ flex: 1 }} />
             </View>
           </Card>
-        ) : null}
-        {!busy && canSpeak() && msgs.length > 1 && msgs[msgs.length - 1]!.role === 'ai' ? (
-          <View style={{ alignSelf: 'flex-start' }}><Btn kind="s" label="Read it to me" onPress={() => speak(msgs[msgs.length - 1]!.text, ai.lang)} style={{ minHeight: 44 }} /></View>
         ) : null}
       </ScrollView>
 

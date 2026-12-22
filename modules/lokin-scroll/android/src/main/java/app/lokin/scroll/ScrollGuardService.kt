@@ -2,7 +2,9 @@ package app.lokin.scroll
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.Intent
 import android.content.SharedPreferences
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -126,6 +128,7 @@ class ScrollGuardService : AccessibilityService(), SharedPreferences.OnSharedPre
     info.flags = AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
     info.notificationTimeout = 80
     // Off, or nothing picked: listen to lokin alone, which is to say to nothing.
+    overlays?.onPill = if (cfg.ai) ({ openAi() }) else null
     info.packageNames = if (cfg.on && cfg.apps.isNotEmpty()) cfg.apps.map { it.pkg }.toTypedArray() else arrayOf(packageName)
     serviceInfo = info
     if (!cfg.on) leavePlayer() else if (inPlayer != null) render()
@@ -482,10 +485,20 @@ class ScrollGuardService : AccessibilityService(), SharedPreferences.OnSharedPre
         }
       }
     }
+    if (cfg.ai) actions.add(Overlays.Action("Talk to lokinAi", false, true) { openAi() })
     if (app.ask && cfg.lookup && cfg.mode != ScrollStore.STRICT && !ScrollStore.trapped(this)) {
       actions.add(Overlays.Action("I’m looking something up", false, true) { startLookup(app) })
     }
     overlays?.showCover(coverKey, cfg.looks["asleep"], coverGif, wallTitle, sub, actions)
+  }
+
+  /** Out of the feed and into the chat: lokinAi opens knowing they came from here. */
+  private fun openAi() {
+    try {
+      startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("lokin://Ai?from=reels&n=${ScrollStore.total(this)}")).setPackage(packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: Exception) {
+      // lokin cannot open right now. The feed stays as it was.
+    }
   }
 
   /** Easy's three more, or medium's one more. The video on screen is the first of them. The streak pays for it. */

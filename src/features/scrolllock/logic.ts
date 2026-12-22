@@ -48,6 +48,8 @@ export type LockSettings = {
   bumps: boolean;
   /** The screen fades as the flame dies. */
   dim: boolean;
+  /** A tap on the flame over a Reel opens lokinAi. */
+  ai: boolean;
   /** Funny GIFs saved on this phone for the covers. File paths, no `file://`. */
   gifs: string[];
 };
@@ -105,7 +107,7 @@ export function parseLimit(text: string): number | null {
 export type ServiceShape = { d: string; fill?: string; stroke?: string; sw?: number };
 export type ServiceLook = { k: number; disc: string; shapes: ServiceShape[] };
 export type ServiceConfig = {
-  on: boolean; limit: number; mode: Mode; counter: boolean; shared: boolean; lookup: boolean; bumps: boolean; dim: boolean;
+  on: boolean; limit: number; mode: Mode; counter: boolean; shared: boolean; lookup: boolean; bumps: boolean; dim: boolean; ai: boolean;
   lines: Record<string, string[]>;
   gifs: string[];
   apps: { pkg: string; name: string; ids: string[]; shared: string[]; ask: boolean }[];
@@ -128,7 +130,7 @@ export function serviceConfig(s: LockSettings): ServiceConfig {
   const mode: Mode = s.mode === 'medium' || s.mode === 'easy' ? s.mode : 'strict';
   return {
     on: s.on && apps.length > 0, limit: Math.max(LIMIT_MIN, Math.min(LIMIT_MAX, Math.round(s.limit))), mode,
-    counter: s.counter, shared: s.shared !== false, lookup: s.lookup !== false, bumps: s.bumps !== false, dim: s.dim !== false,
+    counter: s.counter, shared: s.shared !== false, lookup: s.lookup !== false, bumps: s.bumps !== false, dim: s.dim !== false, ai: s.ai !== false,
     lines: Object.fromEntries(Object.entries(LINES).map(([k, v]) => [k, [...v]])),
     gifs: Array.isArray(s.gifs) ? s.gifs.filter((g) => typeof g === 'string' && g.startsWith('/')) : [],
     apps, looks: serviceLooks(),

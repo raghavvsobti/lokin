@@ -171,6 +171,16 @@ describe('SCROLL-Card scroll lock on the Screen time page', () => {
     expect(useScrollLock.getState().dim).toBe(false);
   });
 
+  it('SCROLL-Card-17 the flame over a Reel can open lokinAi, and that can be switched off', async () => {
+    useScrollLock.setState({ ...empty(), on: true });
+    mockPhone.granted = true;
+    expect(empty().ai).toBe(true);
+    await renderScreen(<ScrollLockCard />);
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Limit and settings: 30 a day, Strict' })); });
+    await act(async () => { fireEvent.press(screen.getByText('Tap the flame for lokinAi')); });
+    expect(useScrollLock.getState().ai).toBe(false);
+  });
+
   it('SCROLL-Card-13 the testing buttons set the streak to 0, start a new one and reset today', async () => {
     useScrollLock.setState({ ...empty(), on: true });
     mockPhone.granted = true;

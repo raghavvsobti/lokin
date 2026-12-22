@@ -57,6 +57,8 @@ object ScrollStore {
     val bumps: Boolean,
     /** The screen fades as the flame dies. */
     val dim: Boolean,
+    /** A tap on the flame opens lokinAi. */
+    val ai: Boolean,
     val apps: List<App>, val looks: Map<String, Look>,
     /** What the covers say, by moment: wall, bump, enter, trap. Written in lokin's screen code, so the words can change without a new build. */
     val lines: Map<String, List<String>>,
@@ -64,7 +66,7 @@ object ScrollStore {
     val gifs: List<String>,
   )
 
-  val OFF = Config(false, 0, STRICT, true, false, false, false, false, emptyList(), emptyMap(), emptyMap(), emptyList())
+  val OFF = Config(false, 0, STRICT, true, false, false, false, false, false, emptyList(), emptyMap(), emptyMap(), emptyList())
 
   fun prefs(ctx: Context): SharedPreferences = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -115,7 +117,7 @@ object ScrollStore {
       val mode = o.optString("mode", STRICT).let { if (it == MEDIUM || it == EASY) it else STRICT }
       Config(
         o.optBoolean("on", false), maxOf(0, o.optInt("limit", 0)), mode, o.optBoolean("counter", true),
-        o.optBoolean("shared", false), o.optBoolean("lookup", false), o.optBoolean("bumps", false), o.optBoolean("dim", false),
+        o.optBoolean("shared", false), o.optBoolean("lookup", false), o.optBoolean("bumps", false), o.optBoolean("dim", false), o.optBoolean("ai", false),
         apps, looks(o.optJSONObject("looks")), lines(o.optJSONObject("lines")), strings(o.optJSONArray("gifs")),
       )
     } catch (_: Exception) {

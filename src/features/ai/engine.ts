@@ -37,7 +37,7 @@ export const useAiLive = create<Live>(() => ({ busy: false, doing: '', ask: null
 let turn = 0;
 let line_: AbortController | null = null;
 
-const DOING: Record<string, string> = { look: 'Looking', open_screen: 'Opening it', remember: 'Remembering' };
+const DOING: Record<string, string> = { tick: 'Ticking it', tick_shopping: 'Ticking it', look: 'Looking', open_screen: 'Opening it', remember: 'Remembering' };
 
 /** What went wrong, in words for a person. */
 export const sayError = (e: unknown): string => sayKeyError(e, activeKey()?.name ?? 'The model');
@@ -101,7 +101,7 @@ export function stop(): void {
 }
 
 /** Send one message and see it through. */
-export async function send(text: string, photos: readonly MediaRef[] = []): Promise<void> {
+export async function send(text: string, photos: readonly MediaRef[] = [], opts: { spoken?: boolean } = {}): Promise<void> {
   if (useAiLive.getState().busy || (!text.trim() && !photos.length)) return;
   const mine = ++turn;
   const current = () => mine === turn;
@@ -129,7 +129,9 @@ export async function send(text: string, photos: readonly MediaRef[] = []): Prom
     for (let step = 0; step < STEPS; step++) {
       // Read fresh each step: an area may have been switched off, and the digest moves with each change.
       const s = useAi.getState();
-      const reply = await model.ask({ system: systemPrompt({ at: now(), name: useSettings.getState().name, ai: s }), messages: wire, tools: toolsFor(s.hide) }, line.signal);
+      const reply = await model.ask({ system: systemPrompt({ at: now(), name: useSettings.getState().name, ai: s, spoken: opts.spoken }), messages: wire, tools: toolsFor(s.hide) }, line.signal);
+      // Counted even when the person pressed Stop: the service charged for it.
+      if (reply.usage) useAi.getState().addSpend(model.model, reply.usage.in, reply.usage.out);
       if (!current()) break;
       if (reply.text) said = reply.text;
       if (!reply.calls.length) break;

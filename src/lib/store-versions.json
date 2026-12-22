@@ -1,6 +1,6 @@
 {
   "account": 2,
-  "ai": 2,
+  "ai": 3,
   "alarms": 3,
   "auth": 2,
   "boost": 2,
@@ -52,5 +52,5 @@
   "words": 3,
   "zen": 2,
   "usage": 2,
-  "scrolllock": 4
+  "scrolllock": 5
 }

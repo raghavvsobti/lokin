@@ -560,9 +560,9 @@ function FabSlot({ bottom, children }: { bottom: number; children: ReactNode }) 
 export function Screen({ header, children, gap = 16, tab, scroll = true, bg, style, footer }: { header?: ReactNode; children: ReactNode; gap?: number; tab?: TabKey; scroll?: boolean; bg?: string; style?: StyleProp<ViewStyle>; footer?: ReactNode }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
-  // Tab pages carry one floating button (lokinAi), above the dock. The body ends lower so it never covers the last row.
+  // Every page with the dock carries one floating button (lokinAi), above it. A page with its own bottom bar does not. The body ends lower so it never covers the last row.
   const root = isValidElement(header) && header.type === TabHeader;
-  const Fab = root ? rootFab() : null;
+  const Fab = tab && !footer ? rootFab() : null;
   const pad = { paddingTop: 4, paddingHorizontal: 16, paddingBottom: (tab ? (Fab ? 180 : 112) : 12) + insets.bottom, gap };
   const y = useSharedValue(0);
   const pull = useSharedValue(0);

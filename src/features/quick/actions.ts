@@ -33,6 +33,7 @@ const RUN: Record<string, () => QuickResult> = {
   beard: () => logged(logSalon('Beard trim'), 'Salon'),
   checkin: () => open('CheckIn'),
   habit: () => open('Routine'),
+  ai: () => open('Ai', { talk: '1' }),
   search: () => open('Search'),
 };
 

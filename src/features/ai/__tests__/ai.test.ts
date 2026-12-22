@@ -17,7 +17,7 @@ import { __resetKeys, keyProblem, loadKeys, pickKey, removeKey, saveKey, useAiKe
 import { habitReports, insights } from '../patterns';
 import { planCheckins } from '../planner';
 import { systemPrompt } from '../prompt';
-import { AiError, guess, providerOf } from '../providers';
+import { AiError, guess, listModels, MODELS, providerOf, PROVIDERS } from '../providers';
 import { empty, useAi } from '../store';
 import { runTool, toolsFor, writesOf } from '../tools';
 
@@ -302,7 +302,7 @@ describe('AI-Wire what each service is sent', () => {
   const old = globalThis.fetch;
   const answer = (out: unknown, status = 200) => {
     calls.length = 0;
-    globalThis.fetch = (async (url: string, init: { headers: Record<string, string>; body: string }) => { calls.push({ url, headers: init.headers, body: JSON.parse(init.body) }); return { ok: status < 400, status, json: async () => out }; }) as never;
+    globalThis.fetch = (async (url: string, init: { headers: Record<string, string>; body: string }) => { calls.push({ url, headers: init.headers, body: init.body ? JSON.parse(init.body) : {} }); return { ok: status < 400, status, json: async () => out }; }) as never;
   };
   afterEach(() => { globalThis.fetch = old; });
   const back = (raw: unknown, id: string) => ({ ...ask, messages: [...ask.messages, { role: 'assistant' as const, raw }, { role: 'tool' as const, results: [{ id, name: 'add_task', output: 'ok' }] }] });
@@ -334,6 +334,13 @@ describe('AI-Wire what each service is sent', () => {
     answer({ choices: [{ message }] });
     expect(await providerOf('openai', { key: 'REAL', model: 'm', base: 'https://home.test/v1/' }).ask(ask)).toEqual({ text: '', calls: [{ id: 'c1', name: 'add_task', input: {} }], raw: message });
     expect(calls[0]).toMatchObject({ url: 'https://home.test/v1/chat/completions', body: { model: 'm' } });
+  });
+
+  it('AI-Wire-05 the model lists keep chat models only, and the usual model is one of the choices', async () => {
+    answer({ models: [{ name: 'models/gemini-9-flash', displayName: 'Gemini 9 Flash', supportedGenerationMethods: ['generateContent'] }, { name: 'models/gemini-9-flash-image', supportedGenerationMethods: ['generateContent'] }, { name: 'models/gemini-9-vec', supportedGenerationMethods: ['embedContent'] }] });
+    expect(await listModels('gemini', { key: 'REAL' })).toEqual([{ id: 'gemini-9-flash', name: 'Gemini 9 Flash' }]);
+    expect(calls[0]!.url).not.toContain('REAL');
+    for (const p of PROVIDERS.filter((x) => x.model)) expect(MODELS[p.id].map((m) => m.id)).toContain(p.model);
   });
 
   it('AI-Wire-04 a refusal carries its status and reason', async () => {

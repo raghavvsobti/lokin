@@ -1,5 +1,5 @@
 import { useLockCover } from '@/lib/lock';
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -33,6 +33,12 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   const { c } = useTheme();
   const reduce = useReducedMotion();
   const { height } = useWindowDimensions();
+  // The body gets what the frame really has left, measured. Percentages and flex shrink do not hold
+  // through the card on Android, and a long sheet ran under the navigation bar.
+  const [frame, setFrame] = useState(height);
+  const [head, setHead] = useState(57);
+  const padV = wide && !classic ? 16 : 12;
+  const bodyMax = Math.max(120, frame - insets.top - insets.bottom - 24 - head - padV * 2 - 8 - 8);
   const y = useSharedValue(reduce ? 0 : height);
   const fade = useSharedValue(0);
   const leaving = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -94,18 +100,18 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     <Modal visible={open && !lockCover} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <KeyboardAvoidingView behavior={keyboardBehavior()} style={{ flex: 1 }}>
         <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.4)' }, scrim]} />
-        <Pressable onPress={onClose} accessibilityLabel="Close" style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end', padding: 12, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }}>
+        <Pressable testID="sheet-frame" onLayout={(e) => setFrame(e.nativeEvent.layout.height)} onPress={onClose} accessibilityLabel="Close" style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end', padding: 12, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }}>
           <Animated.View style={[{ width: '100%', maxWidth: wide && !classic ? 560 : 480, maxHeight: '100%', alignSelf: 'center' }, lift]}>
             <Pressable onPress={() => undefined} accessible={false} style={{ width: '100%', flexShrink: 1 }}>
-              <Card shell padH={wide && !classic ? 28 : 20} padV={wide && !classic ? 16 : 12} style={{ gap: 8, flexShrink: 1 }}>
-                <View {...pan.panHandlers} style={{ gap: 8 }}>
+              <Card shell padH={wide && !classic ? 28 : 20} padV={padV} style={{ gap: 8, flexShrink: 1 }}>
+                <View {...pan.panHandlers} onLayout={(e) => setHead(e.nativeEvent.layout.height)} style={{ gap: 8 }}>
                   <View testID="sheet-handle" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ minHeight: 24, alignItems: 'center', justifyContent: 'center' }}>
                     <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: c.line }} />
                   </View>
                   <T size={20} lh={25} w={600} title accessibilityRole="header">{title}</T>
                 </View>
                 <View testID="sheet-body-pan" {...bodyPan.panHandlers} style={{ flexShrink: 1 }}>
-                  <ScrollView testID="sheet-body" scrollEventThrottle={16} onScroll={(e) => { top.current = e.nativeEvent.contentOffset.y <= 0; }} style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: 16, paddingTop: 8, paddingBottom: 8 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+                  <ScrollView testID="sheet-body" scrollEventThrottle={16} onScroll={(e) => { top.current = e.nativeEvent.contentOffset.y <= 0; }} style={{ flexGrow: 0, flexShrink: 1, maxHeight: bodyMax }} contentContainerStyle={{ gap: 16, paddingTop: 8, paddingBottom: 8 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
                     {children}
                   </ScrollView>
                 </View>

@@ -5,6 +5,9 @@ import Ai from '@/app/Ai';
 import Alarms from '@/app/Alarms';
 import Decks from '@/app/Decks';
 import Lesson from '@/app/Lesson';
+import { AREAS } from '@/features/ai/areas';
+import { loadKeys, useAiKeys } from '@/features/ai/keys';
+import { areaGroups } from '@/features/ai/PrefsSheet';
 import { useAi } from '@/features/ai/store';
 import { useAlarms } from '@/features/alarms/store';
 import { useLibrary } from '@/features/library/store';
@@ -28,6 +31,7 @@ describe('AI-Screen lokinAi', () => {
     expect(screen.getByLabelText('Message to lokinAi')).toBeTruthy();
     expect(screen.getByText('Add your key')).toBeTruthy();
     expect(screen.getByLabelText('Claude key').props.secureTextEntry).toBe(true);
+    await press(screen.getByText('How do I get one?'));
     expect(screen.getByText('How to get a Claude key')).toBeTruthy();
     await press(screen.getByRole('tab', { name: 'Gemini' }));
     expect(screen.getByText('How to get a Gemini key')).toBeTruthy();
@@ -45,8 +49,33 @@ describe('AI-Screen lokinAi', () => {
   it('AI-Screen-03 areas can be switched off in settings', async () => {
     await renderScreen(<Ai />);
     await press(screen.getByLabelText('lokinAi settings'));
+    await press(screen.getByText('What it sees'));
     await press(screen.getByText('Journal and mood'));
     expect(useAi.getState().hide).toEqual(['journal']);
+  });
+});
+
+describe('AI-Model picking a model', () => {
+  it('AI-Model-01 the models are shown as choices, and a tap switches the saved one', async () => {
+    await loadKeys();
+    useAi.setState({ consent: true });
+    useAiKeys.setState({ loaded: true, keys: { claude: { key: 'K1234' } } });
+    await renderScreen(<Ai />);
+    await press(screen.getByLabelText('lokinAi settings'));
+    expect(screen.getByText('Claude Haiku 5.5')).toBeTruthy();
+    await press(screen.getByText('Model and key'));
+    expect(screen.getAllByRole('radio')).toHaveLength(4);
+    await press(screen.getByText('Sonnet 5.6'));
+    expect(useAiKeys.getState().keys.claude).toEqual({ key: 'K1234', model: 'claude-sonnet-5-6' });
+    expect(screen.getByRole('radio', { name: /Sonnet/ }).props.accessibilityState).toEqual({ checked: true });
+    await press(screen.getByText('All settings'));
+    expect(screen.getByText('Claude Sonnet 5.6')).toBeTruthy();
+  });
+
+  it('AI-Model-02 every area sits in exactly one group', () => {
+    const names = areaGroups().flatMap((g) => g.areas.map((a) => a.key));
+    expect(names.sort()).toEqual(AREAS.map((a) => a.key).sort());
+    expect(areaGroups().map((g) => g.name)).not.toContain('More');
   });
 });
 

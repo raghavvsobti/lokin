@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import { providerOf, PROVIDERS, type AiProvider, type KeyInfo, type ProviderId } from './providers';
+import { MODELS, providerOf, PROVIDERS, type AiProvider, type KeyInfo, type ProviderId } from './providers';
 import { useAi } from './store';
 import { clearKeys, readKeys, writeKeys } from './vault-key';
 
@@ -50,7 +50,7 @@ export function keyProblem(id: ProviderId, k: KeyInfo): string | null {
   if (!k.key.trim()) return 'Paste your key first.';
   if (/\s/.test(k.key.trim())) return 'That key has a space in it. Copy it again.';
   if (id !== 'openai') return null;
-  if (!k.model?.trim()) return 'Type the model name.';
+  if (!k.model?.trim()) return 'Pick a model first.';
   return !k.base?.trim() || /^https:\/\/[^\s/]+/.test(k.base.trim()) ? null : 'The address must start with https://';
 }
 
@@ -61,6 +61,23 @@ export async function saveKey(id: ProviderId, k: KeyInfo): Promise<void> {
   await loadKeys();
   await save({ ...useAiKeys.getState().keys, [id]: clean });
   useAi.getState().setPrefs({ provider: id });
+}
+
+/** Use another model with the key already saved. */
+export async function setModel(id: ProviderId, model: string): Promise<void> {
+  const { keys } = useAiKeys.getState();
+  const k = keys[id];
+  if (k) await save({ ...keys, [id]: { ...k, model } });
+}
+
+/** `Claude Haiku 5.5`: who answers now, for the settings row. Null with no key. */
+export function modelName(keys: Keys, want: string | null): string | null {
+  const id = pickKey(keys, want);
+  if (!id) return null;
+  const p = PROVIDERS.find((x) => x.id === id)!;
+  const model = keys[id]!.model || p.model;
+  const name = MODELS[id].find((m) => m.id === model)?.name;
+  return id === 'openai' ? model : name ? `${p.name} ${name}` : model;
 }
 
 export async function removeKey(id: ProviderId): Promise<void> {

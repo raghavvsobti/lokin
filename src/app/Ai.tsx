@@ -135,10 +135,10 @@ export default function Ai() {
   useEffect(() => { if (msgs.length > 1) down(true); }, [msgs.length, busy]);
 
   /** Send, then read the answer out when reading is on or the person spoke. */
-  const say = useCallback(async (words: string, pics: MediaRef[] = [], byVoice = false) => {
+  const say = useCallback(async (words: string, pics: MediaRef[] = [], byVoice = false, hidden = false) => {
     hush();
     const aloud = canSpeak() && (byVoice || useAi.getState().speak);
-    await send(words, pics, { spoken: aloud });
+    await send(words, pics, { spoken: aloud, hidden });
     const s = useAi.getState();
     const answer = s.msgs[s.msgs.length - 1];
     if (answer?.role !== 'ai' || answer.failed) { loop.current = false; return; }
@@ -168,7 +168,7 @@ export default function Ai() {
   // Opened by a ping, the flame over a Reel, or a quick way in: start once, with words lokin wrote.
   useEffect(() => {
     if (greeted.current || !canTalk || useAiLive.getState().busy) return;
-    if (checkin) { greeted.current = true; void say(CHECKIN); }
+    if (checkin) { greeted.current = true; void say(CHECKIN, [], false, true); }
     else if (from === 'reels') { greeted.current = true; void say(fromReels(Math.min(9999, Math.max(0, Math.floor(Number(countParam)) || 0)))); }
     else if (talk === '1' && canListen()) { greeted.current = true; void dictate(); }
   }, [checkin, from, countParam, talk, canTalk, say, dictate]);
@@ -267,12 +267,13 @@ export default function Ai() {
         ) : null}
 
         {msgs.map((m, i) => {
+          if (m.hidden) return null;
           const last = i === msgs.length - 1;
           const before = msgs[i - 1];
           return (
             <Bubble key={m.id} m={m} last={last} canUndo={undo?.msgId === m.id} reading={speaking && readingId === m.id} typing={typingId === m.id} onTyped={() => setTypingId(null)}
               onRead={m.role === 'ai' && canSpeak() && !m.failed && (last || readingId === m.id) && !busy ? () => { if (speaking && readingId === m.id) quiet(); else { loop.current = false; speak(m.text, ai, m.id); } } : undefined}
-              onRetry={last && m.failed && !busy && canTalk && before?.role === 'user' ? () => { ai.drop([m.id, before.id]); void say(before.text, before.photos ?? []); } : undefined} />
+              onRetry={last && m.failed && !busy && canTalk && before?.role === 'user' ? () => { ai.drop([m.id, before.id]); void say(before.text, before.photos ?? [], false, before.hidden === true); } : undefined} />
           );
         })}
 

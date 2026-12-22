@@ -264,6 +264,22 @@ describe('AI-Turn one message', () => {
     expect(useTasks.getState().todos).toHaveLength(0);
   });
 
+  it('AI-Turn-07 the prompt and tools stay word for word the same through a turn, even after a change', async () => {
+    mockApi.mockResolvedValueOnce(reply('', [{ id: 'c1', name: 'add_task', input: { title: 'Milk', due: dayKey() } }])).mockResolvedValueOnce(reply('ok'));
+    await send('add milk for today');
+    const [first, second] = mockApi.mock.calls.map((c) => c[0] as { system: string; tools: unknown });
+    expect(useTasks.getState().todos).toHaveLength(1);
+    expect(second!.system).toBe(first!.system);
+    expect(second!.tools).toEqual(first!.tools);
+  });
+
+  it('AI-Turn-08 a line the app sends for the person is kept for the model and marked hidden', async () => {
+    mockApi.mockResolvedValueOnce(reply('Paani piya?'));
+    await send('Check in on me.', [], { hidden: true });
+    expect(useAi.getState().msgs.map((m) => [m.role, m.hidden === true])).toEqual([['user', true], ['ai', false]]);
+    expect(history(useAi.getState().msgs)[0]).toEqual({ role: 'user', text: 'Check in on me.' });
+  });
+
   it('AI-Turn-02 undo refuses when the person changed something there since', async () => {
     mockApi.mockResolvedValueOnce(reply('', [{ id: 'c', name: 'add_task', input: { title: 'Milk' } }])).mockResolvedValueOnce(reply('ok'));
     await send('milk');

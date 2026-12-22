@@ -13,7 +13,7 @@ export const HEATS = ['Soft', 'Straight', 'Roast me'] as const;
 export type Heat = (typeof HEATS)[number];
 
 /** One line of the chat. `did` lists what lokinAi changed in the app for it. */
-export type ChatMsg = BaseRecord & { role: 'user' | 'ai'; text: string; photos?: MediaRef[]; did?: string[]; failed?: boolean };
+export type ChatMsg = BaseRecord & { role: 'user' | 'ai'; text: string; photos?: MediaRef[]; did?: string[]; failed?: boolean; /** Sent by the app for the person (a tapped check-in), so it is not shown as theirs. */ hidden?: boolean };
 
 export type AiData = {
   msgs: ChatMsg[];
@@ -59,7 +59,7 @@ export const empty = (): AiData => ({ msgs: [], facts: [], consent: false, hide:
 export const seed = (at: Ms): AiData => ({ ...empty(), msgs: [create<ChatMsg>({ id: 'seed:ai:hello', role: 'ai', text: 'I am your flame. Ask me what needs work today, or tell me something to add.' }, at)] });
 
 type AiActions = {
-  push: (m: Pick<ChatMsg, 'role' | 'text'> & Partial<Pick<ChatMsg, 'photos' | 'did' | 'failed'>>) => ChatMsg;
+  push: (m: Pick<ChatMsg, 'role' | 'text'> & Partial<Pick<ChatMsg, 'photos' | 'did' | 'failed' | 'hidden'>>) => ChatMsg;
   clearChat: () => void;
   /** Take lines out of the chat (a failed try, before trying again). */
   drop: (ids: readonly string[]) => void;

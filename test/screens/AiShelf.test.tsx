@@ -46,6 +46,15 @@ describe('AI-Screen lokinAi', () => {
     expect(useAi.getState().msgs).toHaveLength(0);
   });
 
+  it('AI-Screen-04 a tapped check-in shows the answer, never a line the person did not write', async () => {
+    useAi.setState({ consent: true });
+    useAi.getState().push({ role: 'user', text: 'Check in on me. What still needs doing today, and what should I do first?', hidden: true });
+    useAi.getState().push({ role: 'ai', text: 'Paani piya?' });
+    await renderScreen(<Ai />);
+    expect(screen.getByText('Paani piya?')).toBeTruthy();
+    expect(screen.queryByText(/Check in on me/)).toBeNull();
+  });
+
   it('AI-Screen-03 areas can be switched off in settings', async () => {
     await renderScreen(<Ai />);
     await press(screen.getByLabelText('lokinAi settings'));

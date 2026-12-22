@@ -101,14 +101,14 @@ export function stop(): void {
 }
 
 /** Send one message and see it through. */
-export async function send(text: string, photos: readonly MediaRef[] = [], opts: { spoken?: boolean } = {}): Promise<void> {
+export async function send(text: string, photos: readonly MediaRef[] = [], opts: { spoken?: boolean; /** The app asks for the person: the line is not shown as theirs. */ hidden?: boolean } = {}): Promise<void> {
   if (useAiLive.getState().busy || (!text.trim() && !photos.length)) return;
   const mine = ++turn;
   const current = () => mine === turn;
   const ai = useAi.getState();
   const before = history(ai.msgs);
   const sent = photos.slice(0, MAX_PHOTOS);
-  const asked = ai.push({ role: 'user', text: text.trim(), ...(sent.length ? { photos: [...sent] } : {}) });
+  const asked = ai.push({ role: 'user', text: text.trim(), ...(sent.length ? { photos: [...sent] } : {}), ...(opts.hidden ? { hidden: true } : {}) });
   useAiLive.setState({ busy: true, doing: 'Thinking', undo: null });
   const line = new AbortController();
   line_ = line;
@@ -126,10 +126,14 @@ export async function send(text: string, photos: readonly MediaRef[] = [], opts:
     // One model for the whole turn: its own signed answers go back to it.
     const model = activeKey()?.provider;
     if (!model) throw new AiError(401);
+    // Written once for the whole turn. The model signs its thinking against everything before it, so a
+    // prompt that moved between steps (the clock, the digest after a change) made it refuse its own answer.
+    const system = systemPrompt({ at: now(), name: useSettings.getState().name, ai: useAi.getState(), spoken: opts.spoken });
+    const tools = toolsFor(useAi.getState().hide);
     for (let step = 0; step < STEPS; step++) {
-      // Read fresh each step: an area may have been switched off, and the digest moves with each change.
+      // Read fresh each step: an area switched off mid-turn is refused by the tool itself.
       const s = useAi.getState();
-      const reply = await model.ask({ system: systemPrompt({ at: now(), name: useSettings.getState().name, ai: s, spoken: opts.spoken }), messages: wire, tools: toolsFor(s.hide) }, line.signal);
+      const reply = await model.ask({ system, messages: wire, tools }, line.signal);
       // Counted even when the person pressed Stop: the service charged for it.
       if (reply.usage) useAi.getState().addSpend(model.model, reply.usage.in, reply.usage.out);
       if (!current()) break;

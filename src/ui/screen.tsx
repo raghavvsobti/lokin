@@ -18,6 +18,7 @@ import { WebLife } from './web-life';
 import { DockGlow } from './dock-glow';
 import { SandText } from './sand-text';
 import { Icon } from './icon';
+import { rootFab } from './root-fab';
 import { BrandMark } from './brand';
 import { T } from './text';
 
@@ -544,6 +545,12 @@ export function TabBar({ active }: { active: TabKey }) {
 
 /* ---------- screen ---------- */
 
+/** Bottom right corner for the floating button. Gone while the keyboard is up. */
+function FabSlot({ bottom, children }: { bottom: number; children: ReactNode }) {
+  if (useKeyboardOpen()) return null;
+  return <View pointerEvents="box-none" style={{ position: 'absolute', right: 18, bottom }}>{children}</View>;
+}
+
 /**
  * One screen. `header` sits above a scrolling body with the canvas `body()`
  * padding (4 16 12) and gap. Pass `tab` to show the floating tab bar, as the
@@ -553,7 +560,10 @@ export function TabBar({ active }: { active: TabKey }) {
 export function Screen({ header, children, gap = 16, tab, scroll = true, bg, style, footer }: { header?: ReactNode; children: ReactNode; gap?: number; tab?: TabKey; scroll?: boolean; bg?: string; style?: StyleProp<ViewStyle>; footer?: ReactNode }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
-  const pad = { paddingTop: 4, paddingHorizontal: 16, paddingBottom: (tab ? 112 : 12) + insets.bottom, gap };
+  // Tab pages carry one floating button (lokinAi), above the dock. The body ends lower so it never covers the last row.
+  const root = isValidElement(header) && header.type === TabHeader;
+  const Fab = root ? rootFab() : null;
+  const pad = { paddingTop: 4, paddingHorizontal: 16, paddingBottom: (tab ? (Fab ? 180 : 112) : 12) + insets.bottom, gap };
   const y = useSharedValue(0);
   const pull = useSharedValue(0);
   const last = useRef(0);
@@ -584,7 +594,7 @@ export function Screen({ header, children, gap = 16, tab, scroll = true, bg, sty
           {bg ? null : <WebLife />}
           <View testID="page-head" style={[col, { paddingHorizontal: 12 }]}>{header}</View>
           {scroll ? (
-            <ScrollView testID="page-scroll" style={{ flex: 1 }} contentContainerStyle={[pad, { paddingHorizontal: 28, paddingBottom: 48 }, col, style]} keyboardShouldPersistTaps="handled"
+            <ScrollView testID="page-scroll" style={{ flex: 1 }} contentContainerStyle={[pad, { paddingHorizontal: 28, paddingBottom: Fab ? 108 : 48 }, col, style]} keyboardShouldPersistTaps="handled"
               scrollEventThrottle={16} onScroll={onScroll}>
               {children}
             </ScrollView>
@@ -592,6 +602,7 @@ export function Screen({ header, children, gap = 16, tab, scroll = true, bg, sty
             <View style={[{ flex: 1 }, pad, { paddingHorizontal: 28 }, col, style]}>{children}</View>
           )}
           {footer ? <View style={col}>{footer}</View> : null}
+          {Fab ? <FabSlot bottom={24}><Fab /></FabSlot> : null}
         </View>
       </View>
       </ScrollCtx.Provider>
@@ -599,7 +610,6 @@ export function Screen({ header, children, gap = 16, tab, scroll = true, bg, sty
   }
   if (wide) {
     // Desktop browser: the icon rail on the left; tab roots (a TabHeader) get a 1240 column, every inner screen 860.
-    const root = isValidElement(header) && header.type === TabHeader;
     const col = { width: '100%' as const, maxWidth: root ? 1240 : 860, alignSelf: 'center' as const };
     const side = { paddingHorizontal: bp === 'wide' ? 40 : 24 };
     return (
@@ -610,7 +620,7 @@ export function Screen({ header, children, gap = 16, tab, scroll = true, bg, sty
           {bg ? null : <WebLife />}
           <View testID="page-head" style={[col, side, { paddingTop: 28 }]}>{header}</View>
           {scroll ? (
-            <ScrollView testID="page-scroll" style={{ flex: 1 }} contentContainerStyle={[pad, side, { paddingTop: 0, paddingBottom: 48 }, col, style]} keyboardShouldPersistTaps="handled"
+            <ScrollView testID="page-scroll" style={{ flex: 1 }} contentContainerStyle={[pad, side, { paddingTop: 0, paddingBottom: Fab ? 108 : 48 }, col, style]} keyboardShouldPersistTaps="handled"
               scrollEventThrottle={16} onScroll={onScroll}>
               {children}
             </ScrollView>
@@ -618,6 +628,7 @@ export function Screen({ header, children, gap = 16, tab, scroll = true, bg, sty
             <View style={[{ flex: 1 }, pad, side, { paddingTop: 0 }, col, style]}>{children}</View>
           )}
           {footer ? <View style={[col, side]}>{footer}</View> : null}
+          {Fab ? <FabSlot bottom={24}><Fab /></FabSlot> : null}
         </View>
       </View>
     </ScrollCtx.Provider>
@@ -638,6 +649,7 @@ export function Screen({ header, children, gap = 16, tab, scroll = true, bg, sty
       )}
       {tablet && footer ? <View style={mid}>{footer}</View> : footer}
       {tab ? <TabBar active={tab} /> : null}
+      {Fab ? <FabSlot bottom={104 + Math.max(0, insets.bottom - 8)}><Fab /></FabSlot> : null}
     </KeyboardAvoidingView>
     </ScrollCtx.Provider>
   );

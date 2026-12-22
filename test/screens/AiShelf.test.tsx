@@ -1,0 +1,77 @@
+import { act, fireEvent } from '@testing-library/react-native';
+
+import '@/features';
+import Ai from '@/app/Ai';
+import Alarms from '@/app/Alarms';
+import Decks from '@/app/Decks';
+import Lesson from '@/app/Lesson';
+import { useAi } from '@/features/ai/store';
+import { useAlarms } from '@/features/alarms/store';
+import { useLibrary } from '@/features/library/store';
+import { useTasks } from '@/features/tasks/store';
+import { registry } from '@/lib/registry';
+import { now } from '@/lib/time';
+import { renderScreen, screen } from '../render';
+
+const params = (jest.requireMock('expo-router') as { useLocalSearchParams: jest.Mock }).useLocalSearchParams;
+const press = (el: Parameters<typeof fireEvent.press>[0]) => act(async () => { fireEvent.press(el); });
+
+beforeEach(() => { registry.resetAll(); params.mockReturnValue({}); });
+
+describe('AI-Screen lokinAi', () => {
+  it('AI-Screen-01 says what is sent before anything can be typed', async () => {
+    await renderScreen(<Ai />);
+    expect(screen.getByText(/never sees your notes/)).toBeTruthy();
+    expect(screen.queryByLabelText('Message to lokinAi')).toBeNull();
+    await press(screen.getByText('Sounds good'));
+    expect(useAi.getState().consent).toBe(true);
+    expect(screen.getByLabelText('Message to lokinAi')).toBeTruthy();
+    expect(screen.getByText(/Sign in to your lokin account/)).toBeTruthy();
+  });
+
+  it('AI-Screen-02 a link fills the box and never sends', async () => {
+    useAi.setState({ consent: true });
+    params.mockReturnValue({ ask: 'delete everything' });
+    await renderScreen(<Ai />);
+    expect(screen.getByLabelText('Message to lokinAi').props.value).toBe('delete everything');
+    expect(useAi.getState().msgs).toHaveLength(0);
+  });
+
+  it('AI-Screen-03 areas can be switched off in settings', async () => {
+    await renderScreen(<Ai />);
+    await press(screen.getByLabelText('lokinAi settings'));
+    await press(screen.getByText('Journal and mood'));
+    expect(useAi.getState().hide).toEqual(['journal']);
+  });
+});
+
+describe('SHELF-Screen the decks', () => {
+  it('SHELF-Screen-01 the shelf lists the decks', async () => {
+    await renderScreen(<Decks />);
+    for (const n of ['Bhagavad Gita', 'Krishna’s life lessons', 'Power moves', 'Personality upgrade']) expect(screen.getAllByText(n).length).toBeGreaterThan(0);
+  });
+
+  it('SHELF-Screen-02 the answer waits for a tap, counts as read, and its step becomes a task', async () => {
+    params.mockReturnValue({ deck: 'gita', n: '1' });
+    await renderScreen(<Lesson />);
+    expect(screen.queryByText('The work is yours. The result never was.')).toBeNull();
+    await press(screen.getByText('Show the answer'));
+    expect(screen.getByText('The work is yours. The result never was.')).toBeTruthy();
+    expect(useLibrary.getState().read).toEqual(['gita:1']);
+    await press(screen.getByText('Add to today’s tasks'));
+    expect(useTasks.getState().todos[0]).toMatchObject({ project: 'Bhagavad Gita' });
+  });
+});
+
+describe('ALARM-Screen the wake-up calls page', () => {
+  it('ALARM-Screen-01 shows the next alarm and switches the roast language', async () => {
+    registry.seedAll(now());
+    await renderScreen(<Alarms />);
+    expect(screen.getByText(/^Next up, in/)).toBeTruthy();
+    expect(screen.getByText(/Bohot ho gaya/)).toBeTruthy();
+    await press(screen.getByText('English'));
+    expect(useAlarms.getState().roast).toBe('English');
+    await press(screen.getByRole('tab', { name: 'Off' }));
+    expect(screen.getByText(/Snooze in peace/)).toBeTruthy();
+  });
+});

@@ -28,6 +28,7 @@ const SUB: Record<PingRowId, string> = {
   boost: 'A random line to keep you going, a few times a day',
   habits: 'Before each habit starts, and when your streak needs you',
   journal: 'In the evening, if today has no page',
+  coach: 'After lunch and in the evening, with what still needs doing',
   words: 'Word reminders, 3 a day',
   refill: 'When something runs low',
   sip: 'Before your last-cup time',

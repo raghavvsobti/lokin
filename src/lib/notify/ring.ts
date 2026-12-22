@@ -36,6 +36,7 @@ export function toRings(reqs: readonly PingRequest[], at: Ms, tz?: string): Ring
       out.push({
         id: o.key, at: o.at, title: r.title, body: r.body, url: urlOf(r.to, r.params), vibrate: r.channel !== 'alarm_novib',
         snoozeMin: r.followUps?.gapMin ?? 5, snoozeLeft: r.followUps?.times ?? 0,
+        ...(r.topic ? { topic: r.topic } : {}), ...(r.line ? { line: r.line } : {}),
       });
     }
   }
@@ -44,6 +45,11 @@ export function toRings(reqs: readonly PingRequest[], at: Ms, tz?: string): Ring
 
 export function pushRings(rings: readonly Ring[]): void {
   try { LokinRing?.setRings(JSON.stringify(rings)); } catch { console.warn('RING_SET_FAIL'); }
+}
+
+/** Hand the ringer its flame, lines and roasts. Older builds keep their plain screen. */
+export function pushRingStyle(json: string): void {
+  try { LokinRing?.setStyle?.(json); } catch { console.warn('RING_STYLE_FAIL'); }
 }
 
 export const ringStatus = () => LokinRing?.status() ?? { fullScreen: true, exact: true };

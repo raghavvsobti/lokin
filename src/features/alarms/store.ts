@@ -4,6 +4,7 @@ import type { PingKind } from '@/lib/notify';
 import { persisted } from '@/lib/store';
 import type { Min, Ms } from '@/lib/time';
 import { migrateAlarmsV1 } from './legacy';
+import type { RoastLang } from './lines';
 
 export const STYLES = ['Silent', 'Notification', 'Alarm'] as const;
 export type AlarmStyle = (typeof STYLES)[number];
@@ -44,6 +45,8 @@ export type Alarm = BaseRecord & {
   to: string;
   habitId: string | null;
   part: 'morning' | 'night' | null;
+  /** The person's own words on the ring screen. Missing or '' shows one of lokin's lines. */
+  line?: string;
 };
 
 export type AlarmsData = {
@@ -52,6 +55,8 @@ export type AlarmsData = {
   legacyWish: boolean | null;
   /** The v1 weekly recap alarm's time, waiting for the boot step to hand it to the recap. */
   legacyRecapMin: Min | null;
+  /** The language of the snooze roasts, or Off. */
+  roast: RoastLang;
 };
 
 export type NewAlarm = Omit<Alarm, keyof BaseRecord> & { id?: string };
@@ -67,7 +72,7 @@ export const newAlarm = (p: Partial<NewAlarm> = {}): NewAlarm => ({
 });
 
 /** A fresh install: no alarms. A habit gets none until the user adds one. */
-export const empty = (): AlarmsData => ({ alarms: [], legacyWish: null, legacyRecapMin: null });
+export const empty = (): AlarmsData => ({ alarms: [], legacyWish: null, legacyRecapMin: null, roast: 'Hinglish' });
 
 /** Sample alarms from the Alarms artboard. */
 export function seed(at: Ms): AlarmsData {
@@ -75,6 +80,7 @@ export function seed(at: Ms): AlarmsData {
   return {
     legacyWish: null,
     legacyRecapMin: null,
+    roast: 'Hinglish',
     alarms: [
       mk('wake', { label: 'Wake up', timeMin: 360, style: 'Alarm', ping: 'habit', habitId: seedId('habits', 'wake'), snooze: { gapMin: 5, times: 3 }, ringUntilTicked: true }),
       mk('gym', { label: 'Gym', timeMin: 410, days: MON_SAT, ping: 'habit', habitId: seedId('habits', 'gym') }),
@@ -94,6 +100,7 @@ type AlarmsActions = {
   restore: (id: string) => void;
   clearLegacyWish: () => void;
   clearLegacyRecap: () => void;
+  setRoast: (roast: RoastLang) => void;
 };
 
 declare module '@/lib/store' {
@@ -103,10 +110,10 @@ declare module '@/lib/store' {
 }
 
 export const useAlarms = persisted('alarms', {
-  version: 2,
+  version: 3,
   empty,
   seed,
-  migrations: { 2: migrateAlarmsV1 },
+  migrations: { 2: migrateAlarmsV1, 3: (old) => ({ ...old, roast: 'Hinglish' }) },
   actions: (set): AlarmsActions => ({
     save: (a) => {
       const { id, ...data } = a;
@@ -125,6 +132,7 @@ export const useAlarms = persisted('alarms', {
     restore: (id) => set((s) => ({ alarms: s.alarms.map((a) => (a.id === id ? unremove(a) : a)) })),
     clearLegacyWish: () => set({ legacyWish: null }),
     clearLegacyRecap: () => set({ legacyRecapMin: null }),
+    setRoast: (roast) => set({ roast }),
   }),
 });
 

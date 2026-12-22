@@ -13,6 +13,20 @@ export interface Config {
   r2Bucket: string;
   /** A GIPHY API key for the funny GIFs on Scroll lock's covers. Null means no GIFs. */
   giphyApiKey: string | null;
+  /** lokinAi: which model answers when several have a key. */
+  aiProvider: 'claude' | 'gemini' | 'openai';
+  anthropicApiKey: string | null;
+  anthropicModel: string;
+  geminiApiKey: string | null;
+  geminiModel: string;
+  /** Any service in the OpenAI chat format. `openaiBaseUrl` points at it. */
+  openaiApiKey: string | null;
+  openaiModel: string;
+  openaiBaseUrl: string;
+  /** Lower-case account emails that may use lokinAi. `*` is everyone. Empty is nobody. */
+  aiAllowedEmails: string[];
+  /** Model calls a day for one account. */
+  aiDailyLimit: number;
 }
 
 function list(v: string | undefined): string[] {
@@ -45,6 +59,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error(`PORT must be a number between 1 and 65535, got "${env.PORT}".`);
   }
+  const aiProvider = env.AI_PROVIDER?.trim().toLowerCase();
   return {
     production,
     port,
@@ -58,5 +73,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     r2SecretAccessKey: env.R2_SECRET_ACCESS_KEY?.trim() || null,
     r2Bucket: env.R2_BUCKET?.trim() || 'lokin-media',
     giphyApiKey: env.GIPHY_API_KEY?.trim() || null,
+    aiProvider: aiProvider === 'gemini' || aiProvider === 'openai' ? aiProvider : 'claude',
+    anthropicApiKey: env.ANTHROPIC_API_KEY?.trim() || null,
+    anthropicModel: env.ANTHROPIC_MODEL?.trim() || 'claude-haiku-5-5',
+    geminiApiKey: env.GEMINI_API_KEY?.trim() || null,
+    geminiModel: env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash',
+    openaiApiKey: env.OPENAI_API_KEY?.trim() || null,
+    openaiModel: env.OPENAI_MODEL?.trim() || '',
+    openaiBaseUrl: env.OPENAI_BASE_URL?.trim() || 'https://api.openai.com/v1',
+    aiAllowedEmails: list(env.AI_ALLOWED_EMAILS).map((e) => e.toLowerCase()),
+    aiDailyLimit: Math.max(1, Math.floor(Number(env.AI_DAILY_LIMIT)) || 300),
   };
 }

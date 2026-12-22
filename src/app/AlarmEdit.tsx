@@ -2,6 +2,8 @@ import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 
 import { deleteAlarm, restoreAlarm, saveAlarmChecked, testAlarm } from '@/features/alarms/actions';
+import { quote, topicOf } from '@/features/alarms/lines';
+import { RingPreview } from '@/features/alarms/RingPreview';
 import { newAlarm, snoozeFrom, snoozeLabel, SNOOZES, STYLES, useAlarms, type Alarm, type AlarmStyle, type NewAlarm } from '@/features/alarms/store';
 import { useHabit } from '@/features/habits/store';
 import { daysCount, type Days } from '@/features/today/dates';
@@ -10,8 +12,9 @@ import { formatTime } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { openExactAlarmSettings, nativeRing, openFullScreenSettings, ringStatus, useNotifyStatus } from '@/lib/notify';
 import { back, go, isRoute } from '@/lib/routes';
+import { dayKey } from '@/lib/time';
 import { HERO } from '@/theme';
-import { Btn, Card, Checks, ConfirmSheet, EmptyState, Group, Header, NameCard, NavBtn, Screen, Seg, Sheet, T, TimeField, Toggles, toast, Nudge, refuse, type NudgeRef } from '@/ui';
+import { Btn, Card, Checks, ConfirmSheet, EmptyState, Field, Group, Header, NameCard, NavBtn, Screen, Seg, Sheet, T, TimeField, Toggles, toast, Nudge, refuse, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/AlarmEdit.dc.html. New and edit alarm. */
 
@@ -84,7 +87,7 @@ export default function AlarmEdit() {
   };
   const test = async () => {
     haptic.tap();
-    await testAlarm(a as Pick<Alarm, 'label' | 'style' | 'vibrate' | 'to'>);
+    await testAlarm(a as Alarm);
     toast(needsPermission ? 'Notifications are off, so the test will not ring.' : 'A test will ring in about 10 seconds.');
   };
   const cancel = () => (dirty && !stored ? setAsking('discard') : back('Alarms'));
@@ -128,6 +131,15 @@ export default function AlarmEdit() {
         { title: 'Ring in quiet hours', on: a.quietHours, onChange: (v) => set({ quietHours: v }) },
         { title: 'Skip on holidays', on: a.skipHolidays, onChange: (v) => set({ skipHolidays: v }) },
       ]} />
+      {interval ? null : (
+        <>
+          <RingPreview timeMin={a.timeMin} time={formatTime(a.timeMin)} title={a.label.trim() || 'Alarm'} note="How it will look" line={a.line?.trim() || quote(topicOf(a.label, a.ping, a.timeMin), Number(dayKey().slice(8)))} />
+          <Card>
+            <T size={14} lh={19} color="sub">Your own line</T>
+            <Field value={a.line ?? ''} onChangeText={(v) => set({ line: v })} placeholder="Leave it empty and lokin picks one" accessibilityLabel="Your own line" multiline />
+          </Card>
+        </>
+      )}
       <Group rows={[{ title: 'Snooze', trail: snoozeLabel(a.snooze), onPress: () => setSnooze(true) }]} />
       {error ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>{error}</T> : null}
       <Btn kind="s" label="Test this alarm" onPress={() => { void test(); }} />

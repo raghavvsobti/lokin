@@ -74,7 +74,7 @@ export const seed = (at: Ms): CardsData => {
   return { decks: [deck], cards, reviews: [], lastDeckId: deck.id, filterDeckId: null };
 };
 
-type NewCard = { deckId: string; front: string; back: string; picture?: MediaRef; readAloud?: boolean };
+type NewCard = { deckId: string; front: string; back: string; picture?: MediaRef; readAloud?: boolean; dueDay?: Day };
 
 export type CardsActions = {
   addDeck: (name: string, kidId?: string | null) => Deck | null;
@@ -113,7 +113,7 @@ export const useCards = persisted('cards', {
       if (live(get().cards).length >= CARD_CAP) return null;
       const card = create<FlashCard>({
         deckId: c.deckId, front: c.front.trim(), back: c.back.trim(), picture: c.picture, readAloud: c.readAloud ?? false,
-        interval: 0, dueDay: dayKey(), lastReviewedDay: null, lapses: 0,
+        interval: 0, dueDay: c.dueDay ?? dayKey(), lastReviewedDay: null, lapses: 0,
       });
       set((s) => ({ cards: [...s.cards, card], lastDeckId: c.deckId }));
       return card;

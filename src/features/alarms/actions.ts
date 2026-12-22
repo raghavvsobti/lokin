@@ -1,5 +1,6 @@
-import { reconcile } from '@/lib/notify';
+import { nativeRing, reconcile } from '@/lib/notify';
 import { now } from '@/lib/time';
+import { topicOf } from './lines';
 import { useAlarms, newAlarm, type Alarm, type NewAlarm } from './store';
 
 /** Every change to an alarm ends with the engine making the phone match the store. */
@@ -46,18 +47,21 @@ export async function pauseAlarmsOfHabit(habitId: string) {
 
 /** The test ring: a one-off about ten seconds from now, under its own key. */
 export const TEST_AFTER_MS = 10_000;
-export function testRequest(a: Pick<Alarm, 'label' | 'style' | 'vibrate' | 'to'>, at = now()) {
+type Tested = Pick<Alarm, 'label' | 'style' | 'vibrate' | 'to'> & Partial<Pick<Alarm, 'line' | 'ping' | 'timeMin'>>;
+export function testRequest(a: Tested, at = now()) {
   return {
     key: 'alarm:test:once', kind: 'alarm' as const, ownerId: 'test', when: { type: 'once' as const, at: at + TEST_AFTER_MS }, title: a.label || 'Alarm', body: 'Test alarm',
     to: a.to || 'Main', channel: a.style === 'Silent' ? ('silent' as const) : a.style === 'Alarm' ? (a.vibrate ? ('alarm' as const) : ('alarm_novib' as const)) : ('reminder' as const), exact: a.style === 'Alarm',
+    topic: topicOf(a.label, a.ping, a.timeMin), ...(a.line?.trim() ? { line: a.line.trim() } : {}),
   };
 }
 export { newAlarm };
 
-let pendingTest: ReturnType<typeof testRequest> | null = null;
+let pendingTest: (ReturnType<typeof testRequest> & { followUps?: { gapMin: number; times: number } }) | null = null;
 /** Ring a test of this alarm in ten seconds. */
-export async function testAlarm(a: Pick<Alarm, 'label' | 'style' | 'vibrate' | 'to'>) {
-  pendingTest = testRequest(a);
+export async function testAlarm(a: Tested) {
+  // On the ring screen a test snoozes for one minute, three times, so the roasts can be tried too.
+  pendingTest = nativeRing && a.style === 'Alarm' ? { ...testRequest(a), followUps: { gapMin: 1, times: 3 } } : testRequest(a);
   return reconcile('test-alarm');
 }
 /** For the planner: the test request while it is still ahead. */

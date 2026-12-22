@@ -88,7 +88,7 @@ export function expand(req: PingRequest, at: Ms, horizonDays: number, opts: Expa
   const kept = opts.max === undefined ? found : found.slice(0, opts.max);
   const first = kept[0];
   if (!req.followUps || !first) return kept;
-  const extra = Array.from({ length: req.followUps.times }, (_, i): Occurrence => ({ key: `${first.key}+f${i + 1}`, at: first.at + (i + 1) * req.followUps!.gapMin * MIN_MS, req }));
+  const extra = Array.from({ length: req.followUps.times }, (_, i): Occurrence => ({ key: `${first.key}+f${i + 1}`, at: first.at + (i + 1) * req.followUps!.gapMin * MIN_MS, req: req.followBodies?.length ? { ...req, body: req.followBodies[Math.min(i, req.followBodies.length - 1)]! } : req }));
   return [...kept, ...extra];
 }
 

@@ -12,6 +12,7 @@ import { NUDGE_MIN, SNOOZE_MIN } from '@/features/tasks/types';
 import { dueDate, isDoneNow } from '@/features/tasks/due';
 import type { Alarm, AlarmsData } from './store';
 import { currentTest } from './actions';
+import { roast, topicOf, type RoastLang, type Topic } from './lines';
 
 const dayList = (days: readonly boolean[]): Weekday[] => days.flatMap((on, i) => (on ? [i as Weekday] : []));
 const channelOf = (a: Pick<Alarm, 'style' | 'vibrate'>) => (a.style === 'Silent' ? 'silent' : a.style === 'Alarm' ? (a.vibrate ? 'alarm' : 'alarm_novib') : 'reminder') as 'silent' | 'alarm' | 'alarm_novib' | 'reminder';
@@ -28,6 +29,13 @@ const statReads = (at: Ms): AlarmReads => ({
   },
 });
 const NO_READS: AlarmReads = { isDayOff: () => false, waterDone: () => false };
+
+/** The words a ring carries: the topic and own line for the ring screen, and roasts for repeats that are plain notifications. */
+function talk(topic: Topic, lang: RoastLang, times: number, day: Day, line?: string): Pick<PingRequest, 'topic' | 'line' | 'followBodies'> {
+  const pick = Number(day.slice(8));
+  const again = Array.from({ length: times }, (_, i) => roast(topic, lang, i + 1, pick)).filter((x): x is string => x !== null);
+  return { topic, ...(line?.trim() ? { line: line.trim() } : {}), ...(again.length ? { followBodies: again } : {}) };
+}
 
 type Ctx = { habits?: HabitsData; today?: TodayData; at: Ms; day: Day; reads: AlarmReads };
 
@@ -87,7 +95,7 @@ export function planAlarms(snap: Snap, at: Ms, reads: AlarmReads = NO_READS): Pi
     out.push({
       ...base, key: `alarm:${a.id}:ring`, kind: a.ping === 'medicine' ? 'medicine' : a.ping === 'habit' ? 'habit' : 'alarm',
       when: days.length === 7 ? { type: 'daily', min: a.timeMin } : { type: 'weekly', days, min: a.timeMin },
-      body: a.habitId ? 'Time to tick it' : a.label, ...(followUps ? { followUps } : {}),
+      body: a.line?.trim() || (a.habitId ? 'Time to tick it' : a.label), ...(followUps ? { followUps } : {}), ...talk(topicOf(a.label, a.ping, a.timeMin), data.roast ?? 'Hinglish', followUps?.times ?? 0, c.day, a.line),
       // A habit alarm opens that habit (C10).
       ...(a.habitId ? { to: 'Habit', params: { id: a.habitId }, category: 'habit' as const } : {}),
       ...(a.ping === 'medicine' ? { publicTitle: 'Reminder' } : {}),
@@ -114,7 +122,7 @@ export function planReminders(snap: Snap, at: Ms): PingRequest[] {
     if (!repeating && isDoneNow(r, today)) continue;
     const linked = r.todoId ? t.todos.find((x) => x.id === r.todoId) : undefined;
     if (linked && (linked.deletedAt !== null || linked.doneAt !== null)) continue;
-    const base = { ownerId: r.id, kind: 'task' as const, title: r.title, to: 'Tasks', channel: r.style === 'Silent' ? ('silent' as const) : r.style === 'Alarm' ? ('alarm' as const) : ('reminder' as const), exact: r.style === 'Alarm', category: 'reminder' as const };
+    const base = { ownerId: r.id, kind: 'task' as const, title: r.title, to: 'Tasks', channel: r.style === 'Silent' ? ('silent' as const) : r.style === 'Alarm' ? ('alarm' as const) : ('reminder' as const), exact: r.style === 'Alarm', category: 'reminder' as const, ...(r.style === 'Alarm' ? talk(topicOf(r.title), (snap.alarms as AlarmsData | undefined)?.roast ?? 'Hinglish', 3, today) : {}) };
     const gap = SNOOZE_MIN[r.snooze];
     const followUps = r.style === 'Alarm' ? { gapMin: gap, times: 3 } : undefined;
     const nudge = NUDGE_MIN[r.nudge];
@@ -157,6 +165,6 @@ export function planBrief(snap: Snap, _at: Ms): PingRequest[] {
 }
 
 registerPlanner('alarms', ['alarms', 'habits', 'today', 'calendar', 'water'], (snap, at) => planAlarms(snap, at, statReads(at)));
-registerPlanner('tasks', ['tasks'], planReminders);
+registerPlanner('tasks', ['tasks', 'alarms'], planReminders);
 registerPlanner('brief', ['pings'], planBrief);
 registerPlanner('alarm-test', [], (_s, at) => { const t = currentTest(at); return t ? [t] : []; });

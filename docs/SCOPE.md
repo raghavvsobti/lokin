@@ -141,6 +141,7 @@ All 15 approved on 8 December. The first five matter most.
 ### Alarms
 
 - Every alarm has its own time, days, sound, vibration and snooze.
+- The ring screen shows the sky of that hour, the flame and a line for what the alarm is for (or your own line). Each snooze gets a roast, in Hinglish or English, or none. The flame loses fire with each one.
 - Three styles: Silent, Notification, or Alarm.
 - Options per alarm: ring until I tick it, ring in quiet hours, skip on holidays.
 - Water alerts use a gap and a start and end time, such as every 90 minutes from 9 am to 8 pm.
@@ -194,7 +195,7 @@ All 15 approved on 8 December. The first five matter most.
 | Photos and documents | Stay encrypted on the phone. They do not go to MongoDB |
 | Backup | Sync covers records. An encrypted export covers photos and documents, saved wherever you choose |
 | Reminders | Local notifications. They work offline |
-| AI | None inside the app. A "Copy for AI" button builds a ready prompt with the data you pick. You paste it into any agent. Free |
+| AI | lokinAi, a chat with the flame. The server holds the model key (Claude, Gemini or any OpenAI-style service, chosen by environment variables) and passes one step at a time. The app runs the tools on the phone. It reads an allow list of areas; notes, the vault, the private log and time capsules are never on it. Adding and changing is done at once with Undo, deleting asks first. Two check-ins a day are worked out on the phone with no model. "Copy for AI" stays |
 
 - iPhone holds 64 pending notifications per app. The app queues the nearest ones, puts medicines and birthdays first, and refills each time you open it.
 - Android needs the exact alarm permission for a sharp 12:00 am alert. Battery saver must exclude the app.
@@ -211,7 +212,7 @@ Use each phase for two weeks before you start the next.
 - Daily core: Today, routine, streaks, tasks, reminders, notes, ideas, morning brief and night review, water, shopping list, day modes, Google login, biometric lock, sync, export.
 - People and calendar: contacts, midnight wishes, keep in touch, gift notes, live map, calendar, fasts and festivals.
 - Health and vault: medicine cabinet, sickness, food, sleep and steps, mood, goals, books, journal, documents, expiry alerts, emergency card.
-- Stuff and growth: flash card engine, word drop, skills, learn new things, manifestations, wardrobe, outfit history, export, wishlist, home and vehicle care, packing lists, quick add, Copy for AI, widget, weekly report.
+- Stuff and growth: the shelf (12 ready decks: Gita, Krishna, power, personality, habits, stoics, people, focus, money, strategy, biases, meaning), flash card engine, word drop, skills, learn new things, manifestations, wardrobe, outfit history, export, wishlist, home and vehicle care, packing lists, quick add, Copy for AI, widget, weekly report.
 - Kids corner: kid profiles and card decks, screen time.
 
 ## Developer handoff

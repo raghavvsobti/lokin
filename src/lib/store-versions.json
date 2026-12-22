@@ -1,6 +1,7 @@
 {
   "account": 2,
-  "alarms": 2,
+  "ai": 2,
+  "alarms": 3,
   "auth": 2,
   "boost": 2,
   "calendar": 2,
@@ -20,6 +21,7 @@
   "inbox": 2,
   "journal": 3,
   "kids": 2,
+  "library": 2,
   "links": 2,
   "lists": 3,
   "manifest": 2,

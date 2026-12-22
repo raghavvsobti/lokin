@@ -28,6 +28,8 @@ import { dueText, GRADE_LABEL, GRADES, inLabel, nextInterval, type Grade } from 
 import { dueCards, useCards, type FlashCard } from '@/features/cards/store';
 import { isOn } from '@/features/discover/catalog';
 import { useDiscover } from '@/features/discover/store';
+import { DECKS, lessonFor } from '@/features/library/logic';
+import { useLibrary } from '@/features/library/store';
 import { useMemories } from '@/features/memories/store';
 import { useStories } from '@/features/stories/store';
 import { hm } from '@/features/screentime/store';
@@ -167,10 +169,14 @@ export default function Brain() {
   const stories = useStories((s) => s.stories);
   const told = useMemo(() => live(stories).length, [stories]);
 
+  const lessonsRead = useLibrary((s) => s.read.length);
+  const lesson = lessonFor(today);
+
   const off = useDiscover((s) => s.off);
   // A place that is switched off leaves its row out. A section with no rows left leaves out too.
   const blocks = [
     { title: 'Daily pages', rows: [
+      { lead: lead('learn'), title: 'The shelf', sub: lesson.q, trail: lessonsRead ? `${lessonsRead} read` : `${DECKS.length} decks`, to: 'Decks' },
       { lead: lead('learn'), title: 'Word drop', trail: first ? <Strong color="ink">{first}</Strong> : 'Set up', to: 'Words' },
       { lead: lead('pen'), title: 'Journal', trail: streak == null ? 'Start' : plural(streak, 'day'), to: 'Journal' },
       { lead: lead('heart'), title: 'Memories', trail: kept ? `${kept} kept` : 'Save one', to: 'Memories' },

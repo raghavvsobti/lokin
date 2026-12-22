@@ -105,6 +105,14 @@ object Rings {
     .putExtra("id", o.optString("id")).putExtra("title", o.optString("title")).putExtra("body", o.optString("body"))
     .putExtra("url", o.optString("url")).putExtra("vibrate", o.optBoolean("vibrate", true))
     .putExtra("snoozeMin", o.optInt("snoozeMin", 5)).putExtra("snoozeLeft", o.optInt("snoozeLeft", 0))
+    .putExtra("topic", o.optString("topic")).putExtra("line", o.optString("line")).putExtra("used", o.optInt("used", 0))
+
+  /** One line under the title: the roast after a snooze, else the alarm's own line, else one for what it is for. */
+  private fun said(ctx: Context, o: JSONObject): String {
+    val topic = o.optString("topic").ifBlank { "general" }
+    return RingStyle.roast(ctx, topic, o.optInt("used", 0)) ?: o.optString("line").ifBlank { null }
+      ?: RingStyle.quote(ctx, topic).ifBlank { null } ?: o.optString("body").ifBlank { "lokin is calling" }
+  }
 
   /** Start ringing: a loud, repeating notification that opens the ring screen over everything. */
   fun ring(ctx: Context, o: JSONObject) {
@@ -120,7 +128,7 @@ object Rings {
     val b = (if (Build.VERSION.SDK_INT >= 26) Notification.Builder(ctx, ch) else @Suppress("DEPRECATION") Notification.Builder(ctx))
       .setSmallIcon(icon)
       .setContentTitle(o.optString("title").ifBlank { "Alarm" })
-      .setContentText(o.optString("body").ifBlank { "lokin is calling" })
+      .setContentText(said(ctx, o))
       .setCategory(Notification.CATEGORY_ALARM)
       .setVisibility(Notification.VISIBILITY_PUBLIC)
       .setOngoing(true)
@@ -149,6 +157,7 @@ object Rings {
     add(ctx, JSONObject()
       .put("id", "${i.getStringExtra("id")}+snooze").put("at", System.currentTimeMillis() + gap * 60_000L)
       .put("title", i.getStringExtra("title")).put("body", i.getStringExtra("body")).put("url", i.getStringExtra("url"))
-      .put("vibrate", i.getBooleanExtra("vibrate", true)).put("snoozeMin", gap).put("snoozeLeft", left - 1).put("snoozed", true))
+      .put("vibrate", i.getBooleanExtra("vibrate", true)).put("snoozeMin", gap).put("snoozeLeft", left - 1).put("snoozed", true)
+      .put("topic", i.getStringExtra("topic") ?: "").put("line", i.getStringExtra("line") ?: "").put("used", i.getIntExtra("used", 0) + 1))
   }
 }

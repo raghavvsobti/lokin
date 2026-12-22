@@ -62,7 +62,7 @@ const fireAt = (id: string) => useLedger.getState().rows[id]?.nextFireAt;
 beforeEach(() => {
   freshNotify();
   dubai('2026-12-21T10:00');
-  world = { squad: emptySquad(), alarms: { alarms: [], legacyWish: null, legacyRecapMin: null }, tasks: { reminders: [], todos: [] } as unknown as TasksData };
+  world = { squad: emptySquad(), alarms: { alarms: [], legacyWish: null, legacyRecapMin: null, roast: 'Hinglish' as const }, tasks: { reminders: [], todos: [] } as unknown as TasksData };
   planWorld();
   (go as jest.Mock).mockClear();
   jest.spyOn(console, 'warn').mockImplementation(() => undefined);

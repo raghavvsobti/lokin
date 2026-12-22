@@ -255,7 +255,8 @@ describe('Alarms', () => {
   it('rows follow the artboard: time on top, label, days and style below; off alarms last', async () => {
     useAlarms.setState({ alarms: [create({ ...newAlarm({ label: 'Gym', timeMin: 300, on: false }) } as never), create({ ...newAlarm({ label: 'Wake up', timeMin: 360 }) } as never)] as never });
     await renderScreen(<Alarms />);
-    expect(screen.getByText('6:00 am')).toBeTruthy();
+    // Once on the next alarm card, once on its row.
+    expect(screen.getAllByText('6:00 am')).toHaveLength(2);
     expect(screen.getByText('Wake up. Every day. Notification')).toBeTruthy();
     expect(screen.getAllByRole('switch').map((n) => n.props.accessibilityLabel)).toEqual(['Wake up alarm', 'Gym alarm']);
   });

@@ -215,8 +215,10 @@ describe('AlarmEdit', () => {
     const label = 'Take the long way round the park, then stretch for ten minutes by the old oak tree';
     put(mk({ label }));
     await renderScreen(<Alarms />);
-    const sub = screen.getByText(new RegExp(`^${label}`));
-    expect(sub.props.numberOfLines).toBeUndefined();
+    // The next alarm card shows it too. Neither may cut it.
+    const all = screen.getAllByText(new RegExp(`^${label}`));
+    expect(all.length).toBeGreaterThan(1);
+    for (const t of all) expect(t.props.numberOfLines).toBeUndefined();
   });
 });
 

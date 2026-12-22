@@ -4,6 +4,7 @@
  */
 // Every store loads first, so each stat's stores are registered before any stat runs (FOUND-Stats-10).
 import './account/store';
+import './ai/store';
 import './alarms/store';
 import './auth/store';
 import './calendar/store';
@@ -24,6 +25,7 @@ import './habits/store';
 import './home/store';
 import './journal/store';
 import './kids/store';
+import './library/store';
 import './links/store';
 import './lists/store';
 import './manifest/store';
@@ -63,6 +65,7 @@ import './habits/boot';
 import './tasks/selectors';
 import './alarms/selectors';
 import './alarms/planners';
+import './alarms/boot';
 import './grow/selectors';
 import './manifest/selectors';
 import './grow/planners';
@@ -139,6 +142,8 @@ import './words/boot';
 import './recap/selectors';
 import './recap/planner';
 import './recap/boot';
+import './ai/planner';
+import './ai/boot';
 import './pending-stats';
 
 // A failed save tells the person instead of losing data silently (PLATFORM Store-18).

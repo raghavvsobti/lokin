@@ -3,13 +3,13 @@ export type PingKind =
   | 'habit' | 'alarm' | 'task' | 'brief' | 'water' | 'medicine' | 'sip' | 'gym' | 'salon'
   | 'wish' | 'squad' | 'calendar' | 'manifest' | 'zen' | 'learn' | 'cards' | 'words'
   | 'reading' | 'goal' | 'screentime' | 'refill' | 'gadget' | 'car' | 'home' | 'vault'
-  | 'wardrobe' | 'packing' | 'recap' | 'checkin' | 'boost' | 'capsule' | 'journal';
+  | 'wardrobe' | 'packing' | 'recap' | 'checkin' | 'boost' | 'capsule' | 'journal' | 'coach';
 
 /** Android channel families. The OS id is `<id>_v1` (D15). */
 export type ChannelId = 'alarm' | 'alarm_novib' | 'reminder' | 'silent' | 'medicine' | 'digest' | 'water';
 
 /** The rows on the Pings screen that switch kinds. The Daily brief row switches `briefOn` instead. */
-export type PingRowId = 'manifest' | 'wish' | 'medicine' | 'water' | 'habits' | 'refill' | 'sip' | 'recap' | 'squad' | 'cards' | 'headsUp' | 'checkin' | 'boost' | 'journal' | 'words';
+export type PingRowId = 'manifest' | 'wish' | 'medicine' | 'water' | 'habits' | 'refill' | 'sip' | 'recap' | 'squad' | 'cards' | 'headsUp' | 'checkin' | 'boost' | 'journal' | 'words' | 'coach';
 
 /** What the engine knows about a kind. */
 export type KindInfo = {
@@ -64,6 +64,7 @@ export const KINDS: Record<PingKind, KindInfo> = {
   boost: k('GROW', 'digest', 'boost', 10),
   capsule: k('GROW', 'reminder', 'headsUp', 6),
   journal: k('LEARN', 'reminder', 'journal', 10),
+  coach: k('TODAY', 'reminder', 'coach', 9),
 };
 
 /** All kinds, in table order. */
@@ -81,6 +82,7 @@ const ROW_TITLES: readonly { id: PingRowId; title: string }[] = [
   { id: 'water', title: 'Water' },
   { id: 'checkin', title: 'Daily check-in' },
   { id: 'boost', title: 'Daily boost' },
+  { id: 'coach', title: 'lokinAi check-ins' },
   { id: 'habits', title: 'Habits and streak at risk' },
   { id: 'journal', title: 'Journal' },
   { id: 'words', title: 'Word drop' },

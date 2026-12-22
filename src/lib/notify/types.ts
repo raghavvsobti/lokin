@@ -42,6 +42,12 @@ export type PingRequest = {
   /** Next occurrence only. */
   followUps?: { gapMin: number; times: number };
   category?: 'habit' | 'reminder' | 'medicine';
+  /** What an alarm is for (`gym`, `water`): the ring screen picks its line and roasts by it. */
+  topic?: string;
+  /** The person's own line for the ring screen. */
+  line?: string;
+  /** Text for each follow up in turn, in place of `body`. */
+  followBodies?: readonly string[];
 };
 
 /** A pure function from the stores a feature needs to its requests. */

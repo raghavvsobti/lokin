@@ -8,6 +8,7 @@ import { createMemoryDb } from '../src/memoryDb';
 const config: Config = {
   production: false, port: 0, mongoUri: null, mongoDb: 'test', googleClientIds: [], webOrigins: [],
   r2AccountId: null, r2AccessKeyId: null, r2SecretAccessKey: null, r2Bucket: 'lokin-media', giphyApiKey: null,
+  aiProvider: 'claude', anthropicApiKey: null, anthropicModel: 'm', geminiApiKey: null, geminiModel: 'm', openaiApiKey: null, openaiModel: 'm', openaiBaseUrl: 'https://x.test/v1', aiAllowedEmails: [], aiDailyLimit: 300,
 };
 const gif = (id: string) => ({ id, url: `https://media1.giphy.com/media/${id}/200.gif` });
 

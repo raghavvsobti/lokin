@@ -20,6 +20,9 @@ class LokinRingModule : Module() {
 
     Function("setRings") { json: String -> Rings.replace(ctx, json) }
 
+    // The flame, the lines and the roasts, as one JSON table. Kept until it is replaced.
+    Function("setStyle") { json: String -> RingStyle.save(ctx, json) }
+
     Function("status") {
       val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
       val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager

@@ -54,7 +54,7 @@ export async function apiGetBytes(path: string): Promise<{ bytes: Uint8Array; mi
     return { bytes: new Uint8Array(await res.arrayBuffer()), mime: res.headers.get('content-type') ?? '' };
   } catch (e) {
     if (e instanceof ApiError) throw e;
-    throw new ApiError(0, 'offline', 'Could not reach the lokin server. Check your connection.');
+    throw new ApiError(0, 'offline', 'Could not reach the Betterish server. Check your connection.');
   } finally {
     clearTimeout(timer);
   }

@@ -56,7 +56,8 @@ class ArtGuard extends Component<{ still: ReactNode; children: ReactNode }, { fa
 
 export const AWAKEN_MS = STORY_MS + FADE_MS;
 const SKIP_MS = 120;
-const HUSH_MS = 0;
+/** The phone's own unlock sheet is still sliding away: wait for it, or it hides the first beat. */
+const HUSH_MS = 120;
 /** How long "Still locked" stays after a try that did not open it. */
 const MISS_MS = 3200;
 /** What a screen reader hears for the picture. */
@@ -66,7 +67,7 @@ export const FIGURE_LABEL = 'The Buddha seated on a lotus, one hand touching the
  * The App lock cover, the first one grown up: the Buddha on a lotus throne under the bodhi tree at
  * night, his right hand on the earth, a thin moon, mist on the hills, a halo turning slowly behind
  * the head, the whole scene breathing. The eyes never open and the figure never moves. Unlocking
- * plays the awakening in one second, in the order the old account gives it: a spark where his
+ * plays the awakening in two seconds, in the order the old account gives it: a spark where his
  * fingers touch the earth, the earth trembles and light rolls out over the ground, the light rises
  * in him from the heart as gold, the dot between the brows flares, the flame stands on the crown,
  * the halo draws itself ring after ring, the five colours of his light roll out, the tree catches

@@ -1,8 +1,8 @@
 import type { SharedValue } from 'react-native-reanimated';
 
 /** The awakening, then the fade into the app. A tap skips both. */
-export const STORY_MS = 820;
-export const FADE_MS = 180;
+export const STORY_MS = 1650;
+export const FADE_MS = 230;
 /**
  * The beats of the story, as shares of STORY_MS. Each is where a movement starts and where it rests.
  * They follow the old account of the night under the tree: he touches the earth and the earth

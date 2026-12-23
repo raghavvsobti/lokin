@@ -1,11 +1,11 @@
 /** Small building blocks shared by the Stash screens (wardrobe, lists, vault). */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Alert, Animated, BackHandler, Linking, PanResponder, Platform, Pressable, Share, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Alert, Animated, BackHandler, Linking, PanResponder, Platform, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Pop, Strike } from '@/features/fx/Strike';
 import { haptic } from '@/lib/haptics';
 import { useTheme } from '@/theme';
-import { Btn, Card, Check, ConfirmSheet, Field, Icon, Sheet, T, toast, type IconName } from '@/ui';
+import { Btn, Card, Check, ConfirmSheet, Field, Icon, Sheet, T, toast, type IconName, shareOut } from '@/ui';
 import { rowMain, rowWrap } from '@/features/fx/rowfit';
 
 /* ---------- device helpers ---------- */
@@ -30,7 +30,7 @@ export const photoProblem = (reason: string): string =>
 /** System share sheet with plain text. */
 export async function shareText(title: string, message: string): Promise<boolean> {
   try {
-    await Share.share({ title, message });
+    await shareOut(message, title);
     return true;
   } catch {
     toast('Sharing is not available here.');

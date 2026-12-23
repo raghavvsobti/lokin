@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, Share, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { addToCards } from '@/features/library/actions';
 import { CARDS_A_DAY, deckOf, DECKS, lessonsOf } from '@/features/library/logic';
@@ -10,7 +10,7 @@ import { haptic } from '@/lib/haptics';
 import { go } from '@/lib/routes';
 import { dayKey } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
-import { Btn, Card, Enter, Group, Header, Hero, IconBtn, Screen, T, toast } from '@/ui';
+import { Btn, Card, Enter, Group, Header, Hero, IconBtn, Screen, T, toast, shareOut } from '@/ui';
 
 /** Artboard: design/screens/Lesson.dc.html. One lesson: the question, then the answer. */
 
@@ -78,7 +78,7 @@ export default function LessonScreen() {
       {shown ? <Btn label={n + 1 < list.length ? 'Next lesson' : 'Back to the shelf'} onPress={() => (n + 1 < list.length ? move(n + 1) : go('Decks'))} /> : <Btn label="Show the answer" onPress={() => { haptic.tap(); setShown(true); }} />}
       <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'center' }}>
         {n > 0 ? <IconBtn icon="back" label="Previous lesson" onPress={() => move(n - 1)} /> : null}
-        <IconBtn icon="send" label="Share this lesson" onPress={() => { void Share.share({ message: `${lesson.q}\n\n${lesson.t}\n${lesson.l}\n\n${deck.name}, ${deck.by}` }).catch(() => undefined); }} />
+        <IconBtn icon="send" label="Share this lesson" onPress={() => { void shareOut(`${lesson.q}\n\n${lesson.t}\n${lesson.l}\n\n${deck.name}, ${deck.by}`).catch(() => undefined); }} />
       </View>
       <Group rows={[
         { title: 'Talk it through with Flick', sub: 'Ask how it fits your week', to: undefined, onPress: () => go('Ai', { ask: `I just read this lesson from ${deck.name}: "${lesson.t}" ${lesson.l} How does it apply to my week?` }) },

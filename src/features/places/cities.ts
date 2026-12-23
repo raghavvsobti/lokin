@@ -1,3 +1,6 @@
+import { useEffect, useState } from 'react';
+
+import { citiesLoad, citiesNow, type CityData } from './cities-data';
 import type { Spot } from './logic';
 
 /**
@@ -8,7 +11,7 @@ import type { Spot } from './logic';
  */
 export type City = Spot & { name: string; cc: string; country: string; tz: string };
 
-type Data = { tz: string[]; countries: Record<string, string>; rows: string; aka: string };
+type Data = CityData;
 type Index = { data: Data; rows: string[]; keys: string[]; byKey: Map<string, number[]>; aka: Map<string, number> };
 
 /** Lower case, no accents, anything that is not a letter or digit becomes one space. */
@@ -20,10 +23,17 @@ const ALIASES: Record<string, string> = { simla: 'shimla', nyc: 'new york city',
 const COUNTRY_AKA: Record<string, string> = { uae: 'AE', usa: 'US', us: 'US', america: 'US', uk: 'GB', england: 'GB', britain: 'GB', ksa: 'SA', korea: 'KR', russia: 'RU' };
 
 let index: Index | null = null;
-/** Built the first time a city is asked for: the list is big, and most screens never need it. */
-function load(): Index {
+/**
+ * Built the first time a city is asked for: the list is big, and most screens never need it.
+ * Null only on the web, while the list is still on its way: asking starts the fetch.
+ */
+function load(): Index | null {
   if (index) return index;
-  const data = require('./cities.json') as Data;
+  const data = citiesNow();
+  if (!data) {
+    void whenCities().catch(() => undefined);
+    return null;
+  }
   const rows = data.rows.split('\n');
   const keys = rows.map((r) => foldCity(r.slice(0, r.indexOf('|'))));
   const byKey = new Map<string, number[]>();
@@ -36,6 +46,23 @@ function load(): Index {
   for (const line of data.aka.split('\n')) { const cut = line.lastIndexOf('|'); if (cut > 0) aka.set(line.slice(0, cut), Number(line.slice(cut + 1))); }
   index = { data, rows, keys, byKey, aka };
   return index;
+}
+
+/** Resolves once lookups work. At once in the phone app, after one fetch on the web. */
+export function whenCities(): Promise<void> {
+  return citiesLoad().then(() => undefined);
+}
+
+/** True once lookups work. A screen that looks cities up reads this, so it draws again when the list lands. */
+export function useCities(): boolean {
+  const [ready, setReady] = useState(() => citiesNow() !== null);
+  useEffect(() => {
+    if (ready) return;
+    let on = true;
+    whenCities().then(() => { if (on) setReady(true); }).catch(() => undefined);
+    return () => { on = false; };
+  }, [ready]);
+  return ready;
 }
 
 function cityAt(ix: Index, i: number): City {
@@ -62,6 +89,7 @@ export function cityOf(text: string): City | null {
   const typed = foldCity(first);
   if (!typed) return null;
   const ix = load();
+  if (!ix) return null;
   // The place's own name, or a short name. Another name a big city goes by (Bombay, Calcutta) wins
   // only over a far smaller place: the list is biggest first, so the lower row is the bigger place.
   const own = ix.byKey.get(ALIASES[typed] ?? typed);
@@ -78,6 +106,7 @@ export function findCities(text: string, limit = 6): City[] {
   const q = foldCity(text.split(',')[0] ?? '');
   if (q.length < 2) return [];
   const ix = load();
+  if (!ix) return [];
   const out: City[] = [];
   // Typed an old name in full (Bombay): its city leads the list.
   const lead = ix.byKey.get(ALIASES[q] ?? '')?.[0] ?? ix.aka.get(q);

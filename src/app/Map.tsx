@@ -1,11 +1,11 @@
 import '@/features/squad/selectors';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Keyboard, Linking, PanResponder, ScrollView, Share, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Linking, PanResponder, ScrollView, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { addressOf, askLocation, findPlace, firstFix, watchFix, type Fix } from '@/features/places/geo';
-import { cityOf } from '@/features/places/cities';
+import { cityOf, useCities } from '@/features/places/cities';
 import { EARTH_UNDER, pitchFor } from '@/features/places/globe';
 import { LiveMap, type FriendPin, type LiveMapRef, type MapMode } from '@/features/places/LiveMap';
 import { aimAbove, distanceM, distanceText, fitTarget, friendLines, geoKey, findPeople, groupLabel, groupPins, needsGeocode, nearestSaved, popDelay, shareText, zoomFor, type Spot } from '@/features/places/logic';
@@ -22,7 +22,7 @@ import { useSettings } from '@/lib/settings';
 import { useStat } from '@/lib/stats';
 import { dayKey, now } from '@/lib/time';
 import { useTheme } from '@/theme';
-import { Btn, Card, Field, Group, Header, Icon, Note, Press, Screen, Section, Seg, T, toast } from '@/ui';
+import { Btn, Card, Field, Group, Header, Icon, Note, Press, Screen, Section, Seg, T, toast, shareOut } from '@/ui';
 import { openUrl } from '@/lib/open-url';
 
 /** Before the first fix the map shows the whole Earth, turned to where most of the squad tends to be. */
@@ -91,13 +91,15 @@ export default function MapScreen() {
   const folks = useMemo(() => live(people).filter((p) => p.city?.trim()), [people]);
   // A city saved before the app knew every city has no time zone yet. Fill it in, so the midnight
   // wish lands at their midnight. Only ever adds a zone, never changes one.
+  const cities = useCities();
   useEffect(() => {
+    if (!cities) return;
     for (const p of folks) {
       if (p.tz) continue;
       const tz = cityOf(p.city!)?.tz;
       if (tz) useSquad.getState().updatePerson(p.id, { tz });
     }
-  }, [folks]);
+  }, [folks, cities]);
 
   // Each person's city is looked up once and kept. A new city is a new key.
   useEffect(() => {
@@ -295,7 +297,7 @@ export default function MapScreen() {
     haptic.success?.();
     toast(kind === 'Spot' ? 'Spot saved.' : `${kind} saved.`);
   };
-  const send = () => { if (center) void Share.share({ message: shareText(here?.label ?? address ?? 'Meet me here', center) }).catch(() => undefined); };
+  const send = () => { if (center) void shareOut(shareText(here?.label ?? address ?? 'Meet me here', center)).catch(() => undefined); };
 
   const fab = { width: 52, height: 52, borderRadius: 26, backgroundColor: c.card, borderWidth: 1.5, borderColor: c.ink, alignItems: 'center', justifyContent: 'center' } as const;
   const meInitial = (name.trim()[0] ?? 'Y').toUpperCase();

@@ -1,7 +1,7 @@
 import '@/features';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Share, View } from 'react-native';
+import { View } from 'react-native';
 
 import { another, boostsOn, LINES, PER_DAY, planBoosts } from '@/features/boost/logic';
 import { useBoost } from '@/features/boost/store';
@@ -10,7 +10,7 @@ import { usePings } from '@/lib/notify';
 import { requestNotifyPermission, useNotifyStatus } from '@/lib/notify/permissions';
 import { dayKey, minOf, useDayKey, useNow } from '@/lib/time';
 import { HERO } from '@/theme';
-import { Btn, Card, Header, Hero, Note, Pills, Screen, Section, T, TimeField, Toggles } from '@/ui';
+import { Btn, Card, Header, Hero, Note, Pills, Screen, Section, T, TimeField, Toggles, shareOut } from '@/ui';
 
 /** Artboard: design/screens/Boost.dc.html */
 
@@ -43,7 +43,7 @@ export default function Boost() {
       </Hero>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         <Btn label="Another one" onPress={() => setLine((l) => another(l))} style={{ flexGrow: 1, minWidth: 140 }} />
-        <Btn label="Share" kind="s" onPress={() => { void Share.share({ message: LINES[line]! }).catch(() => undefined); }} style={{ flexGrow: 1, minWidth: 140 }} />
+        <Btn label="Share" kind="s" onPress={() => { void shareOut(LINES[line]!).catch(() => undefined); }} style={{ flexGrow: 1, minWidth: 140 }} />
       </View>
 
       <Section title="Pings" />

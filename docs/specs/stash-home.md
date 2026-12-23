@@ -197,7 +197,7 @@ Format: what the user sees. Problem. Fix. Phase.
   7. Edit: changing the warranty date cancels and reschedules when remind is on. Clearing the warranty cancels the ping and sets `warrantyRemind` false.
   8. Unknown `id` shows "This gadget is gone" and no form.
   9. Cancel with unsaved changes asks "Discard changes?" with Discard and Keep editing. Back gesture does the same.
-  10. Permissions: photo library denied shows "lokin needs photos to attach one. Open settings" with an "Open settings" action. Document picker needs none. Notification permission is requested at the first save that schedules a ping, denial saves the gadget and shows "Saved. Pings are off, so no warranty reminder".
+  10. Permissions: photo library denied shows "Betterish needs photos to attach one. Open settings" with an "Open settings" action. Document picker needs none. Notification permission is requested at the first save that schedules a ping, denial saves the gadget and shows "Saved. Pings are off, so no warranty reminder".
   11. Offline: fully local. Attachments stay on the device until sync (P2).
   12. Edge: very long names and models wrap in the input (`NameInput` grows, `form.tsx:22-32`). Price of 10 million in INR shows with Indian grouping only when locale is en-IN. Leap day bought date plus one year gives 28 Feb.
   13. Accessibility: every input has `accessibilityLabel` equal to its row title. Inputs at least 44 high. Date pickers announce the selected date.
@@ -324,7 +324,7 @@ type GadgetService = Meta & { gadgetId: string, date: string, what: string, pric
   - `runsOut` is computed and never shown (`supplies/store.ts:41`).
 - Spec for real behaviour:
   1. Missing or deleted id shows "This item is gone." with a back button.
-  2. Hero: with one purchase "About 3 weeks left" and under it "A guess for now. Log another buy and lokin learns your pace". With two or more: "About 3 weeks at your pace" and the percent rounded to 5. With zero purchases: "Not bought yet" and a primary "Bought it".
+  2. Hero: with one purchase "About 3 weeks left" and under it "A guess for now. Log another buy and Betterish learns your pace". With two or more: "About 3 weeks at your pace" and the percent rounded to 5. With zero purchases: "Not bought yet" and a primary "Bought it".
   3. Buttons: primary "Remind me" (becomes "Reminder set" with a clear off action, never toggles off on a plain tap, tap opens a sheet "Turn off reminder" with Turn off and Keep), secondary "Add to list" (becomes "On your list"). Both are the contract in Shared decisions S1.
   4. New row "Bought it" under the hero opens the LogBuy sheet: date picker (default today), price (prefilled as placeholder from last buy, not stored), size (prefilled), store (prefilled). Save creates a `Purchase`, cancels pending pings, re-learns pace, removes the list item, reschedules the low ping.
   5. "Bought" group rows are tappable for edit and swipe-delete with undo. Deleting the newest buy recomputes level and pace.
@@ -579,10 +579,10 @@ type Warranty = Meta & { name: string, until: string, note?: string, gadgetId?: 
   - Parts "Not logged" show a bar at 0% and read as healthy (`CarCheck.tsx:27`).
   - Reminders never refreshed after logging (`car/store.ts:70`).
 - Spec for real behaviour:
-  1. First run shows no vehicle. Hero: "Add your car" with text "Tell lokin the car and km. It works out what is due." and button "Add car". Parts list hidden. Header sub "No car yet".
+  1. First run shows no vehicle. Hero: "Add your car" with text "Tell Betterish the car and km. It works out what is due." and button "Add car". Parts list hidden. Header sub "No car yet".
   2. Add car sheet: name or model (free text), type (Car, Bike), distance unit (default from locale, Shared decisions U1), current odometer. Creates `Vehicle` and the first `OdometerReading`. The model is never defaulted.
   3. Header sub: "Swift. 42,180 km" in the vehicle's unit. Tapping it opens vehicle details (rename, unit, intervals, delete).
-  4. Hero "Next up": the most urgent logged part. When no part is logged: title "Nothing logged yet" with line "Log your first job and lokin tracks the rest" and only the Log it button. Never "All caught up" unless at least one part is logged and none is due.
+  4. Hero "Next up": the most urgent logged part. When no part is logged: title "Nothing logged yet" with line "Log your first job and Betterish tracks the rest" and only the Log it button. Never "All caught up" unless at least one part is logged and none is due.
   5. Update km sheet: number input in the vehicle unit, saved as a dated `OdometerReading` (today). A value below the latest reading asks "That is lower than 42,180. Fix it?" with Replace latest and Cancel. Max jump of 5,000 km or 3,000 mi in one update asks "That is a big jump. Sure?".
   6. Pace: km per day from the last two readings spread at least 14 days apart. With fewer, no date estimate from km. Rows show only "820 km left". The date estimate appears once pace exists.
   7. Parts rows: "Not logged" parts show text "Not logged yet" and no bar. Due parts in the accent colour. Part intervals come from `Vehicle.intervals` (editable) with defaults per unit.

@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "lokin",
+    "name": "Betterish",
     "slug": "lokin",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "lokin",
+    "scheme": ["betterish", "lokin"],
     "userInterfaceStyle": "automatic",
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FF5C39",
+        "backgroundColor": "#FFD447",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -74,9 +74,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FF5C39",
+          "backgroundColor": "#FFD447",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 160
         }
       ],
       [
@@ -93,7 +93,7 @@
       [
         "expo-contacts",
         {
-          "contactsPermission": "lokin reads your contacts on this phone so you can add people to your squad. Only people you add are saved."
+          "contactsPermission": "Betterish reads your contacts on this phone so you can add people to your squad. Only people you add are saved."
         }
       ],
       "@maplibre/maplibre-react-native",
@@ -117,7 +117,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "lokin uses your location only when you tap Find me on the map.",
+          "locationWhenInUsePermission": "Betterish uses your location only when you tap Find me on the map.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
           "motionUsagePermission": false,
@@ -153,7 +153,7 @@
           "widgets": [
             {
               "name": "LokinShortcuts",
-              "label": "lokin shortcuts",
+              "label": "Betterish shortcuts",
               "description": "Water, coffee, mood, a note, a task, a reminder, Zen and manifest. One tap each.",
               "minWidth": "250dp",
               "minHeight": "110dp",
@@ -165,7 +165,7 @@
             },
             {
               "name": "LokinQuickLog",
-              "label": "lokin quick log",
+              "label": "Betterish quick log",
               "description": "Log water, a coffee, a drink, a haircut or a beard trim in one tap.",
               "minWidth": "250dp",
               "minHeight": "40dp",
@@ -188,11 +188,11 @@
       "buildNumber": "1",
       "supportsTablet": false,
       "infoPlist": {
-        "NSCameraUsageDescription": "lokin uses the camera when you take a photo of a document, an outfit or a receipt.",
-        "NSPhotoLibraryUsageDescription": "lokin opens your photos when you pick one for a person, an outfit or a document.",
-        "NSPhotoLibraryAddUsageDescription": "lokin saves a photo to your library only when you ask it to.",
-        "NSMicrophoneUsageDescription": "lokin records audio only when you record a voice note or a manifest.",
-        "NSFaceIDUsageDescription": "lokin uses Face ID to unlock the app and the vault.",
+        "NSCameraUsageDescription": "Betterish uses the camera when you take a photo of a document, an outfit or a receipt.",
+        "NSPhotoLibraryUsageDescription": "Betterish opens your photos when you pick one for a person, an outfit or a document.",
+        "NSPhotoLibraryAddUsageDescription": "Betterish saves a photo to your library only when you ask it to.",
+        "NSMicrophoneUsageDescription": "Betterish records audio only when you record a voice note or a manifest.",
+        "NSFaceIDUsageDescription": "Betterish uses Face ID to unlock the app and the vault.",
         "ITSAppUsesNonExemptEncryption": false,
         "LSApplicationQueriesSchemes": [
           "whatsapp",

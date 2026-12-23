@@ -58,7 +58,7 @@ export default function Pixels() {
         ))}
       </Card>
       {t.logged === 0
-        ? <Note>{`Nothing logged for ${lens.toLowerCase()} in ${year}. Squares fill in as you use lokin.`}</Note>
+        ? <Note>{`Nothing logged for ${lens.toLowerCase()} in ${year}. Squares fill in as you use Betterish.`}</Note>
         : <Note>{t.bestRun > 1 ? `Best run: ${t.bestRun} green days in a row. ${plural(t.logged, 'day')} logged.` : `${plural(t.logged, 'day')} logged.`}</Note>}
     </Screen>
   );

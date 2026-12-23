@@ -167,7 +167,7 @@ function NoAnswer({ symptom, active, meds, doses, allergies, at, onStart, onAnot
         ))}
       </Card>
       {!active ? <Btn label="Start a sick log" onPress={onStart} /> : <Btn label="Start another sick log" kind="s" onPress={onAnother} />}
-      <Note>lokin checks expiry, allergies and your last dose first. It does not diagnose. See a doctor if a fever passes 3 days, you feel worse, or you are unsure.</Note>
+      <Note>Betterish checks expiry, allergies and your last dose first. It does not diagnose. See a doctor if a fever passes 3 days, you feel worse, or you are unsure.</Note>
     </>
   );
 }

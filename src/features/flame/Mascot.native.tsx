@@ -4,9 +4,10 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import { Easing, useDerivedValue, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 
-import { BASE, GRID, LOOKS, moodLabel, swOf, type Shape } from './art';
+import { BASE, GRID, moodLabel, swOf, type Shape } from './art';
 import type { MascotProps } from './Mascot';
 import type { Mood } from './mood';
+import { useLook } from './useLook';
 
 export type { MascotProps } from './Mascot';
 
@@ -36,7 +37,7 @@ const BEAT: Record<Mood, number> = { blazing: 650, warm: 2200, shivering: 70, as
  * asleep breathes with a z that drifts up. Still with reduce motion. The worklets run on the UI thread.
  */
 export function Mascot({ mood, size = 48, disc = false, style }: MascotProps) {
-  const look = LOOKS[mood];
+  const look = useLook(mood);
   const reduce = useReducedMotion();
   const t = useSharedValue(0);
   const rise = useSharedValue(0);

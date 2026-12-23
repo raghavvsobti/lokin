@@ -118,7 +118,7 @@ export const backupAgeDays = (lastBackup: Ms | null, at: Ms): number | null => (
 
 /** The plain list. Names, types and dates only: no files, no numbers. It never counts as a backup. */
 export function vaultText(docs: readonly Pick<VaultDoc, 'name' | 'type' | 'expires'>[], today: Day = dayKey()): string {
-  return ['lokin vault list. No files in here.', ...docs.map((d) => `- ${d.name} (${d.type})${d.expires ? `: ${expiryText(d, today)}` : ''}`)].join('\n');
+  return ['Betterish vault list. No files in here.', ...docs.map((d) => `- ${d.name} (${d.type})${d.expires ? `: ${expiryText(d, today)}` : ''}`)].join('\n');
 }
 
 /** Sort for the list: soon first, then by date, then no date. */

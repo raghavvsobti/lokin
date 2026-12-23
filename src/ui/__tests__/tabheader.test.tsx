@@ -31,14 +31,14 @@ beforeEach(async () => {
 describe('TabHeader', () => {
   it('UI-TabHeader-01 logo, bell and profile are buttons screen readers can name', async () => {
     await renderScreen(<TabHeader title="Today" sub={<Text>sub</Text>} />);
-    expect(screen.getByRole('button', { name: 'lokin home' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Betterish home' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Notifications/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Profile and settings' })).toBeTruthy();
   });
 
   it('START-TabHeader-14 the logo opens Today', async () => {
     await renderScreen(<TabHeader title="Squad" />);
-    fireEvent.press(screen.getByRole('button', { name: 'lokin home' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Betterish home' }));
     expect(router.navigate).toHaveBeenCalledWith('/');
   });
 

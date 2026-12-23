@@ -42,12 +42,12 @@ export const TOUR: readonly TourStep[] = [
       { icon: 'list', name: 'Tasks and reminders', line: 'One-off things to finish, and nudges at a time or a place.', to: 'Todo' },
       { icon: 'cal', name: 'Calendar', line: 'Events, flights and birthdays on one timeline.', to: 'Calendar' },
       { icon: 'pen', name: 'Notes', line: 'Quick notes, checklists and drawings. Lock the private ones.', to: 'Notes' },
-      { icon: 'grow', name: 'Stuck? Shake the phone', line: 'lokin picks one thing for you to do right now.', to: 'Main' },
+      { icon: 'grow', name: 'Stuck? Shake the phone', line: 'Betterish picks one thing for you to do right now.', to: 'Main' },
     ],
   },
   {
     id: 'squad', hero: 'rose', icon: 'people', kicker: 'Squad',
-    title: 'Your people, not a contact list.', body: 'Add the few who matter. lokin tells you who you owe a call and never lets you miss a birthday.',
+    title: 'Your people, not a contact list.', body: 'Add the few who matter. Betterish tells you who you owe a call and never lets you miss a birthday.',
     features: [
       { icon: 'plus', name: 'Add someone', line: 'Pick from your contacts. Set how often you want to talk.', to: 'PersonAdd' },
       { icon: 'call', name: 'Who to ping', line: 'The friend you owe a message, with WhatsApp, Call and Botim one tap away.', to: 'People' },
@@ -77,7 +77,7 @@ export const TOUR: readonly TourStep[] = [
     features: [
       { icon: 'pen', name: 'Journal', line: 'A page a day and a mood check. Only you see it.', to: 'Journal' },
       { icon: 'doc', name: 'Word drop', line: 'A new word each day. Flip the card, keep the good ones.', to: 'Words' },
-      { icon: 'clip', name: 'Flash cards', line: 'Make a deck. lokin brings each card back right before you forget it.', to: 'Cards' },
+      { icon: 'clip', name: 'Flash cards', line: 'Make a deck. Betterish brings each card back right before you forget it.', to: 'Cards' },
       { icon: 'moon', name: 'Zen mode', line: 'Breathing and meditation timers with a calm orb.', to: 'Meditate' },
       { icon: 'flag', name: 'Big W’s and Reading era', line: 'Goals with progress arcs, and the books you are on.', to: 'Goals' },
       { icon: 'laptop', name: 'Screen time', line: 'Real minutes per app from Android, with daily limits.', to: 'ScreenTime' },
@@ -104,7 +104,7 @@ export const TOUR: readonly TourStep[] = [
       { icon: 'bell', name: 'Pings', line: 'Pick what buzzes. "Send a test ping" checks they reach you.', to: 'Pings' },
       { icon: 'moon', name: 'Quiet hours', line: 'No buzzing while you sleep.', to: 'Settings' },
       { icon: 'clock', name: 'Wake-up calls', line: 'Real alarms, set from your habits.', to: 'Alarms' },
-      { icon: 'finger', name: 'App lock', line: 'Fingerprint every time you open lokin.', to: 'Settings' },
+      { icon: 'finger', name: 'App lock', line: 'Fingerprint every time you open Betterish.', to: 'Settings' },
       { icon: 'draw', name: 'Theme', line: 'Bodega, Matcha, Blueprint, Bubblegum, Newsprint. Light or dark.', to: 'Settings' },
       { icon: 'save', name: 'Export everything', line: 'One file with all your data. Keep a backup.', to: 'Settings' },
     ],

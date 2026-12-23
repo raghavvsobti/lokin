@@ -109,7 +109,7 @@ export default function SupplyAdd() {
         { title: 'Lasts about', sub: lasts === null ? 'A guess' : undefined, trail: span(shownLasts), onPress: () => setSheet('lasts') },
         { lead: 'bell', title: 'Remind me when', trail: `${remindAt}% left`, onPress: () => setSheet('level') },
       ]} />
-      <Note>Each time you buy, log it. lokin learns how fast you use it.</Note>
+      <Note>Each time you buy, log it. Betterish learns how fast you use it.</Note>
       <PickSheet open={sheet === 'lasts'} title="Lasts about" options={LASTS} current={shownLasts} onClose={() => setSheet(null)} onPick={(d) => { setLasts(d); setSheet(null); }}
         custom={{ label: 'Or type your own', units: [{ label: 'days', factor: 1 }, { label: 'weeks', factor: 7 }, { label: 'months', factor: 30 }], min: 1, max: 1825, set: (n) => n }} />
       <PickSheet open={sheet === 'level'} title="Remind me when" options={LEVELS} current={remindAt} onClose={() => setSheet(null)} onPick={(p) => { setRemindAt(p); setSheet(null); }}

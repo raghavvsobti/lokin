@@ -17,7 +17,7 @@ async function lintText(code: string, filePath: string) {
 }
 
 function tmpRepo(files: Record<string, string>): string {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lokin-platform-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'betterish-platform-'));
   for (const [rel, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
     fs.writeFileSync(path.join(dir, rel), text);
@@ -85,8 +85,8 @@ describe('PLATFORM guards', () => {
   }, 180_000);
 
   it('PLATFORM-Test-03 the date suites run once in each of four time zones', () => {
-    const cfg = require(path.join(repo, 'jest.config.js')) as { projects: { displayName: string; globals?: { __LOKIN_TZ__?: string }; testRegex?: string[] }[] };
-    const zones = cfg.projects.filter((p) => p.testRegex).map((p) => p.globals?.__LOKIN_TZ__);
+    const cfg = require(path.join(repo, 'jest.config.js')) as { projects: { displayName: string; globals?: { __BETTERISH_TZ__?: string }; testRegex?: string[] }[] };
+    const zones = cfg.projects.filter((p) => p.testRegex).map((p) => p.globals?.__BETTERISH_TZ__);
     expect(zones.sort()).toEqual(['America/Los_Angeles', 'Asia/Kolkata', 'Pacific/Auckland', 'UTC']);
     const dateRx = new RegExp(cfg.projects.find((p) => p.testRegex)?.testRegex?.[0] as string);
     expect(dateRx.test('/src/lib/__tests__/time.test.tsx')).toBe(true);

@@ -9,6 +9,6 @@ appId: app.lokin
 - tapOn: "Tick Read"
 - assertVisible: "Untick Read"
 - assertVisible: "One week straight. You ate."
-- tapOn: "Stay locked in"
+- tapOn: "Keep it lit"
 - assertVisible: "Streak, 24 days, lit"
-- assertNotVisible: "Stay locked in"
+- assertNotVisible: "Keep it lit"

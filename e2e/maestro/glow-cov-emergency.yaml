@@ -1,5 +1,5 @@
 # GLOW-Emergency-17 GLOW-Emergency-18
-# Needs an Android 14 emulator with a phone PIN of 1234 and the lokin debug APK.
+# Needs an Android 14 emulator with a phone PIN of 1234 and the Betterish debug APK.
 appId: app.lokin
 ---
 - launchApp:
@@ -16,7 +16,7 @@ appId: app.lokin
 - tapOn: "Continue"
 
 # GLOW-Emergency-18: with the emergency switch off, the lock overlay has no Emergency button.
-- openLink: "lokin:///Settings"
+- openLink: "betterish:///Settings"
 - tapOn: "App lock"
 - inputText: "1234"
 - pressKey: Enter
@@ -30,7 +30,7 @@ appId: app.lokin
 - tapOn: "Unlock"
 - inputText: "1234"
 - pressKey: Enter
-- openLink: "lokin:///Settings"
+- openLink: "betterish:///Settings"
 - tapOn: "Emergency card on lock screen, off"
 - assertVisible: "Emergency card on lock screen, on"
 - stopApp

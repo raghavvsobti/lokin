@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import { create } from 'zustand';
 
-import { LokinVoice } from '../../../modules/lokin-voice/src';
+import { BetterishVoice } from '../../../modules/betterish-voice/src';
 
 import type { Lang } from './store';
 
@@ -21,7 +21,7 @@ const quiet = () => useVoice.setState({ speaking: false, msgId: null });
 
 const synth = (): SpeechSynthesis | null => (Platform.OS === 'web' && typeof speechSynthesis !== 'undefined' ? speechSynthesis : null);
 
-try { LokinVoice?.addListener?.('speaking', (e) => { if (e.on) useVoice.setState({ speaking: true }); else quiet(); }); } catch { /* an older build: no stop signal */ }
+try { BetterishVoice?.addListener?.('speaking', (e) => { if (e.on) useVoice.setState({ speaking: true }); else quiet(); }); } catch { /* an older build: no stop signal */ }
 
 /** The voice that fits: Indian English reads Hinglish in Latin letters best, Hindi script needs the Hindi voice. */
 const tagOf = (lang: Lang, text = ''): string => (/[\u0900-\u097f]/.test(text) ? 'hi-IN' : lang === 'English' ? 'en-US' : 'en-IN');
@@ -39,11 +39,11 @@ export function spoken(text: string): string {
     .trim();
 }
 
-export const canListen = (): boolean => { try { return LokinVoice?.canListen() ?? false; } catch { return false; } };
-export const canSpeak = (): boolean => LokinVoice != null || synth() != null;
+export const canListen = (): boolean => { try { return BetterishVoice?.canListen() ?? false; } catch { return false; } };
+export const canSpeak = (): boolean => BetterishVoice != null || synth() != null;
 
 export async function listen(lang: Lang): Promise<string | null> {
-  try { return (await LokinVoice?.listen(tagOf(lang), 'Talk to lokinAi')) ?? null; } catch { return null; }
+  try { return (await BetterishVoice?.listen(tagOf(lang), 'Talk to Flick')) ?? null; } catch { return null; }
 }
 
 /** Read aloud. Cuts off whatever was being read. `msgId` says which message, so its button can show Stop. */
@@ -53,8 +53,8 @@ export function speak(text: string, p: VoicePrefs, msgId: string | null = null):
   const tag = tagOf(p.lang, say);
   try {
     const web = synth();
-    if (LokinVoice) {
-      LokinVoice.speak(say, tag, p.voice ?? '', RATE[p.pace], PITCH[p.tone]);
+    if (BetterishVoice) {
+      BetterishVoice.speak(say, tag, p.voice ?? '', RATE[p.pace], PITCH[p.tone]);
     } else if (web) {
       web.cancel();
       const u = new SpeechSynthesisUtterance(say);
@@ -74,7 +74,7 @@ export function speak(text: string, p: VoicePrefs, msgId: string | null = null):
 
 /** Stop reading, now. */
 export function hush(): void {
-  try { LokinVoice?.hush(); synth()?.cancel(); } catch { /* nothing was speaking */ }
+  try { BetterishVoice?.hush(); synth()?.cancel(); } catch { /* nothing was speaking */ }
   quiet();
 }
 
@@ -94,7 +94,7 @@ export function nameVoices(list: readonly { id: string; lang: string; net: boole
 /** The voices this device can read with. Empty when it cannot say, or has only its usual one. */
 export async function voices(): Promise<VoiceInfo[]> {
   try {
-    if (LokinVoice?.voices) return nameVoices(await LokinVoice.voices());
+    if (BetterishVoice?.voices) return nameVoices(await BetterishVoice.voices());
     const web = synth();
     if (web) return web.getVoices().filter((v) => /^(en|hi)\b/i.test(v.lang)).slice(0, 24).map((v) => ({ id: v.voiceURI, lang: v.lang, net: !v.localService, name: v.name }));
   } catch { /* none to offer */ }
@@ -104,8 +104,8 @@ export async function voices(): Promise<VoiceInfo[]> {
 /* ---------- quick ways in ---------- */
 
 /** True in a build that carries the second icon and the assistant hook. */
-export const canFast = (): boolean => typeof LokinVoice?.setIcon === 'function';
-export const iconOn = (): boolean => { try { return LokinVoice?.iconOn?.() ?? false; } catch { return false; } };
-export function setIcon(on: boolean): void { try { LokinVoice?.setIcon?.(on); } catch { /* the phone said no */ } }
-export const isAssistant = (): boolean => { try { return LokinVoice?.isAssistant?.() ?? false; } catch { return false; } };
-export async function openAssistSettings(): Promise<void> { try { await LokinVoice?.openAssistSettings?.(); } catch { /* no such page */ } }
+export const canFast = (): boolean => typeof BetterishVoice?.setIcon === 'function';
+export const iconOn = (): boolean => { try { return BetterishVoice?.iconOn?.() ?? false; } catch { return false; } };
+export function setIcon(on: boolean): void { try { BetterishVoice?.setIcon?.(on); } catch { /* the phone said no */ } }
+export const isAssistant = (): boolean => { try { return BetterishVoice?.isAssistant?.() ?? false; } catch { return false; } };
+export async function openAssistSettings(): Promise<void> { try { await BetterishVoice?.openAssistSettings?.(); } catch { /* no such page */ } }

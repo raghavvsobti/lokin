@@ -12,7 +12,7 @@ import { T, toast } from '@/ui';
 /**
  * Artboard: design/screens/Do.dc.html
  *
- * Opened by `lokin://Do?a=<id>` (a widget cell or a launcher shortcut). It runs one quick action and
+ * Opened by `betterish://Do?a=<id>` (a widget cell or a launcher shortcut). It runs one quick action and
  * replaces itself with the screen the action lands on, so Back never returns here. A logging action
  * must not run before the person is in: the Gate keeps screens mounted under the lock and signs
  * a stranger out to Login, so this waits for a signed in, onboarded person and a lifted lock.

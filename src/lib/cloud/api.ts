@@ -1,6 +1,6 @@
 import { readToken } from './token';
 
-/** Where the lokin API runs (Render). Empty means sync is not set up in this build. */
+/** Where the Betterish API runs (Render). Empty means sync is not set up in this build. */
 // Read on each call (Expo still inlines the literal at build time), so tests can set it.
 export const apiUrl = (): string => (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
 export const cloudConfigured = (): boolean => apiUrl().length > 0;
@@ -30,7 +30,7 @@ export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: st
       signal: ctl.signal,
     });
   } catch {
-    throw new ApiError(0, 'offline', 'Could not reach the lokin server. Check your connection.');
+    throw new ApiError(0, 'offline', 'Could not reach the Betterish server. Check your connection.');
   } finally {
     clearTimeout(timer);
   }
@@ -54,7 +54,7 @@ export async function apiGetBytes(path: string): Promise<{ bytes: Uint8Array; mi
     return { bytes: new Uint8Array(await res.arrayBuffer()), mime: res.headers.get('content-type') ?? '' };
   } catch (e) {
     if (e instanceof ApiError) throw e;
-    throw new ApiError(0, 'offline', 'Could not reach the lokin server. Check your connection.');
+    throw new ApiError(0, 'offline', 'Could not reach the Betterish server. Check your connection.');
   } finally {
     clearTimeout(timer);
   }
@@ -75,7 +75,7 @@ export async function apiPutBytes<T>(path: string, bytes: Uint8Array, mime: stri
       signal: ctl.signal,
     });
   } catch {
-    throw new ApiError(0, 'offline', 'Could not reach the lokin server. Check your connection.');
+    throw new ApiError(0, 'offline', 'Could not reach the Betterish server. Check your connection.');
   } finally {
     clearTimeout(timer);
   }

@@ -1,5 +1,5 @@
-// Contacts, WhatsApp and Instagram: what lokin takes from a phone contact and
-// how it builds links. lokin never reads chats or feeds. It only opens apps.
+// Contacts, WhatsApp and Instagram: what Betterish takes from a phone contact and
+// how it builds links. Betterish never reads chats or feeds. It only opens apps.
 import { fromContact, instaHandle, instaUrl, whatsAppUrl } from '../links';
 
 describe('fromContact', () => {

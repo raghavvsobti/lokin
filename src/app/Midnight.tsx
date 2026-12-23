@@ -67,7 +67,7 @@ export default function Midnight() {
       {p ? (
         <View style={{ backgroundColor: LOCK.card, borderRadius: 28, padding: 18 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <T size={15} lh={20} color={LOCK.meta}>lokin</T>
+            <T size={15} lh={20} color={LOCK.meta}>Betterish</T>
             <T size={15} lh={20} color={LOCK.meta}>now</T>
           </View>
           <T size={20} lh={25} w={600} color="#ffffff" style={{ marginTop: 6, marginBottom: 2 }}>{`It’s ${firstName(p.name)}’s birthday`}</T>

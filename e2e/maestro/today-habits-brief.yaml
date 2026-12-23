@@ -7,7 +7,7 @@ appId: app.lokin
     clearState: true
 - tapOn: "Try with sample data"
 - assertVisible: "Streak, 24 days, lit"
-- openLink: "lokin:///Pings"
+- openLink: "betterish:///Pings"
 - assertVisible: "Daily brief, on"
 - stopApp
 - openNotification

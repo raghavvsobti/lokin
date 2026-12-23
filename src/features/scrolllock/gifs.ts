@@ -1,7 +1,7 @@
 /**
  * The funny GIFs on the covers. The service that draws over Reels and Shorts never touches the
- * network, so lokin fetches a handful here, saves them as files, and hands the service the paths.
- * The list comes from lokin's own server, which asks GIPHY. No server, or no GIPHY key on it:
+ * network, so Betterish fetches a handful here, saves them as files, and hands the service the paths.
+ * The list comes from Betterish's own server, which asks GIPHY. No server, or no GIPHY key on it:
  * the covers show the flame and the line, which is the design without the garnish.
  */
 // Files written here are read by the native service, not through media.ts, so this is its own small owner of the import.

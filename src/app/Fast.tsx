@@ -62,7 +62,7 @@ export default function Fast() {
             onPress: () => go('Fast', next ? { id: r.id, raw: next.raw } : { id: r.id }),
           }))} />
         ) : (
-          <EmptyState icon="moon" title="No fasts yet." body="Add Ekadashi, Purnima, a weekly fast or a single day. lokin works out the dates and pings you the evening before." />
+          <EmptyState icon="moon" title="No fasts yet." body="Add Ekadashi, Purnima, a weekly fast or a single day. Betterish works out the dates and pings you the evening before." />
         )}
         <Btn label="Add a fast" onPress={() => go('EventAdd', { kind: 'Fast' })} />
         <Note>Fast days also show on the Calendar. Medicines you take with food get flagged on a fast day.</Note>

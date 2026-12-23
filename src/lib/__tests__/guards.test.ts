@@ -16,7 +16,7 @@ async function lint(code: string, filePath: string) {
 }
 
 function tmpRepo(files: Record<string, string>): string {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lokin-guard-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'betterish-guard-'));
   for (const [rel, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
     fs.writeFileSync(path.join(dir, rel), text);

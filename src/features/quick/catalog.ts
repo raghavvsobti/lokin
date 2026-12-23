@@ -5,7 +5,7 @@ import type { IconName } from '@/ui/icon-paths';
  * should not load the stores, so they read this file and never `actions.ts`.
  */
 export type QuickMeta = {
-  /** Used in `lokin://Do?a=<id>`. Never changes. */
+  /** Used in `betterish://Do?a=<id>`. Never changes. */
   id: string;
   label: string;
   /** At most 10 characters, for one cell of a home screen widget. */
@@ -42,9 +42,9 @@ export const QUICK_META: readonly QuickMeta[] = [
   { id: 'beard', label: 'Log a beard trim', short: 'Beard', icon: 'face', kind: 'log', tone: '#92c7ff', d: RAZOR },
   { id: 'checkin', label: 'Check-in', short: 'Check-in', icon: 'check', kind: 'open', tone: '#ff9a7a' },
   { id: 'habit', label: 'The grind', short: 'Grind', icon: 'today', kind: 'open', tone: '#ff9a7a' },
-  { id: 'ai', label: 'Ask lokinAi', short: 'lokinAi', icon: 'send', kind: 'open', tone: '#ff9a7a', d: '<path d="M12 2.5c.8 3.8 6 6 6 12a6 6 0 01-12 0c0-2.2 1.1-3.4 2.2-4.5 0 1.9 1.2 2.6 1.9 2.6-.7-4.1.4-7.1 1.9-10.1z"/>' },
+  { id: 'ai', label: 'Ask Flick', short: 'Flick', icon: 'send', kind: 'open', tone: '#ff9a7a', d: '<path d="M5 15C5 12.7 5.9 11.3 7 10.2C7 11.6 7.7 12.5 8.6 12.5C8.1 9.1 10.2 4.1 15.6 1.8C14.3 3.9 14.5 5.9 15.9 7.9C17.4 10.2 19 12.2 19 15A7 7 0 0 1 5 15Z"/>' },
   { id: 'search', label: 'Search', short: 'Search', icon: 'find', kind: 'open', tone: '#e4dccb' },
 ];
 
 /** The deep link a widget cell or shortcut opens. */
-export const linkFor = (id: string): string => `lokin://Do?a=${id}`;
+export const linkFor = (id: string): string => `betterish://Do?a=${id}`;

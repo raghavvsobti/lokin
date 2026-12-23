@@ -2,7 +2,7 @@
 
 ·
 
-A React Native app for iPhone and Android. It runs your routine, remembers your people, and stores your life admin. Working name: lokin. You, friends and family use it, each with a private account. Android comes first. Finances stay out. Running cost target: zero.
+A React Native app for iPhone and Android. It runs your routine, remembers your people, and stores your life admin. Working name: Betterish. You, friends and family use it, each with a private account. Android comes first. Finances stay out. Running cost target: zero.
 
 ## Features you asked for
 
@@ -32,10 +32,10 @@ A React Native app for iPhone and Android. It runs your routine, remembers your 
 | Module | What it does | Limits |
 | --- | --- | --- |
 | Journal | Daily entry with mood, photo and a question to answer. Look back at old pages, including this day last year | Private to you. Text syncs encrypted. Photos stay on the phone and need export |
-| Live map | Share your location with chosen people for 15 min, 1 hour or 8 hours. See theirs on a map. Far out the map is the Earth as a globe in space with a warm glow where your people are. Close in it is a 3D city: the camera leans back and buildings stand up | Sharer turns it on. It stops by itself. Needs background location permission and uses battery. OpenStreetMap data, no Google Maps bill. The phone draws the globe itself (its map engine is flat) and hands over to the street map as you pinch in. The web map is one engine that is a globe all the way. The look is lokin's own, in `src/features/places/map-style.ts` |
+| Live map | Share your location with chosen people for 15 min, 1 hour or 8 hours. See theirs on a map. Far out the map is the Earth as a globe in space with a warm glow where your people are. Close in it is a 3D city: the camera leans back and buildings stand up | Sharer turns it on. It stops by itself. Needs background location permission and uses battery. OpenStreetMap data, no Google Maps bill. The phone draws the globe itself (its map engine is flat) and hands over to the street map as you pinch in. The web map is one engine that is a globe all the way. The look is Betterish's own, in `src/features/places/map-style.ts` |
 | Flash cards | Children flip cards, earn stars, and see hard cards more often | Kid profile inside a parent's account. No Google login, location or medicine tips |
 | Screen time | Time spent per app, with limits you set | Android only. You switch on Usage Access by hand. Covers the phone it runs on, and data stays there |
-| Scroll lock | A daily limit on Instagram Reels and YouTube Shorts, counted per video. The count shows on screen beside lokin's flame, which burns down as the count climbs (blazing, warm, shivering, asleep). Past the limit the player is covered; the rest of the app still works. Three modes: strict (shut until tomorrow), medium (one more video after a minute's wait), easy (3 more, every other time the wall comes up). A Reel a friend sent is not counted. On Shorts the person can say they are looking something up: that video is free, and swiping past two more counts them all and withdraws the ask for the day. While scrolling only the flame and the count show, never the total. Breathers cover the player for a few seconds on a return visit and every few videos once the flame is low; the screen fades as the flame dies. A streak counts days in a row inside the limit; extra videos burn it. An Accessibility access switch gives the permission up inside the app (bank apps refuse to open while it is on); turning it on goes through the phone's settings. Covers carry a Hinglish line and, when the server has a `GIPHY_API_KEY`, a GIF fetched by the app once a day and saved on the phone | Android only, on the Screen time page. Needs the `lokin Scroll lock` accessibility service, switched on by hand (a sideloaded app must first be allowed "restricted settings"). The service hears only the picked apps and looks only for the player's view id. Those ids are the other apps' own and can change with their redesigns, so they live in `src/features/scrolllock/logic.ts` and are fixed by an ordinary update. Counts and settings stay on the phone |
+| Scroll lock | A daily limit on Instagram Reels and YouTube Shorts, counted per video. The count shows on screen beside Betterish's flame, which burns down as the count climbs (blazing, warm, shivering, asleep). Past the limit the player is covered; the rest of the app still works. Three modes: strict (shut until tomorrow), medium (one more video after a minute's wait), easy (3 more, every other time the wall comes up). A Reel a friend sent is not counted. On Shorts the person can say they are looking something up: that video is free, and swiping past two more counts them all and withdraws the ask for the day. While scrolling only the flame and the count show, never the total. Breathers cover the player for a few seconds on a return visit and every few videos once the flame is low; the screen fades as the flame dies. A streak counts days in a row inside the limit; extra videos burn it. An Accessibility access switch gives the permission up inside the app (bank apps refuse to open while it is on); turning it on goes through the phone's settings. Covers carry a Hinglish line and, when the server has a `GIPHY_API_KEY`, a GIF fetched by the app once a day and saved on the phone | Android only, on the Screen time page. Needs the `Betterish Scroll lock` accessibility service, switched on by hand (a sideloaded app must first be allowed "restricted settings"). The service hears only the picked apps and looks only for the player's view id. Those ids are the other apps' own and can change with their redesigns, so they live in `src/features/scrolllock/logic.ts` and are fixed by an ordinary update. Counts and settings stay on the phone |
 
 ### Grow
 
@@ -47,7 +47,7 @@ A React Native app for iPhone and Android. It runs your routine, remembers your 
 
 ### Notes and ideas
 
-Notes match the feature set of Apple Notes, in lokin's own look. Ideas live in their own folder.
+Notes match the feature set of Apple Notes, in Betterish's own look. Ideas live in their own folder.
 
 | Part | What it does | Level |
 | --- | --- | --- |
@@ -89,7 +89,7 @@ The app speaks Gen Z. Tabs: Today, Squad (people), Glow (health), Brain (learnin
 | Calendars | Habit and streak screens show a full month: done days filled, rest days marked, missed days ringed, today circled, with dates and weekdays | 1 |
 | Sip check | Coffee and tea log. One-tap cups, caffeine against a daily limit, a last-cup time to protect sleep, a 7-day chart, your usuals and the price as a record | 3 |
 | Notifications | One inbox for every ping with unread dots and Mark all read. Each item opens the screen it is about. Pings turns each kind on or off | 1 |
-| App header and tab bar | Tab screens share a header: lokin logo, a bell with the unread count, and your avatar for Settings. The tab bar floats as a pill above the bottom edge | 1 |
+| App header and tab bar | Tab screens share a header: Betterish logo, a bell with the unread count, and your avatar for Settings. The tab bar floats as a pill above the bottom edge | 1 |
 | Settings additions | App lock, sync status and sign out | 1 |
 | Lock screen look | The App lock cover is a choice in Settings. Awakening (the default) is the first cover grown up: a figure in meditation on a lotus under the bodhi tree at night, a mandala turning behind the head, the scene breathing. The eyes never open. Unlocking plays the awakening in one second: the morning star, a light at the heart that spreads through the body as gold, the mandala drawing itself ring after ring, rings of light rolling out over the ground from under the lotus, the lotus opening, the tree lighting leaf by leaf, petals, night turning to dawn, and the light growing into the app. A tap anywhere skips it. On the phone the whole picture is painted on one GPU canvas from three clocks, with no views to lay out and no stored bitmaps, so it stays smooth. If that canvas cannot draw, the still figure shows and the lock opens as usual. Other looks: a drawn statue at night, at sunrise, in gold, or by time of day, and the old cover unchanged. See it plays any look without locking | 1 |
 
@@ -196,7 +196,7 @@ All 15 approved on 8 December. The first five matter most.
 | Photos and documents | Stay encrypted on the phone. They do not go to MongoDB |
 | Backup | Sync covers records. An encrypted export covers photos and documents, saved wherever you choose |
 | Reminders | Local notifications. They work offline |
-| AI | lokinAi, a chat with the flame. Each person adds their own key (Claude, Gemini or any OpenAI-style service). It lives in the phone's keystore, never in sync or exports, and the phone calls the model directly: lokin's server is not involved. The app runs the tools on the phone. It reads an allow list of areas; notes, the vault, the private log and time capsules are never on it. Adding and changing is done at once with Undo, deleting asks first. It reads answers in any voice the phone has, at a chosen speed and pitch, with Stop always on screen, and can keep a spoken conversation going. Quick ways in: the flame on every page with the tab bar, the flame over a Reel, a second home screen icon, a quick settings tile, and lokin as the phone's assistant. Tokens and an estimated cost are counted on the phone. A nudge every hour from 9 am to 10 pm, like a mother: water, a habit past its time, the gym, a meal or any other daily check-in answer still missing, work due today. It is worked out on the phone with no model, stays quiet when nothing is missing, and scolds only after hours of waiting (never on Soft). In the chat it asks for the missing check-in answers and writes them down. Answers are written out as if typed, a tap shows the rest, and the chat keeps the newest line in view. A sheet whose body scrolls keeps every drag for the scroll. A nudge or check-in also lands in the chat as lokinAi's own line: a tapped ping brings its words, and opening the chat shows this hour's. Nothing is sent to the model until the person answers, and no line the person did not write is ever shown as theirs. Only today's nudges stay. Two check-ins a day are worked out on the phone with no model. "Copy for AI" stays |
+| AI | Flick, a chat with the flame. Each person adds their own key (Claude, Gemini or any OpenAI-style service). It lives in the phone's keystore, never in sync or exports, and the phone calls the model directly: Betterish's server is not involved. The app runs the tools on the phone. It reads an allow list of areas; notes, the vault, the private log and time capsules are never on it. Adding and changing is done at once with Undo, deleting asks first. It reads answers in any voice the phone has, at a chosen speed and pitch, with Stop always on screen, and can keep a spoken conversation going. Quick ways in: the flame on every page with the tab bar, the flame over a Reel, a second home screen icon, a quick settings tile, and Betterish as the phone's assistant. Tokens and an estimated cost are counted on the phone. A nudge every hour from 9 am to 10 pm, like a mother: water, a habit past its time, the gym, a meal or any other daily check-in answer still missing, work due today. It is worked out on the phone with no model, stays quiet when nothing is missing, and scolds only after hours of waiting (never on Soft). In the chat it asks for the missing check-in answers and writes them down. Answers are written out as if typed, a tap shows the rest, and the chat keeps the newest line in view. A sheet whose body scrolls keeps every drag for the scroll. A nudge or check-in also lands in the chat as Flick's own line: a tapped ping brings its words, and opening the chat shows this hour's. Nothing is sent to the model until the person answers, and no line the person did not write is ever shown as theirs. Only today's nudges stay. Two check-ins a day are worked out on the phone with no model. "Copy for AI" stays |
 
 - iPhone holds 64 pending notifications per app. The app queues the nearest ones, puts medicines and birthdays first, and refills each time you open it.
 - Android needs the exact alarm permission for a sharp 12:00 am alert. Battery saver must exclude the app.
@@ -224,8 +224,8 @@ Follow the artifacts. They hold every screen, flow, word and state. When this do
 
 | Artifact | What it holds | Use it for |
 | --- | --- | --- |
-| [lokin App Screens](https://claude.ai/artifact/3WG9sdjCtb55g49jSB8a6E) | 98 screens on a design canvas, each on a Light page and a Dark page | Layout, copy, states, navigation |
-| [Meet lokin](https://claude.ai/artifact/AngjbH46xX5Xk53q2sihfX) | 52 features in six stacks, with build levels | What ships in which level |
+| [Betterish App Screens](https://claude.ai/artifact/3WG9sdjCtb55g49jSB8a6E) | 98 screens on a design canvas, each on a Light page and a Dark page | Layout, copy, states, navigation |
+| [Meet Betterish](https://claude.ai/artifact/AngjbH46xX5Xk53q2sihfX) | 52 features in six stacks, with build levels | What ships in which level |
 | This doc | Rules, edge cases, tech choices, build order | Logic and decisions |
 
 ### How to read the canvas
@@ -299,7 +299,7 @@ Load both with @expo-google-fonts/gabarito and @expo-google-fonts/inter. Respect
 ### Icons and assets
 
 - Icons: 24 px line icons, 1.7 stroke, round caps. Lucide (lucide-react-native) matches this style.
-- Logo: a lime rounded square (radius 10 on 30) holding a black padlock with a lime keyhole, then the word lokin in Gabarito 800. Export the SVG from the canvas header.
+- Logo: Flick, a flame whose tip flicks to one side, on a rounded butter square, then the word betterish in Gabarito 800 with a leaning "ish" and a flame for the dot of the i. Flick wears the colours of the theme. The art is in `src/theme/flick.ts`. Draw the icons again with `node scripts/make-icons.mjs`.
 - Flame: one SVG with two paths. Gray when off. Gentle flicker when lit, 1.1 s.
 - Water bottle: an SVG with a clip path. The fill rises with a spring and a slow wave, 2.4 s loop.
 - Breathing circle in Zen mode: scale 0.78 to 1 over 8 s.
@@ -322,5 +322,5 @@ Load both with @expo-google-fonts/gabarito and @expo-google-fonts/inter. Respect
 
 ## Decisions needed from you
 
-- Keep the name lokin, or pick another?
+- Keep the name Betterish, or pick another?
 - How many family members and friends join in the first 6 months?

@@ -71,7 +71,7 @@ describe('HabitAdd start, end and link', () => {
     params({ id: 'm' });
     await renderScreen(<HabitAdd />);
     expect(screen.getByRole('radio', { name: 'Zen mode' }).props.accessibilityState.selected).toBe(true);
-    expect(screen.getByText('When you finish a Zen session or a gym day, lokin asks to tick this.')).toBeTruthy();
+    expect(screen.getByText('When you finish a Zen session or a gym day, Betterish asks to tick this.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('radio', { name: 'Nothing' }));
     await save();
     expect(useHabits.getState().habits[0].link).toBeNull();

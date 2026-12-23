@@ -18,7 +18,7 @@ index ace5966..d7ebb30 100644
 -    classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
 -  }
 -}
-+// lokin patch: the app's root build already supplies the Android and Kotlin Gradle plugins.
++// Betterish patch: the app's root build already supplies the Android and Kotlin Gradle plugins.
 +// This block pinned AGP 8.1.2, which cannot resolve under Gradle 9.
  
  apply plugin: "com.android.library"

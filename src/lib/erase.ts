@@ -12,14 +12,14 @@ import { storage } from './storage';
 /** What an erase removed. */
 export type EraseReport = { stores: number; notifications: number; files: number };
 
-/** SecureStore keys lokin owns. SecureStore cannot list keys, so each one is named here. */
+/** SecureStore keys Betterish owns. SecureStore cannot list keys, so each one is named here. */
 const SECURE_KEYS = ['lokin.recovery-phrase', 'lokin.ai.keys'];
 
 /** Settings keys that survive an erase with `keepIdentity`. */
 const IDENTITY_KEYS = ['name', 'mode', 'onboarded', 'createdAt', 'homeTz', 'wakeMin'] as const;
 
 /**
- * Wipe everything lokin saved on this phone (D27): scheduled pings, every store in memory and on
+ * Wipe everything Betterish saved on this phone (D27): scheduled pings, every store in memory and on
  * disk, media files, secure keys. With `keepIdentity` the name, mode, onboarding flag, create time,
  * home zone and wake time stay. A change made after this never brings old data back.
  */

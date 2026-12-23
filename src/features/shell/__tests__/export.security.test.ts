@@ -26,7 +26,7 @@ describe('export security', () => {
 
   it('SEC-Export-02 other stores pass through untouched and the file name has no personal data', () => {
     expect((buildExport(1).data.notes as { notes: unknown[] }).notes).toHaveLength(1);
-    expect(exportName(Date.UTC(2026, 11, 10, 12))).toMatch(/^lokin-export-\d{4}-\d{2}-\d{2}\.json$/);
+    expect(exportName(Date.UTC(2026, 11, 10, 12))).toMatch(/^betterish-export-\d{4}-\d{2}-\d{2}\.json$/);
   });
 
   it('SEC-Export-03 building the export does not change the live store snapshot', () => {

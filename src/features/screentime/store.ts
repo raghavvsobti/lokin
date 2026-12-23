@@ -8,7 +8,7 @@ import { toRows, type AppUse } from './logic';
 
 /**
  * Screen time needs Android's Usage Access, which needs a native module this build does not include (P3).
- * Until then lokin shows no usage numbers at all. The store keeps the shapes P3 fills, and any limits typed before.
+ * Until then Betterish shows no usage numbers at all. The store keeps the shapes P3 fills, and any limits typed before.
  */
 export type AppUsageDay = BaseRecord & { day: Day; pkg: string; label: string; category: string; ms: number; source: 'usage-access' };
 export type AppLimit = BaseRecord & { pkg: string; minutes: number; lastAlertDay: Day | null };

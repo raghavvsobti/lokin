@@ -6,14 +6,14 @@ import { queuePicked, scheduled, setLocale } from '../../../test/mocks';
 import { dayKey, minOf, now } from '../time';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const config = require('../../../jest.config.js') as { projects: { displayName: string; globals?: { __LOKIN_TZ__?: string } }[] };
+const config = require('../../../jest.config.js') as { projects: { displayName: string; globals?: { __BETTERISH_TZ__?: string } }[] };
 
 describe('FOUND-Harness test harness', () => {
   it('FOUND-Harness-01 jest.config.js has one unit project and four TZ projects, and this run is in the right zone', () => {
-    const zones = config.projects.filter((p) => p.displayName.startsWith('tz-')).map((p) => p.globals?.__LOKIN_TZ__);
+    const zones = config.projects.filter((p) => p.displayName.startsWith('tz-')).map((p) => p.globals?.__BETTERISH_TZ__);
     expect(zones).toEqual(['Asia/Kolkata', 'America/Los_Angeles', 'Pacific/Auckland', 'UTC']);
     expect(config.projects.some((p) => p.displayName === 'unit')).toBe(true);
-    const own = (globalThis as { __LOKIN_TZ__?: string }).__LOKIN_TZ__;
+    const own = (globalThis as { __BETTERISH_TZ__?: string }).__BETTERISH_TZ__;
     const januaryOffset = { 'Asia/Kolkata': -330, 'America/Los_Angeles': 480, 'Pacific/Auckland': -780, UTC: 0 };
     if (own) expect(new Date(2026, 0, 1).getTimezoneOffset()).toBe(januaryOffset[own as keyof typeof januaryOffset]);
   });

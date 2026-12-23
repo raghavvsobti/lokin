@@ -33,9 +33,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           f=$(ls out/*.apk | head -1)
-          tag=$(basename "$f" .apk | sed 's/^lokin-/apk-/')
+          tag=$(basename "$f" .apk | sed 's/^\(betterish\|lokin\)-/apk-/')
           for i in 1 2 3 4 5; do
-            gh release create "$tag" "$f" --title "lokin $tag" \
+            gh release create "$tag" "$f" --title "Betterish $tag" \
               --notes "Install on Android: download the APK, open it, allow installs from this source." \
               --prerelease && exit 0
             sleep 15

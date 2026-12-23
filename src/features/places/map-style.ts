@@ -1,7 +1,7 @@
 import type { LayerSpecification, StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
 
 /**
- * The look of the street map: lokin's own style over free OpenStreetMap vector tiles from
+ * The look of the street map: Betterish's own style over free OpenStreetMap vector tiles from
  * OpenFreeMap (no key, no bill). Night is a deep blue city with buildings standing up in 3D,
  * day is the same city in daylight. On the web the same style wraps round a globe.
  */
@@ -37,7 +37,7 @@ export const MAP_LOOKS: Record<MapLook, Palette> = {
   },
 };
 
-const SOURCE = 'lokin';
+const SOURCE = 'betterish';
 const BOLD = ['Noto Sans Bold'];
 const REGULAR = ['Noto Sans Regular'];
 
@@ -121,7 +121,7 @@ export function mapStyle(look: MapLook, opts: { globe?: boolean } = {}): StyleSp
   const c = MAP_LOOKS[look];
   const style: StyleSpecification = {
     version: 8,
-    name: `lokin ${look}`,
+    name: `Betterish ${look}`,
     glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     sources: { [SOURCE]: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '© OpenStreetMap, OpenFreeMap' } },
     light: { anchor: 'viewport', color: c.lightColor, intensity: c.lightIntensity, position: [1.4, 215, 40] },

@@ -1,4 +1,4 @@
-/** Short affirmations for the angel-number and through-the-day pings. Written for lokin. First person, present tense, no dashes. */
+/** Short affirmations for the angel-number and through-the-day pings. Written for Betterish. First person, present tense, no dashes. */
 export const AFFIRMATIONS: readonly string[] = [
   // Blessed and grateful
   'I am blessed.', 'I am grateful for this day.', 'My life is full of good things.', 'I have so much to be thankful for.',

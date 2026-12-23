@@ -12,25 +12,25 @@ The app has more than fifty places. Four things help a person find them. One cat
 
 ## More tab
 
-The sixth tab, More, lists every switched-on place in one grid, one section per area, with a search row on top and the pinned places first. A tap opens a place and a long press pins or unpins it, up to six. The last row, Your lokin, opens the switches. The screen is `src/app/more.tsx`, the tiles `src/features/discover/MoreGrid.tsx`.
+The sixth tab, More, lists every switched-on place in one grid, one section per area, with a search row on top and the pinned places first. A tap opens a place and a long press pins or unpins it, up to six. The last row, Your Betterish, opens the switches. The screen is `src/app/more.tsx`, the tiles `src/features/discover/MoreGrid.tsx`.
 
 | ID | P | Level | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
 | FIND-More-01 | P1 | screen | Nothing switched off | Open More | Every place is a tile under its area heading |
-| FIND-More-02 | P1 | screen | Fasting switched off | Open More | No Fasting tile, and Your lokin reads "1 switched off" |
+| FIND-More-02 | P1 | screen | Fasting switched off | Open More | No Fasting tile, and Your Betterish reads "1 switched off" |
 | FIND-More-03 | P1 | screen | More open | Tap Water | Water opens |
 | FIND-More-04 | P1 | screen | No pins | Hold Water, then hold it again | It shows under Pinned with a toast, then leaves with a toast |
 | FIND-More-05 | P1 | screen | Six pins | Hold a seventh tile | Refused with "Six pins is the limit. Unpin one first." |
-| FIND-More-06 | P1 | screen | More open | Tap Search lokin | Search opens |
+| FIND-More-06 | P1 | screen | More open | Tap Search Betterish | Search opens |
 | FIND-More-10 | P2 | e2e | Signed in | Tap the More tab, then the Water tile | The grid shows, and Water opens |
 
-## Your lokin (switches) and onboarding
+## Your Betterish (switches) and onboarding
 
-Your lokin (`Yours`, from Settings) has one switch per place a person can hide, grouped by tab, a Daily tip switch, and Switch everything on when something is off. Onboarding opens with "What do you want lokin for?", a set of bundles all picked by default, and switches off the places of every bundle left unpicked. The step is saved under the old `water` step key because `OnboardingStep` has no key of its own. The tabs leave out the row, tile or card of a switched-off place, and a section with nothing left goes too. Today is covered under Today.
+Your Betterish (`Yours`, from Settings) has one switch per place a person can hide, grouped by tab, a Daily tip switch, and Switch everything on when something is off. Onboarding opens with "What do you want Betterish for?", a set of bundles all picked by default, and switches off the places of every bundle left unpicked. The step is saved under the old `water` step key because `OnboardingStep` has no key of its own. The tabs leave out the row, tile or card of a switched-off place, and a section with nothing left goes too. Today is covered under Today.
 
 | ID | P | Level | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
-| FIND-Yours-01 | P1 | component | Your lokin | Opened | Every non-core place has a switch, core places have none, no Switch everything on |
+| FIND-Yours-01 | P1 | component | Your Betterish | Opened | Every non-core place has a switch, core places have none, no Switch everything on |
 | FIND-Yours-02 | P1 | component | Fasting switched off | Back in Settings | `off` is Fast and the row reads 1 switched off |
 | FIND-Yours-03 | P1 | component | Two places off | Switch everything on | `off` is empty and the button goes |
 | FIND-Yours-04 | P2 | component | Daily tip on | Tapped | `tips` flips |

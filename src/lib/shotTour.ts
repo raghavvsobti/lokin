@@ -6,7 +6,7 @@ import { now } from './time';
 
 /**
  * Screenshot builds only (EXPO_PUBLIC_SHOT_TOUR=1, CI's iPhone job): the app opens every screen in
- * turn by itself, because iOS asks "Open in lokin?" for each deep link. The app and the script take
+ * turn by itself, because iOS asks "Open in Betterish?" for each deep link. The app and the script take
  * turns through two files in Documents: the app writes "ready <index> <name>" once a screen has
  * settled, the script screenshots it and writes "<index>" to shot-go.txt, and only then does the
  * app move on. Ordinary builds never start it.

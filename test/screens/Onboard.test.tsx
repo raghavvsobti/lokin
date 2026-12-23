@@ -29,7 +29,7 @@ describe('Onboard', () => {
   it('FIND-Onboard-10 the what-for step starts with everything picked, and leaving it with Fasting off switches Fast off', async () => {
     at('use');
     await renderScreen(<Onboard />);
-    expect(screen.getByText('What do you want lokin for?')).toBeTruthy();
+    expect(screen.getByText('What do you want Betterish for?')).toBeTruthy();
     expect(screen.getByText(/1 of 5/)).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: 'Fasting', checked: true })).toBeTruthy();
     await fireEvent.press(screen.getByText('Fasting'));

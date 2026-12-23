@@ -1,5 +1,5 @@
 /**
- * The lokin UI kit. Each part mirrors a helper from the design canvas generator,
+ * The Betterish UI kit. Each part mirrors a helper from the design canvas generator,
  * so screens read like their artboards in design/screens/<Name>.dc.html.
  */
 import { Children, Fragment, useEffect, useState, type ReactNode, createContext, useContext } from 'react';

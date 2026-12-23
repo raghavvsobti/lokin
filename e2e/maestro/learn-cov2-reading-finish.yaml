@@ -2,7 +2,7 @@
 appId: app.lokin
 ---
 - launchApp
-- openLink: "lokin:///Reading"
+- openLink: "betterish:///Reading"
 - tapOn: "Update page, currently 0 of 100"
 - inputText: "100"
 - tapOn: "Save page, currently 0 of 100"

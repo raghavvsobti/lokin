@@ -1,4 +1,4 @@
-# lokin specs
+# Betterish specs
 
 Index, decisions, Phase 1 build order and definition of done. Reviewed 10 Dec 2026 against build `apk-141bb7b`. Read this file first, then `P1-FOUNDATIONS.md`, then your group's spec. Open product questions, each with a default, are in `QUESTIONS.md`.
 
@@ -83,7 +83,7 @@ Each step names its inputs. A group may start a step when all inputs are merged 
 
 Build in this order. Each item lists the exact exports, which are specified with tests in `P1-FOUNDATIONS.md`.
 
-1. **F12 Test harness.** `test/setup.ts` mocks, `test/clock.ts`, `test/factories.ts`, the four TZ jest projects, updated `e2e/web/fixtures.ts`, `window.__lokin` E2E hooks.
+1. **F12 Test harness.** `test/setup.ts` mocks, `test/clock.ts`, `test/factories.ts`, the four TZ jest projects, updated `e2e/web/fixtures.ts`, `window.__betterish` E2E hooks.
 2. **F3 `src/lib/time.ts`.** `Ms`, `Day`, `Min`, `Weekday`, `DayRange`, `clock`, `now`, `deviceTz`, `activeTz`, `dayKey`, `isDay`, `parseDay`, `addDays`, `addMonths`, `diffDays`, `weekday`, `isLeap`, `daysInMonth`, `startOfWeek`, `weekRange`, `monthRange`, `eachDay`, `atMin`, `minOf`, `inWindow`, `yearlyDay`, `parseClock`, `useDayKey`, `useNow`.
 3. **F4 `src/lib/format.ts`.** `localePrefs`, `plural`, `count`, `percent`, `formatTime`, `formatTimeRange`, `formatDay`, `relDay`, `ago`, `duration`, `litres`, `Money`, `money`, `formatMoney`, `parseMoney`, `sumMoney`, `fractionDigits`, `formatDistance`, `convertDistance`, `possessive`, `initialOf`, `joinNames`.
 4. **F1 records and stores.** `src/lib/id.ts` (`newId`), `src/lib/record.ts` (`BaseRecord`, `create`, `touch`, `remove`, `unremove`, `live`, `upsert`, `purgeTombstones`), `src/lib/storage.ts` (`storage`), `src/lib/store.ts` (`persisted`, `StoreSpec`, `MigrateCtx`), `src/lib/registry.ts` (`registry`, `StoreEntry`, `useStoreHealth`), `src/lib/store-versions.json`, `src/lib/erase.ts` (`eraseThisPhone`).

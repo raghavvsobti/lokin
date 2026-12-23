@@ -36,7 +36,7 @@ describe('SCROLL-Card scroll lock on the Screen time page', () => {
   it('SCROLL-Card-01 a build without the module says a newer app is needed and offers nothing to press', async () => {
     mockPhone.can = false;
     await renderScreen(<ScrollLockCard />);
-    expect(screen.getByText(/needs the newest lokin for Android/)).toBeTruthy();
+    expect(screen.getByText(/needs the newest Betterish for Android/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Turn on Scroll lock' })).toBeNull();
   });
 
@@ -171,13 +171,13 @@ describe('SCROLL-Card scroll lock on the Screen time page', () => {
     expect(useScrollLock.getState().dim).toBe(false);
   });
 
-  it('SCROLL-Card-17 the flame over a Reel can open lokinAi, and that can be switched off', async () => {
+  it('SCROLL-Card-17 the flame over a Reel can open Flick, and that can be switched off', async () => {
     useScrollLock.setState({ ...empty(), on: true });
     mockPhone.granted = true;
     expect(empty().ai).toBe(true);
     await renderScreen(<ScrollLockCard />);
     await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Limit and settings: 30 a day, Strict' })); });
-    await act(async () => { fireEvent.press(screen.getByText('Tap the flame for lokinAi')); });
+    await act(async () => { fireEvent.press(screen.getByText('Tap the flame for Flick')); });
     expect(useScrollLock.getState().ai).toBe(false);
   });
 

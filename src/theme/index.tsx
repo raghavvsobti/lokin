@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { useSettings } from '@/lib/settings';
@@ -24,6 +24,18 @@ export function applyHero(name: string | null | undefined): boolean {
   const t = themeOf(name);
   TINT.splice(0, TINT.length, ...(t.pro ? [next.rose, next.sky, next.butter, next.sand, next.mint, next.sky] : TINT_WARM));
   return changed;
+}
+
+let worn = 'bodega';
+const watchers = new Set<() => void>();
+/** The theme on screen, for code outside React: the ring screen and the flame over a Reel keep their own copy of Flick. */
+export const themeNow = (): string => worn;
+/** Called each time the theme on screen changes. */
+export function onTheme(cb: () => void): () => void { watchers.add(cb); return () => { watchers.delete(cb); }; }
+function announce(name: string): void {
+  if (name === worn) return;
+  worn = name;
+  watchers.forEach((cb) => cb());
 }
 
 /** Soft tile backgrounds used behind illustrations (TINT in the design generator). */
@@ -64,6 +76,7 @@ export function ThemeProvider({ children, paid = null }: { children: ReactNode; 
   const name = paid && paid in PAID_THEMES ? paid : free;
   // Before the children draw, so every screen reads the right hero colours.
   applyHero(name);
+  useEffect(() => announce(name), [name]);
   const value = useMemo(() => {
     const t = themeOf(name);
     return { c: isDark ? t.dark : t.light, dark: isDark, onHero: false, theme: name, pro: Boolean(t.pro) };

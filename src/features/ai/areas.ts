@@ -4,8 +4,8 @@ import { dayKey, minOf } from '@/lib/time';
 import { formatTime } from '@/lib/format';
 
 /**
- * What lokinAi may see. An area is one store. The list is an allow list: a store that is not on it
- * does not exist for lokinAi, so a new feature is hidden until someone adds it here on purpose.
+ * What Flick may see. An area is one store. The list is an allow list: a store that is not on it
+ * does not exist for Flick, so a new feature is hidden until someone adds it here on purpose.
  */
 export type AreaDef = { key: StoreName; name: string; /** What is inside, for the model. */ has: string; /** Record lists it may edit or delete from. */ edit: readonly string[] };
 

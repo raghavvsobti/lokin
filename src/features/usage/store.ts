@@ -3,7 +3,7 @@ import { addDays, dayKey, type Day, type Ms } from '@/lib/time';
 
 import { usageRun, withDay } from './logic';
 
-/** The days lokin was opened, to count a run of days in a row. */
+/** The days Betterish was opened, to count a run of days in a row. */
 export type UsageData = { days: Day[]; best: number; total: number };
 
 declare module '@/lib/store' {

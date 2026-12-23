@@ -1,4 +1,4 @@
-// Share to lokin: photos shared from another app open a sheet that asks where they go.
+// Share to Betterish: photos shared from another app open a sheet that asks where they go.
 import '@/features';
 import * as router from 'expo-router';
 
@@ -10,7 +10,7 @@ import { go } from '@/lib/routes';
 import { fireEvent, renderScreen, screen, waitFor } from '../render';
 
 const mockTake = jest.fn<string[], []>(() => []);
-jest.mock('../../modules/lokin-share/src', () => ({ LokinShare: { take: () => mockTake(), addListener: () => ({ remove: () => {} }) } }));
+jest.mock('../../modules/betterish-share/src', () => ({ BetterishShare: { take: () => mockTake(), addListener: () => ({ remove: () => {} }) } }));
 jest.mock('@/lib/routes', () => ({ ...jest.requireActual('@/lib/routes'), go: jest.fn() }));
 
 beforeEach(async () => {
@@ -19,7 +19,7 @@ beforeEach(async () => {
   jest.clearAllMocks();
 });
 
-describe('share a photo into lokin', () => {
+describe('share a photo into Betterish', () => {
   it('SHARE-01 one shared photo asks where it goes and opens that screen with it', async () => {
     mockTake.mockReturnValueOnce(['file:///cache/shared/1.jpg']);
     await renderScreen(<ShareIn />);

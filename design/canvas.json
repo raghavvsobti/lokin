@@ -4,7 +4,7 @@
   "v": 1,
   "at": "2026-12-08T13:45:00Z"
  },
- "title": "lokin App Screens",
+ "title": "Betterish App Screens",
  "launch": {
   "view": "canvas",
   "page": "light"
@@ -2183,7 +2183,7 @@
   "light0": {
    "x": 0,
    "y": -235,
-   "text": "lokin, start here",
+   "text": "Betterish, start here",
    "kind": "title1",
    "maxW": 3210,
    "page": "light"
@@ -2231,7 +2231,7 @@
   "dark0": {
    "x": 0,
    "y": -235,
-   "text": "lokin, start here",
+   "text": "Betterish, start here",
    "kind": "title1",
    "maxW": 3210,
    "page": "dark"

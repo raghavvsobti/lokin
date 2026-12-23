@@ -18,7 +18,7 @@ export function MoodIconRow() {
       style={{ minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <T lh={22}>Mood app icon</T>
-        <T size={14} lh={19} color="sub">Your home screen icon shows the flame's mood. Some phones close lokin or move the icon when it changes.</T>
+        <T size={14} lh={19} color="sub">Your home screen icon shows the flame's mood. Some phones close Betterish or move the icon when it changes.</T>
       </View>
       <Switch on={on} />
     </Pressable>

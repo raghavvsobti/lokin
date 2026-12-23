@@ -5,11 +5,11 @@ appId: app.lokin
 ---
 - launchApp:
     clearState: true
-- openLink: "lokin:///GadgetItem?id=gadget-a"
+- openLink: "betterish:///GadgetItem?id=gadget-a"
 - assertVisible: "Gadget A"
 - tapOn: "Gadget B warranty ends soon"
 - assertVisible: "Gadget B"
 - assertNotVisible: "Gadget A"
-- openLink: "lokin:///SupplyItem?id=atta"
+- openLink: "betterish:///SupplyItem?id=atta"
 - tapOn: "Refill radar: Kesar"
 - assertVisible: "Kesar"

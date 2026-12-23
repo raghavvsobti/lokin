@@ -43,7 +43,7 @@ jobs:
           script: |
             adb install -r android/app/build/outputs/apk/release/app-release.apk
             bash scripts/launcher-count.sh app.lokin
-            bash scripts/launch-check.sh lokin
+            bash scripts/launch-check.sh Betterish
             echo "== Home screen widgets the system knows about =="
             adb shell dumpsys appwidget | grep -i -A2 'app.lokin' | tee widgets.txt || true
             grep -q 'LokinShortcuts' widgets.txt && echo "WIDGETS REGISTERED" || echo "WIDGETS MISSING"

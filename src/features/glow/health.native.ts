@@ -17,7 +17,7 @@ async function ready(): Promise<HealthState> {
   return (await HC.initialize()) ? 'ok' : 'missing';
 }
 
-/** Ask once for steps and sleep. Read only: lokin never writes to Health Connect. */
+/** Ask once for steps and sleep. Read only: Betterish never writes to Health Connect. */
 export async function connectHealth(): Promise<HealthState> {
   const r = await ready();
   if (r !== 'ok') return r;

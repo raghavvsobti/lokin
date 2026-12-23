@@ -1,12 +1,12 @@
 # LEARN-Words-13 LEARN-Dictionary-11
-# Needs an emulator with notifications turned off for lokin (Words-13) and allowed (Dictionary-11).
+# Needs an emulator with notifications turned off for Betterish (Words-13) and allowed (Dictionary-11).
 appId: app.lokin
 ---
 - launchApp:
     clearState: true
     permissions:
       notifications: deny
-- openLink: "lokin:///Words"
+- openLink: "betterish:///Words"
 - assertVisible: "Get a daily word ping?"
 - tapOn: "Yes"
 # LEARN-Words-13: permission denied shows the note and the settings button.
@@ -17,13 +17,13 @@ appId: app.lokin
     clearState: true
     permissions:
       notifications: allow
-- openLink: "lokin:///Words"
+- openLink: "betterish:///Words"
 - tapOn: "Yes"
-- openLink: "lokin:///Dictionary"
+- openLink: "betterish:///Dictionary"
 - tapOn: "Drop time, 8:00 AM"
 - tapOn: "9"
 - tapOn: "OK"
 - assertVisible: "Drop time, 9:00 AM"
 # The old and new schedules are checked in jest (notify planner tests). Here the app must stay up and keep the new time.
-- openLink: "lokin:///Dictionary"
+- openLink: "betterish:///Dictionary"
 - assertVisible: "Drop time, 9:00 AM"

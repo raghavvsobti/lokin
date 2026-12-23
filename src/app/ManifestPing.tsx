@@ -74,7 +74,7 @@ export default function ManifestPing() {
         accessibilityLabel={target ? `Open session, ${target.m.title}, ${target.index + 1} of ${target.count}` : 'Open Manifest'}
         style={({ pressed }) => ({ backgroundColor: '#26272d', borderRadius: 28, padding: 18, opacity: pressed ? 0.85 : 1 })}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <T size={16} lh={20} color="#d4d4da">lokin</T>
+          <T size={16} lh={20} color="#d4d4da">Betterish</T>
           <T size={16} lh={20} color="#d4d4da">now</T>
         </View>
         <T size={20} lh={25} w={600} color="#ffffff" style={{ marginTop: 6, marginBottom: 2 }}>{heading}</T>

@@ -12,14 +12,14 @@ import { useScrollLock } from './store';
 
 const STEPS = [
   'Tap "Open Accessibility" below.',
-  'Find "lokin Scroll lock" under Installed apps (or Downloaded apps).',
+  'Find "Betterish Scroll lock" under Installed apps (or Downloaded apps).',
   'Switch it on and allow it.',
   'Come back here.',
 ];
 
 /**
  * Scroll lock on the Screen time page: today's Reels and Shorts against the daily limit, the
- * switch, and the settings. Android only, and only in a build that carries the lokin-scroll
+ * switch, and the settings. Android only, and only in a build that carries the betterish-scroll
  * module: an older build shows what it is and says a newer app is needed.
  */
 export function ScrollLockCard() {
@@ -58,7 +58,7 @@ export function ScrollLockCard() {
     return (
       <Card>
         <T size={20} lh={26} w={700} title accessibilityRole="header">Scroll lock</T>
-        <T size={15} lh={21} color="sub" style={{ marginTop: 6 }}>A daily limit on Reels and Shorts, with the count on screen while you scroll. It needs the newest lokin for Android. Install the latest build to turn it on.</T>
+        <T size={15} lh={21} color="sub" style={{ marginTop: 6 }}>A daily limit on Reels and Shorts, with the count on screen while you scroll. It needs the newest Betterish for Android. Install the latest build to turn it on.</T>
       </Card>
     );
   }
@@ -86,7 +86,7 @@ export function ScrollLockCard() {
           title: 'Accessibility access',
           sub: granted
             ? 'Bank apps can refuse to open while this is on. Turn it off here, then back on after.'
-            : 'Off. Reels and Shorts are not counted or capped. Turning it on opens your phone’s settings: pick lokin Scroll lock.',
+            : 'Off. Reels and Shorts are not counted or capped. Turning it on opens your phone’s settings: pick Betterish Scroll lock.',
           on: granted, onChange: setAccess,
         }]} />
       ) : null}
@@ -180,7 +180,7 @@ export function ScrollLockCard() {
           { title: 'Ask when I open Shorts', sub: 'Say you are looking something up and that video is free. Swipe through more than two and it counts as scrolling. The ask then stays off until tomorrow.', on: s.lookup, onChange: s.setLookup },
           { title: 'Breathers', sub: 'A few seconds of pause when you come back for more, and every few videos once your flame is low. The scroll stops being automatic.', on: s.bumps, onChange: s.setBumps },
           { title: 'Fade the screen', sub: 'The video gets darker as your flame dies. Less shine, less pull.', on: s.dim, onChange: s.setDim },
-          { title: 'Tap the flame for lokinAi', sub: 'The flame over a Reel becomes a button. One tap and you are out of the feed, talking to lokinAi.', on: s.ai, onChange: s.setAi },
+          { title: 'Tap the flame for Flick', sub: 'The flame over a Reel becomes a button. One tap and you are out of the feed, talking to Flick.', on: s.ai, onChange: s.setAi },
           { title: 'Show the flame and the count while I scroll', sub: 'Your flame and how many you have watched. No total, so there is nothing to spend down.', on: s.counter, onChange: s.setCounter },
           { title: 'Scroll lock', sub: 'Off stops the counting and the limit.', on: s.on, onChange: (v: boolean) => { s.setOn(v); if (!v) setOpen(false); } },
         ]} />

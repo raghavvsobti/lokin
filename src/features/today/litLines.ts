@@ -1,4 +1,4 @@
-/** Lines for the flame-lit moment. All written for lokin. One a day, picked by the day and the run. */
+/** Lines for the flame-lit moment. All written for Betterish. One a day, picked by the day and the run. */
 const LINES = [
   'You kept a promise to yourself today. Those count the most.',
   'Nobody clapped. You did it anyway. That is the whole secret.',

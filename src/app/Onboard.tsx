@@ -19,7 +19,7 @@ import { Card, Chips, Field, Header, Icon, Screen, T, TextBtn, TimeField, Toggle
 
 /** Artboard: design/screens/Onboard.dc.html. Steps before the permissions screen (Setup). */
 
-// The first step comes right after the name: what do you want lokin for.
+// The first step comes right after the name: what do you want Betterish for.
 // Wake time and the water goal share one screen: two numbers with good defaults need one tap, not two.
 const USE: OnboardingStep = 'use';
 const STEPS: readonly OnboardingStep[] = [USE, 'wake', 'habits', 'birthdays', 'lock'];
@@ -31,11 +31,11 @@ const DEFAULT_WAKE = 390;
 const DEFAULT_WATER = 2500;
 
 const TITLE: Record<string, { title: string; sub: string }> = {
-  use: { title: 'What do you want lokin for?', sub: 'Pick what you will use. Change it any time in Settings.' },
+  use: { title: 'What do you want Betterish for?', sub: 'Pick what you will use. Change it any time in Settings.' },
   wake: { title: 'Set your day', sub: 'Wake time and a water goal. Change both any time.' },
   habits: { title: 'Pick a habit to start', sub: 'Pick up to 3. More next week. No burnout era.' },
   birthdays: { title: 'Birthdays', sub: 'Add one now or do it later.' },
-  lock: { get title() { return `Lock lokin with ${bio() === 'Face ID' ? 'Face ID' : 'your fingerprint'}?`; }, sub: 'You can change this in Settings.' },
+  lock: { get title() { return `Lock Betterish with ${bio() === 'Face ID' ? 'Face ID' : 'your fingerprint'}?`; }, sub: 'You can change this in Settings.' },
 };
 
 export default function Onboard() {

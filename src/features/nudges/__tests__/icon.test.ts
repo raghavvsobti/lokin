@@ -7,7 +7,7 @@ import { makeHabit, tickOn, TODAY } from '@/features/habits/__tests__/helpers';
 import { registry } from '@/lib/registry';
 
 const mockNative = { setIconMood: jest.fn(() => true), iconMood: jest.fn(() => 'default') };
-jest.mock('../../../../modules/lokin-focus/src', () => ({ get LokinFocus() { return mockNative; } }));
+jest.mock('../../../../modules/betterish-focus/src', () => ({ get BetterishFocus() { return mockNative; } }));
 jest.mock('expo-quick-actions', () => ({ setItems: jest.fn(async () => undefined), initial: null, addListener: jest.fn() }));
 
 import { applyIcon, BACKGROUND_MS, iconSupported, MAX_SWITCHES, moodIcon, nextIcon, onIconAppState, resetIconTimer, type IconState } from '../icon';

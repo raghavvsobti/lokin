@@ -5,7 +5,7 @@ appId: app.lokin
 - launchApp:
     clearState: true
 # SQUAD-NoteEdit-42: with the keyboard open the toolbar sits right above it, with no gap of its own.
-- openLink: "lokin:///NoteEdit?id=maestro-1&new=1"
+- openLink: "betterish:///NoteEdit?id=maestro-1&new=1"
 - tapOn: "Start writing"
 - assertVisible: "Note tools"
 - assertVisible: "Attach"

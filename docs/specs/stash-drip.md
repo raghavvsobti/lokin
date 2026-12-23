@@ -24,7 +24,7 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
 1. **A stranger's wardrobe is yours.** A fresh install shows "The drip, 26 pieces" with a navy bomber, 30 wears on white sneakers and a "Grey shirt" already in the wash (`src/features/wardrobe/store.ts:81-103`, seeded at `:115`). Why bad: the user did not buy these, and every stat that follows is fiction. Fix: empty first run, seed only behind the demo switch. Phase: P1.
 2. **A passport you never scanned.** The vault opens with Passport, Driving licence, Health insurance, Car PUC and a Delhi to Mumbai flight, none with a file (`src/features/vault/store.ts:41-47`, used at `:67`). Why bad: it looks like the app knows the user's identity documents, and "Passport until 2031" is a lie in a security feature. Fix: empty vault, demo seed only. Phase: P1.
 3. **"Backup 6 days ago" for a backup that never happened.** `lastBackup` is seeded to 2 December (`vault/store.ts:68`) and rendered by `agoText` (`Vault.tsx:136`). Why bad: a user who never exported sees reassurance. Fix: `lastBackup` is `null` until a verified export, copy "Never backed up". Phase: P1.
-4. **"Export now" shares a plain text list and stamps the backup date.** `exportNow` calls `shareText('lokin vault', vaultText(docs))` and then `markBackup()` (`Vault.tsx:112`). The text holds doc names and expiry, no files (`vault/store.ts:122-124`). `Share.share` does not tell us the user saved anything. Why bad: the user thinks documents are backed up. The card says "Photos and documents live only on this phone" (`Vault.tsx:137`), which is true and so the backup claim is worse. Fix: encrypted `.lokinvault` file written to a location the user picks, verified, then stamped. Phase: P3.
+4. **"Export now" shares a plain text list and stamps the backup date.** `exportNow` calls `shareText('Betterish vault', vaultText(docs))` and then `markBackup()` (`Vault.tsx:112`). The text holds doc names and expiry, no files (`vault/store.ts:122-124`). `Share.share` does not tell us the user saved anything. Why bad: the user thinks documents are backed up. The card says "Photos and documents live only on this phone" (`Vault.tsx:137`), which is true and so the backup claim is worse. Fix: encrypted `.betterishvault` file written to a location the user picks, verified, then stamped. Phase: P3.
 5. **The vault stores no ciphertext.** Documents are plain JSON in AsyncStorage (`src/lib/store.ts:9-17`) and the scan is a bare cache uri (`DocAdd.tsx:53,56-59`). Anyone with a file manager on a rooted phone or an adb backup reads the passport. Fix: AES-256-GCM files and an encrypted metadata store. Phase: P1.
 6. **Your passport scan lives in the cache folder.** `takePhoto` returns the ImagePicker cache uri (`stash/parts.tsx:30-31`) and `pick` uses `copyToCacheDirectory: true` (`DocAdd.tsx:56`). Android clears cache when storage runs low. Why bad: the one copy of a document can vanish, and the original also stays in the gallery picker path. Fix: copy into app document storage, encrypted, then delete the source. Phase: P1.
 7. **No screenshot block, no hidden recents.** There is no `FLAG_SECURE` or `expo-screen-capture` anywhere (`package.json`, grep). The app switcher shows the passport. Fix: block capture on every vault screen. Phase: P1.
@@ -40,7 +40,7 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
 17. **Expiry alerts show the document name on the lock screen.** `title: "${d.name} expires soon"` (`vault/store.ts:58`). "Passport expires soon" is readable by anyone who sees your phone, and the name may hold a number. Fix: generic title by default. Phase: P1.
 18. **The reminder is never rescheduled and cannot be edited.** There is no edit route for a document. Change the date and you must delete and re-add. Also `remove` cancels the notification (`vault/store.ts:75-80`) but never deletes the file. Fix: edit, reschedule, and secure-delete the file. Phase: P1.
 19. **Vault reminders bypass the Pings switch and the Inbox.** `scheduleExpiry` calls `Notifications.scheduleNotificationAsync` directly (`vault/store.ts:57`). It uses no ping kind and nothing lands in Inbox, against SCOPE "Notifications". Fix: new `docs` ping kind, routed through `src/lib/notify`. Phase: P4 (kind) with P1 interim.
-20. **"Background removed" and "lokin cuts out the background. Sample photos."** `ClothAdd.tsx:84` and `ClothPhotos.tsx:70`. No segmentation exists. Fix: delete the lines now, bring them back with ML Kit. Phase: P1 then P3.
+20. **"Background removed" and "Betterish cuts out the background. Sample photos."** `ClothAdd.tsx:84` and `ClothPhotos.tsx:70`. No segmentation exists. Fix: delete the lines now, bring them back with ML Kit. Phase: P1 then P3.
 21. **A grid titled "Recent photos" of nine cartoon drawings, two pre-ticked.** `SAMPLE_CATS` and `useState(['s0', 's5'])` (`ClothPhotos.tsx:15,25,63`). Tap Next without touching anything and you add a "Navy bomber jacket" you never photographed. Fix: show the real gallery, nothing pre-ticked. Phase: P1 (own photos), P3 (gallery grid).
 22. **The app names your jacket for you.** `GUESS` fills "Navy bomber jacket" and `save` falls back to it (`ClothAdd.tsx:16-22,51`). Fix: no guesses. Required name with an error line. Phase: P1.
 23. **Jeans sizes are S to XXL.** `SIZES` is the only list for non-shoes (`wardrobe/store.ts:22`) while the seed uses `'32'` (`:95-97`). Open Edit on those jeans, tap Size, and it jumps to "S" (`ClothAdd.tsx:109`). Fix: waist sizes for Jeans. Phase: P1.
@@ -238,7 +238,7 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
   - Next carries the draft to ClothAdd (`:42-50`).
 - Fake or broken today
   - Nine cartoon drawings fill "Recent photos" (`:15,19,62-69`) and two are pre-ticked (`:25`).
-  - The note says "lokin cuts out the background. Sample photos." (`:70`).
+  - The note says "Betterish cuts out the background. Sample photos." (`:70`).
   - At the cap, ticking a fifth silently drops the oldest (`:31`).
   - Cancel leaves the old draft in persisted state, and the draft holds uris in AsyncStorage (`wardrobe/store.ts:62-67`, `src/lib/store.ts:9-17`).
   - Picked uris point at the picker cache (`parts.tsx:30,36`), they may disappear.
@@ -249,10 +249,10 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
   2. Nothing is pre-ticked. Next is disabled until at least 1 photo is ticked. Disabled state reads `Pick a photo` in the sub line.
   3. At 4 photos ticked, further taps are ignored and the sub line shows `4 is the max` for 2 seconds. No silent drop.
   4. Header sub: `"Step 1 of 2. {n} selected"` or `"Step 1 of 2. Pick photos"` (artboard copy kept).
-  5. Note copy: `Pick up to 4 photos of one piece. Plain wall, good light.` Remove the cut-out and sample sentences. In P3, once ML Kit segmentation ships, add ` lokin cuts out the background.` back.
+  5. Note copy: `Pick up to 4 photos of one piece. Plain wall, good light.` Remove the cut-out and sample sentences. In P3, once ML Kit segmentation ships, add ` Betterish cuts out the background.` back.
   6. Taken or picked photos are copied to `documentDirectory/drip/{clothId}/{photoId}.jpg`, resized to 1600 px on the long side at JPEG quality 0.8 via `expo-image-manipulator` before they leave this screen. The draft holds `{ photoId, file }`, not picker uris.
   7. The draft is session-only (not persisted). Cancel deletes draft files from app storage.
-  8. Camera denied: show Alert `Camera is off` with body `Allow camera access for lokin in your phone settings.` and a button `Open settings` that calls `Linking.openSettings()`. Denied twice (cannot ask again) skips the prompt and goes straight to the Alert.
+  8. Camera denied: show Alert `Camera is off` with body `Allow camera access for Betterish in your phone settings.` and a button `Open settings` that calls `Linking.openSettings()`. Denied twice (cannot ask again) skips the prompt and goes straight to the Alert.
   9. Low storage (write fails): `Not enough space. Free some and try again.`
   10. Android back with a draft asks `Discard these photos?` Cancel, Discard.
   11. Accessibility: tiles `checkbox`, label `"Photo {n}, {date}"`, selected order read as "selected, 1 of 4". Camera and Files buttons at least 48 high.
@@ -795,7 +795,7 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
   20. Replace RN `Modal` in the viewer with an in-screen overlay (absolute `View` on the Vault screen) so the Activity window flag covers it. If a Modal is kept it must set the flag on its own window, which RN does not support. This is a required change.
   21. Setting `Block screenshots in the vault` in Settings, default on, with the plain note `Screenshots show a blank screen.` If turned off, ask once `Turn off screenshot block? Anyone who can see your screen can copy your documents.` Setting lives in `vault.settings` (encrypted) and is read before first render of the vault screens, default on if unreadable.
   22. Screenshot attempt feedback: `ScreenCapture.addScreenshotListener` (Android 14+) shows a toast `Screenshots are blocked in the vault.` where the OS reports one.
-  23. Open in another app (PDF): confirm sheet `This opens the file in another app. lokin can't block screenshots there.` Cancel, Open. The decrypted copy goes to `cacheDirectory/vault-tmp/{random}.pdf`, shared with a content uri (FileProvider, read grant), and is deleted on viewer close, on lock, and by a sweep on every app start.
+  23. Open in another app (PDF): confirm sheet `This opens the file in another app. Betterish can't block screenshots there.` Cancel, Open. The decrypted copy goes to `cacheDirectory/vault-tmp/{random}.pdf`, shared with a content uri (FileProvider, read grant), and is deleted on viewer close, on lock, and by a sweep on every app start.
   24. Accessibility services can still read the screen. State this in help text. Do not claim more than FLAG_SECURE does.
 
   **D. Auto-lock**
@@ -811,12 +811,12 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
 
   **E. Export (the vault's backup)**
   34. Card copy: title `Backup`, right text `{n} days ago`, `Today` or `Never`. Sub line `Photos and documents live only on this phone.` becomes `Photos and documents live only on this phone. Export an encrypted copy.` Button `Export now`.
-  35. Flow. Tap `Export now`. (1) Require a fresh unlock even if the vault is open (re-auth). (2) Sheet `Export the vault`, choice `Encrypted file (recommended)` or `List only, no files`. (3) For the encrypted file ask for an export password (twice, 10 characters minimum, strength meter, no hints). (4) Build the archive in `cacheDirectory/vault-export/`. (5) Save with the Android document tree picker (`StorageAccessFramework`) so the user picks the folder, or the share sheet. (6) Verify by re-reading the written file and decrypting its header and the first and last chunks. (7) On success set `lastBackup`, show `Saved. Keep your password safe. lokin can't reset it.` (8) Delete the cache copy in a `finally`.
-  36. Archive format `.lokinvault`: `magic "LKVX"`, `version 1`, KDF id, KDF params, 16 byte salt, then an AES-256-GCM stream (same chunking as files) of a TAR-like container: `manifest.json` (records, schema version, app version, export date, document count, a SHA-256 of each file) plus `files/{docId}`. KDF is scrypt (N=2^15, r=8, p=1) via `@noble/hashes` or Argon2id (memory 64 MiB, 3 passes, 1 lane) if a native build exists. Params are stored in the header so they can change later. Password never stored. Key derived once per export.
+  35. Flow. Tap `Export now`. (1) Require a fresh unlock even if the vault is open (re-auth). (2) Sheet `Export the vault`, choice `Encrypted file (recommended)` or `List only, no files`. (3) For the encrypted file ask for an export password (twice, 10 characters minimum, strength meter, no hints). (4) Build the archive in `cacheDirectory/vault-export/`. (5) Save with the Android document tree picker (`StorageAccessFramework`) so the user picks the folder, or the share sheet. (6) Verify by re-reading the written file and decrypting its header and the first and last chunks. (7) On success set `lastBackup`, show `Saved. Keep your password safe. Betterish can't reset it.` (8) Delete the cache copy in a `finally`.
+  36. Archive format `.betterishvault`: `magic "LKVX"`, `version 1`, KDF id, KDF params, 16 byte salt, then an AES-256-GCM stream (same chunking as files) of a TAR-like container: `manifest.json` (records, schema version, app version, export date, document count, a SHA-256 of each file) plus `files/{docId}`. KDF is scrypt (N=2^15, r=8, p=1) via `@noble/hashes` or Argon2id (memory 64 MiB, 3 passes, 1 lane) if a native build exists. Params are stored in the header so they can change later. Password never stored. Key derived once per export.
   37. P2 addition: the export password may be the account passphrase (the "recovery phrase", SCOPE Tech) by choice. Never both stored. Document files still never go to MongoDB.
   38. Size. Estimate before building: `{n} documents, about {mb} MB`. Over 500 MB shows `That's big. Export in parts?` Build streaming so memory stays under 50 MB. Show progress `Packing 3 of 12` with a Cancel that deletes the partial file.
-  39. Plain list export (`vaultText`) keeps only name, type and expiry, with no document numbers and no file names. Add the header line `lokin vault list. No files in here.` It never sets `lastBackup`.
-  40. Restore (P3): Settings, Backup and restore (P4 task) and Vault header menu `Restore`. Pick a `.lokinvault`, ask for the password, show `{n} documents found`, per document `Keep both`, `Replace`, `Skip` on id clash, decrypt into the vault. Wrong password shows `That password doesn't match.` with no count of tries stored. A file with a newer version shows `Update lokin to open this.`
+  39. Plain list export (`vaultText`) keeps only name, type and expiry, with no document numbers and no file names. Add the header line `Betterish vault list. No files in here.` It never sets `lastBackup`.
+  40. Restore (P3): Settings, Backup and restore (P4 task) and Vault header menu `Restore`. Pick a `.betterishvault`, ask for the password, show `{n} documents found`, per document `Keep both`, `Replace`, `Skip` on id clash, decrypt into the vault. Wrong password shows `That password doesn't match.` with no count of tries stored. A file with a newer version shows `Update Betterish to open this.`
   41. Reminder to back up: if `lastBackup` is `null` or older than 90 days and the vault holds 1 or more documents, show a Note under the Backup card `Back up your documents. A lost phone loses them.` No push.
   42. Failure: share cancelled, storage full, picker permission lost, process killed mid-export. Each leaves `lastBackup` untouched and deletes partial files at next start.
 
@@ -933,7 +933,7 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
 | DRIP-Vault-68 | P3 | unit | 300 MB export | Build | Peak memory stays under 50 MB |
 | DRIP-Vault-69 | P3 | component | Export in progress | Tap Cancel | Partial file deleted |
 | DRIP-Vault-70 | P3 | component | `lastBackup` 100 days ago | Render | Note "Back up your documents." shows |
-| DRIP-Vault-71 | P3 | unit | Archive with newer version | Restore | "Update lokin to open this." |
+| DRIP-Vault-71 | P3 | unit | Archive with newer version | Restore | "Update Betterish to open this." |
 | DRIP-Vault-72 | P3 | unit | Restore, id clash | Choose Keep both | Two documents with different ids |
 | DRIP-Vault-73 | P3 | e2e (Maestro) | 2 docs with scans | Export, wipe app data, restore | Both documents open and match |
 | DRIP-Vault-74 | P1 | e2e (Maestro) | New install, phone with no screen lock | Open Vault | "Set a screen lock to use the vault." |
@@ -1108,7 +1108,7 @@ Each task is under a day for one engineer. Tests listed are the ones the task tu
 
 ### P3 Phone data
 
-1. Encrypted `.lokinvault` export: archive builder, streaming, password rules, KDF. Tests: Vault-55 to -62, -66 to -68.
+1. Encrypted `.betterishvault` export: archive builder, streaming, password rules, KDF. Tests: Vault-55 to -62, -66 to -68.
 2. SAF save and share, verify step, `lastBackup` only after verify, cancel handling. Tests: Vault-61 to -65, -69.
 3. Restore flow with clash options and version check. Tests: Vault-56, -57, -71 to -73.
 4. Backup nag after 90 days. Tests: Vault-70.

@@ -155,10 +155,10 @@ jobs:
           SHORT=$(git rev-parse --short HEAD)
           APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app 2>/dev/null | head -1)
           [ -n "$APP" ] || { echo "no app was built"; exit 1; }
-          (cd "$(dirname "$APP")" && zip -qry "$GITHUB_WORKSPACE/lokin-ios-sim-$SHORT.zip" "$(basename "$APP")")
-          FILES="lokin-ios-sim-$SHORT.zip"
+          (cd "$(dirname "$APP")" && zip -qry "$GITHUB_WORKSPACE/betterish-ios-sim-$SHORT.zip" "$(basename "$APP")")
+          FILES="betterish-ios-sim-$SHORT.zip"
           if [ -d shots/ios ]; then (cd shots && zip -qr "../shots-ios-$SHORT.zip" ios); FILES="$FILES shots-ios-$SHORT.zip"; fi
-          gh release create "ios-$SHORT" $FILES --title "lokin iOS simulator ios-$SHORT" \
+          gh release create "ios-$SHORT" $FILES --title "Betterish iOS simulator ios-$SHORT" \
             --notes "Unsigned iPhone simulator build of ${{ github.sha }}. Runs in Xcode's simulator on a Mac. A real iPhone needs a signed build (docs/IOS.md)." --prerelease
 
   # A commit message with "build-ipa" makes an unsigned iPhone .ipa for a real device (Release,
@@ -206,9 +206,9 @@ jobs:
           SHORT=$(git rev-parse --short HEAD)
           mkdir -p Payload
           cp -R build/lokin.xcarchive/Products/Applications/*.app Payload/
-          zip -qry "lokin-$SHORT.ipa" Payload
-          ls -l "lokin-$SHORT.ipa"
-          gh release create "ipa-$SHORT" "lokin-$SHORT.ipa" --title "lokin iPhone ipa-$SHORT" \
+          zip -qry "betterish-$SHORT.ipa" Payload
+          ls -l "betterish-$SHORT.ipa"
+          gh release create "ipa-$SHORT" "betterish-$SHORT.ipa" --title "Betterish iPhone ipa-$SHORT" \
             --notes "Unsigned iPhone build of ${{ github.sha }}. Install with Sideloadly or AltStore using your Apple ID (see docs/IOS.md)." --prerelease
 
   apk:
@@ -251,8 +251,8 @@ jobs:
         id: apk
         run: |
           SHORT="${{ steps.sha.outputs.short }}"
-          cp android/app/build/outputs/apk/release/app-release.apk lokin-$SHORT.apk
-          echo "file=lokin-$SHORT.apk" >> "$GITHUB_OUTPUT"
+          cp android/app/build/outputs/apk/release/app-release.apk betterish-$SHORT.apk
+          echo "file=betterish-$SHORT.apk" >> "$GITHUB_OUTPUT"
           echo "tag=apk-$SHORT" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
@@ -264,7 +264,7 @@ jobs:
         run: |
           for i in 1 2 3 4 5; do
             gh release create "${{ steps.apk.outputs.tag }}" "${{ steps.apk.outputs.file }}" \
-              --title "lokin ${{ steps.apk.outputs.tag }}" \
+              --title "Betterish ${{ steps.apk.outputs.tag }}" \
               --notes "Built from ${{ github.sha }}. Install on Android: download the APK, open it, allow installs from this source." \
               --prerelease && exit 0
             sleep 15

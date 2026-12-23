@@ -47,6 +47,6 @@ describe('Recharge with Health Connect', () => {
     H.requestPermission.mockResolvedValue([]);
     await renderScreen(<><Body /><ToastHost /></>);
     await fireEvent.press(screen.getByText('Connect Health Connect'));
-    expect(await screen.findByText('Allow Steps and Sleep for lokin in Health Connect.')).toBeTruthy();
+    expect(await screen.findByText('Allow Steps and Sleep for Betterish in Health Connect.')).toBeTruthy();
   });
 });

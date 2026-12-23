@@ -28,7 +28,7 @@ async function load() {
 }
 
 describe('eraseThisPhone', () => {
-  it('FOUND-Erase-01 clears stores, pings, files, secure keys and every lokin key', async () => {
+  it('FOUND-Erase-01 clears stores, pings, files, secure keys and every Betterish key', async () => {
     const { habits, water, registry, storage, as, eraseThisPhone, setSettings } = await load();
     habits.getState().add('a');
     water.getState().add('b');

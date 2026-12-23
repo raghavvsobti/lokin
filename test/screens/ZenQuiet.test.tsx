@@ -68,7 +68,7 @@ describe('Quiet Zen start', () => {
     await open();
     await loaded();
     expect(screen.getByText('Go quiet first?')).toBeTruthy();
-    expect(screen.getByText('lokin turns on Do Not Disturb for this session and turns it off when you finish. Airplane mode is yours to flip: Android does not let apps do it.')).toBeTruthy();
+    expect(screen.getByText('Betterish turns on Do Not Disturb for this session and turns it off when you finish. Airplane mode is yours to flip: Android does not let apps do it.')).toBeTruthy();
     for (const label of ['Go quiet', 'Open airplane mode', 'Start without', 'Do not ask again']) expect(screen.getByText(label)).toBeTruthy();
     expect(audio.log.created).toBe(0);
     expect(audio.log.plays).toBe(0);
@@ -90,7 +90,7 @@ describe('Quiet Zen start', () => {
     await fireEvent.press(screen.getByText('Go quiet'));
     expect(fx.openDndAccess).toHaveBeenCalledTimes(1);
     expect(fx.setDnd).not.toHaveBeenCalled();
-    expect(screen.getByText('lokin needs Do Not Disturb access first. Turn it on for lokin, then come back.')).toBeTruthy();
+    expect(screen.getByText('Betterish needs Do Not Disturb access first. Turn it on for Betterish, then come back.')).toBeTruthy();
     expect(audio.log.created).toBe(0);
     mockPhone.access = true;
     await act(async () => { mockPhone.back?.(); });
@@ -187,7 +187,7 @@ describe('Quiet Zen end', () => {
     expect(quietMem.pending()).toBe(false);
   });
 
-  it('ZEN-Quiet-22 nothing is asked at the end when lokin turned nothing on', async () => {
+  it('ZEN-Quiet-22 nothing is asked at the end when Betterish turned nothing on', async () => {
     await open();
     await fireEvent.press(screen.getByText('Start without'));
     await settle(act);

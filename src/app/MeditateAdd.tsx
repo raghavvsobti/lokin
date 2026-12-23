@@ -32,7 +32,7 @@ function Note() {
 
 const pickFail = (r: MediaFail): string =>
   r === 'no-space' ? 'Not enough space'
-    : r === 'too-big' ? 'That file is too big for lokin'
+    : r === 'too-big' ? 'That file is too big for Betterish'
       : r === 'unsupported' ? 'Cannot play this file. Try an mp3, m4a or wav'
         : 'Could not read that file. Try again';
 
@@ -177,7 +177,7 @@ export default function MeditateAdd() {
         { lead: <Icon name="bell" size={22} />, title: 'Remind me', trail: reminderLine(reminder, (m) => formatTime(m)), onPress: () => setSheet('reminder') },
       ]} />
 
-      <T size={13} lh={18} color="sub" style={{ marginTop: -4, marginHorizontal: 4 }}>The audio is copied into lokin and stays on this phone. It is never uploaded.</T>
+      <T size={13} lh={18} color="sub" style={{ marginTop: -4, marginHorizontal: 4 }}>The audio is copied into Betterish and stays on this phone. It is never uploaded.</T>
 
       <Sheet open={sheet === 'goal'} title="Daily goal" onClose={() => setSheet(null)}>
         <T size={15} lh={20} color="sub">A new goal starts tomorrow, so days you already lit stay lit.</T>

@@ -4,12 +4,12 @@ import { WIDGETS, cellsOf, rowsOf, widgetNamed } from '../widgets';
 import { iconSvg } from '../widget-views';
 
 describe('home screen widget config', () => {
-  it('WIDGET-01 every cell opens lokin://Do?a= with a known action id', () => {
+  it('WIDGET-01 every cell opens betterish://Do?a= with a known action id', () => {
     for (const def of WIDGETS) {
       const cells = cellsOf(def);
       expect(cells.length).toBe(def.ids.length);
       for (const c of cells) {
-        expect(c.uri).toBe(`lokin://Do?a=${c.id}`);
+        expect(c.uri).toBe(`betterish://Do?a=${c.id}`);
         expect(findAction(c.id)).toBeDefined();
         expect(c.short.length).toBeLessThanOrEqual(10);
       }
@@ -32,7 +32,7 @@ describe('home screen widget config', () => {
     const app = require('../../../../app.json') as { expo: { plugins: unknown[] } };
     const plugin = app.expo.plugins.find((p) => Array.isArray(p) && p[0] === 'react-native-android-widget') as [string, { widgets: { name: string; label: string; previewImage: string }[] }];
     expect(plugin[1].widgets.map((w) => [w.name, w.label])).toEqual(WIDGETS.map((w) => [w.name, w.label]));
-    expect(WIDGETS.map((w) => w.label)).toEqual(['lokin shortcuts', 'lokin quick log']);
+    expect(WIDGETS.map((w) => w.label)).toEqual(['Betterish shortcuts', 'Betterish quick log']);
     const fs = require('node:fs') as typeof import('node:fs');
     for (const w of plugin[1].widgets) expect(fs.existsSync(`${__dirname}/../../../../${w.previewImage}`)).toBe(true);
   });

@@ -7,7 +7,7 @@ import { go } from '@/lib/routes';
 import { useStat } from '@/lib/stats';
 import { Group, Icon, Sheet, T, type IconName } from '@/ui';
 
-import { LokinShare } from '../../../modules/lokin-share/src';
+import { BetterishShare } from '../../../modules/betterish-share/src';
 
 /** Where a shared photo can go. Each screen reads `shared` and adds the photos to its form. */
 export const SHARE_TARGETS: { route: string; title: string; sub: string; icon: IconName; feature?: string }[] = [
@@ -17,12 +17,12 @@ export const SHARE_TARGETS: { route: string; title: string; sub: string; icon: I
   { route: 'ClothAdd', title: 'The drip', sub: 'Something to wear', icon: 'shirt', feature: 'Wardrobe' },
 ];
 
-/** The "Add to lokin" sheet that opens when photos are shared from another app. Android only. */
+/** The "Add to Betterish" sheet that opens when photos are shared from another app. Android only. */
 export function ShareIn() {
   const [uris, setUris] = useState<string[]>([]);
   const off = useStat('discover.off') as string[] | undefined;
   useEffect(() => {
-    const S = LokinShare;
+    const S = BetterishShare;
     if (!S) return;
     const take = () => { const got = S.take(); if (got.length) setUris(got); };
     take();
@@ -39,7 +39,7 @@ export function ShareIn() {
       </ScrollView>
       <Group rows={targets.map((t) => ({ key: t.route, lead: <Icon name={t.icon} size={22} />, title: t.title, sub: t.sub, onPress: () => { const shared = uris.join('\n'); setUris([]); go(t.route, { shared }); } }))} />
       <View style={{ minHeight: 8 }} />
-      <T size={14} lh={20} color="sub" center>The photo is copied into lokin. The original stays where it is.</T>
+      <T size={14} lh={20} color="sub" center>The photo is copied into Betterish. The original stays where it is.</T>
     </Sheet>
   );
 }

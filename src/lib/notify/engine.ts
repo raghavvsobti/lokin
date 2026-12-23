@@ -91,7 +91,7 @@ async function scheduledIds(): Promise<{ ours: Set<string>; foreign: string[] }>
 }
 
 /**
- * Cancel every notification lokin has scheduled, the engine's and those of the deprecated
+ * Cancel every notification Betterish has scheduled, the engine's and those of the deprecated
  * `scheduleDaily`, and forget the ledger. Used by demo, erase and sign out. Returns how many.
  */
 export async function cancelAll(): Promise<number> {
@@ -152,7 +152,7 @@ async function run(reason: string): Promise<ReconcileResult> {
   const pings = usePings.getState();
   const collected = collect(at);
   const invalid = collected.invalid;
-  // Alarms ring through lokin's own ringer where the build has it. They leave the notification plan.
+  // Alarms ring through Betterish's own ringer where the build has it. They leave the notification plan.
   const requests = nativeRing ? collected.requests.filter((r) => !isRingRequest(r)) : collected.requests;
   if (nativeRing) pushRings(toRings(collected.requests.filter(isRingRequest), at, env.tz()));
   const triggers = toTriggers(requests, { at, tz: env.tz(), deviceTz: env.deviceTz(), quiet: env.quiet(), briefOn: pings.briefOn, exact: exact === 'granted', showOnLock: pings.showOnLock });

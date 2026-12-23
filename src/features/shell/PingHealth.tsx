@@ -36,7 +36,7 @@ export function PingHealth({ only = false }: { only?: boolean }) {
   if (demo) list.push({ id: 'demo', title: 'Sample data is on. Alarms and pings are paused.', body: 'They start once you remove the sample data and add your own.', label: 'Open Settings', fix: () => go('Settings') });
   if (status.permission === 'denied' || status.permission === 'blocked') list.push({ id: 'notifications', title: 'Alerts are off.', body: 'Alarms and pings are saved but cannot reach you.', label: 'Open settings', fix: () => void openNotifySettings() });
   if (status.exact === 'denied') list.push({ id: 'exact', title: 'May ring late. Exact alarms are off.', body: 'Allow exact alarms so alarms and pings come on the minute.', label: 'Allow exact alarms', fix: () => void openExactAlarmSettings() });
-  if (battery === 'denied') list.push({ id: 'battery', title: 'Battery saver holds pings back.', body: 'Let lokin run in the background so reminders come on time.', label: 'Allow it', fix: () => void request('battery') });
+  if (battery === 'denied') list.push({ id: 'battery', title: 'Battery saver holds pings back.', body: 'Let Betterish run in the background so reminders come on time.', label: 'Allow it', fix: () => void request('battery') });
   const shown = only ? list.slice(0, 1) : list;
   if (shown.length === 0) return null;
   return (

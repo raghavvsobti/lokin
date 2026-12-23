@@ -1,11 +1,11 @@
 import { addDays, type Day } from '@/lib/time';
 
-export type UsageRun = { /** Days in a row up to today, or up to yesterday when today is not marked yet. */ run: number; /** The longest run ever. */ best: number; /** Days lokin was opened in all. */ total: number; /** True when today is marked. */ today: boolean };
+export type UsageRun = { /** Days in a row up to today, or up to yesterday when today is not marked yet. */ run: number; /** The longest run ever. */ best: number; /** Days Betterish was opened in all. */ total: number; /** True when today is marked. */ today: boolean };
 
 /** How many days to keep. A longer history only costs space; `best` and `total` carry the rest. */
 export const KEEP = 400;
 
-/** The current run, the best run and the total, from the days lokin was opened. Pure. */
+/** The current run, the best run and the total, from the days Betterish was opened. Pure. */
 export function usageRun(days: readonly Day[], today: Day, best = 0, total = 0): UsageRun {
   const set = new Set(days);
   const has = set.has(today);
@@ -32,7 +32,7 @@ export function withDay(days: readonly Day[], today: Day): readonly Day[] {
 
 /** One short line for the run. */
 export function usageLine(u: UsageRun): string {
-  if (u.run <= 0) return 'Open lokin tomorrow too and a run starts.';
+  if (u.run <= 0) return 'Open Betterish tomorrow too and a run starts.';
   if (u.run === 1) return 'Day one. Come back tomorrow.';
   if (u.run >= u.best && u.run >= 3) return 'Your longest run yet.';
   return `Your best is ${u.best} days.`;

@@ -1,4 +1,4 @@
-// "One thing": shake the phone (or tap the row) and lokin picks one small
+// "One thing": shake the phone (or tap the row) and Betterish picks one small
 // thing to do right now from what is open today.
 import { candidates, pickOne, type DayFacts } from '../oneThing';
 

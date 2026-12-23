@@ -16,7 +16,7 @@ appId: app.lokin
 - tapOn: "Skip"
 - tapOn: "Skip"
 - tapOn: "Continue"
-- openLink: "lokin:///QuickAdd"
+- openLink: "betterish:///QuickAdd"
 - tapOn: "What happened?"
 - inputText: "remind me to stretch in 2 minutes"
 - assertVisible: ".*[Rr]emind.*"
@@ -30,10 +30,10 @@ appId: app.lokin
 - assertVisible: ".*stretch.*"
 - tapOn: ".*stretch.*"
 # START-QuickAdd-22: it also sits in the Inbox.
-- openLink: "lokin:///Inbox"
+- openLink: "betterish:///Inbox"
 - assertVisible: ".*stretch.*"
 # START-Inbox-16: a second one fires while the app is closed. Opening the app afterwards shows it.
-- openLink: "lokin:///QuickAdd"
+- openLink: "betterish:///QuickAdd"
 - tapOn: "What happened?"
 - inputText: "remind me to drink water in 2 minutes"
 - tapOn: "Save"
@@ -41,5 +41,5 @@ appId: app.lokin
 - waitForAnimationToEnd:
     timeout: 150000
 - launchApp
-- openLink: "lokin:///Inbox"
+- openLink: "betterish:///Inbox"
 - assertVisible: ".*drink water.*"

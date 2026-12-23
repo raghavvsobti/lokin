@@ -65,7 +65,7 @@ describe('MEDIA-SYNC photo sync', () => {
     await syncMedia([entryOf([ref])]);
     expect(writeBytes).toHaveBeenCalledWith(ref.path, new Uint8Array([9, 9]), expect.any(String));
     expect(useCloud.getState().media[ref.path]).toBe(true);
-    // The bytes came through the lokin server. A browser may not read the bucket's own link.
+    // The bytes came through the Betterish server. A browser may not read the bucket's own link.
     expect(server.fetchFn.mock.calls.some((c) => String(c[0]).startsWith('https://cdn.test/'))).toBe(false);
   });
 

@@ -131,7 +131,7 @@ A story is a longer piece you write once and come back to. It has a title, a bod
 | STORY-07 | P1 | unit | Stories on several dates | sort | Newest by when it happened, then newest saved. No date goes by the day it was saved |
 | STORY-08 | P0 | unit | Each kind of date | whenText | `22 Nov 2025`, `Nov 2025`, `2019`, `Dec 2024 to Jan 2025`, a free stretch with both days, and nothing for no date |
 | STORY-09 | P1 | unit | Long text | excerpt | Cut after a whole word with an ellipsis, on one line. Short text is kept |
-| STORY-10 | P0 | unit | A story | shareText | Title, blank line, when and place (and who), blank line, body, blank line, `Saved in lokin` |
+| STORY-10 | P0 | unit | A story | shareText | Title, blank line, when and place (and who), blank line, body, blank line, `Saved in Betterish` |
 | STORY-11 | P2 | unit | A tag | card colour | The same tag always gets the same colour, and no tag has none |
 | STORY-12 | P1 | unit | A story with people and media | card bottom line | `with Asha, Kabir · 3 photos · 1 video`, parts that are missing leave out |
 | STORY-13 | P0 | unit | Two or more memories picked | fromMemories | Body is their texts oldest first with blank lines, people are the union, the dates run first to last |

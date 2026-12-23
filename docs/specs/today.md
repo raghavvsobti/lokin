@@ -255,7 +255,7 @@ type StreakPrefs = { target: 1 | 3 | 'all', settledThrough: DayKey }
   - Big flame with a gentle flicker that respects reduce motion (`Celebrate.tsx:15-23`).
   - Shows the streak number and a line from `celebrateLine` (`Celebrate.tsx:40-43`, `streak.ts:114-124`).
   - Week flames for the habit or the main flame (`Celebrate.tsx:32,44`).
-  - "Stay locked in" goes to Main (`Celebrate.tsx:36`).
+  - "Keep it lit" goes to Main (`Celebrate.tsx:36`).
 - Fake or broken today:
   - Trusts the `n` URL param, so any link can show "365" (`Celebrate.tsx:31`). The Habit screen uses this for a future day (item 16).
   - Headline "day pooja streak" (item 38).
@@ -267,7 +267,7 @@ type StreakPrefs = { target: 1 | 3 | 'all', settledThrough: DayKey }
   2. Headline for a habit: "{Short name}, {n} day streak". Main: "{n} day streak". Copy line: keep `celebrateLine`. For non-milestone `n` the line is "{n} days straight. Keep going."
   3. Plural: "1 day" and "n days" everywhere.
   4. Mark `Celebration.shownAt` on first render so a reopen via back stack shows the screen once. After `shownAt` is set, the same `(scope, runStart, n)` redirects to Main.
-  5. "Stay locked in" calls `back('Main')` and clears the screen from the stack (`router.dismissTo`). Hardware back does the same.
+  5. "Keep it lit" calls `back('Main')` and clears the screen from the stack (`router.dismissTo`). Hardware back does the same.
   6. Habit "See day 30" becomes a preview row: "Day 30 is 6 days away". No full screen. (Replaces item 16. Artboard shows the button, open question 5.)
   7. Reduce motion: no flicker. Haptic success only once, only on native.
   8. A queued celebration also sends no notification. The saved queue is shown at the next app open, once, before Main.
@@ -287,11 +287,11 @@ type StreakPrefs = { target: 1 | 3 | 'all', settledThrough: DayKey }
 | TODAY-Celebrate-04 | P1 | component | n=1 | Render | "1 day streak" |
 | TODAY-Celebrate-05 | P1 | component | Celebration already `shownAt` | Open | Redirects to Main |
 | TODAY-Celebrate-06 | P1 | component | Reduce motion on | Render | No animated style applied |
-| TODAY-Celebrate-07 | P1 | component | Tap "Stay locked in" | Press | Main is shown, Celebrate is not in the stack |
+| TODAY-Celebrate-07 | P1 | component | Tap "Keep it lit" | Press | Main is shown, Celebrate is not in the stack |
 | TODAY-Celebrate-08 | P1 | e2e (Playwright) | Demo on, ticking day 6 habit to 7 | Tick | Celebrate opens once, second tick after untick does not |
 | TODAY-Celebrate-09 | P1 | unit | Two queued celebrations | App open | Main first, then habit |
 | TODAY-Celebrate-10 | P1 | component | Font scale 2 | Render | Number and line wrap, button visible |
-| TODAY-Celebrate-11 | P1 | e2e (Maestro) | Seeded 6 day run | Tick last habit | Haptic and screen, "Stay locked in" returns to Today |
+| TODAY-Celebrate-11 | P1 | e2e (Maestro) | Seeded 6 day run | Tick last habit | Haptic and screen, "Keep it lit" returns to Today |
 
 ### Brief (`src/app/Brief.tsx`)
 - Purpose: Morning plan and night review, computed from the day's data.
@@ -912,7 +912,7 @@ This section is Today's part of the one notify engine (`src/lib/notify`, P1-FOUN
 | Follow-ups (snooze, ring until ticked) | `DATE` +N min x k | cancelled when ticked |
 
 - **C6 Budget.** The engine keeps at most 450 scheduled (D16). Priority order when over: medicine, wish, alarm, task, nudges, follow-ups, interval, digest kinds. Lower priority ones are dropped and reported in `problems`.
-- **C7 Reboot and kill.** `RECEIVE_BOOT_COMPLETED` is declared (`app.json:24`). expo-notifications restores its scheduled triggers after a reboot. Verify on a device with an `adb reboot` check, since Maestro cannot reboot. DATE chains and the streak saver run out when the app is not opened for a long time. The next launch refills them through C2. A force stop clears all alarms on Android until the next launch. Document this in Settings under Alarms: "If you force stop lokin, open it once to restore alarms." A `lastReconcileAt` is shown on a small info line in Alarms. Boot with the app never opened after install: nothing to restore.
+- **C7 Reboot and kill.** `RECEIVE_BOOT_COMPLETED` is declared (`app.json:24`). expo-notifications restores its scheduled triggers after a reboot. Verify on a device with an `adb reboot` check, since Maestro cannot reboot. DATE chains and the streak saver run out when the app is not opened for a long time. The next launch refills them through C2. A force stop clears all alarms on Android until the next launch. Document this in Settings under Alarms: "If you force stop Betterish, open it once to restore alarms." A `lastReconcileAt` is shown on a small info line in Alarms. Boot with the app never opened after install: nothing to restore.
 - **C8 Ping switches.** Today's requests use kinds `habit` (habit alarms, saver, follow-ups), `alarm` (wake-up calls not linked to a habit), `task` (reminders and nudges), `water` (the interval alarm) and `brief` (D12). The engine drops a request whose kind is off. `alarm` and `task` have no Pings row: each alarm and reminder has its own switch. Today the switch is read only at schedule time (`schedule.ts:69`), so flipping it on Pings changes nothing until a save.
 - **C9 Quiet hours.** The engine applies D13. Window `[quietFromMin, quietToMin)`, may span midnight, local wall clock. An occurrence inside the window rings only if its request has `quiet: 'bypass'`: kinds `medicine` and `wish`, and alarms with `quietHours: true`. Otherwise it folds into one summary at quiet end on `digest_v1`: "{n} things while you were away." with the first 5 titles as the body. The window is half open, so a 6:00 am wake alarm with quiet end 6:00 am rings. Mode overrides: none.
 - **C10 Taps.** Notification data carries `{ to, kind, ownerId }`. The root reads `getLastNotificationResponseAsync` on cold start and adds the listener while running (the listener alone, `_layout.tsx:41-44`, misses cold starts). Routes get params: `Habit { id }`, `Brief { part }`, `Tasks`, `Todo`, `Water`, `Report`. Each routes through `go(name, params)`.

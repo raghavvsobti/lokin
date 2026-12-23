@@ -280,7 +280,7 @@ describe('AI-Turn one message', () => {
     expect(history(useAi.getState().msgs)[0]).toEqual({ role: 'user', text: 'Check in on me.' });
   });
 
-  it('AI-Turn-09 a nudge is lokinAi speaking first: said once a day, and the model is told nobody asked', async () => {
+  it('AI-Turn-09 a nudge is Flick speaking first: said once a day, and the model is told nobody asked', async () => {
     const first = useAi.getState().nudge('Paani pee le.');
     expect(first).toMatchObject({ role: 'ai', text: 'Paani pee le.', nudge: true });
     expect(useAi.getState().nudge('Paani pee le.')).toBeNull();

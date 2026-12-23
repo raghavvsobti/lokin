@@ -117,7 +117,7 @@ export default function AlarmEdit() {
         </Card>
       ) : null}
       {a.style === 'Alarm' && nativeRing ? (
-        <T size={14} lh={19} color="sub" style={{ marginHorizontal: 4 }}>Rings like a call from lokin. Slide to answer to stop it.</T>
+        <T size={14} lh={19} color="sub" style={{ marginHorizontal: 4 }}>Rings like a call from Betterish. Slide to answer to stop it.</T>
       ) : null}
       {a.style === 'Alarm' && nativeRing && !ringStatus().fullScreen ? (
         <Card style={{ gap: 8 }}>
@@ -136,7 +136,7 @@ export default function AlarmEdit() {
           <RingPreview timeMin={a.timeMin} time={formatTime(a.timeMin)} title={a.label.trim() || 'Alarm'} note="How it will look" line={a.line?.trim() || quote(topicOf(a.label, a.ping, a.timeMin), Number(dayKey().slice(8)))} />
           <Card>
             <T size={14} lh={19} color="sub">Your own line</T>
-            <Field value={a.line ?? ''} onChangeText={(v) => set({ line: v })} placeholder="Leave it empty and lokin picks one" accessibilityLabel="Your own line" multiline />
+            <Field value={a.line ?? ''} onChangeText={(v) => set({ line: v })} placeholder="Leave it empty and Betterish picks one" accessibilityLabel="Your own line" multiline />
           </Card>
         </>
       )}

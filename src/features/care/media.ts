@@ -11,11 +11,11 @@ export const refUri = (ref: MediaRef): string => (/^[a-z][a-z0-9+.-]*:/i.test(re
 export function failLine(reason: MediaFail, what: 'photo' | 'file' = 'photo'): string | null {
   switch (reason) {
     case 'cancelled': return null;
-    case 'denied': return `lokin needs permission to use your ${what}s. Allow it and try again.`;
-    case 'blocked': return `${what === 'photo' ? 'Photos' : 'Files'} are blocked for lokin. Open settings to allow them.`;
+    case 'denied': return `Betterish needs permission to use your ${what}s. Allow it and try again.`;
+    case 'blocked': return `${what === 'photo' ? 'Photos' : 'Files'} are blocked for Betterish. Open settings to allow them.`;
     case 'too-big': return `That ${what} is too big.`;
     case 'no-space': return 'Your phone is full. Free some space and try again.';
-    case 'unsupported': return `lokin cannot use that kind of ${what}.`;
+    case 'unsupported': return `Betterish cannot use that kind of ${what}.`;
     default: return `Couldn't add the ${what}. Try again.`;
   }
 }

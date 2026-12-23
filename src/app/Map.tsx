@@ -205,7 +205,7 @@ export default function MapScreen() {
     const asked = await askLocation();
     if (asked !== 'granted') {
       setFinding(false);
-      toast(asked === 'blocked' ? 'Location is blocked for lokin.' : 'No location, no dot. Your call.', asked === 'blocked' ? { action: { label: 'Settings', onPress: () => void Linking.openSettings() } } : {});
+      toast(asked === 'blocked' ? 'Location is blocked for Betterish.' : 'No location, no dot. Your call.', asked === 'blocked' ? { action: { label: 'Settings', onPress: () => void Linking.openSettings() } } : {});
       return;
     }
     const fix = await firstFix();

@@ -14,7 +14,7 @@ describe('alarms ring like a call', () => {
     const at = Date.UTC(2026, 11, 18, 8, 0);
     const rings = toRings([{ ...base, followUps: { gapMin: 10, times: 3 } }], at, 'Asia/Dubai');
     expect(rings).toHaveLength(30);
-    expect(rings[0]).toMatchObject({ title: 'Wake up', url: 'lokin://Habit?id=h1', vibrate: true, snoozeMin: 10, snoozeLeft: 3 });
+    expect(rings[0]).toMatchObject({ title: 'Wake up', url: 'betterish://Habit?id=h1', vibrate: true, snoozeMin: 10, snoozeLeft: 3 });
     expect(new Date(rings[0]!.at).toISOString()).toBe('2026-12-19T02:00:00.000Z');
     expect(rings[1]!.at - rings[0]!.at).toBe(86_400_000);
   });

@@ -1,4 +1,4 @@
-# lokin API (server/)
+# Betterish API (server/)
 
 Node 22 + TypeScript + Express + MongoDB (official `mongodb` driver). Deployed on Render from `server/`. The phone app and the web app (Expo web on Vercel) both talk to it.
 
@@ -47,7 +47,7 @@ One document per user per store. The client owns merging; the server only stores
 | Name | Example |
 | --- | --- |
 | `MONGODB_URI` | `mongodb+srv://...` (MongoDB Atlas) |
-| `MONGODB_DB` | `lokin` |
+| `MONGODB_DB` | `Betterish` |
 | `GOOGLE_CLIENT_IDS` | `123-web.apps.googleusercontent.com,123-android.apps.googleusercontent.com` |
 | `WEB_ORIGINS` | `https://lokin.vercel.app` |
 | `PORT` | set by Render |

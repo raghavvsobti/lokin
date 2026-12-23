@@ -3,7 +3,7 @@
 # link, then open the screens that draw with Skia and worklets. Fails if the app dies.
 set -u
 PKG=app.lokin
-SCHEME="${1:-lokin}"
+SCHEME="${1:-betterish}"
 alive() { adb shell pidof "$PKG" >/dev/null 2>&1; }
 shot() { adb exec-out screencap -p > "shot-$1.png" 2>/dev/null || true; }
 die() { echo "===== DIED: $1 ====="; adb logcat -d -v time > logcat.txt || true; grep -nE "FATAL EXCEPTION|AndroidRuntime|ReactNativeJS|JavascriptException|TypeError|ReferenceError|worklet" logcat.txt | head -120; exit 1; }

@@ -88,7 +88,7 @@ Rules: tick 10, all steps of a stop +5, lit flame +20, water goal 5, full check-
 
 ## Round 3: the flame character, the mood icon, tone pings
 
-Code: `src/features/flame/` (mood, art, `Mascot`, stat `flame.mood`), `src/features/nudges/` (tone copy `tone.ts`, extra pings `planners.ts`, `answered.ts`, `icon.ts`, stat `nudges.answeredDays`), `modules/lokin-focus` (`setIconMood`, `iconMood`), `plugins/withMoodIcons.js`, `scripts/make-mood-icons.py`. The mascot has four moods: night (23:00 to 5:00) sleeps; else lit blazes, some ticked is warm; with nothing ticked a missed yesterday sleeps and after 18:00 or after the first stop ends it shivers. A rest day is warm.
+Code: `src/features/flame/` (mood, art, `Mascot`, stat `flame.mood`), `src/features/nudges/` (tone copy `tone.ts`, extra pings `planners.ts`, `answered.ts`, `icon.ts`, stat `nudges.answeredDays`), `modules/betterish-focus` (`setIconMood`, `iconMood`), `plugins/withMoodIcons.js`, `scripts/make-icons.mjs`. The mascot has four moods: night (23:00 to 5:00) sleeps; else lit blazes, some ticked is warm; with nothing ticked a missed yesterday sleeps and after 18:00 or after the first stop ends it shivers. A rest day is warm.
 
 | ID | P | Level | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
@@ -116,7 +116,7 @@ Code: `src/features/flame/` (mood, art, `Mascot`, stat `flame.mood`), `src/featu
 | ICON-13 | P1 | unit | 1 switch today | Background | Refused |
 | ICON-14 | P2 | unit | The native call fails | Background | The count is unchanged |
 | ICON-15 | P0 | unit | iPhone or web | Background | No-op |
-| ICON-20 | P1 | screen | Feature on, Android | Open Settings | "Mood app icon" with its sub ("Your home screen icon shows the flame's mood. Some phones close lokin or move the icon when it changes."), off, the switch flips and the phone is not touched |
+| ICON-20 | P1 | screen | Feature on, Android | Open Settings | "Mood app icon" with its sub ("Your home screen icon shows the flame's mood. Some phones close Betterish or move the icon when it changes."), off, the switch flips and the phone is not touched |
 | ICON-21 | P1 | screen | iPhone | Open Settings | No row |
 | ICON-30 | P0 | unit | The app goes to the background | 5 seconds pass | The icon changes only then, not a second earlier |
 | ICON-31 | P0 | unit | A picker, share sheet or permission box | The app is back within 5 seconds | The icon is not touched |
@@ -160,7 +160,7 @@ Code: `src/features/flame/` (mood, art, `Mascot`, stat `flame.mood`), `src/featu
 | ANS-05 | P1 | unit | The Inbox | Stat nudges.answeredDays | `{ day, n }` for each day |
 | ANS-06 | P2 | unit | 450 answers | Keep | The latest 400 |
 
-The icon switch is OFF in this build (`moodIcon.enabled` in `src/features/nudges/icon.ts`). `.MainActivity` stays the one launcher entry, exactly as `expo prebuild` writes it: the plugin `plugins/withMoodIcons.js` is a no-op and is not listed in `app.json`. Why: moving MAIN and LAUNCHER onto aliases drops the home screen icon on upgrade for launchers that pinned `app.lokin/.MainActivity`, and static shortcuts, widget taps and notification taps name `MainActivity`, so they would break whenever a mood alias is the switched one. The rules are kept and tested for the day it can be done safely: the icon changes at most once a day, only when the mood changed, only after lokin stayed in the background for 5 seconds or at the next cold start, never on web or iPhone, and a state with more than one launcher entry (or none) is repaired. The flame's mood shows in the app (the Today chip and Streak). The crash log workflow checks that exactly one launcher activity is installed.
+The icon switch is OFF in this build (`moodIcon.enabled` in `src/features/nudges/icon.ts`). `.MainActivity` stays the one launcher entry, exactly as `expo prebuild` writes it: the plugin `plugins/withMoodIcons.js` is a no-op and is not listed in `app.json`. Why: moving MAIN and LAUNCHER onto aliases drops the home screen icon on upgrade for launchers that pinned `app.lokin/.MainActivity`, and static shortcuts, widget taps and notification taps name `MainActivity`, so they would break whenever a mood alias is the switched one. The rules are kept and tested for the day it can be done safely: the icon changes at most once a day, only when the mood changed, only after Betterish stayed in the background for 5 seconds or at the next cold start, never on web or iPhone, and a state with more than one launcher entry (or none) is repaired. The flame's mood shows in the app (the Today chip and Streak). The crash log workflow checks that exactly one launcher activity is installed.
 
 ## Round 2 and 4: earning, road, shop and hooks
 

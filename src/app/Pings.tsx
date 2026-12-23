@@ -240,8 +240,8 @@ export default function Pings() {
       {fix ? null : checkBlock}
       <Btn label="Send a test ping" onPress={() => void testPing()} />
       <Note>{Platform.OS === 'ios'
-        ? 'Lock the phone after you tap, then wait 5 seconds. If the test never shows, open Settings, then Notifications, then lokin, and check that Focus is not hiding it.'
-        : 'Lock the phone after you tap, then wait 5 seconds. If the test never shows, open the phone settings for lokin and set Battery to No restrictions. Some phones stop pings to save power.'}</Note>
+        ? 'Lock the phone after you tap, then wait 5 seconds. If the test never shows, open Settings, then Notifications, then Betterish, and check that Focus is not hiding it.'
+        : 'Lock the phone after you tap, then wait 5 seconds. If the test never shows, open the phone settings for Betterish and set Battery to No restrictions. Some phones stop pings to save power.'}</Note>
       <QuietHoursSheet open={sheet} onClose={() => setSheet(false)} />
     </Screen>
   );

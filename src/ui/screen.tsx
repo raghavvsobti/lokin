@@ -19,7 +19,7 @@ import { DockGlow } from './dock-glow';
 import { SandText } from './sand-text';
 import { Icon } from './icon';
 import { rootFab } from './root-fab';
-import { BrandMark } from './brand';
+import { BrandMark, Wordmark } from './brand';
 import { T } from './text';
 
 /* ---------- wide web ---------- */
@@ -115,7 +115,7 @@ function RailBtn({ label, icon, on, dot, onPress, role = 'tab' }: { label: strin
   );
 }
 
-/** The desktop icon rail: lokin tile, the six tabs, then your avatar. */
+/** The desktop icon rail: Flick's tile, the six tabs, then your avatar. */
 function SideNav({ active }: { active?: TabKey }) {
   const { c, dark } = useTheme();
   const name = useSettings((s) => s.name);
@@ -125,9 +125,9 @@ function SideNav({ active }: { active?: TabKey }) {
   const edge = dark ? 'rgba(246,240,228,0.12)' : 'rgba(23,20,15,0.1)';
   return (
     <View testID="side-nav" accessibilityRole="tablist" style={{ width: 84, alignItems: 'center', paddingVertical: 22, gap: 6, borderRightWidth: 1.5, borderRightColor: edge, backgroundColor: c.paper, zIndex: 5 }}>
-      <Pressable onPress={() => go('Main')} accessibilityRole="button" accessibilityLabel="lokin home"
-        style={({ hovered }: HoverState) => ({ width: 44, height: 44, borderRadius: 14, backgroundColor: HERO.pop, borderWidth: 2, borderColor: INK, alignItems: 'center', justifyContent: 'center', marginBottom: 18, transform: [{ scale: hovered ? 1.06 : 1 }] })}>
-        <Icon name="lock" size={22} color={INK} sw={2.2} />
+      <Pressable onPress={() => go('Main')} accessibilityRole="button" accessibilityLabel="Betterish home"
+        style={({ hovered }: HoverState) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginBottom: 18, transform: [{ scale: hovered ? 1.06 : 1 }] })}>
+        <BrandMark size={44} tile />
       </Pressable>
       {TABS.map((t) => {
         const dotKey = DOT_OF[t.key];
@@ -324,12 +324,12 @@ export function Header({ title, sub, back, right, onBack }: { title: string; sub
 }
 
 
-/** The lokin wordmark: tomato square with a padlock, then "lokin" in Gabarito 800. */
+/** The logo: Flick on its tile, then the word. */
 export function Logo({ compact }: { compact?: boolean }) {
   return (
-    <Pressable onPress={() => go('Main')} accessibilityRole="button" accessibilityLabel="lokin home" style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+    <Pressable onPress={() => go('Main')} accessibilityRole="button" accessibilityLabel="Betterish home" style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
       <BrandMark size={compact ? 36 : 32} tile />
-      {compact ? null : <T size={25} lh={30} w={800} title em={-0.03}>lokin</T>}
+      {compact ? null : <Wordmark size={26} style={{ marginBottom: 3 }} />}
     </Pressable>
   );
 }
@@ -560,7 +560,7 @@ function FabSlot({ bottom, children }: { bottom: number; children: ReactNode }) 
 export function Screen({ header, children, gap = 16, tab, scroll = true, bg, style, footer }: { header?: ReactNode; children: ReactNode; gap?: number; tab?: TabKey; scroll?: boolean; bg?: string; style?: StyleProp<ViewStyle>; footer?: ReactNode }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
-  // Every page with the dock carries one floating button (lokinAi), above it. A page with its own bottom bar does not. The body ends lower so it never covers the last row.
+  // Every page with the dock carries one floating button (Flick), above it. A page with its own bottom bar does not. The body ends lower so it never covers the last row.
   const root = isValidElement(header) && header.type === TabHeader;
   const Fab = tab && !footer ? rootFab() : null;
   const pad = { paddingTop: 4, paddingHorizontal: 16, paddingBottom: (tab ? (Fab ? 180 : 112) : 12) + insets.bottom, gap };

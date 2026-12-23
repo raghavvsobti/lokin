@@ -131,7 +131,7 @@ export default function ContactSwipe() {
   if (cards === 'denied') {
     return (
       <Screen header={header}>
-        <EmptyState icon="people" title="lokin can't see your contacts." body="Allow Contacts for lokin in your phone settings, then come back. They stay on this phone." action={{ label: 'Open settings', onPress: () => { void Linking.openSettings(); } }} />
+        <EmptyState icon="people" title="Betterish can't see your contacts." body="Allow Contacts for Betterish in your phone settings, then come back. They stay on this phone." action={{ label: 'Open settings', onPress: () => { void Linking.openSettings(); } }} />
         <Btn label="Try again" kind="s" onPress={load} />
       </Screen>
     );

@@ -12,7 +12,7 @@ export type ZenSession = BaseRecord & {
   secs: number;
   fade: boolean;
   loop: boolean;
-  /** The copy lokin keeps. Null for a sample, or while an old cache file waits to be moved. */
+  /** The copy Betterish keeps. Null for a sample, or while an old cache file waits to be moved. */
   media: MediaRef | null;
   legacyUri: string | null;
   missing: boolean;
@@ -123,7 +123,7 @@ export function spokenTime(t: number, total: number): string {
 export function fileError(secs: number, bytes: number): string | null {
   if (!Number.isFinite(secs) || secs <= 0) return 'Cannot play this file. Try an mp3, m4a or wav';
   if (secs < MIN_SECS) return 'That file is too short';
-  if (secs > MAX_SECS || bytes > MAX_BYTES) return 'That file is too big for lokin';
+  if (secs > MAX_SECS || bytes > MAX_BYTES) return 'That file is too big for Betterish';
   return null;
 }
 

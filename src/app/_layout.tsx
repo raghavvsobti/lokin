@@ -31,9 +31,9 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 // Web only: text boxes keep the app's look when focused (no thick browser outline). The card
 // around each field shows where you are typing, as on the phone.
-if (Platform.OS === 'web' && typeof document !== 'undefined' && !document.getElementById('lokin-web-css')) {
+if (Platform.OS === 'web' && typeof document !== 'undefined' && !document.getElementById('betterish-web-css')) {
   const el = document.createElement('style');
-  el.id = 'lokin-web-css';
+  el.id = 'betterish-web-css';
   el.textContent = 'input:focus,textarea:focus{outline:none}';
   document.head.appendChild(el);
 }

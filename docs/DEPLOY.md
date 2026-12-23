@@ -11,7 +11,7 @@ Four accounts, all free tiers. About 30 minutes. Do them in this order.
 
 ## 2. Google sign-in (Google Cloud Console)
 
-1. console.cloud.google.com: create a project, then APIs and Services, OAuth consent screen: External, app name lokin, your email. Add yourself as a test user while it is in testing.
+1. console.cloud.google.com: create a project, then APIs and Services, OAuth consent screen: External, app name Betterish, your email. Add yourself as a test user while it is in testing.
 2. Credentials, Create credentials, OAuth client ID, **Web application**. Authorised JavaScript origins: your Vercel address (step 4) and `http://localhost:8081`. Copy the client id: this is `GOOGLE_WEB_CLIENT_ID`.
 3. Create another OAuth client ID, **Android**. Package name: `app.lokin`. SHA-1: printed in the GitHub Actions log of any APK build, step "Signing key fingerprint". It is the standard React Native debug key, so it does not change between builds.
 

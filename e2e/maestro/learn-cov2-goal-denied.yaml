@@ -9,7 +9,7 @@ appId: app.lokin
 - tapOn: "Name"
 - inputText: "Test"
 - tapOn: "Continue"
-- openLink: "lokin:///GoalAdd"
+- openLink: "betterish:///GoalAdd"
 - tapOn: "Run 10 km"
 - inputText: "Run 10 km"
 - tapOn: "Target, empty"

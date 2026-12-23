@@ -57,7 +57,7 @@ export type Person = BaseRecord & {
   wishedYear?: number;
   /** One extra wish ping set from Midnight ("Later today"). */
   nudgeAt?: Ms;
-  /** P2: the squad link to a lokin account. */
+  /** P2: the squad link to a Betterish account. */
   linkId?: string | null;
   /** Things to bring up next time you talk. Optional, so older saved people need no migration. */
   talk?: TalkPoint[];

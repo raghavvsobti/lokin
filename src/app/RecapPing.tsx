@@ -50,7 +50,7 @@ export default function RecapPing() {
       <Pressable onPress={() => { st.markSeen(snap.id, nowMs()); go('Report', { key: snapshotKey(snap) }); }} accessibilityRole="button" accessibilityLabel={`Recap ready. Open recap. ${snap.ping.title}. ${snap.ping.body}`}
         style={({ pressed }) => ({ marginTop: 'auto', backgroundColor: '#26272d', borderRadius: 28, padding: 18, opacity: pressed ? 0.85 : 1 })}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <T size={15} lh={20} color="#b9b9c0">lokin</T>
+          <T size={15} lh={20} color="#b9b9c0">Betterish</T>
           <T size={15} lh={20} color="#b9b9c0">{meta}</T>
         </View>
         <T size={20} lh={25} w={600} color="#ffffff" style={{ marginTop: 6, marginBottom: 2 }}>{snap.ping.title}</T>

@@ -13,7 +13,7 @@ import { HEATS, LANGS, useAi } from './store';
 import { canFast, canListen, canSpeak, hush, iconOn, isAssistant, openAssistSettings, PACES, setIcon, speak, TONES, useVoice, voices, type VoiceInfo } from './voice';
 
 export type PrefsPage = 'menu' | 'model' | 'talk' | 'voice' | 'fast' | 'spend' | 'sees' | 'facts';
-const TITLES: Record<PrefsPage, string> = { menu: 'lokinAi', model: 'Model and key', talk: 'How it talks', voice: 'Voice', fast: 'Open it fast', spend: 'Tokens and cost', sees: 'What it sees', facts: 'What it remembers' };
+const TITLES: Record<PrefsPage, string> = { menu: 'Flick', model: 'Model and key', talk: 'How it talks', voice: 'Voice', fast: 'Open it fast', spend: 'Tokens and cost', sees: 'What it sees', facts: 'What it remembers' };
 
 /** The areas in the order of the tabs, so 30 switches read as five short lists. */
 const GROUPS: readonly { name: string; keys: readonly string[] }[] = [
@@ -78,17 +78,17 @@ function VoicePage() {
   );
 }
 
-/** The ways to reach lokinAi without opening lokin first. */
+/** The ways to reach Flick without opening Betterish first. */
 function FastPage() {
   const [icon, setIconOn] = useState(() => iconOn());
   const [assistant] = useState(() => isAssistant());
   return (
     <>
-      <T size={15} lh={21} color="sub">Each of these opens lokinAi already listening.</T>
-      <Toggles rows={[{ title: 'lokinAi icon on the home screen', sub: 'A second icon, next to lokin. Back tap and side key settings can pick it.', on: icon, onChange: (on) => { setIcon(on); setIconOn(on); toast(on ? 'Icon added. It can take a few seconds to show.' : 'Icon removed.'); } }]} />
-      <Group rows={[{ title: 'Make lokin your phone’s assistant', sub: assistant ? 'Done. Hold the side key or swipe up from a bottom corner.' : 'Pick lokin under Digital assistant app. Then hold the side key or swipe up from a bottom corner.', onPress: () => { void openAssistSettings(); } }]} />
-      <Steps title="Double tap the back (Samsung)" steps={['Switch on the lokinAi icon above.', 'Install Good Lock from the Galaxy Store, then RegiStar inside it.', 'Open RegiStar, Back-Tap action, Double tap.', 'Choose Open app, then lokinAi.']} />
-      <Steps title="Quick settings tile" steps={['Pull down the quick settings.', 'Tap the pencil or Edit.', 'Drag lokinAi into your tiles.']} />
+      <T size={15} lh={21} color="sub">Each of these opens Flick already listening.</T>
+      <Toggles rows={[{ title: 'Flick icon on the home screen', sub: 'A second icon, next to Betterish. Back tap and side key settings can pick it.', on: icon, onChange: (on) => { setIcon(on); setIconOn(on); toast(on ? 'Icon added. It can take a few seconds to show.' : 'Icon removed.'); } }]} />
+      <Group rows={[{ title: 'Make Betterish your phone’s assistant', sub: assistant ? 'Done. Hold the side key or swipe up from a bottom corner.' : 'Pick Betterish under Digital assistant app. Then hold the side key or swipe up from a bottom corner.', onPress: () => { void openAssistSettings(); } }]} />
+      <Steps title="Double tap the back (Samsung)" steps={['Switch on the Flick icon above.', 'Install Good Lock from the Galaxy Store, then RegiStar inside it.', 'Open RegiStar, Back-Tap action, Double tap.', 'Choose Open app, then Flick.']} />
+      <Steps title="Quick settings tile" steps={['Pull down the quick settings.', 'Tap the pencil or Edit.', 'Drag Flick into your tiles.']} />
       <Steps title="From Reels and Shorts" steps={['Tap the flame over a video.', 'Switch it in Screen time, Scroll lock, Limit and settings.']} />
     </>
   );
@@ -131,7 +131,7 @@ function SpendPage() {
   );
 }
 
-/** lokinAi settings: a short menu, each part on its own page. `start` opens one directly. */
+/** Flick settings: a short menu, each part on its own page. `start` opens one directly. */
 export function PrefsSheet({ open, onClose, start = 'menu' }: { open: boolean; onClose: () => void; start?: PrefsPage }) {
   const s = useAi();
   const keys = useAiKeys((x) => x.keys);
@@ -144,7 +144,7 @@ export function PrefsSheet({ open, onClose, start = 'menu' }: { open: boolean; o
   return (
     <Sheet open={open} onClose={close} title={TITLES[page]}>
       {page !== 'menu' ? (
-        <Pressable onPress={() => setPage('menu')} accessibilityRole="button" accessibilityLabel="Back to lokinAi settings" style={{ minHeight: 44, marginTop: -8, flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
+        <Pressable onPress={() => setPage('menu')} accessibilityRole="button" accessibilityLabel="Back to Flick settings" style={{ minHeight: 44, marginTop: -8, flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
           <Icon name="back" size={20} /><T w={600}>All settings</T>
         </Pressable>
       ) : null}
@@ -157,7 +157,7 @@ export function PrefsSheet({ open, onClose, start = 'menu' }: { open: boolean; o
             { title: 'How it talks', sub: `${s.lang}, ${s.heat.toLowerCase()}`, onPress: () => setPage('talk') },
             ...(canSpeak() ? [{ title: 'Voice', sub: s.speak ? 'Reads every answer out loud' : 'Reads when you speak to it', onPress: () => setPage('voice') }] : []),
             ...(canFast() ? [{ title: 'Open it fast', sub: 'Back tap, side key, tile, second icon', onPress: () => setPage('fast') }] : []),
-            { title: 'What it sees', sub: seen === all ? 'Everything except what is sealed' : `${seen} of ${all} parts of lokin`, onPress: () => setPage('sees') },
+            { title: 'What it sees', sub: seen === all ? 'Everything except what is sealed' : `${seen} of ${all} parts of Betterish`, onPress: () => setPage('sees') },
             { title: 'What it remembers', sub: s.facts.length ? `${s.facts.length} ${s.facts.length === 1 ? 'thing' : 'things'} about you` : 'Nothing yet', onPress: () => setPage('facts') },
           ]} />
           <Toggles rows={[

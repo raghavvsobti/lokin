@@ -185,7 +185,7 @@ export function rewrite(p: Pick<Person, 'name' | 'rel' | 'wish' | 'callAs'>): st
   return all[(cur + 1) % all.length];
 }
 
-/** Country calling codes for the regions lokin users are most likely in. Others keep what was typed. */
+/** Country calling codes for the regions Betterish users are most likely in. Others keep what was typed. */
 export const CALLING_CODES: Readonly<Record<string, string>> = {
   IN: '91', US: '1', CA: '1', GB: '44', IE: '353', AU: '61', NZ: '64', AE: '971', SA: '966', QA: '974', SG: '65', MY: '60',
   DE: '49', FR: '33', ES: '34', IT: '39', NL: '31', BE: '32', CH: '41', AT: '43', SE: '46', NO: '47', DK: '45', PL: '48',

@@ -171,7 +171,7 @@ describe('Report numbers come from the data', () => {
 describe('Report headline, sub and tiles', () => {
   it('LEARN-Report-09 a 91 percent week with more lit days than the last 3 weeks is "Best week this month."', () => {
     expect(compute(stats({ litDays: 6, prevBestLit: 4 })).big).toBe('Best week this month.');
-    expect(compute(stats({ litDays: 4, prevBestLit: 4 })).big).toBe('Locked in this week.');
+    expect(compute(stats({ litDays: 4, prevBestLit: 4 })).big).toBe('Blazing this week.');
   });
   it('LEARN-Report-16 with sleep, water and habits the tiles are habits, sleep, water, in that order', () => {
     const c = compute(stats({ sleep: { avgMin: 425, nights: 5, worst: null, prevAvgMin: null }, waterAvgMl: 2100, waterGoalMl: 2500, gymSessions: 4 }));

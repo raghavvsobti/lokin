@@ -4,18 +4,18 @@ appId: app.lokin
 ---
 - launchApp:
     clearState: true
-- openLink: "lokin:///EventAdd"
+- openLink: "betterish:///EventAdd"
 - inputText: "Dentist"
 - tapOn: "Save"
 - tapOn: "Allow"
-- openLink: "lokin:///Calendar"
+- openLink: "betterish:///Calendar"
 - assertVisible: "Dentist"
 # SQUAD-EventAdd-32: the reminder arrives as a notification and opens the event.
 - openNotification
 - tapOn: "Dentist"
 - assertVisible: "Edit event"
 # SQUAD-Fast-24: the evening before notification opens Fast for that date.
-- openLink: "lokin:///EventAdd"
+- openLink: "betterish:///EventAdd"
 - tapOn: "Fast"
 - tapOn: "Save"
 - assertVisible: "Coming up"

@@ -1,18 +1,18 @@
 # GROW-Meditate-21 GROW-MeditatePlay-19 GROW-MeditatePlay-20 GROW-MeditatePlay-21 GROW-MeditateAdd-19 GROW-Audio-11 GROW-Audio-12
-# Needs an Android 14 emulator with notifications allowed, a real mp3 named calm.mp3 in Downloads, and the lokin debug APK.
+# Needs an Android 14 emulator with notifications allowed, a real mp3 named calm.mp3 in Downloads, and the Betterish debug APK.
 appId: app.lokin
 ---
 - launchApp:
     clearState: true
 # GROW-MeditateAdd-19: pick a file, save, restart the app, and the session plays from the document folder.
-- openLink: "lokin:///MeditateAdd"
+- openLink: "betterish:///MeditateAdd"
 - tapOn: "Pick audio file"
 - tapOn: "calm.mp3"
 - assertVisible: "Calm"
 - tapOn: "Save"
 - stopApp
 - launchApp
-- openLink: "lokin:///Meditate"
+- openLink: "betterish:///Meditate"
 - assertVisible: "Calm"
 - tapOn: "Calm.*"
 - assertVisible: "Breathe in"
@@ -44,7 +44,7 @@ appId: app.lokin
     appId: app.lokin
 - assertVisible: "Paused. Another app took over"
 # GROW-Meditate-21: a reminder set two minutes ahead arrives and opens Zen mode.
-- openLink: "lokin:///Meditate"
+- openLink: "betterish:///Meditate"
 - tapOn: "Reminder"
 - tapOn: "Reminder time.*"
 - tapOn: "OK"

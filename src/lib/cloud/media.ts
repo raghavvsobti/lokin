@@ -32,7 +32,7 @@ async function syncOnePhoto(ref: MediaRef): Promise<void> {
   }
   // No file here: a record for it arrived from another device. See whether that device has
   // already uploaded it; if not yet, leave it pending and check again next sync.
-  // The bytes come through the lokin server: a browser is not allowed to read the bucket's own link.
+  // The bytes come through the Betterish server: a browser is not allowed to read the bucket's own link.
   const direct = await apiGetBytes(`${keyOf(ref.path)}/bytes`);
   if (direct) {
     await writeMediaBytes(ref.path, direct.bytes, direct.mime || ref.mime);

@@ -32,7 +32,7 @@ export const seed = (): ScrollLockData => ({ ...empty(), limit: 20 });
 
 /**
  * Device only: the lock belongs to this phone. The counts themselves are kept by the service,
- * not here, so they keep counting while lokin is closed.
+ * not here, so they keep counting while Betterish is closed.
  */
 export const useScrollLock = persisted('scrolllock', {
   version: 5,

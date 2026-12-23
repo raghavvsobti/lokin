@@ -1,40 +1,43 @@
-import { LokinScroll } from '../../../modules/lokin-scroll/src';
+import { looksNow } from '@/features/flame/now';
+import { onTheme } from '@/theme';
+
+import { BetterishScroll } from '../../../modules/betterish-scroll/src';
 
 import { readCounts, serviceConfig, type Counts, type LockSettings } from './logic';
 import { useScrollLock } from './store';
 
 /** True when this build carries Scroll lock (Android, a build from after it was added). */
-export const canLock = (): boolean => LokinScroll != null;
+export const canLock = (): boolean => BetterishScroll != null;
 
-/** True once "lokin Scroll lock" is switched on in the phone's Accessibility settings. */
+/** True once "Betterish Scroll lock" is switched on in the phone's Accessibility settings. */
 export function serviceOn(): boolean {
-  try { return LokinScroll?.isOn() ?? false; } catch { return false; }
+  try { return BetterishScroll?.isOn() ?? false; } catch { return false; }
 }
 
-/** Give up the accessibility permission from inside lokin. False when this build or phone could not. */
+/** Give up the accessibility permission from inside Betterish. False when this build or phone could not. */
 export function serviceOff(): boolean {
-  try { return LokinScroll?.turnOff?.() ?? false; } catch { return false; }
+  try { return BetterishScroll?.turnOff?.() ?? false; } catch { return false; }
 }
 
 export async function openAccessibility(): Promise<void> {
-  try { await LokinScroll?.openAccessibility(); } catch { /* no such page on this phone */ }
+  try { await BetterishScroll?.openAccessibility(); } catch { /* no such page on this phone */ }
 }
 
 export async function openAppInfo(): Promise<void> {
-  try { await LokinScroll?.openAppInfo(); } catch { /* no such page on this phone */ }
+  try { await BetterishScroll?.openAppInfo(); } catch { /* no such page on this phone */ }
 }
 
 export type TestAction = 'streak0' | 'streakNew' | 'today';
 /** True when this build carries the try-it-out actions. */
-export const canTest = (): boolean => typeof LokinScroll?.test === 'function';
+export const canTest = (): boolean => typeof BetterishScroll?.test === 'function';
 /** Burn the streak, start a new one, or wipe today's count. For trying the lock out. */
 export function testAction(a: TestAction): void {
-  try { LokinScroll?.test?.(a); } catch { /* nothing changed */ }
+  try { BetterishScroll?.test?.(a); } catch { /* nothing changed */ }
 }
 
 export function counts(today: string): Counts {
   let json: string | null = null;
-  try { json = LokinScroll?.read() ?? null; } catch { /* zeros */ }
+  try { json = BetterishScroll?.read() ?? null; } catch { /* zeros */ }
   return readCounts(json, today);
 }
 
@@ -42,7 +45,7 @@ const settingsOf = (s: LockSettings): LockSettings => ({ on: s.on, limit: s.limi
 
 /** Hand the service the settings as they are now. */
 export function push(s: LockSettings = useScrollLock.getState()): void {
-  try { LokinScroll?.setConfig(JSON.stringify(serviceConfig(settingsOf(s)))); } catch { /* the next change tries again */ }
+  try { BetterishScroll?.setConfig(JSON.stringify(serviceConfig(settingsOf(s), looksNow()))); } catch { /* the next change tries again */ }
 }
 
 let started = false;
@@ -54,4 +57,5 @@ export function startScrollLock(): void {
   if (useScrollLock.persist.hasHydrated()) sync();
   useScrollLock.persist.onFinishHydration(sync);
   useScrollLock.subscribe(sync);
+  onTheme(sync);
 }

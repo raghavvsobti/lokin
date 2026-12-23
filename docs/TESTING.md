@@ -1,6 +1,6 @@
 # Testing
 
-lokin is built test first. Write the failing test, watch it fail, make it pass, then refactor.
+Betterish is built test first. Write the failing test, watch it fail, make it pass, then refactor.
 
 | Level | Tool | Where | Run |
 | --- | --- | --- | --- |

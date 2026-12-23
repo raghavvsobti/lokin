@@ -61,7 +61,7 @@ describe('Celebrate', () => {
     queue('main', 7);
     mockMotion.reduce = true;
     await renderScreen(<Celebrate />);
-    expect(screen.getByText('Stay locked in')).toBeTruthy();
+    expect(screen.getByText('Keep it lit')).toBeTruthy();
     expect(mockMotion.repeat).not.toHaveBeenCalled();
   });
 
@@ -71,10 +71,10 @@ describe('Celebrate', () => {
     expect(mockMotion.repeat).toHaveBeenCalled();
   });
 
-  it('TODAY-Celebrate-07 "Stay locked in" goes back to Main and Celebrate is not pushed again', async () => {
+  it('TODAY-Celebrate-07 "Keep it lit" goes back to Main and Celebrate is not pushed again', async () => {
     queue('main', 7);
     await renderScreen(<Celebrate />);
-    await fireEvent.press(screen.getByText('Stay locked in'));
+    await fireEvent.press(screen.getByText('Keep it lit'));
     expect(router.router.navigate).toHaveBeenCalledWith('/');
     expect(router.router.push).not.toHaveBeenCalled();
   });
@@ -85,7 +85,7 @@ describe('Celebrate', () => {
     const second = useHabits.getState().queueCelebration(id, '2026-12-04', 7);
     params({ cid: first.id });
     await renderScreen(<Celebrate />);
-    await fireEvent.press(screen.getByText('Stay locked in'));
+    await fireEvent.press(screen.getByText('Keep it lit'));
     expect(router.router.push).toHaveBeenCalledWith(expect.objectContaining({ params: { cid: second.id } }));
   });
 
@@ -97,7 +97,7 @@ describe('Celebrate', () => {
     expect(head.props.numberOfLines).toBeUndefined();
     expect(screen.getByText('100').props.numberOfLines).toBeUndefined();
     expect(screen.getByText('Triple digits. Legend behaviour.').props.numberOfLines).toBeUndefined();
-    const btn = screen.getByText('Stay locked in');
+    const btn = screen.getByText('Keep it lit');
     expect(btn).toBeTruthy();
     expect(btn.props.numberOfLines).toBeUndefined();
   });

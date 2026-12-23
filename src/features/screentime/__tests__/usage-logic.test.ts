@@ -5,14 +5,14 @@ const apps = [
   { pkg: 'com.google.android.youtube', label: 'YouTube', category: 'Video', ms: 62 * 60000, opens: 9, self: false },
   { pkg: 'com.whatsapp', label: 'WhatsApp', category: 'Social', ms: 41 * 60000, opens: 30, self: false },
   { pkg: 'com.netflix.mediaclient', label: 'Netflix', category: 'Video', ms: 20 * 60000, opens: 1, self: false },
-  { pkg: 'app.lokin', label: 'lokin', category: 'Other', ms: 12 * 60000, opens: 4, self: true },
+  { pkg: 'app.lokin', label: 'Betterish', category: 'Other', ms: 12 * 60000, opens: 4, self: true },
 ];
 
 describe('screen time logic', () => {
   it('LEARN-ScreenTime-30 summary: total minutes, apps sorted, categories summed, share of the top app', () => {
     const s = summarize(apps);
     expect(s.totalMin).toBe(135);
-    expect(s.apps.map((a) => a.label)).toEqual(['YouTube', 'WhatsApp', 'Netflix', 'lokin']);
+    expect(s.apps.map((a) => a.label)).toEqual(['YouTube', 'WhatsApp', 'Netflix', 'Betterish']);
     expect(s.categories).toEqual([{ name: 'Video', min: 82 }, { name: 'Social', min: 41 }, { name: 'Other', min: 12 }]);
     expect(s.apps[0].share).toBeCloseTo(62 / 135, 3);
     expect(summarize([]).totalMin).toBe(0);

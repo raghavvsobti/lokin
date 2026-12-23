@@ -283,7 +283,7 @@ export function compute(s: PeriodStats): Computed {
     return {
       kind: 'thin', title, range,
       big: week ? 'Quiet week' : 'Quiet month',
-      sub: week ? 'Not much logged. Tick a few habits and next week fills in.' : 'Not much logged. Use lokin a bit each day and the wrap fills in.',
+      sub: week ? 'Not much logged. Tick a few habits and next week fills in.' : 'Not much logged. Use Betterish a bit each day and the wrap fills in.',
       tiles: [], care: [], focus: [], moves: [], action: { label: 'Tick a habit', to: 'Streak' },
       ping: { title: week ? 'Your week was quiet' : 'Your month was quiet', body: 'Tick a few habits and the next one fills in.' },
     };
@@ -292,7 +292,7 @@ export function compute(s: PeriodStats): Computed {
   const best = (s.prevBestLit ?? null) !== null && (s.litDays ?? 0) > s.prevBestLit!;
   const big = week
     ? rate === null ? 'Here is your week.'
-      : rate >= 85 ? (best ? 'Best week this month.' : 'Locked in this week.')
+      : rate >= 85 ? (best ? 'Best week this month.' : 'Blazing this week.')
       : rate >= 60 ? 'Solid week. Room to push.'
       : rate >= 30 ? 'Rough week. It happens.'
       : 'Low week. Fresh start Monday.'

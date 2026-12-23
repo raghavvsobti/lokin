@@ -1,7 +1,7 @@
 # LEARN-Report-52 (helper): write one journal page, so the day counts as active. A week needs 3 active days to be a full recap.
 appId: app.lokin
 ---
-- openLink: "lokin:///Journal"
+- openLink: "betterish:///Journal"
 - tapOn: "Open today’s page"
 - tapOn: "Write a few lines"
 - inputText: "A page"

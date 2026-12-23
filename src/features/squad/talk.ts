@@ -1,6 +1,6 @@
 import { AppState, PermissionsAndroid, Platform } from 'react-native';
 
-import { LokinTalk } from '../../../modules/lokin-talk/src';
+import { BetterishTalk } from '../../../modules/betterish-talk/src';
 
 import { registry } from '@/lib/registry';
 import { useSettings } from '@/lib/settings';
@@ -11,7 +11,7 @@ import { livePeople, TRACK_OFF, useSquad, type AutoBatch, type CallApp, type Tra
 import { buildRoster, match, suggestKey } from './talk-match';
 
 /** Android with the module in the build. Web, iOS and older APKs show nothing about tracking. */
-export const canTrack = Platform.OS === 'android' && LokinTalk !== null;
+export const canTrack = Platform.OS === 'android' && BetterishTalk !== null;
 
 /** How far back the first read goes. */
 const FIRST_READ_MS = 30 * DAY_MS;
@@ -28,7 +28,7 @@ export function syncTalk(): Promise<void> {
 }
 
 async function run(): Promise<void> {
-  const T = LokinTalk;
+  const T = BetterishTalk;
   if (!canTrack || !T) return;
   if ((await registry.whenHydrated(['squad', 'settings'] as never, 3000)) !== 'ok') return;
   const set = useSettings.getState();
@@ -103,6 +103,6 @@ export async function askFor(kind: 'calls' | 'texts'): Promise<boolean> {
 
 if (typeof jest === 'undefined' && canTrack) {
   void syncTalk();
-  // Leaving lokin also sends the latest Squad roster, so a call right after adding someone still matches.
+  // Leaving Betterish also sends the latest Squad roster, so a call right after adding someone still matches.
   AppState.addEventListener('change', (s) => { if (s === 'active' || s === 'background') void syncTalk(); });
 }

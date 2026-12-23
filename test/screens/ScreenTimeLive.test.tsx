@@ -14,10 +14,10 @@ const mockNative = {
   openAccessSettings: jest.fn(async () => true),
   usageBetween: jest.fn(async (start: number) => (start >= new Date(2026, 11, 11).getTime() ? mockToday : mockYest)),
 };
-jest.mock('../../modules/lokin-usage/src', () => ({ get LokinUsage() { return mockNative; } }));
+jest.mock('../../modules/betterish-usage/src', () => ({ get BetterishUsage() { return mockNative; } }));
 
 const app = (pkg: string, label: string, category: string, min: number, opens = 3, self = false) => ({ pkg, label, category, ms: min * 60000, opens, self });
-const mockToday = [app('com.google.android.youtube', 'YouTube', 'Video', 62, 9), app('com.whatsapp', 'WhatsApp', 'Social', 41, 30), app('app.lokin', 'lokin', 'Other', 12, 4, true)];
+const mockToday = [app('com.google.android.youtube', 'YouTube', 'Video', 62, 9), app('com.whatsapp', 'WhatsApp', 'Social', 41, 30), app('app.lokin', 'Betterish', 'Other', 12, 4, true)];
 const mockYest = [app('com.google.android.youtube', 'YouTube', 'Video', 100), app('com.whatsapp', 'WhatsApp', 'Social', 28)];
 
 let os: string;
@@ -41,13 +41,13 @@ describe('Screen time, live', () => {
     expect(mockNative.usageBetween).not.toHaveBeenCalled();
   });
 
-  it('LEARN-ScreenTime-35 with access: today total without lokin itself, the line against yesterday, apps by time', async () => {
+  it('LEARN-ScreenTime-35 with access: today total without Betterish itself, the line against yesterday, apps by time', async () => {
     await renderScreen(<ScreenTime />);
     expect(await screen.findByText('1h 43m')).toBeTruthy();
     expect(screen.getByText('25m less than yesterday. Big W.')).toBeTruthy();
     expect(screen.getByText('Most of it: YouTube, 1h 2m.')).toBeTruthy();
     expect(screen.getByText('YouTube')).toBeTruthy();
-    expect(screen.queryByText('lokin')).toBeNull();
+    expect(screen.queryByText('Betterish')).toBeNull();
     const days = new Set(useScreenTime.getState().usage.map((r) => r.day));
     expect(days).toEqual(new Set([dayKey(), addDays(dayKey(), -1)]));
   });

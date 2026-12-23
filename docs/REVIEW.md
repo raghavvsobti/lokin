@@ -1,4 +1,4 @@
-# lokin review, 10 Dec 2026
+# Betterish review, 10 Dec 2026
 
 Build reviewed: `apk-141bb7b`. 98 screens, 32 stores, type-check and web export pass. Verdict: the screens match the design and the local logic works, but the app feels like a demo. It ships someone else's life as data, and the screens do not talk to each other.
 

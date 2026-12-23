@@ -8,16 +8,16 @@ import type { Pace, Tone } from './voice';
 
 export const LANGS = ['Match me', 'Hinglish', 'English'] as const;
 export type Lang = (typeof LANGS)[number];
-/** How hard lokinAi goes on you. */
+/** How hard Flick goes on you. */
 export const HEATS = ['Soft', 'Straight', 'Roast me'] as const;
 export type Heat = (typeof HEATS)[number];
 
-/** One line of the chat. `did` lists what lokinAi changed in the app for it. */
-export type ChatMsg = BaseRecord & { role: 'user' | 'ai'; text: string; photos?: MediaRef[]; did?: string[]; failed?: boolean; /** Sent by the app for the person (a tapped check-in), so it is not shown as theirs. */ hidden?: boolean; /** lokinAi wrote first: an hourly nudge or a check-in, written on the phone with no model. */ nudge?: boolean };
+/** One line of the chat. `did` lists what Flick changed in the app for it. */
+export type ChatMsg = BaseRecord & { role: 'user' | 'ai'; text: string; photos?: MediaRef[]; did?: string[]; failed?: boolean; /** Sent by the app for the person (a tapped check-in), so it is not shown as theirs. */ hidden?: boolean; /** Flick wrote first: an hourly nudge or a check-in, written on the phone with no model. */ nudge?: boolean };
 
 export type AiData = {
   msgs: ChatMsg[];
-  /** What lokinAi was asked to remember, or chose to. Shown and deletable in its settings. */
+  /** What Flick was asked to remember, or chose to. Shown and deletable in its settings. */
   facts: string[];
   /** The person read what is sent and said yes. */
   consent: boolean;
@@ -60,7 +60,7 @@ export const seed = (at: Ms): AiData => ({ ...empty(), msgs: [create<ChatMsg>({ 
 
 type AiActions = {
   push: (m: Pick<ChatMsg, 'role' | 'text'> & Partial<Pick<ChatMsg, 'photos' | 'did' | 'failed' | 'hidden'>>) => ChatMsg;
-  /** lokinAi speaks first. Nudges from other days leave, and the same words are not said twice in a day. Null when already said. */
+  /** Flick speaks first. Nudges from other days leave, and the same words are not said twice in a day. Null when already said. */
   nudge: (text: string) => ChatMsg | null;
   clearChat: () => void;
   /** Take lines out of the chat (a failed try, before trying again). */

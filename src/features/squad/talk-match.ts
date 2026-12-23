@@ -1,5 +1,5 @@
 /**
- * Who a call or text belongs to. The same rules run in Kotlin (modules/lokin-talk, Talk.kt) while lokin
+ * Who a call or text belongs to. The same rules run in Kotlin (modules/betterish-talk, Talk.kt) while Betterish
  * is closed, so keep the two in step.
  */
 export type RosterRow = { id: string; name: string; names: string[]; phones: string[] };

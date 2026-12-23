@@ -23,7 +23,7 @@ describe('Every page, round A', () => {
 
   it('SHELL-Settings-20 theme and appearance come before data and exit rows', async () => {
     await renderScreen(<Settings />);
-    const names = ['Nudges', 'Make it yours', 'Your stuff', 'About lokin', 'Exit doors'];
+    const names = ['Nudges', 'Make it yours', 'Your stuff', 'About Betterish', 'Exit doors'];
     const json = JSON.stringify(screen.toJSON());
     const at = names.map((n) => json.indexOf(`"${n}"`));
     expect(at.every((i) => i > 0)).toBe(true);

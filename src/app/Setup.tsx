@@ -73,7 +73,7 @@ export default function Setup() {
 
   const off = !web && (status.notifications === 'denied' || status.notifications === 'blocked');
   return (
-    <Screen header={<Header title="Set up lokin" sub="Turn on what you need. Change it any time." back={{ label: fromSettings ? 'Settings' : 'Back' }} onBack={goBack} />}
+    <Screen header={<Header title="Set up Betterish" sub="Turn on what you need. Change it any time." back={{ label: fromSettings ? 'Settings' : 'Back' }} onBack={goBack} />}
       footer={<Footer><BigBtn label={fromSettings ? 'Done' : 'Continue'} onPress={next} disabled={busy} /></Footer>}>
       {off ? (
         <Card padH={16} padV={12} style={{ gap: 4 }}>
@@ -111,7 +111,7 @@ export default function Setup() {
           })}
         </Card>
       )}
-      <Note>lokin needs notifications to ping you. It works without the rest.</Note>
+      <Note>Betterish needs notifications to ping you. It works without the rest.</Note>
     </Screen>
   );
 }

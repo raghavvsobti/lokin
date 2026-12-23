@@ -4,7 +4,7 @@ import type { RecapSnapshot } from './store';
 export function copyText(s: RecapSnapshot, names: readonly string[], hideNames: boolean): string {
   const unit = s.period === 'Week' ? 'week' : 'month';
   const lines = [
-    `Here is my ${unit}ly recap from lokin (${s.range}).`,
+    `Here is my ${unit}ly recap from Betterish (${s.range}).`,
     `${s.big} ${s.sub}`,
     ...(s.tiles.length ? [`Key numbers: ${s.tiles.map((x) => `${x.n} ${x.t}`).join(', ')}.`] : []),
     ...(s.moves?.length ? [`Versus last ${unit}:`, ...s.moves.map((x) => `- ${x.t} ${x.n}. ${x.s}`)] : []),

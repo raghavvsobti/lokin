@@ -1,4 +1,4 @@
-/** Schemes lokin ever hands to `Linking.openURL` for a link built from data a person typed or imported. */
+/** Schemes Betterish ever hands to `Linking.openURL` for a link built from data a person typed or imported. */
 const ALLOWED = new Set(['https:', 'http:', 'tel:', 'mailto:']);
 
 /**

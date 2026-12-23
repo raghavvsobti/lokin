@@ -97,7 +97,7 @@ describe('quick actions list', () => {
     expect(findAction('nope')).toBeUndefined();
     expect(findAction(undefined)).toBeUndefined();
     expect(findAction(['water'])).toBeUndefined();
-    expect(linkFor('water')).toBe('lokin://Do?a=water');
+    expect(linkFor('water')).toBe('betterish://Do?a=water');
   });
 
   it('QUICK-10 the launcher has four shortcuts, each a known action with a params.a and an icon app.json makes', () => {

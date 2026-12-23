@@ -13,7 +13,7 @@ async function main() {
     db = createMemoryDb();
   }
   const server = createApp({ db, config }).listen(config.port, () => {
-    console.log(`lokin api listening on :${config.port}`);
+    console.log(`Betterish api listening on :${config.port}`);
   });
   const stop = () => {
     server.close(() => void db.close().finally(() => process.exit(0)));

@@ -30,7 +30,7 @@ describe('CarCheck', () => {
   it('STASH-CarCheck-01 a fresh install shows Add your car, no parts and no Swift', async () => {
     await renderScreen(<CarCheck />);
     expect(screen.getByText('Add your car')).toBeTruthy();
-    expect(screen.getByText('Tell lokin the car and km. It works out what is due.')).toBeTruthy();
+    expect(screen.getByText('Tell Betterish the car and km. It works out what is due.')).toBeTruthy();
     expect(screen.queryByText('Swift')).toBeNull();
     expect(screen.queryByText('Engine oil')).toBeNull();
   });

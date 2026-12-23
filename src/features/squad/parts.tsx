@@ -21,7 +21,7 @@ export function Face({ p, size = 40, bg, font }: { p: Pick<Person, 'name' | 'pho
   const uri = p.photo ? stored : p.photoUri;
   // A saved focus frames the face. Without one, or without the picture's shape, it is the plain cover crop as always.
   const framed = p.photo && p.photoFocus && p.photo.w && p.photo.h ? focusLayout({ w: p.photo.w, h: p.photo.h }, size, p.photoFocus) : null;
-  // The initial always sits underneath. A contact photo the phone no longer lets lokin read
+  // The initial always sits underneath. A contact photo the phone no longer lets Betterish read
   // fails to load, and the face must not go blank when it does.
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"

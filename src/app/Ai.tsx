@@ -15,6 +15,7 @@ import { PrefsSheet } from '@/features/ai/PrefsSheet';
 import { useAi, type ChatMsg } from '@/features/ai/store';
 import { canListen, canSpeak, hush, listen, speak, useVoice } from '@/features/ai/voice';
 import { Mascot } from '@/features/flame/Mascot';
+import { MOOD_LINE } from '@/features/flame/mood';
 import { haptic } from '@/lib/haptics';
 import { pickPhotos, takePhoto, uriOf, type MediaRef } from '@/lib/media';
 import { live } from '@/lib/record';
@@ -23,7 +24,7 @@ import { atMin, dayKey, now, useNow } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
 import { Btn, Card, Field, Group, Header, Icon, IconBtn, MediaStrip, Screen, Sheet, T, toast } from '@/ui';
 
-/** Artboard: design/screens/Ai.dc.html. Talk to lokinAi. */
+/** Artboard: design/screens/Ai.dc.html. Talk to Flick. */
 
 const STARTERS = [
   { label: 'Plan my day', ask: 'Plan the rest of my day around what is open. Keep it real.' },
@@ -64,7 +65,7 @@ function Bubble({ m, last, canUndo, reading, typing, onTyped, onRead, onRetry }:
     <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '88%', gap: 6 }}>
       {m.photos?.length ? <MediaStrip items={m.photos} /> : null}
       {m.text ? (
-        <View accessible accessibilityLabel={`${mine ? 'You' : 'lokinAi'}: ${m.text}`} style={{ paddingVertical: 11, paddingHorizontal: 15, borderRadius: 20, borderBottomRightRadius: mine ? 6 : 20, borderBottomLeftRadius: mine ? 20 : 6, backgroundColor: mine ? c.ink : c.card, borderWidth: 1.5, borderColor: mine ? c.ink : c.line }}>
+        <View accessible accessibilityLabel={`${mine ? 'You' : 'Flick'}: ${m.text}`} style={{ paddingVertical: 11, paddingHorizontal: 15, borderRadius: 20, borderBottomRightRadius: mine ? 6 : 20, borderBottomLeftRadius: mine ? 20 : 6, backgroundColor: mine ? c.ink : c.card, borderWidth: 1.5, borderColor: mine ? c.ink : c.line }}>
           <T size={17} lh={24} color={mine ? c.onink : 'ink'} selectable={!typing} onPress={typing ? onTyped : undefined} testID={typing ? 'typing' : undefined}>{typing ? `${shown}▍` : m.text}</T>
         </View>
       ) : null}
@@ -72,7 +73,7 @@ function Bubble({ m, last, canUndo, reading, typing, onTyped, onRead, onRetry }:
         <View style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 16, backgroundColor: HERO.mint, borderWidth: 1.5, borderColor: '#17140f', gap: 2 }}>
           {m.did.map((d, i) => <T key={`${i}${d}`} size={15} lh={21} w={600} color="#17140f">{`✓ ${d}`}</T>)}
           {last && canUndo ? (
-            <Pressable onPress={() => { haptic.tap(); toast(undoLast() ? 'Taken back.' : 'Something there changed since. Fix it by hand.'); }} accessibilityRole="button" accessibilityLabel="Undo what lokinAi changed" style={{ minHeight: 44, justifyContent: 'center' }}>
+            <Pressable onPress={() => { haptic.tap(); toast(undoLast() ? 'Taken back.' : 'Something there changed since. Fix it by hand.'); }} accessibilityRole="button" accessibilityLabel="Undo what Flick changed" style={{ minHeight: 44, justifyContent: 'center' }}>
               <T size={15} w={700} color="#17140f" style={{ textDecorationLine: 'underline' }}>Undo</T>
             </Pressable>
           ) : null}
@@ -166,10 +167,10 @@ export default function Ai() {
     if (ended && loop.current && !useAiLive.getState().busy) void dictate();
   }, [speaking, dictate]);
 
-  // Opened by a ping, the flame over a Reel, or a quick way in: start once, with words lokin wrote.
+  // Opened by a ping, the flame over a Reel, or a quick way in: start once, with words Betterish wrote.
   useEffect(() => {
     if (greeted.current || !canTalk || useAiLive.getState().busy) return;
-    // A tapped nudge: its own words land in the chat as lokinAi's line. Nothing is sent until the person answers.
+    // A tapped nudge: its own words land in the chat as Flick's line. Nothing is sent until the person answers.
     if (checkin && nudgeWords) { greeted.current = true; useAi.getState().nudge(String(nudgeWords).slice(0, 400)); }
     // An older ping that carries no words: ask the model, with a line the chat never shows.
     else if (checkin) { greeted.current = true; void say(CHECKIN, [], false, true); }
@@ -227,7 +228,7 @@ export default function Ai() {
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
         <IconBtn icon="plus" label="Add a photo" onPress={() => setAdding(true)} />
         <View style={{ flex: 1, minHeight: 48, maxHeight: 160, borderRadius: 24, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.card, paddingHorizontal: 16, justifyContent: 'center' }}>
-          <Field value={text} onChangeText={setText} placeholder="Tell it or ask it" accessibilityLabel="Message to lokinAi" multiline style={{ maxHeight: 150, paddingVertical: 11 }} />
+          <Field value={text} onChangeText={setText} placeholder="Tell it or ask it" accessibilityLabel="Message to Flick" multiline style={{ maxHeight: 150, paddingVertical: 11 }} />
         </View>
         {busy ? <Btn label="Stop" kind="s" onPress={() => { loop.current = false; stop(); }} style={{ minHeight: 48, paddingHorizontal: 16 }} />
           : text.trim() || photos.length || !canListen() ? <Btn label="Send" onPress={submit} disabled={!canTalk || (!text.trim() && !photos.length)} style={{ minHeight: 48, paddingHorizontal: 18 }} />
@@ -237,7 +238,7 @@ export default function Ai() {
   );
 
   return (
-    <Screen scroll={false} header={<Header title="lokinAi" sub={ai.heat === 'Roast me' ? 'Your flame. It has opinions.' : 'Your flame. It knows your day.'} back={{ label: 'Back', to: 'Main' }} right={(
+    <Screen scroll={false} header={<Header title="Flick" sub={ai.heat === 'Roast me' ? 'Your flame. It has opinions.' : MOOD_LINE[mood]} back={{ label: 'Back', to: 'Main' }} right={(
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {canSpeak() && ai.consent ? (
           <Pressable onPress={() => { haptic.tap(); if (speaking) { quiet(); return; } const on = !ai.speak; ai.setPrefs({ speak: on }); toast(on ? 'Answers are read out loud.' : 'Reading is off.'); }}
@@ -246,7 +247,7 @@ export default function Ai() {
             <Icon d={speaking ? STOP : SPEAKER + (ai.speak ? WAVES : MUTE)} size={22} color={speaking || ai.speak ? c.onink : c.ink} />
           </Pressable>
         ) : null}
-        <IconBtn icon="gear" label="lokinAi settings" onPress={() => setPrefs(true)} />
+        <IconBtn icon="gear" label="Flick settings" onPress={() => setPrefs(true)} />
       </View>
     )} />}
       style={{ paddingHorizontal: 0, paddingBottom: 0 }} footer={ai.consent ? composer : undefined}>
@@ -257,7 +258,7 @@ export default function Ai() {
         {!ai.consent ? (
           <Card style={{ gap: 12 }}>
             <T size={22} lh={27} w={800} title>Before we talk</T>
-            <T size={16} lh={23}>To answer you, this device sends your message, its photos and the parts of the app it needs straight to the model you pick, with your own key. lokin’s server sees none of it.</T>
+            <T size={16} lh={23}>To answer you, this device sends your message, its photos and the parts of the app it needs straight to the model you pick, with your own key. Betterish’s server sees none of it.</T>
             <T size={16} lh={23}>It can see your habits, tasks, journal, health logs, squad and lists. You switch off any of them in settings.</T>
             <T size={16} lh={23} w={600}>It never sees your notes, the vault, the private log or time capsules.</T>
             <T size={16} lh={23}>It adds and changes things when you ask. You get an Undo. It asks before it deletes.</T>
@@ -269,7 +270,7 @@ export default function Ai() {
         {ai.consent && loaded && !hasKey ? (
           <Card style={{ gap: 10 }}>
             <T size={22} lh={27} w={800} title>Add your key</T>
-            <T size={16} lh={23}>lokinAi thinks with your own Claude or Gemini key. Make one, paste it here once.</T>
+            <T size={16} lh={23}>Flick thinks with your own Claude or Gemini key. Make one, paste it here once.</T>
             <KeyBox />
           </Card>
         ) : null}

@@ -1,7 +1,7 @@
 # LEARN-GoalAdd-08 LEARN-GoalAdd-09
 # Needs an Android emulator with a debug or release build of app.lokin.
 # Part 1 (GoalAdd-08): a nudge on Saturday only. The Daily brief is turned off first, because goal pings fold into
-# the brief while it is on (D14). The wrapper learn-cov2-goal-nudge.sh then checks the OS holds one lokin alarm.
+# the brief while it is on (D14). The wrapper learn-cov2-goal-nudge.sh then checks the OS holds one Betterish alarm.
 appId: app.lokin
 ---
 - launchApp:
@@ -11,10 +11,10 @@ appId: app.lokin
 - tapOn: "Name"
 - inputText: "Test"
 - tapOn: "Continue"
-- openLink: "lokin:///Pings"
+- openLink: "betterish:///Pings"
 - tapOn: "Daily brief, on"
 - assertVisible: "Daily brief, off"
-- openLink: "lokin:///GoalAdd"
+- openLink: "betterish:///GoalAdd"
 - tapOn: "Run 10 km"
 - inputText: "Run 10 km"
 - tapOn: "Target, empty"

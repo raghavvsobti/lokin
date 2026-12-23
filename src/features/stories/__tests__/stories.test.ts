@@ -122,11 +122,11 @@ describe('stories logic', () => {
     expect(excerpt('Supercalifragilistic', 5)).toBe('Super…');
   });
 
-  it('STORY-10 shareText is the title, the when and place line, the body, then Saved in lokin', () => {
+  it('STORY-10 shareText is the title, the when and place line, the body, then Saved in Betterish', () => {
     const s = story({ title: 'The flight', body: 'Up we went.\n\nDown too.', when: { from: '2025-11-22' }, place: 'Fujairah' });
-    expect(shareText(s, [])).toBe('The flight\n\n22 Nov 2025 · Fujairah\n\nUp we went.\n\nDown too.\n\nSaved in lokin');
-    expect(shareText(s, ['Asha Rao', 'Kabir'])).toBe('The flight\n\n22 Nov 2025 · Fujairah · with Asha, Kabir\n\nUp we went.\n\nDown too.\n\nSaved in lokin');
-    expect(shareText(story({ title: 'No date', body: 'Body' }), [])).toBe('No date\n\nBody\n\nSaved in lokin');
+    expect(shareText(s, [])).toBe('The flight\n\n22 Nov 2025 · Fujairah\n\nUp we went.\n\nDown too.\n\nSaved in Betterish');
+    expect(shareText(s, ['Asha Rao', 'Kabir'])).toBe('The flight\n\n22 Nov 2025 · Fujairah · with Asha, Kabir\n\nUp we went.\n\nDown too.\n\nSaved in Betterish');
+    expect(shareText(story({ title: 'No date', body: 'Body' }), [])).toBe('No date\n\nBody\n\nSaved in Betterish');
   });
 
   it('STORY-11 a tag keeps the same colour, a known tag has its own, and no tag has none', () => {

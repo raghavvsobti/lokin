@@ -7,7 +7,7 @@ import { dayKey, useDayKey } from '@/lib/time';
 import { relDay } from '@/lib/format';
 import { Btn, Card, Icon, Sheet, T, Toggles, toast } from '@/ui';
 
-import { LokinTalk } from '../../../modules/lokin-talk/src';
+import { BetterishTalk } from '../../../modules/betterish-talk/src';
 import { firstName } from './logic';
 import { TRACK_OFF, useSquad, type Suggestion, type Track } from './store';
 import { askFor, canTrack, syncTalk } from './talk';
@@ -15,14 +15,14 @@ import { callLine } from './talk-labels';
 
 const NO_STATUS = { callLog: false, sms: false, listener: false };
 
-/** What Android has granted. Read again each time lokin comes back to the front. */
+/** What Android has granted. Read again each time Betterish comes back to the front. */
 function useTalkStatus() {
-  const [st, setSt] = useState(() => LokinTalk?.status() ?? NO_STATUS);
+  const [st, setSt] = useState(() => BetterishTalk?.status() ?? NO_STATUS);
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') setSt(LokinTalk?.status() ?? NO_STATUS); });
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') setSt(BetterishTalk?.status() ?? NO_STATUS); });
     return () => sub.remove();
   }, []);
-  return [st, () => setSt(LokinTalk?.status() ?? NO_STATUS)] as const;
+  return [st, () => setSt(BetterishTalk?.status() ?? NO_STATUS)] as const;
 }
 
 /** The Squad row that opens the switches. Null where tracking is not possible (web, iOS, older APKs). */
@@ -52,12 +52,12 @@ export function TrackSheet({ open, onClose }: { open: boolean; onClose: () => vo
       if (!ok) { toast(key === 'calls' ? 'Allow call log access to log calls.' : 'Allow SMS access to log texts.'); return; }
     }
     set({ [key]: true });
-    if (key === 'apps' && !(LokinTalk?.status().listener)) void LokinTalk?.openListenerSettings();
+    if (key === 'apps' && !(BetterishTalk?.status().listener)) void BetterishTalk?.openListenerSettings();
   };
 
   return (
     <Sheet open={open} onClose={onClose} title="Call and text log">
-      <T size={15} lh={21} color="sub">lokin logs calls and texts with people in your Squad, with how long each call ran. It reads them on this phone. Nothing leaves your phone, and message text is never read.</T>
+      <T size={15} lh={21} color="sub">Betterish logs calls and texts with people in your Squad, with how long each call ran. It reads them on this phone. Nothing leaves your phone, and message text is never read.</T>
       <Toggles rows={[
         { title: 'Phone calls', sub: st.callLog || !track.calls ? 'From your call log' : 'Call log access is off', on: track.calls && st.callLog, onChange: (v) => void turn('calls', v) },
         { title: 'WhatsApp and Botim', sub: !track.apps || st.listener ? 'Calls and messages, from their notifications' : 'Notification access is off', on: track.apps, onChange: (v) => void turn('apps', v) },
@@ -66,8 +66,8 @@ export function TrackSheet({ open, onClose }: { open: boolean; onClose: () => vo
       ]} />
       {track.apps && !st.listener ? (
         <View style={{ gap: 8 }}>
-          <Btn label="Allow notification access" onPress={() => void LokinTalk?.openListenerSettings()} />
-          <T size={14} lh={20} color="sub">If Android says the setting is restricted: open App info for lokin, tap the three dots at the top, then Allow restricted settings. Come back and try again.</T>
+          <Btn label="Allow notification access" onPress={() => void BetterishTalk?.openListenerSettings()} />
+          <T size={14} lh={20} color="sub">If Android says the setting is restricted: open App info for Betterish, tap the three dots at the top, then Allow restricted settings. Come back and try again.</T>
         </View>
       ) : null}
       <Btn label="Done" kind="s" onPress={onClose} />

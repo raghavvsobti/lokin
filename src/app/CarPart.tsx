@@ -97,7 +97,7 @@ export default function CarPart() {
     if (gate !== 'ok') { explainGate(gate, 'car'); return; }
     useCar.getState().setReminder(vehicle.id, part, true);
     haptic.success();
-    toast(s.guessed ? 'Reminder set. lokin guesses your pace until you update the km a few times.' : 'Reminder set');
+    toast(s.guessed ? 'Reminder set. Betterish guesses your pace until you update the km a few times.' : 'Reminder set');
   };
   const setInterval = (p: { distance?: number; months?: number }) =>
     useCar.getState().updateVehicle(vehicle.id, { intervals: { ...vehicle.intervals, [part]: { ...iv, ...p } } });
@@ -157,7 +157,7 @@ export default function CarPart() {
       </Sheet>
       <NumberSheet open={intervals === 'dist'} title="Change distance" value={iv.distance ?? 0} suffix={unit} onClose={() => setIntervals(null)} onSave={(n) => { setInterval({ distance: n }); setIntervals(null); }} />
       <NumberSheet open={intervals === 'months'} title="Change months" value={iv.months ?? 0} suffix="months" onClose={() => setIntervals(null)} onSave={(n) => { setInterval({ months: n }); setIntervals(null); }} />
-      <ConfirmSheet open={off} title="Turn off reminder?" body={`lokin will stop reminding you about ${part.toLowerCase()}.`} confirmLabel="Turn off" cancelLabel="Keep" onConfirm={() => { useCar.getState().setReminder(vehicle.id, part, false); setOff(false); }} onCancel={() => setOff(false)} />
+      <ConfirmSheet open={off} title="Turn off reminder?" body={`Betterish will stop reminding you about ${part.toLowerCase()}.`} confirmLabel="Turn off" cancelLabel="Keep" onConfirm={() => { useCar.getState().setReminder(vehicle.id, part, false); setOff(false); }} onCancel={() => setOff(false)} />
     </Screen>
   );
 }

@@ -6,7 +6,7 @@ appId: app.lokin
 - launchApp:
     clearState: true
 # TODAY-Main-19: add Gym at 7:00 (the default time), tick it, the chip shows 1 and lit.
-- openLink: "lokin:///HabitAdd"
+- openLink: "betterish:///HabitAdd"
 - tapOn:
     id: "Habit"
 - inputText: "Gym"
@@ -18,7 +18,7 @@ appId: app.lokin
 - tapOn:
     text: "Allow"
     optional: true
-- openLink: "lokin:///"
+- openLink: "betterish:///"
 - assertVisible: "Gym"
 - assertVisible: "Streak, 0 days, not lit"
 - tapOn: "Tick Gym"

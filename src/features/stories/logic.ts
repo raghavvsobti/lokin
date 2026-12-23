@@ -119,12 +119,12 @@ export function coverOf(s: Pick<Story, 'media' | 'cover'>): MediaRef | undefined
   return s.media.find((m) => m.id === s.cover) ?? s.media.find((m) => m.kind === 'photo');
 }
 
-/** The text a story is shared as: title, the when and place line, the body, then `Saved in lokin`. */
+/** The text a story is shared as: title, the when and place line, the body, then `Saved in Betterish`. */
 export function shareText(s: Pick<Story, 'title' | 'body' | 'when' | 'place'>, peopleNames: readonly string[] = []): string {
   const line = whenPlace(s);
   const withWho = peopleNames.length ? `with ${peopleNames.map(firstName).join(', ')}` : '';
   const sub = [line, withWho].filter(Boolean).join(' · ');
-  return [s.title, ...(sub ? ['', sub] : []), '', s.body, '', 'Saved in lokin'].join('\n');
+  return [s.title, ...(sub ? ['', sub] : []), '', s.body, '', 'Saved in Betterish'].join('\n');
 }
 
 /** The first and last day of a set of days, as a story date. A single day has no `to`. */

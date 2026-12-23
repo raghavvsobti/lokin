@@ -12,7 +12,7 @@ import { createSession } from './tokens';
 
 const BCRYPT_COST = 10;
 // Compared against when the email is unknown so both paths take similar time.
-const DUMMY_HASH = bcrypt.hashSync('lokin-dummy-password', BCRYPT_COST);
+const DUMMY_HASH = bcrypt.hashSync('betterish-dummy-password', BCRYPT_COST);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const BAD_LOGIN = 'Email or password is not right.';
 

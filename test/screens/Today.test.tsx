@@ -136,7 +136,7 @@ describe('Celebrate', () => {
     useHabits.getState().markCelebrated(c.id);
     params({ cid: c.id });
     await renderScreen(<Celebrate />);
-    expect(screen.queryByText('Stay locked in')).toBeNull();
+    expect(screen.queryByText('Keep it lit')).toBeNull();
   });
 });
 

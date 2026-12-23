@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { importUri, type MediaRef } from '@/lib/media';
 
 /**
- * A screen opened from "Share to lokin" gets `shared`: one or more photo uris in lokin's cache,
+ * A screen opened from "Share to Betterish" gets `shared`: one or more photo uris in Betterish's cache,
  * joined by newlines. This copies them into the screen's own media folder once and hands them over.
  */
 export function useSharedPhotos(shared: string | undefined, o: { feature: string; draftId?: string }, add: (refs: MediaRef[]) => void): void {

@@ -179,7 +179,7 @@ export default function MedAdd() {
       </Card>
       <Btn label={existing ? 'Save changes' : 'Save medicine'} onPress={onSave} />
       {existing ? <TextBtn label="Delete medicine" onPress={() => setDel(true)} /> : null}
-      <Note>lokin never fills in a dose. Unsure? Ask your pharmacist.</Note>
+      <Note>Betterish never fills in a dose. Unsure? Ask your pharmacist.</Note>
 
       <ConfirmSheet open={discard} title="Discard changes?" confirmLabel="Discard" cancelLabel="Keep editing" danger
         onCancel={() => setDiscard(false)} onConfirm={() => { setDiscard(false); void discardDraft(draftId); setDirty(false); back('Medicine'); }} />

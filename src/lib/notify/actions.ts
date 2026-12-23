@@ -2,7 +2,7 @@ import * as Notifications from 'expo-notifications';
 
 /**
  * Buttons on a notification. A feature registers what a button does (Medicine: "Taken" logs the dose).
- * The button also opens lokin, so the tap always lands somewhere you can undo it.
+ * The button also opens Betterish, so the tap always lands somewhere you can undo it.
  */
 type Handler = (data: { key?: string; params?: Record<string, string> }) => void;
 

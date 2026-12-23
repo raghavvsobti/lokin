@@ -6,8 +6,7 @@ import { ApiError, cloudConfigured, googleReady, renderGoogleButton, signIn, sig
 import { useSettings } from '@/lib/settings';
 import { back as goBack } from '@/lib/routes';
 import { HERO, useTheme } from '@/theme';
-import { BrandMark, Btn, Card, EmptyState, Field, Header, Icon, inputStyle, Nudge, refuse, Screen, Seg, T, useBento, type NudgeRef } from '@/ui';
-import { SandText } from '@/ui/sand-text';
+import { BrandMark, Btn, Card, EmptyState, Field, Header, Icon, inputStyle, Nudge, refuse, Screen, Seg, T, useBento, type NudgeRef, Wordmark } from '@/ui';
 
 /** Artboard: design/screens/SignIn.dc.html */
 
@@ -91,7 +90,7 @@ export default function SignIn() {
   if (!cloudConfigured()) {
     return (
       <Screen header={<Header title="Sign in" back={back} />}>
-        <EmptyState icon="lock" title="Sync is not set up in this build." body="This copy of lokin has no server address. It still works fully on this device." />
+        <EmptyState icon="lock" title="Sync is not set up in this build." body="This copy of Betterish has no server address. It still works fully on this device." />
       </Screen>
     );
   }
@@ -137,11 +136,11 @@ export default function SignIn() {
   if (wide) {
     return (
       <View testID="signin-wide" style={{ flex: 1, flexDirection: 'row', backgroundColor: c.paper }}>
-        <View style={{ flex: 1.1, minWidth: 0, backgroundColor: HERO.pop, justifyContent: 'center', padding: 64, borderRightWidth: 2, borderRightColor: '#17140f' }}>
+        <View style={{ flex: 1.1, minWidth: 0, backgroundColor: HERO.butter, justifyContent: 'center', padding: 64, borderRightWidth: 2, borderRightColor: '#17140f' }}>
           <View style={{ maxWidth: 560, width: '100%', alignSelf: 'center' }}>
-            <View style={{ transform: [{ rotate: '-6deg' }], alignSelf: 'flex-start' }}><BrandMark size={150} /></View>
-            <SandText size={96} lh={96} w={700} em={-0.03} style={{ marginTop: 32 }}>lokin</SandText>
-            <T size={28} lh={36} w={600} color="#17140f" style={{ marginTop: 12 }}>Your whole life. One app. Less chaos than your notes app.</T>
+            <View style={{ alignSelf: 'flex-start' }}><BrandMark size={190} /></View>
+            <Wordmark size={112} color="#17140f" style={{ marginTop: 32 }} />
+            <T size={28} lh={36} w={600} color="#17140f" style={{ marginTop: 12 }}>Your whole life, a little better. Ish.</T>
           </View>
         </View>
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 40 }} keyboardShouldPersistTaps="handled">
@@ -152,7 +151,7 @@ export default function SignIn() {
             </Pressable>
             <View>
               <T size={38} lh={42} w={800} title em={-0.02} accessibilityRole="header">{mode === 'Sign in' ? 'Sign in' : 'Create account'}</T>
-              <T size={15} lh={20} color="sub" style={{ marginTop: 4 }}>Use lokin on your phone and the web. Your data syncs to your account.</T>
+              <T size={15} lh={20} color="sub" style={{ marginTop: 4 }}>Use Betterish on your phone and the web. Your data syncs to your account.</T>
             </View>
             {form}
           </View>
@@ -162,7 +161,7 @@ export default function SignIn() {
   }
 
   return (
-    <Screen header={<Header title={mode === 'Sign in' ? 'Sign in' : 'Create account'} sub="Use lokin on your phone and the web. Your data syncs to your account." back={back} />} gap={16}>
+    <Screen header={<Header title={mode === 'Sign in' ? 'Sign in' : 'Create account'} sub="Use Betterish on your phone and the web. Your data syncs to your account." back={back} />} gap={16}>
       {form}
     </Screen>
   );

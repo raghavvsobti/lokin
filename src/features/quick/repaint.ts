@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import { WIDGETS } from './widgets';
 
 /**
- * Redraws every lokin widget on the home screen. Called when the app opens, so a widget that was
+ * Redraws every Betterish widget on the home screen. Called when the app opens, so a widget that was
  * left blank by an older build, or that Android never got round to drawing, fills in.
  */
 export function repaintWidgets(): void {

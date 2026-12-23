@@ -45,7 +45,7 @@ function useGlide(target: Spot | null): Spot | null {
 
 /**
  * The phone's map, in two parts that hand over to each other. Far out it is the Earth as a ball
- * in space (`Globe`). Pinch in and the street map takes over underneath: lokin's own style, the
+ * in space (`Globe`). Pinch in and the street map takes over underneath: Betterish's own style, the
  * camera leaning back so the buildings stand up. Pinch the streets all the way out and the
  * planet comes back. Both carry the same bubbles and the same warm glow under your people.
  */
@@ -209,8 +209,8 @@ export function LiveMap({ ref, start, me, saved, friends, selectedId, onPickFrie
       <Map testID="live-map" style={{ flex: 1 }} mapStyle={style} touchPitch compass={false} logo={false}
         attribution attributionPosition={{ bottom: 8, left: 8 }} onRegionWillChange={will} onRegionDidChange={did}>
         <Camera ref={cam} initialViewState={{ center: [first.lng, first.lat], zoom: Math.max(FLAT_MIN + 0.4, first.zoom), pitch: opensOnEarth ? 0 : pitchFor(first.zoom) }} minZoom={FLAT_MIN} maxZoom={19} />
-        <GeoJSONSource id="lokin-heat" data={heat}>
-          <Layer id="lokin-heat-glow" type="heatmap" beforeId={FIRST_LABEL} paint={HEAT_PAINT as never} />
+        <GeoJSONSource id="betterish-heat" data={heat}>
+          <Layer id="betterish-heat-glow" type="heatmap" beforeId={FIRST_LABEL} paint={HEAT_PAINT as never} />
         </GeoJSONSource>
         {(near ? saved : []).map((p) => (
           <Marker key={p.id} id={p.id} lngLat={[p.lng, p.lat]} anchor="bottom">

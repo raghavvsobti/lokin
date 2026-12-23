@@ -1,6 +1,6 @@
 import type { DeckDef } from './types';
 
-/** Lessons in lokin's own words. A verse number says where in the Gita an idea sits. */
+/** Lessons in Betterish's own words. A verse number says where in the Gita an idea sits. */
 
 export const GITA: DeckDef = {
   key: 'gita', name: 'Bhagavad Gita', by: 'One lesson from each of the 18 chapters', tone: 'butter', group: 'Soul',
@@ -48,7 +48,7 @@ export const KRISHNA: DeckDef = {
 
 export const POWER: DeckDef = {
   key: 'power', name: 'Power moves', by: 'Ideas behind The 48 Laws of Power, by Robert Greene', tone: 'pop', group: 'Mind',
-  note: 'Twenty of the book’s ideas in lokin’s words. Each one ends with how to spot it when it is used on you. For all 48, read the book.',
+  note: 'Twenty of the book’s ideas in Betterish’s words. Each one ends with how to spot it when it is used on you. For all 48, read the book.',
   lessons: [
     ['You are better than your boss at something. Show it?', 'Let the boss look good first.', 'People above you are often less secure than they seem. Make them feel eclipsed and you pay for it. Shine through them until you have your own stage.', 'Spot it: someone cools towards you right after you won. Share the credit fast.'],
     ['Who is more dangerous to hire, a friend or a former rival?', 'The friend, because you stop checking.', 'Friends expect favours and hide their complaints. A former rival has something to prove. Trust is good. Clear terms are better.', 'Spot it: "yaar, we do not need this in writing". You do.'],

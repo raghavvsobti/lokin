@@ -1,7 +1,7 @@
 import * as LocalAuthentication from 'expo-local-authentication';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigBtn } from '@/features/auth/parts';
@@ -12,10 +12,9 @@ import { decideRoute } from '@/lib/routes';
 import { setSettings, useSettings } from '@/lib/settings';
 import { HERO, useTheme } from '@/theme';
 import { Rise } from '@/features/today/Rise';
-import { BrandMark, Btn, Card, Field, Icon, T, TextBtn } from '@/ui';
+import { BrandMark, Btn, Card, Field, Icon, T, TextBtn, Wordmark } from '@/ui';
 import { keyboardBehavior } from '@/ui/keyboard';
 import { useBento } from '@/ui/screen';
-import { SandText } from '@/ui/sand-text';
 
 /** Artboard: design/screens/Login.dc.html */
 
@@ -56,7 +55,7 @@ export default function Login() {
     try {
       const level = await LocalAuthentication.getEnrolledLevelAsync();
       if (level === LocalAuthentication.SecurityLevel.NONE) return setMsg(`Set up ${unlockWays()} in your phone settings first.`);
-      const r = await LocalAuthentication.authenticateAsync({ promptMessage: 'Unlock lokin', cancelLabel: 'Cancel', disableDeviceFallback: false });
+      const r = await LocalAuthentication.authenticateAsync({ promptMessage: 'Unlock Betterish', cancelLabel: 'Cancel', disableDeviceFallback: false });
       if (r.success) return enter();
       if (r.error === 'lockout') setMsg('Too many tries. Try again in 30 seconds.');
     } finally {
@@ -66,6 +65,7 @@ export default function Login() {
 
   const web = Platform.OS === 'web';
   const wide = useBento();
+  const { width } = useWindowDimensions();
   // Keep the name field and Continue in view when the keyboard opens.
   const scroll = useRef<ScrollViewInstance>(null);
   useEffect(() => {
@@ -76,7 +76,7 @@ export default function Login() {
   const actions = (
         <Rise i={2} style={{ gap: 12 }}>
           {hasAccount ? (
-            <BigBtn label={Platform.OS === 'web' ? 'Open lokin' : `Unlock with ${bio()}`} onPress={unlock} icon={<Icon name="finger" size={22} color={c.onink} />} />
+            <BigBtn label={Platform.OS === 'web' ? 'Open Betterish' : `Unlock with ${bio()}`} onPress={unlock} icon={<Icon name="finger" size={22} color={c.onink} />} />
           ) : step === 'name' ? (
             <>
               <Card padH={20} padV={16} style={{ gap: 6 }}>
@@ -110,16 +110,16 @@ export default function Login() {
   if (wide) {
     return (
       <View testID="login-wide" style={{ flex: 1, flexDirection: 'row', backgroundColor: c.paper }}>
-        <View style={{ flex: 1.1, minWidth: 0, backgroundColor: HERO.pop, justifyContent: 'center', padding: 64, borderRightWidth: 2, borderRightColor: '#17140f' }}>
+        <View style={{ flex: 1.1, minWidth: 0, backgroundColor: HERO.butter, justifyContent: 'center', padding: 64, borderRightWidth: 2, borderRightColor: '#17140f' }}>
           <View style={{ maxWidth: 560, width: '100%', alignSelf: 'center' }}>
             <Rise i={0}>
-              <View accessible accessibilityRole="image" accessibilityLabel="lokin" style={{ transform: [{ rotate: '-6deg' }], alignSelf: 'flex-start' }}>
-                <BrandMark size={150} />
+              <View accessible accessibilityRole="image" accessibilityLabel="Flick" style={{ alignSelf: 'flex-start' }}>
+                <BrandMark size={190} />
               </View>
             </Rise>
             <Rise i={1}>
-              <SandText size={96} lh={96} w={700} em={-0.03} accessibilityRole="header" style={{ marginTop: 32 }}>lokin</SandText>
-              <T size={28} lh={36} w={600} color="#17140f" style={{ marginTop: 12 }}>Your whole life. One app. Less chaos than your notes app.</T>
+              <Wordmark size={112} header color="#17140f" style={{ marginTop: 32 }} />
+              <T size={28} lh={36} w={600} color="#17140f" style={{ marginTop: 12 }}>Your whole life, a little better. Ish.</T>
               <T size={18} lh={26} color="#17140f" style={{ marginTop: 12, opacity: 0.8 }}>Habits, birthdays, water, meds, notes and reminders, in one place.</T>
             </Rise>
           </View>
@@ -135,13 +135,13 @@ export default function Login() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.paper }} behavior={keyboardBehavior()}>
       <ScrollView ref={scroll} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + (web ? 64 : step === 'start' ? 176 : 48), paddingHorizontal: 28, paddingBottom: insets.bottom + 48, width: '100%', maxWidth: 520, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
         <Rise i={0}>
-          <View accessible accessibilityRole="image" accessibilityLabel="lokin" style={{ transform: [{ rotate: '-6deg' }], alignSelf: 'flex-start' }}>
+          <View accessible accessibilityRole="image" accessibilityLabel="Flick" style={{ alignSelf: 'flex-start' }}>
             <BrandMark size={112} tile />
           </View>
         </Rise>
         <Rise i={1}>
-          <SandText size={72} lh={72} w={700} em={-0.03} accessibilityRole="header" style={{ marginTop: 28 }}>lokin</SandText>
-          <T size={22} lh={29} color="sub" style={{ marginTop: 8 }}>Your whole life. One app. Less chaos than your notes app.</T>
+          <Wordmark size={Math.min(92, (Math.min(width, 520) - 56) / 3.84)} header style={{ marginTop: 24 }} />
+          <T size={22} lh={29} color="sub" style={{ marginTop: 8 }}>{'Your whole life, a little better.\u00a0Ish.'}</T>
           <T size={16} lh={22} color="sub" style={{ marginTop: 10 }}>Habits, birthdays, water, meds, notes and reminders, in one place.</T>
         </Rise>
         {wide ? null : <View style={{ flex: 1, minHeight: 32 }} />}

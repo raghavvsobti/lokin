@@ -3,11 +3,18 @@ import type { SharedValue } from 'react-native-reanimated';
 /** The awakening, then the fade into the app. A tap skips both. */
 export const STORY_MS = 820;
 export const FADE_MS = 180;
-/** The beats of the story, as shares of STORY_MS. Each is where a movement starts and where it rests. */
+/**
+ * The beats of the story, as shares of STORY_MS. Each is where a movement starts and where it rests.
+ * They follow the old account of the night under the tree: he touches the earth and the earth
+ * answers, the light rises in him, the dot between the brows flares, the flame stands on the crown,
+ * the halo draws itself, the five colours of the aura roll out, and the morning comes.
+ */
 export const BEAT = {
-  star: [0, 0.2], urna: [0, 0.16], heart: [0, 0.22], gold: [0.06, 0.52], flame: [0.14, 0.4], ring2: [0.08, 0.46], ring3: [0.16, 0.56], ring4: [0.24, 0.66],
-  wave: [0.2, 0.8], lotus: [0.2, 0.6], tree: [0.22, 0.76], dawn: [0.26, 0.86], sun: [0.3, 0.9],
-  petals: [0.3, 1], aura: [0.12, 0.8], swell: [0.72, 1],
+  touch: [0, 0.16], quake: [0.02, 0.24], wave: [0.03, 0.72], star: [0, 0.2],
+  heart: [0.04, 0.26], gold: [0.08, 0.5], urna: [0.24, 0.44], flame: [0.3, 0.54],
+  ring2: [0.14, 0.48], ring3: [0.2, 0.56], ring4: [0.26, 0.64], aura: [0.18, 0.8], bands: [0.34, 0.9],
+  lotus: [0.2, 0.6], tree: [0.24, 0.76], dawn: [0.28, 0.86], sun: [0.32, 0.9],
+  petals: [0.3, 1], swell: [0.74, 1],
 } as const;
 
 /** Where the figure sits on the screen, and the three clocks the picture moves to. */

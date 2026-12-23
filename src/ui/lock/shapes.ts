@@ -51,18 +51,25 @@ export function pearls(r: number, n: number, bead: number): string {
 /** A plain ring about (0, 0). */
 export const ringOf = (r: number) => circle(0, 0, r);
 
-/** A fan of light about (0, 0): thin wedges, every other one wider. */
-export function rays(r: number, n: number): string {
+const rnd = (i: number, n: number) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1;
+
+/**
+ * A glory about (0, 0): `n` fine rays, no two alike. Each is a sliver that starts a little way out
+ * from the middle, so the head is never crossed, and they differ in width and in spacing the way
+ * light through leaves does. All reach `r`, where the paint has faded to nothing, so no ray ends
+ * in an edge. `seed` gives a second, different fan to turn against the first.
+ */
+export function rays(r: number, n: number, seed = 0): string {
   let d = '';
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2;
-    const w = i % 2 ? 0.035 : 0.07;
-    d += `M0 0 L${f1(Math.cos(a - w) * r)} ${f1(Math.sin(a - w) * r)} L${f1(Math.cos(a + w) * r)} ${f1(Math.sin(a + w) * r)} Z `;
+    const a = ((i + (rnd(i, 31 + seed) - 0.5) * 0.5) / n) * Math.PI * 2;
+    const w = 0.008 + rnd(i, 32 + seed) * 0.03;
+    const far = r;
+    const near = r * 0.16;
+    d += `M${f1(Math.cos(a) * near)} ${f1(Math.sin(a) * near)} L${f1(Math.cos(a - w) * far)} ${f1(Math.sin(a - w) * far)} L${f1(Math.cos(a + w) * far)} ${f1(Math.sin(a + w) * far)} Z `;
   }
   return d;
 }
-
-const rnd = (i: number, n: number) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1;
 
 /** Stars over the top of the sky, in three sets that twinkle out of step. */
 export function stars(W: number, H: number): [string, string, string] {
@@ -74,7 +81,7 @@ export function stars(W: number, H: number): [string, string, string] {
 }
 
 // A bodhi leaf: a heart with a long drip tip, hanging from its stalk at (0, 0).
-const LEAF = 'M0 0 C-9 2 -13 12 -8 20 C-5 25 -2 27 0 36 C2 27 5 25 8 20 C13 12 9 2 0 0 Z';
+export const LEAF = 'M0 0 C-9 2 -13 12 -8 20 C-5 25 -2 27 0 36 C2 27 5 25 8 20 C13 12 9 2 0 0 Z';
 
 /** The bodhi tree over him: trunk and boughs as one shape, the leaves as another, and the point its light spreads from. */
 export function tree(W: number, cx: number, headY: number, groundY: number, size: number): { trunk: string; leaves: string; stems: string; ribs: string; from: { x: number; y: number }; reach: number } {
@@ -111,7 +118,7 @@ export function tree(W: number, cx: number, headY: number, groundY: number, size
 }
 
 /** Far hills, nearer hills and the rise he sits on, from `y0` down to the bottom of the screen. */
-export function land(W: number, H: number, groundY: number, size: number): { far: string; mid: string; rise: string; crest: string; grass: string; buds: string } {
+export function land(W: number, H: number, groundY: number, size: number): { far: string; mid: string; rise: string; crest: string; sky: string; grass: string; buds: string } {
   const y0 = groundY - size * 0.3;
   const g = groundY - y0;
   const Y = (v: number) => f1(y0 + v);
@@ -130,7 +137,8 @@ export function land(W: number, H: number, groundY: number, size: number): { far
     grass += `M${f1(p.x)} ${f1(p.y + 1)} Q${f1(p.x - 2)} ${f1(p.y - h * 0.6)} ${f1(p.x - 4)} ${f1(p.y - h)} M${f1(p.x)} ${f1(p.y + 1)} Q${f1(p.x + 0.5)} ${f1(p.y - h * 0.7)} ${f1(p.x + 1)} ${f1(p.y - h * 1.2)} M${f1(p.x)} ${f1(p.y + 1)} Q${f1(p.x + 3)} ${f1(p.y - h * 0.5)} ${f1(p.x + 5)} ${f1(p.y - h * 0.8)} `;
     if (i % 3 === 0) buds += `${circle(p.x + 1, p.y - h * 1.2 - 1.5, 1.8)} `;
   }
-  return { far, mid, rise: `${crest} L${W} ${H} L0 ${H} Z`, crest, grass, buds };
+  // `sky` is everything above the crest: the wide rings of the halo are cut to it, so they set behind the rise.
+  return { far, mid, rise: `${crest} L${W} ${H} L0 ${H} Z`, crest, sky: `${crest} L${W + 200} ${f1(y0 + g + 46)} L${W + 200} -400 L-200 -400 L-200 ${f1(y0 + g + 46)} Z`, grass, buds };
 }
 
 /** Rings lying flat on the ground about (0, 0): each an ellipse a fifth as tall as it is wide. */

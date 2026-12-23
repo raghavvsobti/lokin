@@ -180,9 +180,9 @@ export const TINY = [
 
 /** Where the gold catches the light once he wakes: soft round lights on the brow, cheeks, shoulders, chest, hands and knees. */
 export const SHEEN: readonly { x: number; y: number; r: number; a: number }[] = [
-  { x: 200, y: 80, r: 22, a: 0.5 }, { x: 180, y: 118, r: 10, a: 0.4 }, { x: 220, y: 118, r: 10, a: 0.4 }, { x: 200, y: 112, r: 6, a: 0.5 }, { x: 200, y: 47, r: 12, a: 0.45 },
-  { x: 124, y: 186, r: 30, a: 0.55 }, { x: 276, y: 186, r: 28, a: 0.45 }, { x: 166, y: 204, r: 34, a: 0.4 }, { x: 92, y: 250, r: 16, a: 0.4 },
-  { x: 56, y: 350, r: 26, a: 0.5 }, { x: 344, y: 346, r: 28, a: 0.45 }, { x: 200, y: 320, r: 30, a: 0.35 }, { x: 270, y: 346, r: 16, a: 0.4 }, { x: 81, y: 366, r: 14, a: 0.4 },
+  { x: 200, y: 80, r: 22, a: 0.42 }, { x: 180, y: 118, r: 10, a: 0.34 }, { x: 220, y: 118, r: 10, a: 0.34 }, { x: 200, y: 112, r: 6, a: 0.45 }, { x: 200, y: 47, r: 12, a: 0.4 },
+  { x: 124, y: 186, r: 28, a: 0.42 }, { x: 276, y: 186, r: 26, a: 0.34 }, { x: 166, y: 204, r: 30, a: 0.3 }, { x: 92, y: 250, r: 15, a: 0.32 },
+  { x: 56, y: 350, r: 24, a: 0.4 }, { x: 344, y: 346, r: 26, a: 0.36 }, { x: 200, y: 320, r: 28, a: 0.26 }, { x: 270, y: 346, r: 15, a: 0.34 }, { x: 81, y: 366, r: 13, a: 0.34 },
 ];
 /** Where the form turns away from the light: under the chin, inside the arms, the lap. Soft round shadows. */
 export const SHADE: readonly { x: number; y: number; r: number; a: number }[] = [

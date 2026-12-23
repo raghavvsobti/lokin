@@ -11,6 +11,7 @@ import { Art, Flame, Icon, T, useBento } from '@/ui';
 import type { IconName } from '@/ui/icon';
 
 import { useStat } from '@/lib/stats';
+import { useFocused } from '@/ui/focus';
 
 import { BLUE_FLAME, FLAG, FROM_ABOVE, MarkGlyph, RUNNER } from './glyphs';
 import { useGrindLook, type DoneMark, type Traveler } from './look';
@@ -51,12 +52,13 @@ function Glow({ color }: { color: string }) {
   const reduce = useReducedMotion();
   const a = useSharedValue(0);
   const b = useSharedValue(0);
+  const on = useFocused();
   useEffect(() => {
-    if (reduce) return;
+    if (reduce || !on) return;
     a.value = withRepeat(withTiming(1, { duration: 1800 }), -1, false);
     b.value = withDelay(900, withRepeat(withTiming(1, { duration: 1800 }), -1, false));
     return () => { cancelAnimation(a); cancelAnimation(b); };
-  }, [reduce, a, b]);
+  }, [reduce, on, a, b]);
   const ra = useAnimatedStyle(() => ({ opacity: 0.55 * (1 - a.value), transform: [{ scale: 0.8 + a.value * 1.5 }] }));
   const rb = useAnimatedStyle(() => ({ opacity: 0.55 * (1 - b.value), transform: [{ scale: 0.8 + b.value * 1.5 }] }));
   const ring = { position: 'absolute' as const, left: 4, top: 4, width: 48, height: 48, borderRadius: 24, backgroundColor: color };
@@ -73,11 +75,12 @@ function Mover({ kind, deg }: { kind: Traveler; deg: number }) {
   const { c } = useTheme();
   const reduce = useReducedMotion();
   const v = useSharedValue(0);
+  const on = useFocused();
   useEffect(() => {
-    if (reduce) return;
+    if (reduce || !on) return;
     v.value = withRepeat(withSequence(withTiming(1, { duration: kind === 'runner' ? 260 : 90 }), withTiming(0, { duration: kind === 'runner' ? 260 : 90 })), -1, false);
     return () => cancelAnimation(v);
-  }, [reduce, kind, v]);
+  }, [reduce, on, kind, v]);
   const run = useAnimatedStyle(() => ({ transform: [{ translateY: -3 * v.value }, { rotate: `${-7 + 14 * v.value}deg` }] }));
   const hum = useAnimatedStyle(() => ({ transform: [{ rotate: `${deg}deg` }, { translateX: (v.value - 0.5) * 1.2 }] }));
   const above = FROM_ABOVE[kind];

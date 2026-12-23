@@ -8,10 +8,10 @@ import { haptic } from '@/lib/haptics';
 import { back, go } from '@/lib/routes';
 import { setSettings } from '@/lib/settings';
 import { HERO, ON_HERO, useTheme } from '@/theme';
-import { Btn, Hero, Icon, Press, Screen, T } from '@/ui';
+import { BrandMark, Btn, Hero, Icon, Press, Screen, T } from '@/ui';
 
 /** The step's icon in an ink coin. It pops in when its page shows, then bobs. */
-function Coin({ icon, active }: { icon: TourStep['icon']; active: boolean }) {
+function Coin({ icon, mark, active }: { icon: TourStep['icon']; mark?: boolean; active: boolean }) {
   const reduce = useReducedMotion();
   const pop = useSharedValue(active ? 1 : 0.6);
   const bob = useSharedValue(0);
@@ -23,7 +23,7 @@ function Coin({ icon, active }: { icon: TourStep['icon']; active: boolean }) {
   const a = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }, { translateY: -6 * bob.value }, { rotate: `${-6 + 12 * bob.value}deg` }] }));
   return (
     <Animated.View style={[{ width: 84, height: 84, borderRadius: 28, backgroundColor: ON_HERO, alignItems: 'center', justifyContent: 'center' }, a]}>
-      <Icon name={icon} size={44} color="#fbf8f1" />
+      {mark ? <BrandMark size={58} /> : <Icon name={icon} size={44} color="#fbf8f1" />}
     </Animated.View>
   );
 }
@@ -71,7 +71,7 @@ export default function Tour() {
         {TOUR.map((s, n) => (
           <ScrollView key={s.id} style={{ width }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 16, gap: 16 }} showsVerticalScrollIndicator={false}>
             <Hero bg={HERO[s.hero]} pad={22} tilt={n % 2 ? 1.2 : -1.2}>
-              <Coin icon={s.icon} active={n === i} />
+              <Coin icon={s.icon} mark={s.mark} active={n === i} />
               <T size={15} lh={20} w={700} style={{ marginTop: 18, letterSpacing: 1.2, textTransform: 'uppercase' }}>{s.kicker}</T>
               <T size={32} lh={36} w={800} title em={-0.02} accessibilityRole="header" style={{ marginTop: 4 }}>{s.title}</T>
             </Hero>

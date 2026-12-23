@@ -1,4 +1,4 @@
-import { localePrefs, formatTime } from '@/lib/format';
+import { dateFormat, localePrefs, formatTime } from '@/lib/format';
 import { addDays, parseDay, startOfWeek, weekday, type Day, type Min, type Weekday } from '@/lib/time';
 
 const at = (d: Day): Date => {
@@ -10,7 +10,7 @@ const at = (d: Day): Date => {
 
 const fmt = (d: Day, o: Intl.DateTimeFormatOptions): string => {
   try {
-    return new Intl.DateTimeFormat(localePrefs().locale, { ...o, timeZone: 'UTC' }).format(at(d));
+    return dateFormat(localePrefs().locale, { ...o, timeZone: 'UTC' }).format(at(d));
   } catch {
     return d;
   }

@@ -66,12 +66,24 @@ const subscribeZone = (onChange: () => void): (() => void) => zoneSource?.subscr
 
 /** The phone's IANA zone, `UTC` when the runtime cannot say. */
 export function deviceTz(): string {
+  // Asking `Intl` for the zone builds a formatter, which is slow on a phone, and every date on a
+  // screen asks. The answer is kept while the phone's offset from UTC stays the same, and checked
+  // again once a minute for a move between two zones that share an offset.
+  const offset = new Date().getTimezoneOffset();
+  const at = Date.now();
+  if (zoneKept && zoneKept.intl === Intl.DateTimeFormat && zoneKept.offset === offset && Math.abs(at - zoneKept.at) < ZONE_KEEP_MS) return zoneKept.tz;
+  let tz = 'UTC';
   try {
-    return new Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    tz = new Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   } catch {
-    return 'UTC';
+    tz = 'UTC';
   }
+  zoneKept = { tz, offset, at, intl: Intl.DateTimeFormat };
+  return tz;
 }
+
+const ZONE_KEEP_MS = 60_000;
+let zoneKept: { tz: string; offset: number; at: number; intl: unknown } | null = null;
 
 /** The zone reminders and day keys use: the phone zone, or the home zone when travel time is off (D35). */
 export function activeTz(): string {

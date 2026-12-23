@@ -36,6 +36,26 @@ function numberFormat(locale: string, opts: Intl.NumberFormatOptions): Intl.Numb
   }
 }
 
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
+let dateFormatOwner: unknown = null;
+
+/**
+ * A cached `Intl.DateTimeFormat`. Building one is slow on a phone, and a list of dates asks for the
+ * same one on every row. Throws where the constructor would, so callers keep their fallback.
+ */
+export function dateFormat(locale: string, opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  if (dateFormatOwner !== Intl.DateTimeFormat) {
+    dateFormats.clear(); // a replaced Intl (tests, polyfills) must not see formatters of the old one
+    dateFormatOwner = Intl.DateTimeFormat;
+  }
+  const key = `${locale}|${JSON.stringify(opts)}`;
+  const hit = dateFormats.get(key);
+  if (hit) return hit;
+  const made = new Intl.DateTimeFormat(locale, opts);
+  dateFormats.set(key, made);
+  return made;
+}
+
 const groupThousands = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 /** Plain spaces and a plain yen sign, so copy matches the artboards. */
 const nbspToSpace = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ').replace(/\uffe5/g, '\u00a5');
@@ -140,7 +160,7 @@ export function formatDay(d: Day, style: 'short' | 'long' | 'weekday' | 'monthYe
   try {
     const at = new Date(0);
     at.setUTCFullYear(y, m - 1, dd);
-    return new Intl.DateTimeFormat(localePrefs().locale, { ...DAY_OPTIONS[style], timeZone: 'UTC' }).format(at);
+    return dateFormat(localePrefs().locale, { ...DAY_OPTIONS[style], timeZone: 'UTC' }).format(at);
   } catch {
     const month = MONTHS[m - 1];
     const dow = WEEKDAYS[weekday(d)];

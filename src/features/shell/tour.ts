@@ -9,6 +9,8 @@ export type TourStep = {
   /** The hero colour key, so each step wears the current theme. */
   hero: keyof HeroSet;
   icon: IconName;
+  /** Show Flick in place of the icon. */
+  mark?: boolean;
   kicker: string;
   title: string;
   body: string;
@@ -21,7 +23,7 @@ export type TourStep = {
  */
 export const TOUR: readonly TourStep[] = [
   {
-    id: 'hello', hero: 'pop', icon: 'lock', kicker: 'Welcome',
+    id: 'hello', hero: 'pop', icon: 'today', mark: true, kicker: 'Welcome',
     title: 'Your whole life, one app.', body: 'A quick map of where everything lives. Tap any row to jump there, or Skip. Come back any time from Settings.',
     features: [
       { icon: 'today', name: 'Six tabs at the bottom', line: 'Today, Squad, Glow, Brain, Stash and More. Each one is a corner of your life.', to: 'Main' },

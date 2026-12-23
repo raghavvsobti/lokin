@@ -20,6 +20,7 @@ import { SandText } from './sand-text';
 import { Icon } from './icon';
 import { rootFab } from './root-fab';
 import { BrandMark, Wordmark } from './brand';
+import { useWhileFocused } from './focus';
 import { T } from './text';
 
 /* ---------- wide web ---------- */
@@ -327,7 +328,7 @@ export function Header({ title, sub, back, right, onBack }: { title: string; sub
 /** The logo: Flick on its tile, then the word. */
 export function Logo({ compact }: { compact?: boolean }) {
   return (
-    <Pressable onPress={() => go('Main')} accessibilityRole="button" accessibilityLabel="Betterish home" style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+    <Pressable onPress={() => go('Main')} accessibilityRole="button" accessibilityLabel="Betterish home" style={{ height: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
       <BrandMark size={compact ? 36 : 32} tile />
       {compact ? null : <Wordmark size={26} style={{ marginBottom: 3 }} />}
     </Pressable>
@@ -432,15 +433,12 @@ function useKeyboardOpen(): boolean {
 }
 
 /** The tab the dock showed last, so the next screen's highlight slides from there. */
-let lastIndex = 0;
+// -1 until a dock has shown: the first one has nowhere to slide from, so its highlight starts in place.
+let lastIndex = -1;
 export function lastDockIndex(): number {
-  return lastIndex;
+  return Math.max(0, lastIndex);
 }
 
-/** Runs while the route is focused. Falls back to mount where there is no navigator (tests, parts rendered alone). */
-const useWhileFocused: (cb: () => void | (() => void)) => void =
-  (Router as unknown as { useFocusEffect?: (cb: () => void | (() => void)) => void }).useFocusEffect
-  ?? ((cb) => useEffect(cb, [])); // eslint-disable-line react-hooks/rules-of-hooks, react-hooks/exhaustive-deps
 
 /** The leading edge springs fast, the trailing edge lags, so the highlight stretches and snaps back. */
 const LEAD = { damping: 18, stiffness: 340, mass: 0.6 } as const;
@@ -489,8 +487,8 @@ export function TabBar({ active }: { active: TabKey }) {
   const reduce = useReducedMotion();
   const index = Math.max(0, TABS.findIndex((t) => t.key === active));
   const [width, setWidth] = useState(0);
-  const lead = useSharedValue(lastIndex);
-  const tail = useSharedValue(lastIndex);
+  const lead = useSharedValue(lastIndex < 0 ? index : lastIndex);
+  const tail = useSharedValue(lastIndex < 0 ? index : lastIndex);
   const feel = useContext(ScrollCtx);
   const idle = useSharedValue(0);
   // A subtle stretch while the body is pushed past its end or flung fast: a touch wider, a touch flatter.
@@ -502,7 +500,7 @@ export function TabBar({ active }: { active: TabKey }) {
   const slide = useCallback(() => {
     const from = lastIndex;
     lastIndex = index;
-    if (reduce || from === index) {
+    if (reduce || from === index || from < 0) {
       lead.value = index;
       tail.value = index;
     } else {
@@ -556,13 +554,14 @@ function FabSlot({ bottom, children }: { bottom: number; children: ReactNode }) 
  * padding (4 16 12) and gap. Pass `tab` to show the floating tab bar, as the
  * artboards do; the body then ends with 112 of space so nothing hides under it.
  * Pass `scroll={false}` for screens that lay themselves out (players, lock screens).
+ * Pass `fab={false}` on a form: the floating button would sit on its switches and values.
  */
-export function Screen({ header, children, gap = 16, tab, scroll = true, bg, style, footer }: { header?: ReactNode; children: ReactNode; gap?: number; tab?: TabKey; scroll?: boolean; bg?: string; style?: StyleProp<ViewStyle>; footer?: ReactNode }) {
+export function Screen({ header, children, gap = 16, tab, scroll = true, bg, style, footer, fab = true }: { header?: ReactNode; children: ReactNode; gap?: number; tab?: TabKey; scroll?: boolean; bg?: string; style?: StyleProp<ViewStyle>; footer?: ReactNode; fab?: boolean }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   // Every page with the dock carries one floating button (Flick), above it. A page with its own bottom bar does not. The body ends lower so it never covers the last row.
   const root = isValidElement(header) && header.type === TabHeader;
-  const Fab = tab && !footer ? rootFab() : null;
+  const Fab = tab && !footer && fab ? rootFab() : null;
   const pad = { paddingTop: 4, paddingHorizontal: 16, paddingBottom: (tab ? (Fab ? 180 : 112) : 12) + insets.bottom, gap };
   const y = useSharedValue(0);
   const pull = useSharedValue(0);

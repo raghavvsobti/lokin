@@ -9,6 +9,7 @@ import Animated, { cancelAnimation, Easing, useAnimatedProps, useReducedMotion, 
 import Svg, { ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
 
 import { useTheme } from '@/theme';
+import { useFocused } from '@/ui/focus';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -28,6 +29,7 @@ export function Bottle({ pct, w, h, marks = [], label }: {
 }) {
   const { c } = useTheme();
   const reduce = useReducedMotion();
+  const on = useFocused();
   const clipId = `bottle${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const target = levelY(pct);
   const y = useSharedValue(target);
@@ -43,10 +45,11 @@ export function Bottle({ pct, w, h, marks = [], label }: {
       phase.value = 0;
       return;
     }
+    if (!on) return;
     phase.value = 0;
     phase.value = withRepeat(withTiming(60, { duration: 2400, easing: Easing.linear }), -1, false);
     return () => cancelAnimation(phase);
-  }, [reduce, phase]);
+  }, [reduce, on, phase]);
 
   const wave = useAnimatedProps(() => {
     const x = phase.value - 60;

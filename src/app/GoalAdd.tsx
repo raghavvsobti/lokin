@@ -129,7 +129,7 @@ export default function GoalAdd() {
   const sourceName = source.mode === 'habit' ? source.habitName : source.mode === 'books' ? 'Books' : 'Manual';
 
   return (
-    <Screen tab="learn" gap={12} header={
+    <Screen fab={false} tab="learn" gap={12} header={
       <Header title={existing ? 'Edit goal' : 'Add to Brain'} back={{ label: 'Cancel', to: 'Goals' }} onBack={cancel} right={<NavBtn label="Save" onPress={() => { save().catch(() => toast("Couldn't save. Try again.")); }} />} />
     }>
       {existing ? null : <Seg options={KINDS} value={kind} onChange={mark(setKind)} />}

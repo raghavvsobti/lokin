@@ -287,20 +287,43 @@ const REGION_CURRENCY: Readonly<Record<string, string>> = {
 
 /** What `Intl` says about 12 hour clocks for a locale. True when Hermes cannot say. */
 function intlHour12(locale: string): boolean {
-  try {
-    return new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hour12 ?? true;
-  } catch {
-    return true;
+  return kept(hour12Kept, locale, () => {
+    try {
+      return new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hour12 ?? true;
+    } catch {
+      return true;
+    }
+  });
+}
+
+// What `Intl` says about a locale never changes, and building a formatter is slow on a phone.
+// Every time, price and number on a screen asks, so each locale is asked once.
+const hour12Kept = new Map<string, boolean>();
+const decimalKept = new Map<string, string | null>();
+let keptFor: unknown[] = [];
+
+function kept<V>(map: Map<string, V>, locale: string, make: () => V): V {
+  // A replaced Intl (tests, polyfills) must not see the answers of the old one.
+  if (keptFor[0] !== Intl.DateTimeFormat || keptFor[1] !== Intl.NumberFormat) {
+    hour12Kept.clear();
+    decimalKept.clear();
+    keptFor = [Intl.DateTimeFormat, Intl.NumberFormat];
   }
+  if (map.has(locale)) return map.get(locale) as V;
+  const v = make();
+  map.set(locale, v);
+  return v;
 }
 
 /** The decimal mark `Intl` uses for a locale, null when Hermes cannot say. */
 function intlDecimal(locale: string): string | null {
-  try {
-    return new Intl.NumberFormat(locale).formatToParts(1.1).find((p) => p.type === 'decimal')?.value ?? null;
-  } catch {
-    return null;
-  }
+  return kept(decimalKept, locale, () => {
+    try {
+      return new Intl.NumberFormat(locale).formatToParts(1.1).find((p) => p.type === 'decimal')?.value ?? null;
+    } catch {
+      return null;
+    }
+  });
 }
 
 /**

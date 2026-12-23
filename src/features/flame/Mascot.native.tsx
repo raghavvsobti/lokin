@@ -2,7 +2,9 @@
 import { Canvas, Circle, Group, Path, Skia, vec, type SkPath } from '@shopify/react-native-skia';
 import { useEffect } from 'react';
 import { View } from 'react-native';
-import { Easing, useDerivedValue, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import { cancelAnimation, Easing, useDerivedValue, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+
+import { useFocused } from '@/ui/focus';
 
 import { BASE, GRID, moodLabel, swOf, type Shape } from './art';
 import type { MascotProps } from './Mascot';
@@ -39,19 +41,20 @@ const BEAT: Record<Mood, number> = { blazing: 650, warm: 2200, shivering: 70, as
 export function Mascot({ mood, size = 48, disc = false, style }: MascotProps) {
   const look = useLook(mood);
   const reduce = useReducedMotion();
+  const on = useFocused();
   const t = useSharedValue(0);
   const rise = useSharedValue(0);
 
   useEffect(() => {
     t.value = 0;
     rise.value = 0;
-    if (reduce) return undefined;
+    if (reduce || !on) return undefined;
     t.value = mood === 'shivering'
       ? withRepeat(withSequence(withTiming(1, { duration: BEAT.shivering }), withTiming(-1, { duration: BEAT.shivering * 2 }), withTiming(0, { duration: BEAT.shivering })), -1, false)
       : withRepeat(withTiming(1, { duration: BEAT[mood], easing: Easing.inOut(Easing.sin) }), -1, true);
     if (mood === 'asleep') rise.value = withRepeat(withTiming(1, { duration: 3200, easing: Easing.inOut(Easing.sin) }), -1, false);
-    return undefined;
-  }, [mood, reduce, t, rise]);
+    return () => { cancelAnimation(t); cancelAnimation(rise); };
+  }, [mood, reduce, on, t, rise]);
 
   const body = useDerivedValue(() => {
     const v = t.value;

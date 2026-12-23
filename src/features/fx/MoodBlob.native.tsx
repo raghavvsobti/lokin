@@ -1,7 +1,8 @@
 import { BlurMask, Canvas, Group, Path } from '@shopify/react-native-skia';
 import { useEffect } from 'react';
 import { View } from 'react-native';
-import { useDerivedValue, useReducedMotion, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
+import { cancelAnimation, useDerivedValue, useReducedMotion, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
+import { useFocused } from '@/ui/focus';
 
 /** Same three moods as the journal store; kept here so fx does not import another feature store. */
 type Mood = 'Good' | 'Okay' | 'Low';
@@ -30,9 +31,12 @@ export function MoodBlob({ mood, size = 168 }: { mood: Mood | null; size?: numbe
     if (!reduce) t.value = withSpring(1, { damping: 9, stiffness: 90, mass: 0.9 });
   }, [look, reduce, fromR, toR, fromC, toC, t]);
 
+  const on = useFocused();
   useEffect(() => {
-    if (!reduce) breath.value = withRepeat(withTiming(1, { duration: 2800 }), -1, true);
-  }, [reduce, breath]);
+    if (reduce || !on) return undefined;
+    breath.value = withRepeat(withTiming(1, { duration: 2800 }), -1, true);
+    return () => cancelAnimation(breath);
+  }, [reduce, on, breath]);
 
   const box = size + 24;
   const mid = box / 2;

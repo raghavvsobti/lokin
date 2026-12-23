@@ -98,7 +98,7 @@ export default function HomeAdd() {
   const gadgetName = gadgets.find((g) => g.gadgetId === gadgetId)?.name;
 
   return (
-    <Screen tab="stuff" gap={12}
+    <Screen fab={false} tab="stuff" gap={12}
       header={<Header title="Adulting item" back={{ label: 'Cancel', to: 'Home' }} onBack={discard.onBack} right={<NavBtn label="Save" onPress={() => void save()} />} />}>
       <Nudge ref={nameBox}><NameInput label="What needs doing" value={name} onChangeText={(t) => { setName(t); setFault((f) => (f?.at === 'name' ? null : f)); }} placeholder="AC cleaning" error={fault?.at === 'name' ? fault.text : undefined} /></Nudge>
       <Labeled label="For"><Pills options={FOR} value={forWhat} onChange={setForWhat} /></Labeled>

@@ -47,11 +47,11 @@ describe('switched-off places hide from the tabs', () => {
   it('FIND-Hide-04 Squad leaves out Squad roulette when Roulette is off', async () => {
     for (const name of ['Asha', 'Kabir']) useSquad.getState().addPerson({ name, rel: 'Friend' });
     await renderScreen(<Squad />);
-    expect(screen.getByText('Squad roulette')).toBeTruthy();
+    expect(screen.getByLabelText(/^Squad roulette, /)).toBeTruthy();
     await screen.unmount();
     useDiscover.getState().setOn('Roulette', false);
     await renderScreen(<Squad />);
-    expect(screen.queryByText('Squad roulette')).toBeNull();
-    expect(screen.getByText('Add from contacts')).toBeTruthy();
+    expect(screen.queryByLabelText(/^Squad roulette, /)).toBeNull();
+    expect(screen.getByLabelText(/^Add from contacts, /)).toBeTruthy();
   });
 });

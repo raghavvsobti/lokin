@@ -1,41 +1,21 @@
-import { memo, type ReactElement } from 'react';
-import { Pressable, SectionList, TextInput, View } from 'react-native';
+import { memo, useMemo, useState, type ReactElement } from 'react';
+import { Pressable, SectionList, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { plural } from '@/lib/format';
 import { F, useTheme } from '@/theme';
 import { Icon, Screen, T } from '@/ui';
-import { dueLabel, firstName, lastSpokeLabel } from './logic';
-import { PersonRow, PersonRows, type PersonRowSpec } from './parts';
+import { colsFor, FaceTile, FaceWall, GhostRail } from './board';
+import { PersonRow, PersonRows } from './parts';
 import type { Entry, Section } from './roster';
-import type { Person } from './store';
+import { rowSpec, type RowActions } from './rowspec';
 
 /**
  * The Squad lists, built to hold hundreds of people: a search bar, then sections of rows. Past
  * `VIRTUAL_FROM` people the sections live in a `SectionList`, so only the rows on screen mount.
  */
 
-const everyText = (n: number) => (n === 1 ? 'Every day' : `Every ${plural(n, 'day')}`);
-
-export type RowActions = { onHold: (p: Person) => void; onSpoke: (p: Person) => void };
-
-/** The row spec for one entry. Ghost rows say when the call is due; search hits say when you last spoke. */
-export function rowSpec(e: Entry, kind: Section['kind'], a: RowActions): PersonRowSpec {
-  const { p } = e;
-  const base = { p, frac: e.frac, chip: e.chip, onLongPress: () => a.onHold(p) };
-  const log = { icon: 'check' as const, label: `Log a chat with ${firstName(p.name)}`, onPress: () => a.onSpoke(p) };
-  if (kind === 'ghost' && e.due != null && p.everyDays) {
-    const sub = everyText(p.everyDays);
-    // Says what is due, not just when: "Call today", not "Today".
-    const trail = e.due < 0 ? dueLabel(e.due) : `Call ${dueLabel(e.due).toLowerCase()}`;
-    return { ...base, sub, trail, label: `${p.name}, ${sub.toLowerCase()}, ${trail.toLowerCase()}`, action: log };
-  }
-  if (kind === 'hit') {
-    const spoke = lastSpokeLabel(e.since);
-    return { ...base, sub: `${p.rel}  ·  ${spoke}`, label: `${p.name}, ${p.rel}, ${spoke.toLowerCase()}`, action: log };
-  }
-  return { ...base, sub: p.rel, label: `${p.name}, ${p.rel}` };
-}
+export { rowSpec, type RowActions };
 
 /** Find a person by name. Same pill as the word list search, with a clear button once something is typed. */
 export function SquadSearch({ value, onChange, n }: { value: string; onChange: (v: string) => void; n: number }) {
@@ -56,41 +36,32 @@ export function SquadSearch({ value, onChange, n }: { value: string; onChange: (
   );
 }
 
-/** The "Show all" row under a long Don’t ghost them list. */
-export function MoreRow({ more, onToggle }: { more: NonNullable<Section['more']>; onToggle: () => void }) {
-  const label = more.open ? 'Show less' : `Show ${more.hidden} more`;
-  return (
-    <Pressable onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded: more.open }} accessibilityLabel={label}
-      style={({ pressed }) => ({ minHeight: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
-      <T size={15} lh={20} w={600} style={{ textDecorationLine: 'underline' }}>{label}</T>
-    </Pressable>
-  );
-}
-
 /** Nothing matched the search. */
 export function NoHits({ query }: { query: string }) {
   return <T size={15} lh={20} color="sub" style={{ marginHorizontal: 4 }}>{`No one called “${query.trim()}” in your squad.`}</T>;
 }
 
-/** A section title: the artboard's `sec()` look, and a small A to Z letter on a big squad. */
-function Head({ s }: { s: Section }) {
+/** A section title with the count beside it: how many people are in it. Search results carry no count. */
+function Title({ title, kind, n }: { title: string; kind: Section['kind']; n: number }) {
   return (
-    <View style={{ gap: 12, marginBottom: 12 }}>
-      {s.title ? <T size={20} lh={25} w={600} title em={-0.01} style={{ marginHorizontal: 4 }}>{s.title}</T> : null}
-      {s.letter ? <T size={13} lh={18} w={700} color="sub" accessibilityRole="header" style={{ marginHorizontal: 4 }}>{s.letter}</T> : null}
+    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginHorizontal: 4, marginTop: 4 }}>
+      <T size={20} lh={25} w={600} title em={-0.01}>{title}</T>
+      {kind !== 'hit' && n ? <T size={15} lh={20} w={600} color="sub" accessibilityLabel={plural(n, 'person', 'people')}>{String(n)}</T> : null}
     </View>
   );
 }
 
-/** Sections drawn plainly, for a small squad inside the normal scroll view. */
-export function PlainSections({ sections, actions, onMore }: { sections: Section[]; actions: RowActions; onMore: () => void }) {
+/**
+ * Sections drawn plainly, for a small squad inside the normal scroll view. Don’t ghost them is a
+ * rail of cards, Everyone a wall of faces, and search results stay rows: a result needs its details.
+ */
+export function PlainSections({ sections, actions }: { sections: Section[]; actions: RowActions }) {
   return (
     <>
       {sections.map((s) => (
         <View key={s.key} style={{ gap: 12 }}>
-          {s.title ? <T size={20} lh={25} w={600} title em={-0.01} style={{ marginHorizontal: 4, marginTop: 4 }}>{s.title}</T> : null}
-          {s.data.length ? <PersonRows rows={s.data.map((e) => rowSpec(e, s.kind, actions))} /> : null}
-          {s.more ? <MoreRow more={s.more} onToggle={onMore} /> : null}
+          {s.title ? <Title title={s.title} kind={s.kind} n={s.data.length} /> : null}
+          {!s.data.length ? null : s.kind === 'ghost' ? <GhostRail list={s.data} actions={actions} /> : s.kind === 'all' ? <FaceWall list={s.data} actions={actions} /> : <PersonRows rows={s.data.map((e) => rowSpec(e, s.kind, actions))} />}
         </View>
       ))}
     </>
@@ -113,32 +84,55 @@ const ListRow = memo(function ListRow({ e, kind, first, last, actions }: RowProp
   );
 });
 
-/** The big squad: everything above the lists rides in the list header, the rows are virtualised. */
-export function BigSquad({ header, top, sections, actions, onMore, footer }: {
-  header: ReactElement; top: ReactElement; sections: Section[]; actions: RowActions; onMore: () => void; footer?: ReactElement | null;
+/** One line of a big squad: a single search row, the whole rail of people to call, or as many faces as fit across. */
+type Line = { key: string; kind: Section['kind']; items: Entry[]; first: boolean; last: boolean };
+const chunk = (s: Section, per: number): Line[] => {
+  const out: Line[] = [];
+  for (let i = 0; i < s.data.length; i += per) out.push({ key: `${s.key}:${s.data[i]!.p.id}`, kind: s.kind, items: s.data.slice(i, i + per), first: i === 0, last: i + per >= s.data.length });
+  return out;
+};
+
+/** A line of faces. Each face is memoised on its entry, so a change to one person redraws one face only. */
+const TileLine = memo(function TileLine({ line, cell, gap, actions }: { line: Line; cell: number; gap: number; actions: RowActions }) {
+  return (
+    <View style={{ flexDirection: 'row', gap, paddingHorizontal: 16, paddingBottom: line.last ? 0 : gap }}>
+      {line.items.map((e) => <View key={e.p.id} style={{ width: cell }}><FaceTile e={e} actions={actions} rise={false} /></View>)}
+    </View>
+  );
+});
+
+/** The big squad: everything above the lists rides in the list header, the lines are virtualised. */
+export function BigSquad({ header, top, sections, actions, footer }: {
+  header: ReactElement; top: ReactElement; sections: Section[]; actions: RowActions; footer?: ReactElement | null;
 }) {
   const insets = useSafeAreaInsets();
+  const win = useWindowDimensions().width;
+  const [w, setW] = useState(0);
+  const inner = (w || win) - 32;
+  const faces = colsFor(inner, 96, 8);
+  // Don’t ghost them is one line, the rail. Everyone is as many faces as fit across. Results are a row each.
+  const lines = useMemo(() => sections.map((s) => ({ ...s, n: s.data.length, data: chunk(s, s.kind === 'ghost' ? Math.max(1, s.data.length) : s.kind === 'all' ? faces.cols : 1) })), [sections, faces.cols]);
   return (
     <Screen tab="people" header={header} scroll={false} gap={0} style={{ paddingHorizontal: 0, paddingBottom: 0 }}>
       <SectionList
         testID="squad-list"
-        sections={sections}
-        keyExtractor={(e) => e.p.id}
-        initialNumToRender={10}
-        maxToRenderPerBatch={10}
+        onLayout={(e) => { const next = Math.round(e.nativeEvent.layout.width); if (next && next !== w) setW(next); }}
+        sections={lines}
+        keyExtractor={(l) => l.key}
+        initialNumToRender={6}
+        maxToRenderPerBatch={6}
         windowSize={7}
         stickySectionHeadersEnabled={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={<View style={{ gap: 16, paddingHorizontal: 16, paddingBottom: 16 }}>{top}</View>}
-        renderSectionHeader={({ section }) => <View style={{ paddingHorizontal: 16 }}><Head s={section} /></View>}
-        renderSectionFooter={({ section }) => (
-          <View style={{ paddingHorizontal: 16, paddingTop: section.more ? 4 : 0, paddingBottom: 16 }}>
-            {section.more ? <MoreRow more={section.more} onToggle={onMore} /> : null}
-          </View>
-        )}
-        renderItem={({ item, index, section }) => <ListRow e={item} kind={section.kind} first={index === 0} last={index === section.data.length - 1} actions={actions} />}
+        renderSectionHeader={({ section }) => (section.title ? <View style={{ paddingHorizontal: 16, paddingBottom: 12 }}><Title title={section.title} kind={section.kind} n={section.n} /></View> : null)}
+        renderSectionFooter={() => <View style={{ height: 16 }} />}
+        renderItem={({ item }) => (item.kind === 'hit'
+          ? <ListRow e={item.items[0]!} kind="hit" first={item.first} last={item.last} actions={actions} />
+          : item.kind === 'ghost' ? <GhostRail list={item.items} actions={actions} bleed={false} />
+            : <TileLine line={item} cell={faces.cell} gap={8} actions={actions} />)}
         ListFooterComponent={footer ? <View style={{ paddingHorizontal: 16 }}>{footer}</View> : undefined}
         contentContainerStyle={{ paddingTop: 4, paddingBottom: 112 + insets.bottom }}
         style={{ flex: 1 }}

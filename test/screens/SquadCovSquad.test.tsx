@@ -61,7 +61,7 @@ const styles = (node: Json | Json[]): Record<string, unknown>[] => {
 };
 
 describe('Squad list', () => {
-  it('SQUAD-People-17 40 people mount a window of rows, fast', async () => {
+  it('SQUAD-People-17 40 people mount a window of the face wall, fast', async () => {
     const paint = async () => {
       const t0 = performance.now();
       const view = await renderScreen(<People />);
@@ -79,7 +79,9 @@ describe('Squad list', () => {
     expect(big.ms).toBeLessThan(Math.max(500, 8 * small.ms));
     expect(small.rows).toBe(2);
     expect(big.rows).toBeGreaterThan(0);
-    expect(big.rows).toBeLessThan(20);
+    // The wall is virtualised by line. The test window is 750 wide, so a line holds 6 faces and 6 lines mount first.
+    expect(big.rows).toBeLessThan(40);
+    expect(big.rows % 6).toBe(0);
   });
 
   it('SQUAD-People-20 the exact alarm note shows once, only when exact alarms are denied', async () => {

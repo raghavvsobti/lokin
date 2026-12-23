@@ -20,17 +20,10 @@ export type Entry = {
   chip: { label: string; hot: boolean } | null;
   /** Lower case name with accents taken off, for search. */
   key: string;
-  /** The A to Z heading the person sits under. */
-  letter: string;
 };
 
 /** Lower case with accents removed, so "zoe" finds "Zoë". */
 export const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-
-const letterOf = (key: string) => {
-  const ch = key[0]?.toUpperCase() ?? '#';
-  return ch >= 'A' && ch <= 'Z' ? ch : '#';
-};
 
 /**
  * One entry per person. `prev` is the last result: an entry whose person, call facts and day did not
@@ -48,7 +41,7 @@ export function buildEntries(people: readonly Person[], calls: readonly CallLog[
       p, since, due,
       frac: p.everyDays || since != null ? spokeFrac(since, p.everyDays) : undefined,
       chip: p.birthday ? bdayChip(p.birthday, today) : null,
-      key, letter: letterOf(key),
+      key,
     });
   }
   return out;
@@ -101,22 +94,8 @@ export type Section = {
   key: string;
   /** The section title, as on the artboard: "Don’t ghost them", "Everyone". */
   title?: string;
-  /** A to Z heading inside Everyone on a big squad. */
-  letter?: string;
   /** Ghost rows say when the call is due and carry the "We spoke" button. Hits carry the button too. */
   kind: 'ghost' | 'all' | 'hit';
   data: Entry[];
-  /** The "Show all" row under a long ghost list. */
-  more?: { hidden: number; open: boolean };
 };
 
-/** Everyone, split under A to Z headings. The first heading carries the section title. */
-export function lettered(list: readonly Entry[], title: string): Section[] {
-  const out: Section[] = [];
-  for (const e of list) {
-    const last = out[out.length - 1];
-    if (last && last.letter === e.letter) last.data.push(e);
-    else out.push({ key: `all-${e.letter}-${out.length}`, letter: e.letter, kind: 'all', data: [e], ...(out.length ? {} : { title }) });
-  }
-  return out;
-}

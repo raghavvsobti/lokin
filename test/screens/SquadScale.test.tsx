@@ -1,6 +1,6 @@
 import * as router from 'expo-router';
 
-import People, { GHOST_PEEK } from '@/app/squad';
+import People from '@/app/squad';
 import { useSquad } from '@/features/squad/store';
 import { useKids } from '@/features/kids/store';
 import { buildEntries, holdOrder, search } from '@/features/squad/roster';
@@ -37,18 +37,13 @@ describe('Squad with hundreds of people', () => {
     const rows = screen.queryAllByLabelText(/^(Log a chat with|.+, (Friend|Family|Relative|Work)$)/);
     expect(rows.length).toBeGreaterThan(0);
     expect(rows.length).toBeLessThan(60);
-    // Don’t ghost them peeks, so Everyone is close.
+    // Don’t ghost them is one rail that mounts only the cards near the screen, so Everyone is close.
     expect(screen.getByText('Don’t ghost them')).toBeTruthy();
-    expect(screen.queryAllByLabelText(/^Log a chat with/)).toHaveLength(GHOST_PEEK);
-    expect(screen.getByLabelText(/^Show \d+ more$/)).toBeTruthy();
-  }, SLOW);
-
-  it('Show more opens the whole Don’t ghost them list and Show less folds it', async () => {
-    await renderScreen(<People />);
-    await act(async () => { fireEvent.press(screen.getByLabelText(/^Show \d+ more$/)); });
-    // Open, the list runs past the window that is mounted, so its last row and Show less are not drawn yet.
+    expect(screen.getByTestId('ghost-rail')).toBeTruthy();
+    const cards = screen.queryAllByLabelText(/^Log a chat with/).length;
+    expect(cards).toBeGreaterThan(0);
+    expect(cards).toBeLessThan(20);
     expect(screen.queryByLabelText(/^Show \d+ more$/)).toBeNull();
-    expect(screen.getAllByLabelText(/^Log a chat with/).length).toBeGreaterThanOrEqual(GHOST_PEEK);
   }, SLOW);
 
   it('search finds one person out of 500 by any word of the name', async () => {

@@ -1491,3 +1491,24 @@ Screen `ContactSwipe`, from a row on Squad. Reads the phone book on the phone on
 
 | SQUAD-Swipe-15 | P1 | component | 40 contacts | Type a name in Find someone | Deck narrows to matches with a match count; no match says so and offers Clear search |
 | SQUAD-Swipe-16 | P1 | component | One person just added | Look at screen | Open <name> link opens their page; Done in the header leaves the deck |
+## Squad board, faces not rows (23 Dec 2026)
+
+The Squad root shows people as faces and cards, not as lists of text. Top to bottom on a phone: the face strip, the birthday card, Who to ping, three shortcuts, the birthday rail, search, tabs, the Don’t ghost them rail, the Everyone wall.
+
+- **Birthday card.** The wish sits in a speech bubble you edit in place. "When" is a pill beside the name.
+- **Who to ping.** Face, name, one line why, then a bar of equal keys: WhatsApp, Call, Botim, We spoke. No number shows one "Add their number" button and We spoke. The late count is a pill in the corner.
+- **Shortcuts.** Round icon keys with one word under each: Map (with the count of friends on the map), Contacts, Log (only where the call log reads), Roulette (only while Roulette is on). The screen reader hears the full line the old row had, e.g. "Squad roulette, Let fate pick who to call".
+- **Next birthday.** A sideways rail of calendar leaves: month, day, face, first name, days to go. Tap opens the person. Read out as "Zoya, 20 December, in 10 days".
+- **Don’t ghost them.** One sideways rail of cards, most late first: ringed face, name, a due pill (tomato late, butter today or tomorrow) and a tick that logs a chat in one tap. One line tall however many people are late, so Everyone is always close. Past 12 cards the rail mounts only the ones near the screen. There is no "Show more".
+- **Everyone.** A wall of faces, A to Z, as many across as fit (3 on a phone). A gift badge marks a birthday chip. Tap opens the person, hold opens quick actions. Past 30 people the wall is drawn line by line in a virtualised list. There are no letter headings: search and tabs are how you find someone.
+- **Search results** stay rows, since a result needs its details.
+- Wide screens keep the bento on top, then the rail and the wall at full width.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| SQUAD-People-04 | P1 | component | A birthday 8 days away | Render | A calendar leaf under Next birthday, no hero |
+| SQUAD-People-40 | P1 | component | Three coming birthdays | Render, tap one | Leaves in date order, each opens its person |
+| SQUAD-People-17 | P1 | component | 40 people | Render | Face wall mounts whole lines only, not all 40, inside the paint budget |
+| SQUAD-People-53 | P1 | component | A card on the Don’t ghost them rail | Tap its tick | Call logged, no navigation |
+| SQUAD-People-54 | P1 | component | One person with a city | Render | Map key says "Where y’all at, 1 friend on the map" and shows 1 |
+| FIND-Hide-04 | P1 | component | Roulette off | Squad | No Roulette key, Contacts stays |

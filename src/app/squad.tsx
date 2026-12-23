@@ -2,16 +2,16 @@ import * as Router from 'expo-router';
 import { useLocalSearchParams } from 'expo-router';
 import '@/features/squad/selectors';
 import '@/features/kids/selectors';
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { birthdayWhen, firstName, heroPeople, lastSpokeLabel, openWhatsApp, rewrite, wishOf, wishYear } from '@/features/squad/logic';
 import { openBotim } from '@/features/squad/apps';
 import { callWays } from '@/features/squad/links';
 import { Rise, Springy, useCountUp } from '@/features/squad/motion';
-import { Face, FaceStrip, PersonRows } from '@/features/squad/parts';
-import { buildEntries, ghostOrder, holdOrder, lettered, nameOrder, relOf, search, type Entry, type Section as ListSection } from '@/features/squad/roster';
-import { BigSquad, NoHits, PlainSections, rowSpec, SquadSearch, type RowActions } from '@/features/squad/SquadList';
+import { Face, FaceStrip } from '@/features/squad/parts';
+import { buildEntries, ghostOrder, holdOrder, nameOrder, relOf, search, type Entry, type Section as ListSection } from '@/features/squad/roster';
+import { BigSquad, NoHits, PlainSections, SquadSearch, type RowActions } from '@/features/squad/SquadList';
 import { pingLine, pingPick, relTabs, squadLine, stripFaces, type PingPick, type RelTab } from '@/features/squad/vibe';
 import { useSquad, type Birthday, type Person } from '@/features/squad/store';
 import { plural } from '@/lib/format';
@@ -26,7 +26,8 @@ import { useStat } from '@/lib/stats';
 import { HERO, useTheme, useHeroInk } from '@/theme';
 import { StatTile, Tile } from '@/features/bento/Tile';
 import { Bento, Cell, useBp, colsOf } from '@/features/bento/Grid';
-import { NextBirthday, upcomingBirthdays } from '@/features/squad/NextBirthday';
+import { upcomingBirthdays } from '@/features/squad/NextBirthday';
+import { BirthdayRail, FaceWall, GhostRail, Shortcuts, type Shortcut } from '@/features/squad/board';
 import { canTrack } from '@/features/squad/talk';
 import { Suggestions, TrackSheet, useTrackRow } from '@/features/squad/TalkParts';
 import { Btn, Card, EmptyState, Field, Group, Hero, Icon, IconBtn, Screen, Section, Sheet, T, TabHeader, toast } from '@/ui';
@@ -49,11 +50,15 @@ function WishCard({ p, today }: { p: Person & { birthday: Birthday }; today: str
     timer.current = setTimeout(() => flush(v), WISH_DEBOUNCE_MS);
   };
   const again = () => { const v = rewrite({ ...p, wish: text }); setText(v); flush(v); };
+  const hi = useHeroInk();
   return (
     <>
-      <T size={13} lh={18} color="sub" style={{ marginTop: 14, marginBottom: 4 }}>Message</T>
-      <Field value={text} onChangeText={edit} onBlur={() => timer.current && flush(text)} multiline size={17} lh={24} accessibilityLabel="Message" style={{ minHeight: 72 }} />
-      <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
+      {/* The wish sits in a speech bubble: it is a message, so it looks like one. Tap it to edit. */}
+      <View style={{ marginTop: 12, backgroundColor: hi.chip, borderRadius: 20, borderBottomLeftRadius: 6, paddingHorizontal: 14, paddingVertical: 10 }}>
+        <T size={13} lh={18} color="sub" style={{ marginBottom: 2 }}>Message</T>
+        <Field value={text} onChangeText={edit} onBlur={() => timer.current && flush(text)} multiline size={17} lh={24} accessibilityLabel="Message" style={{ minHeight: 48 }} />
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
         <Btn label="Open WhatsApp" onPress={async () => { flush(text); await openWhatsApp(text, p.phone); markWished(p.id, wishYear(p.birthday, today)); }} style={{ flex: 1 }} />
         <Btn label="Rewrite" kind="s" onPress={again} />
       </View>
@@ -62,14 +67,24 @@ function WishCard({ p, today }: { p: Person & { birthday: Birthday }; today: str
 }
 
 function BirthdayHero({ p, today }: { p: Person & { birthday: Birthday }; today: string }) {
+  const hi = useHeroInk();
   const title = `${firstName(p.name)}’s birthday`;
+  const when = birthdayWhen(p.birthday, today);
   return (
     <Hero bg={HERO.rose}>
-      <Pressable onPress={() => go('Person', { id: p.id })} accessibilityRole="link" accessibilityLabel={`${title}, ${birthdayWhen(p.birthday, today)}`} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 48 }}>
-        <Face p={p} size={48} font={19} />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <T size={20} lh={25} w={600}>{title}</T>
-          <T size={15} lh={20} color="sub">{birthdayWhen(p.birthday, today)}</T>
+      <Pressable onPress={() => go('Person', { id: p.id })} accessibilityRole="link" accessibilityLabel={`${title}, ${when}`} style={{ flexDirection: 'row', gap: 14, alignItems: 'center', minHeight: 60 }}>
+        <View>
+          <Face p={p} size={56} font={22} />
+          <View style={{ position: 'absolute', right: -4, bottom: -4, width: 26, height: 26, borderRadius: 13, backgroundColor: hi.ink, borderWidth: 2, borderColor: HERO.rose, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="gift" size={13} color={hi.on} sw={2.1} />
+          </View>
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+          <T size={22} lh={27} w={700} title em={-0.01}>{title}</T>
+          <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: hi.soft, borderRadius: 12, paddingHorizontal: 9, paddingVertical: 3 }}>
+            <Icon name="clock" size={13} color={hi.ink} sw={2.1} />
+            <T size={13} lh={18} w={700}>{when}</T>
+          </View>
         </View>
       </Pressable>
       <WishCard key={p.id} p={p} today={today} />
@@ -89,7 +104,13 @@ function ExactNote() {
   );
 }
 
-/** The friend you owe a message, with WhatsApp, Call and Botim one tap away. */
+const BUBBLE = '<path d="M20 11.500a8 8 0 01-11.800 7L4 20l1.500-4.200A8 8 0 1120 11.500z"/>';
+const DICE = '<rect x="4" y="4" width="16" height="16" rx="4.500"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01" stroke-width="2.600"/>';
+
+/**
+ * The friend you owe a message. One face, one name, one line, and the four things you can do
+ * about it as a bar of icons: WhatsApp, Call, Botim, or say you already spoke.
+ */
 function WhoToPing({ pick }: { pick: PingPick }) {
   const hi = useHeroInk();
   const { person: p, daysLate, since } = pick;
@@ -102,41 +123,43 @@ function WhoToPing({ pick }: { pick: PingPick }) {
     const r = await openBotim(p.phone ?? '');
     toast(r === 'opened' ? 'Number copied. Paste it in Botim.' : 'Botim is not on this phone.');
   };
-  const chip = (title: string, hint: string, run: () => void) => (
-    <Springy key={title} onPress={run} accessibilityRole="button" accessibilityLabel={`${title} ${n}`} accessibilityHint={hint}
-      style={{ flexGrow: 1, flexBasis: 'auto', minHeight: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 }}>
-      <T w={600} lh={20} center>{title}</T>
+  const act = (title: string, says: string, hint: string, icon: ReactNode, run: () => void) => (
+    <Springy key={title} onPress={run} accessibilityRole="button" accessibilityLabel={says} accessibilityHint={hint}
+      style={{ flexGrow: 1, flexBasis: 64, minHeight: 68, borderRadius: 20, backgroundColor: hi.chip, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 8, paddingHorizontal: 4 }}>
+      {icon}
+      <T size={12} lh={16} w={700} center>{title}</T>
     </Springy>
   );
   return (
     <Rise>
       <Hero bg={HERO.pop}>
-        <T size={15} lh={20} w={700}>Who to ping</T>
-        <Pressable onPress={() => go('Person', { id: p.id })} accessibilityRole="link" accessibilityLabel={label} style={{ flexDirection: 'row', gap: 14, alignItems: 'center', minHeight: 64, marginTop: 8 }}>
-          {/* Cream with an ink edge: a sticker colour can match the hero and vanish into it. */}
-          <View style={{ borderRadius: 36, borderWidth: 2.5, borderColor: hi.ink }}><Face p={p} size={64} font={26} bg="#fbf8f1" /></View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <T size={26} lh={30} w={700} title em={-0.02}>{p.name}</T>
-            <T size={15} lh={20}>{pingLine(p.name, since)}</T>
-          </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: hi.ink }} />
+          <T size={13} lh={18} w={800} style={{ flex: 1, letterSpacing: 0.6, textTransform: 'uppercase' }}>Who to ping</T>
           {daysLate > 0 ? (
-            <View style={{ alignItems: 'center' }} accessible accessibilityLabel={`${plural(daysLate, 'day')} late`}>
-              <T size={34} lh={38} w={800} title>{late}</T>
-              <T size={12} lh={16} w={600}>days late</T>
+            <View accessible accessibilityLabel={`${plural(daysLate, 'day')} late`} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5, backgroundColor: hi.ink, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 4 }}>
+              <T size={17} lh={22} w={800} title color={hi.on}>{late}</T>
+              <T size={12} lh={16} w={700} color={hi.on}>days late</T>
             </View>
           ) : null}
+        </View>
+        <Pressable onPress={() => go('Person', { id: p.id })} accessibilityRole="link" accessibilityLabel={label} style={{ flexDirection: 'row', gap: 14, alignItems: 'center', minHeight: 76, marginTop: 12 }}>
+          {/* Cream with an ink edge: a sticker colour can match the hero and vanish into it. */}
+          <View style={{ borderRadius: 42, borderWidth: 2.5, borderColor: hi.ink, padding: 2 }}><Face p={p} size={72} font={28} bg="#fbf8f1" /></View>
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <T size={28} lh={32} w={700} title em={-0.02}>{p.name}</T>
+            <T size={15} lh={20}>{pingLine(p.name, since)}</T>
+          </View>
         </Pressable>
-        {/* Buttons keep their words whole. At big font sizes they wrap to a second line. */}
+        {/* Four equal keys. At big font sizes they wrap to a second line, words whole. */}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
           {ways.length ? [
-            chip('WhatsApp', 'Opens your chat', () => void openWhatsApp('', p.phone)),
-            chip('Call', 'Uses your SIM', () => void openUrl(ways[0]!.url!).catch(() => toast('Could not open the dialer.'))),
-            chip('Botim', 'Opens Botim, number copied', () => void botim()),
-          ] : <Btn label="Add their number" onPress={() => go('PersonAdd', { id: p.id, open: 'phone' })} style={{ flex: 1 }} />}
+            act('WhatsApp', `WhatsApp ${n}`, 'Opens your chat', <Icon d={BUBBLE} size={24} color={hi.ink} sw={1.9} />, () => void openWhatsApp('', p.phone)),
+            act('Call', `Call ${n}`, 'Uses your SIM', <Icon name="call" size={24} color={hi.ink} sw={1.9} />, () => void openUrl(ways[0]!.url!).catch(() => toast('Could not open the dialer.'))),
+            act('Botim', `Botim ${n}`, 'Opens Botim, number copied', <T size={20} lh={24} w={800} title>B</T>, () => void botim()),
+          ] : <Btn label="Add their number" onPress={() => go('PersonAdd', { id: p.id, open: 'phone' })} style={{ flexGrow: 3, flexBasis: 180 }} />}
+          {act('We spoke', `We spoke, ${n}`, 'Logs a chat today', <Icon name="check" size={24} color={hi.ink} sw={2.2} />, spoke)}
         </View>
-        <Pressable onPress={spoke} accessibilityRole="button" accessibilityLabel={`We spoke, ${n}`} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 4 }}>
-          <T size={15} lh={20} w={600} style={{ textDecorationLine: 'underline' }}>Already talked? Log it</T>
-        </Pressable>
       </Hero>
     </Rise>
   );
@@ -200,7 +223,6 @@ const VIRTUAL_FROM = 30;
 /** The search bar shows from this many people: with two or more there is someone to look for. */
 export const SEARCH_FROM = 2;
 /** On a big squad Don’t ghost them shows this many, then "Show more". Everyone is never further than this away. */
-export const GHOST_PEEK = 8;
 /** The face strip holds the people who need you first. The rest are in the lists below. */
 const STRIP_MAX = 24;
 
@@ -247,7 +269,6 @@ export default function People() {
   const exact = useNotifyStatus().exact;
   const onMap = useMemo(() => all.filter((p) => p.city?.trim()).length, [all]);
   const off = useDiscover((s) => s.off);
-  const mapRow = !isOn(off, 'Map') ? null : <Group rows={[{ lead: <Icon name="pin" size={22} />, title: 'Where y’all at', sub: onMap ? `${plural(onMap, 'friend')} on the map` : 'Save a city for someone to pin them', trail: sharing ? `${sharing} sharing` : undefined, to: 'Map' }]} />;
   // Kid birthdays this week (Q-D20). Kids get no wish: the row opens their profile.
   const week = useMemo(() => ({ from: today, to: addDays(today, 7) }), [today]);
   const kidDays = useStat('kids.birthdaysIn', week) ?? [];
@@ -261,18 +282,22 @@ export default function People() {
   const [query, setQuery] = useState('');
   // Typing stays smooth: the list filters a beat behind the keys when the phone is busy.
   const q = useDeferredValue(query);
-  const [ghostOpen, setGhostOpen] = useState(false);
   const [epoch, setEpoch] = useState(0);
   useWhileFocused(useCallback(() => { setEpoch((n) => n + 1); }, []));
   // Stable, so memoised rows never redraw for a new callback.
   const actions = useMemo<RowActions>(() => ({ onHold: setHeld, onSpoke: weSpoke }), []);
-  const fromContactsRow = isOn(off, 'ContactSwipe') ? { lead: <Icon name="people" size={22} />, title: 'Add from contacts', sub: 'Swipe right to add, left to skip', to: 'ContactSwipe' } : null;
-  const rouletteRow = isOn(off, 'Roulette') ? { lead: <Icon name="call" size={22} />, title: 'Squad roulette', sub: 'Let fate pick who to call', to: 'Roulette' } : null;
   const [trackOpen, setTrackOpen] = useState(false);
   const trackRow = useTrackRow(() => setTrackOpen(true));
   const { suggest: suggestKey } = useLocalSearchParams<{ suggest?: string }>();
   const talk = <><Suggestions focus={suggestKey} /><TrackSheet open={trackOpen} onClose={() => setTrackOpen(false)} /></>;
-  const toolRows = [fromContactsRow, trackRow, rouletteRow].filter((r): r is NonNullable<typeof r> => r !== null);
+  // The side doors: icons with a word each. What each row used to say in a sentence is its spoken label.
+  const mapOn = isOn(off, 'Map');
+  const doors: Shortcut[] = [
+    ...(mapOn ? [{ key: 'map', icon: 'pin' as const, label: 'Map', says: `Where y’all at, ${onMap ? `${plural(onMap, 'friend')} on the map` : 'Save a city for someone to pin them'}${sharing ? `, ${sharing} sharing` : ''}`, badge: onMap ? String(onMap) : undefined, tint: HERO.sky, to: 'Map' }] : []),
+    ...(isOn(off, 'ContactSwipe') ? [{ key: 'contacts', icon: 'people' as const, label: 'Contacts', says: 'Add from contacts, Swipe right to add, left to skip', tint: HERO.mint, to: 'ContactSwipe' }] : []),
+    ...(trackRow ? [{ key: 'log', icon: 'list' as const, label: 'Log', says: `${trackRow.title}, ${trackRow.sub}`, tint: HERO.butter, onPress: trackRow.onPress }] : []),
+    ...(isOn(off, 'Roulette') ? [{ key: 'roulette', icon: { d: DICE }, label: 'Roulette', says: 'Squad roulette, Let fate pick who to call', tint: HERO.rose, to: 'Roulette' }] : []),
+  ];
   const header = <TabHeader title="Squad" sub={subLine || undefined} right={<IconBtn icon="plus" label="Add person" to="PersonAdd" />} />;
   const quick = <QuickSheet p={held} since={held ? (entries.get(held.id)?.since ?? null) : null} onClose={() => setHeld(null)} />;
 
@@ -291,7 +316,7 @@ export default function People() {
         {kidRows}
         <EmptyState icon="heart" title="Your squad is empty." body="Add the people you would actually text back." action={{ label: 'Add someone', to: 'PersonAdd' }} />
         {talk}
-        {[fromContactsRow, trackRow].some(Boolean) ? <Group rows={[fromContactsRow, trackRow].filter((r): r is NonNullable<typeof r> => r !== null)} /> : null}
+        <Shortcuts items={doors.filter((d) => d.key === 'contacts' || d.key === 'log')} />
       </Screen>
     );
   }
@@ -313,10 +338,9 @@ export default function People() {
           {heroes.length > MAX_HEROES ? <T size={15} lh={20} color="sub">{`and ${heroes.length - MAX_HEROES} more`}</T> : null}
           {ping ? <WhoToPing pick={ping} /> : null}
           {talk}
-          {mapRow}
+          <Shortcuts items={doors} />
           {kidRows}
-          {toolRows.length ? <Group rows={toolRows} /> : null}
-          <NextBirthday people={all} today={today} skip={heroes.slice(0, MAX_HEROES).map((h) => h.id)} />
+          <BirthdayRail people={all} today={today} skip={heroes.slice(0, MAX_HEROES).map((h) => h.id)} />
         </>
       )}
       {searchBar}
@@ -324,29 +348,23 @@ export default function People() {
     </>
   );
 
-  /** The lists under the tabs: search hits, or Don’t ghost them then Everyone (A to Z headings on a big squad). */
+  /** The lists under the tabs: search hits, or the Don’t ghost them rail then the Everyone wall, A to Z. */
   const sections: ListSection[] = [];
   if (searching) {
     if (hits.length) sections.push({ key: 'hits', title: 'Results', kind: 'hit', data: hits });
   } else {
     if (ghost.length) {
-      const peek = big && ghost.length > GHOST_PEEK + 2;
-      const data = peek && !ghostOpen ? ghost.slice(0, GHOST_PEEK) : ghost;
-      sections.push({ key: 'ghost', title: 'Don’t ghost them', kind: 'ghost', data, ...(peek ? { more: { hidden: ghost.length - GHOST_PEEK, open: ghostOpen } } : {}) });
+      // One rail, however many are late, so Everyone is always close.
+      sections.push({ key: 'ghost', title: 'Don’t ghost them', kind: 'ghost', data: ghost });
     }
-    if (big) sections.push(...lettered(everyone, everyoneTitle));
-    else sections.push({ key: 'all', title: everyoneTitle, kind: 'all', data: everyone });
+    sections.push({ key: 'all', title: everyoneTitle, kind: 'all', data: everyone });
   }
   const noHits = searching && !hits.length ? <NoHits query={q} /> : null;
-  const toggleMore = () => setGhostOpen((v) => !v);
 
   if (wide && !big) {
     const due = ghost.filter((x) => x.due! <= 0).length;
-    const stats = [{ n: String(all.length), of: all.length === 1 ? 'person' : 'people' }, ...(ghost.length ? [{ n: String(due), of: 'to call now' }] : []), ...(onMap && mapRow ? [{ n: String(onMap), of: 'on the map' }] : [])];
-    const cols = ghost.length || bp !== 'wide' ? 2 : 3;
-    const everyoneRows = everyone.map((e) => rowSpec(e, 'all', actions));
-    const split = Array.from({ length: cols }, (_, k) => everyoneRows.filter((_, i) => i % cols === k)).filter((g) => g.length);
-    const extras = [mapRow, kidRows, toolRows.length ? <Group rows={toolRows} /> : null, upcoming ? <NextBirthday people={all} today={today} skip={heroes.slice(0, MAX_HEROES).map((h) => h.id)} /> : null].filter(Boolean);
+    const stats = [{ n: String(all.length), of: all.length === 1 ? 'person' : 'people' }, ...(ghost.length ? [{ n: String(due), of: 'to call now' }] : []), ...(onMap && mapOn ? [{ n: String(onMap), of: 'on the map' }] : [])];
+    const extras = [doors.length ? <Shortcuts items={doors} /> : null, kidRows, upcoming ? <BirthdayRail bleed={false} people={all} today={today} skip={heroes.slice(0, MAX_HEROES).map((h) => h.id)} /> : null].filter(Boolean);
     return (
       <Screen tab="people" header={header}>
         <Bento>
@@ -361,23 +379,21 @@ export default function People() {
           {searchBar ? <Cell span={3}>{searchBar}</Cell> : null}
           {tabs.length ? <Cell span={3}><RelTabs tabs={tabs} value={on} onChange={setTab} /></Cell> : null}
           {searching ? (
-            <Cell span={3}><View style={{ gap: 12 }}>{noHits ?? <PlainSections sections={sections} actions={actions} onMore={toggleMore} />}</View></Cell>
+            <Cell span={3}><View style={{ gap: 12 }}>{noHits ?? <PlainSections sections={sections} actions={actions} />}</View></Cell>
           ) : (
             <>
               {ghost.length ? (
-                <Cell span={1}>
+                <Cell span={3}>
                   <View style={{ gap: 12 }}>
                     <Section title="Don’t ghost them" />
-                    <PersonRows rows={ghost.map((e) => rowSpec(e, 'ghost', actions))} />
+                    <GhostRail list={ghost} actions={actions} bleed={false} edge={0} />
                   </View>
                 </Cell>
               ) : null}
-              <Cell span={ghost.length ? 2 : 3}>
+              <Cell span={3}>
                 <View style={{ gap: 12 }}>
                   <Section title={everyoneTitle} />
-                  <View style={{ flexDirection: 'row', gap: 18, alignItems: 'flex-start' }}>
-                    {split.map((g, i) => <View key={i} style={{ flex: 1, minWidth: 0 }}><PersonRows rows={g} /></View>)}
-                  </View>
+                  <FaceWall list={everyone} actions={actions} />
                 </View>
               </Cell>
             </>
@@ -390,12 +406,12 @@ export default function People() {
 
   // Past 30 people the lists are virtualised (SQUAD-People-17): only the rows on screen mount.
   if (big) {
-    return <><BigSquad header={header} top={top} sections={sections} actions={actions} onMore={toggleMore} footer={noHits} />{quick}</>;
+    return <><BigSquad header={header} top={top} sections={sections} actions={actions} footer={noHits} />{quick}</>;
   }
   return (
     <Screen tab="people" header={header}>
       {top}
-      <PlainSections sections={sections} actions={actions} onMore={toggleMore} />
+      <PlainSections sections={sections} actions={actions} />
       {noHits}
       {quick}
     </Screen>

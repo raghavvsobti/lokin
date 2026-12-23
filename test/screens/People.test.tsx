@@ -94,31 +94,28 @@ describe('People', () => {
     useKids.setState({ kids: [] });
   });
 
-  it('SQUAD-People-04 a birthday 8 days away shows a Next birthday row, not the hero', async () => {
+  it('SQUAD-People-04 a birthday 8 days away shows a calendar leaf under Next birthday, not the hero', async () => {
     one({ birthday: { d: 18, m: 11 } });
     await renderScreen(<People />);
     expect(screen.queryByLabelText('Message')).toBeNull();
     expect(screen.getByText('Next birthday')).toBeTruthy();
-    expect(screen.getByText('in 8 days')).toBeTruthy();
+    const leaf = screen.getByLabelText(/, 18 December, in 8 days$/);
+    expect(within(leaf).getByText('DEC')).toBeTruthy();
+    expect(within(leaf).getByText('18')).toBeTruthy();
+    expect(within(leaf).getByText('8 days')).toBeTruthy();
   });
 
-  it('SQUAD-People-40 Next steps through upcoming birthdays in date order and wraps back', async () => {
+  it('SQUAD-People-40 upcoming birthdays sit side by side in date order, each opening its person', async () => {
     one({ name: 'Asha', birthday: { d: 18, m: 11 } });
     one({ name: 'Kabir', birthday: { d: 2, m: 0 } });
     one({ name: 'Zoya', birthday: { d: 20, m: 11 } });
     await renderScreen(<People />);
     expect(screen.getByText('Next birthday')).toBeTruthy();
-    expect(screen.getByText('18 December')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText('Next birthday after Asha'));
-    expect(screen.getByText('Birthday 2 of 3')).toBeTruthy();
-    expect(screen.getByText('20 December')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText('Next birthday after Zoya'));
-    expect(screen.getByText('2 January')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText('Next birthday after Kabir'));
-    expect(screen.getByText('Next birthday')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText('Next birthday after Asha'));
-    await fireEvent.press(screen.getByLabelText('Previous birthday'));
-    expect(screen.getByText('18 December')).toBeTruthy();
+    const rail = screen.getByTestId('birthday-rail');
+    const leaves = within(rail).getAllByRole('link').map((l) => l.props.accessibilityLabel);
+    expect(leaves).toEqual(['Asha, 18 December, in 8 days', 'Zoya, 20 December, in 10 days', 'Kabir, 2 January, in 23 days']);
+    await fireEvent.press(within(rail).getByLabelText('Zoya, 20 December, in 10 days'));
+    expect(r.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/Person', params: { id: useSquad.getState().people.find((p) => p.name === 'Zoya')!.id } }));
   });
 
   it('SQUAD-People-16 demo off wipes people and their pings', async () => {
@@ -530,7 +527,8 @@ describe('People, friend-group layer', () => {
   it('SQUAD-People-33 a birthday inside a month shows a countdown chip on the row', async () => {
     one({ name: 'Asha', birthday: { d: 20, m: 11 } });
     await renderScreen(<People />);
-    expect(screen.getByText('Birthday in 10 days')).toBeTruthy();
+    // On the face wall the countdown is a gift on the face, with the words for a screen reader.
+    expect(screen.getByLabelText('Birthday in 10 days')).toBeTruthy();
   });
 });
 
@@ -624,6 +622,9 @@ describe('Squad, faster to use', () => {
     one({ name: 'Asha', city: 'Dubai' });
     one({ name: 'Zoya' });
     await renderScreen(<People />);
-    expect(screen.getByText('1 friend on the map')).toBeTruthy();
+    // The map is an icon with a count on it. The sentence is what a screen reader says.
+    const door = screen.getByLabelText('Where y’all at, 1 friend on the map');
+    expect(within(door).getByText('Map')).toBeTruthy();
+    expect(within(door).getByText('1')).toBeTruthy();
   });
 });

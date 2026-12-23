@@ -54,7 +54,7 @@ describe('call and text log', () => {
     params({});
     await renderScreen(<People />);
     expect(screen.getByText('You spoke with Rohit Sharma')).toBeTruthy();
-    expect(screen.getByText('Call and text log')).toBeTruthy();
+    expect(screen.getByLabelText(/^Call and text log, /)).toBeTruthy();
     await fireEvent.press(screen.getByText('Add to Squad'));
     const rohit = useSquad.getState().people.find((p) => p.name === 'Rohit Sharma');
     expect(rohit?.phone).toBe('+971550001111');

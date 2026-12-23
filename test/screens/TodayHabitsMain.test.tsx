@@ -9,6 +9,7 @@ import { useHabits, empty as habitsEmpty } from '@/features/habits/store';
 import { useToday, empty as todayEmpty } from '@/features/today/store';
 import { useWater, empty as waterEmpty } from '@/features/water/store';
 import { registry } from '@/lib/registry';
+import { useSettings } from '@/lib/settings';
 import { storage } from '@/lib/storage';
 import { clock, useDayKey } from '@/lib/time';
 import { ToastHost } from '@/ui';
@@ -35,6 +36,8 @@ jest.setTimeout(60_000);
 beforeEach(() => {
   useTestClock('2026-12-10T09:00');
   registry.resetAll();
+  // The Card top. The Sky top has its own file, TodaySky.test.tsx.
+  useSettings.setState({ homeTop: 'card' });
   useHabits.setState(habitsEmpty());
   useToday.setState(todayEmpty());
   useWater.setState(waterEmpty());

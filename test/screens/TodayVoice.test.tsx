@@ -25,6 +25,7 @@ describe('Today voice', () => {
     expect(screen.getByText('Morning, Mina.')).toBeTruthy();
   });
   it('tells the day story in the hero and draws the sky', async () => {
+    setSettings({ homeTop: 'card' });
     addHabit('Gym', 420);
     useHabits.setState({ target: 1 });
     await renderScreen(<Main />);

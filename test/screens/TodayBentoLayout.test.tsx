@@ -24,6 +24,8 @@ const EVERY = [true, true, true, true, true, true, true];
 beforeEach(() => {
   useTestClock('2026-12-10T09:00');
   registry.resetAll();
+  // The Card top. The Sky top has its own file, TodaySky.test.tsx.
+  useSettings.setState({ homeTop: 'card' });
   useHabits.setState(habitsEmpty());
   useToday.setState(todayEmpty());
   const h = create({ name: 'Gym', time: 420, days: EVERY, order: 0, startDay: '2026-12-01' } as never, Date.now()) as never;

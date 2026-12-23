@@ -353,3 +353,6 @@ jest.mock('@maplibre/maplibre-react-native', () => {
 
 // The drawn planet is a GPU shader with touch gestures. Tests get an empty stand-in.
 jest.mock('@/features/places/Globe', () => ({ Globe: () => null }));
+
+// Its native bar updates through setImmediate, which never settles under the frozen test clock.
+jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));

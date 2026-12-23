@@ -335,6 +335,48 @@ export function Logo({ compact }: { compact?: boolean }) {
   );
 }
 
+/** Search, the bell and the avatar: the right end of a phone header. */
+function PhoneKeys({ solid, add }: { /** On a picture: the keys take the card colour, so they read on any sky. */ solid?: boolean; add?: boolean }) {
+  const { c } = useTheme();
+  const unread = useInbox(selectUnread);
+  const initial = initialOf(useSettings((s) => s.name));
+  const bg = solid ? c.card : c.fill;
+  return (
+    <>
+      {add ? (
+        <Pressable onPress={() => go('QuickAdd')} accessibilityRole="button" accessibilityLabel="Quick add"
+          style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+          <Icon name="plus" size={22} />
+        </Pressable>
+      ) : null}
+      <Pressable onPress={() => go('Search')} accessibilityRole="button" accessibilityLabel="Search"
+        style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+        <Icon name="find" size={22} />
+      </Pressable>
+      <Pressable onPress={() => go('Inbox')} accessibilityRole="button" accessibilityLabel={unread > 0 ? `Notifications, ${unread} new` : 'Notifications'}
+        style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+        <Icon name="bell" size={22} />
+        {unread > 0 ? (
+          <View testID="bell-badge" style={{ position: 'absolute', top: 6, right: 6, minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: 9, borderWidth: 2, borderColor: c.paper, backgroundColor: BADGE, alignItems: 'center', justifyContent: 'center' }}>
+            <T size={11} lh={14} w={700} color="#ffffff" maxFontSizeMultiplier={1.3}>{unread > 99 ? '99+' : String(unread)}</T>
+          </View>
+        ) : null}
+      </Pressable>
+      <Pressable onPress={() => go('Settings')} accessibilityRole="button" accessibilityLabel="Profile and settings"
+        style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: solid ? c.card : HERO.sky, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+        {initial ? <T w={700} color={solid ? c.ink : '#17140f'}>{initial}</T> : <View testID="avatar-glyph"><Icon name="people" size={22} color={solid ? c.ink : '#17140f'} /></View>}
+      </Pressable>
+    </>
+  );
+}
+
+/** The header keys for a page that draws its own top: the top bar on a desktop, the phone keys below that, nothing in Classic (its side menu has them). */
+export function HeaderKeys({ add }: { /** Phones: a + first. The top bar has its own. */ add?: boolean }) {
+  const bento = useBento();
+  const wide = useWide();
+  return bento ? <TopCluster /> : wide ? null : <PhoneKeys solid add={add} />;
+}
+
 /**
  * Header for the five tab roots: logo, optional middle (Today: streak chip and +),
  * search (opens Search), bell with unread count (opens Inbox), avatar (opens Settings). Then the title row.
@@ -384,23 +426,7 @@ export function TabHeader({ title, sub, mid, right }: { title: string; sub?: Rea
             tightest screens it steps aside: the big title below already says where you are. */}
         {mid && roomy < 372 ? null : <Logo compact={!!mid && roomy < 470} />}
         <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>{mid}</View>
-        <Pressable onPress={() => go('Search')} accessibilityRole="button" accessibilityLabel="Search"
-          style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-          <Icon name="find" size={22} />
-        </Pressable>
-        <Pressable onPress={() => go('Inbox')} accessibilityRole="button" accessibilityLabel={unread > 0 ? `Notifications, ${unread} new` : 'Notifications'}
-          style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-          <Icon name="bell" size={22} />
-          {unread > 0 ? (
-            <View testID="bell-badge" style={{ position: 'absolute', top: 6, right: 6, minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: 9, borderWidth: 2, borderColor: c.paper, backgroundColor: BADGE, alignItems: 'center', justifyContent: 'center' }}>
-              <T size={11} lh={14} w={700} color="#ffffff" maxFontSizeMultiplier={1.3}>{unread > 99 ? '99+' : String(unread)}</T>
-            </View>
-          ) : null}
-        </Pressable>
-        <Pressable onPress={() => go('Settings')} accessibilityRole="button" accessibilityLabel="Profile and settings"
-          style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: HERO.sky, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-          {initial ? <T w={700} color="#17140f">{initial}</T> : <View testID="avatar-glyph"><Icon name="people" size={22} color="#17140f" /></View>}
-        </Pressable>
+        <PhoneKeys />
       </View>}
     </View>
   );
@@ -556,7 +582,7 @@ function FabSlot({ bottom, children }: { bottom: number; children: ReactNode }) 
  * Pass `scroll={false}` for screens that lay themselves out (players, lock screens).
  * Pass `fab={false}` on a form: the floating button would sit on its switches and values.
  */
-export function Screen({ header, children, gap = 16, tab, scroll = true, bg, style, footer, fab = true }: { header?: ReactNode; children: ReactNode; gap?: number; tab?: TabKey; scroll?: boolean; bg?: string; style?: StyleProp<ViewStyle>; footer?: ReactNode; fab?: boolean }) {
+export function Screen({ header, top, children, gap = 16, tab, scroll = true, bg, style, footer, fab = true }: { header?: ReactNode; /** Replaces the header with a picture that fills the page edge to edge and scrolls with it. `tint` colours the strip behind the phone's clock. */ top?: { node: ReactNode; tint: string }; children: ReactNode; gap?: number; tab?: TabKey; scroll?: boolean; bg?: string; style?: StyleProp<ViewStyle>; footer?: ReactNode; fab?: boolean }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   // Every page with the dock carries one floating button (Flick), above it. A page with its own bottom bar does not. The body ends lower so it never covers the last row.
@@ -591,11 +617,11 @@ export function Screen({ header, children, gap = 16, tab, scroll = true, bg, sty
         <ClassicNav active={tab} />
         <View style={{ flex: 1, minWidth: 0 }}>
           {bg ? null : <WebLife />}
-          <View testID="page-head" style={[col, { paddingHorizontal: 12 }]}>{header}</View>
+          {top ? null : <View testID="page-head" style={[col, { paddingHorizontal: 12 }]}>{header}</View>}
           {scroll ? (
-            <ScrollView testID="page-scroll" style={{ flex: 1 }} contentContainerStyle={[pad, { paddingHorizontal: 28, paddingBottom: Fab ? 108 : 48 }, col, style]} keyboardShouldPersistTaps="handled"
+            <ScrollView testID="page-scroll" style={{ flex: 1 }} contentContainerStyle={top ? undefined : [pad, { paddingHorizontal: 28, paddingBottom: Fab ? 108 : 48 }, col, style]} keyboardShouldPersistTaps="handled"
               scrollEventThrottle={16} onScroll={onScroll}>
-              {children}
+              {top ? <>{top.node}<View style={[pad, { paddingTop: 18, paddingHorizontal: 28, paddingBottom: Fab ? 108 : 48 }, col, style]}>{children}</View></> : children}
             </ScrollView>
           ) : (
             <View style={[{ flex: 1 }, pad, { paddingHorizontal: 28 }, col, style]}>{children}</View>
@@ -609,7 +635,7 @@ export function Screen({ header, children, gap = 16, tab, scroll = true, bg, sty
   }
   if (wide) {
     // Desktop browser: the icon rail on the left; tab roots (a TabHeader) get a 1240 column, every inner screen 860.
-    const col = { width: '100%' as const, maxWidth: root ? 1240 : 860, alignSelf: 'center' as const };
+    const col = { width: '100%' as const, maxWidth: root || top ? 1240 : 860, alignSelf: 'center' as const };
     const side = { paddingHorizontal: bp === 'wide' ? 40 : 24 };
     return (
       <ScrollCtx.Provider value={feel}>
@@ -617,11 +643,11 @@ export function Screen({ header, children, gap = 16, tab, scroll = true, bg, sty
         <SideNav active={tab} />
         <View style={{ flex: 1, minWidth: 0 }}>
           {bg ? null : <WebLife />}
-          <View testID="page-head" style={[col, side, { paddingTop: 28 }]}>{header}</View>
+          {top ? null : <View testID="page-head" style={[col, side, { paddingTop: 28 }]}>{header}</View>}
           {scroll ? (
-            <ScrollView testID="page-scroll" style={{ flex: 1 }} contentContainerStyle={[pad, side, { paddingTop: 0, paddingBottom: Fab ? 108 : 48 }, col, style]} keyboardShouldPersistTaps="handled"
+            <ScrollView testID="page-scroll" style={{ flex: 1 }} contentContainerStyle={top ? undefined : [pad, side, { paddingTop: 0, paddingBottom: Fab ? 108 : 48 }, col, style]} keyboardShouldPersistTaps="handled"
               scrollEventThrottle={16} onScroll={onScroll}>
-              {children}
+              {top ? <>{top.node}<View style={[pad, side, { paddingTop: 18, paddingBottom: Fab ? 108 : 48 }, col, style]}>{children}</View></> : children}
             </ScrollView>
           ) : (
             <View style={[{ flex: 1 }, pad, side, { paddingTop: 0 }, col, style]}>{children}</View>
@@ -635,17 +661,18 @@ export function Screen({ header, children, gap = 16, tab, scroll = true, bg, sty
   }
   return (
     <ScrollCtx.Provider value={feel}>
-    <KeyboardAvoidingView behavior={keyboardBehavior()} style={{ flex: 1, backgroundColor: bg ?? c.paper, paddingTop: insets.top }}>
+    <KeyboardAvoidingView behavior={keyboardBehavior()} style={{ flex: 1, backgroundColor: bg ?? c.paper, paddingTop: top ? 0 : insets.top }}>
       {bg ? null : <Backdrop />}
-      {tablet ? <View style={mid}>{header}</View> : header}
+      {top ? null : tablet ? <View style={mid}>{header}</View> : header}
       {scroll ? (
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={[pad, tablet && mid, style]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={top ? undefined : [pad, tablet && mid, style]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
           scrollEventThrottle={16} onScroll={onScroll} onScrollEndDrag={rest} onMomentumScrollEnd={rest}>
-          {children}
+          {top ? <>{top.node}<View style={[pad, { paddingTop: 18 }, tablet && mid, style]}>{children}</View></> : children}
         </ScrollView>
       ) : (
         <View style={[{ flex: 1 }, pad, tablet && mid, style]}>{children}</View>
       )}
+      {top && insets.top > 0 ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: insets.top, backgroundColor: top.tint }} /> : null}
       {tablet && footer ? <View style={mid}>{footer}</View> : footer}
       {tab ? <TabBar active={tab} /> : null}
       {Fab ? <FabSlot bottom={104 + Math.max(0, insets.bottom - 8)}><Fab /></FabSlot> : null}

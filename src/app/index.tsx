@@ -57,7 +57,9 @@ import { addWater } from '@/features/water/actions';
 import { useGlow } from '@/features/glow/store';
 import { recoveryOf } from '@/features/glow/recovery';
 import { isWakeHabit } from '@/features/glow/sleepAsk';
+import { useAi } from '@/features/ai/store';
 import { DayScene } from '@/features/today/DayScene';
+import { SkyTop, useSkyLook, type SkyNext } from '@/features/today/SkyTop';
 import { SleepAsk } from '@/features/glow/SleepAsk';
 import { guessSleep, isBedHabit, shouldAskSleep } from '@/features/glow/sleepAsk';
 import { FlameLit } from '@/features/today/FlameLit';
@@ -196,6 +198,8 @@ export default function Main() {
   const webLayout = useSettings((st) => st.webLayout);
   const bp = Platform.OS !== 'web' || width < 600 || webLayout === 'classic' ? 'phone' : width >= 1200 ? 'wide' : width >= 960 ? 'desktop' : 'tablet';
   const wide = bp !== 'phone';
+  const chat = useAi((st) => st.bubble);
+  const skyTop = useSettings((st) => st.homeTop !== 'card');
   const spark = useStat('spark.summary');
   const golden = useStat('spark.goldenHour');
   const wordToday = useStat('words.firstToday');
@@ -220,14 +224,15 @@ export default function Main() {
   const streak = mainStreak(data, modeDays, now).n;
   const nowMin = minOf(clock);
   const part = partOfDay(nowMin);
+  const skyLook = useSkyLook(part);
   const hello = greet(nowMin, name, parseDay(now).d);
   const story = dayStory({ done, total: active.length, lit, target: data.target, part });
   const sky = skyPosition(nowMin);
   const shownDone = useCountUp(done);
   const up = nextUp({
     nowMin,
-    habits: active.map((h) => ({ name: h.name, time: h.time, done: isDone(data, h.id, now) })),
-    reminders: live(reminders).filter((r) => dueDate(r, now) === now).map((r) => ({ title: r.title, time: r.time, done: isDoneNow(r, now) })),
+    habits: active.map((h) => ({ id: h.id, name: h.name, time: h.time, done: isDone(data, h.id, now) })),
+    reminders: live(reminders).filter((r) => dueDate(r, now) === now).map((r) => ({ id: r.id, title: r.title, time: r.time, done: isDoneNow(r, now) })),
     meds: live(meds).filter((m) => m.remindTimes.length > 0).map((m) => ({ name: m.name, times: m.remindTimes, taken: live(doseLog).filter((d) => d.medId === m.id && dayKey(d.at) === now).length })),
     events: (todayEvents ?? []).map((e) => ({ title: e.title, time: e.time })),
   });
@@ -352,6 +357,32 @@ export default function Main() {
   const heroBg = HERO_BG[part];
   const empty = data.habits.length === 0;
 
+  // The Sky top: the next thing, with the one button that finishes it or opens where it is finished.
+  const next: SkyNext = (() => {
+    if (!up) return { line: 'Nothing else has a time today', title: 'Pick one small thing?', action: 'Pick', label: 'Pick one small thing', onPress: openOne };
+    const base = { line: `Next, ${formatTime(up.at)}`, title: up.title };
+    const h = up.kind === 'habit' ? active.find((x) => x.id === up.id) : undefined;
+    if (h) return { ...base, action: 'Done', label: `Done, ${h.name}`, onPress: () => press(h) };
+    const rid = up.kind === 'reminder' ? up.id : undefined;
+    if (rid) {
+      const flip = () => useTasks.getState().toggleReminder(rid);
+      return { ...base, action: 'Done', label: `Done, ${up.title}`, onPress: () => { if (flip()) { haptic.success(); toast(`Done. ${up.title}`, { action: { label: 'Undo', onPress: () => { flip(); } } }); } } };
+    }
+    const to = up.kind === 'medicine' ? 'Medicine' : 'Calendar';
+    return { ...base, action: 'Open', label: `Open ${up.title}`, onPress: () => go(to) };
+  })();
+  const top = skyTop && !empty ? {
+    tint: skyLook.sky,
+    node: (
+      <SkyTop wide={bp === 'wide' || bp === 'desktop'} part={part} day={now} head={hello.head} line={hello.line}
+        stops={active.map((h) => ({ h, phase: phase.get(h.id) ?? 'later', days: habitStreak(data, h, modeDays, now) }))}
+        done={done} shown={shownDone} story={story.line} mode={on('Modes') ? MODE_CHIP[mode] : null} streak={streak} lit={lit} next={next} add={!narrow} chat={chat} bubbleRef={ringRef}
+        onTick={(id) => { const h = active.find((x) => x.id === id); if (h) press(h); }}
+        onOpen={setOpenId}
+        onHold={(id) => { const h = active.find((x) => x.id === id); if (h) { haptic.select(); setMenu(h); } }} />
+    ),
+  } : undefined;
+
   const sheets = (
     <>
       <HabitSheet name={menu?.name ?? ''} open={!!menu} onClose={() => setMenu(null)}
@@ -406,7 +437,7 @@ export default function Main() {
     );
     return (
       <>
-        <Screen tab="today" gap={18} header={
+        <Screen tab="today" gap={18} top={top} fab={!top} header={
           <TabHeader
             title={hello.head}
             mid={<><StreakChip n={streak} lit={lit} />{bp === 'tablet' ? <IconBtn icon="plus" label="Quick add" to="QuickAdd" /> : null}</>}
@@ -414,7 +445,7 @@ export default function Main() {
           />
         }>
           <View style={{ gap: 18 }}>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18, alignItems: 'stretch' }}>
+            {top ? null : <><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18, alignItems: 'stretch' }}>
               <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: bp === 'wide' && showSpark ? '64%' : '100%', minWidth: 0, minHeight: 270 }}>
                 <Rise i={0} style={{ flex: 1 }}>
                   <DayCard bg={heroBg} sky={sky_} nowMin={nowMin} width={760} done={done} total={active.length} shown={shownDone} story={story.line} up={up ? upNextLine(up) : null} modeChip={modeChip} streak={streak} ringRef={ringRef} />
@@ -435,7 +466,7 @@ export default function Main() {
                   onHold={(id) => { const h = active.find((x) => x.id === id); if (h) { haptic.select(); setMenu(h); } }}
                   onTraveler={() => toast(whereLine(active, nowMin))} />
               </Rise>
-            ) : null}
+            ) : null}</>}
             {small}
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18, alignItems: 'flex-start' }}>
@@ -473,7 +504,7 @@ export default function Main() {
 
   return (
     <>
-      <Screen tab="today" gap={18} header={
+      <Screen tab="today" gap={18} top={top} fab={!top} header={
         <TabHeader
           title={hello.head}
           mid={<><StreakChip n={streak} lit={lit} />{narrow ? null : <IconBtn icon="plus" label="Quick add" to="QuickAdd" />}</>}
@@ -484,7 +515,7 @@ export default function Main() {
           <FirstContent />
         ) : (
           <>
-            <Rise i={0}>
+            {top ? null : <Rise i={0}>
               <Hero bg={heroBg} pad={0}>
                 <DayScene body={sky.body} t={sky.t} nowMin={nowMin} width={width - 44} height={92} ground={heroBg} />
                 <View style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 14 }}>
@@ -515,7 +546,7 @@ export default function Main() {
                   <SparkBadge wide />
                 </View>
               </Hero>
-            </Rise>
+            </Rise>}
             <Shortcuts />
             <PingHealth only />
             <OnThisDay />

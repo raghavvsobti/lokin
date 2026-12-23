@@ -1,7 +1,7 @@
 import { isPlain, type Raw } from '@/lib/deep';
 import { newId } from '@/lib/id';
 import { create, touch, type BaseRecord } from '@/lib/record';
-import { dropSeedStep, persisted } from '@/lib/store';
+import { dropSeedStep, persisted, type Full } from '@/lib/store';
 import { addDays, atMin, dayKey, now, type Day, type Ms } from '@/lib/time';
 
 import { slotNow } from './meals';
@@ -77,7 +77,7 @@ const blankCard = (): EmergencyCard => ({
 });
 
 /** A fresh install: no meals, no illness, an empty card. */
-export const empty = (): GlowData => ({ meals: [], illnesses: [], card: blankCard(), body: [], health: { on: false, at: null } });
+export const empty = (): Full<GlowData> => ({ meals: [], illnesses: [], card: blankCard(), body: [], health: { on: false, at: null } });
 
 /** Artboard sample: a lunch today and two past illnesses. No sleep or steps (D31). */
 export const seed = (at: Ms): GlowData => {

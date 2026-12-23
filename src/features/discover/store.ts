@@ -1,4 +1,4 @@
-import { persisted } from '@/lib/store';
+import { persisted, type Full } from '@/lib/store';
 import { now, type Ms } from '@/lib/time';
 
 import { canHide, featureOf, PIN_MAX } from './catalog';
@@ -19,7 +19,7 @@ declare module '@/lib/store' {
   }
 }
 
-export const empty = (): DiscoverData => ({ off: [], pins: [], opened: {}, skipped: [], tips: true, first: {} });
+export const empty = (): Full<DiscoverData> => ({ off: [], pins: [], opened: {}, skipped: [], tips: true, first: {} });
 
 /** Sample: three pins, and the everyday places already opened so the tip points at something less obvious. */
 export const seed = (at: Ms): DiscoverData => ({

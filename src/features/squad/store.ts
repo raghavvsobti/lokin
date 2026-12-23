@@ -1,7 +1,7 @@
 import type { MediaRef } from '@/lib/media';
 import { newId, seedId, type Id } from '@/lib/id';
 import { create, live, remove, touch, unremove, type BaseRecord } from '@/lib/record';
-import { dropSeedStep, persisted } from '@/lib/store';
+import { dropSeedStep, persisted, type Full } from '@/lib/store';
 import { addDays, dayKey, DAY_MS, now as clockNow, parseDay, type Ms } from '@/lib/time';
 import { zoneByName } from './zones';
 
@@ -166,7 +166,10 @@ declare module '@/lib/store' {
 }
 
 /** A fresh install: nobody added, ghost mode. */
-export const empty = (): SquadData => ({ people: [], calls: [], ghost: true, span: '1 hour' });
+export const empty = (): Full<SquadData> => ({
+  people: [], calls: [], ghost: true, span: '1 hour',
+  exactNoteSeen: undefined, contactSkips: undefined, texts: undefined, track: undefined, suggest: undefined, suggestSkips: undefined,
+});
 
 /** First-run sample data from the Squad artboards. Rohan's birthday is the day after `now`, so the hero reads like the design. */
 export const seed = (at: Ms = clockNow()): SquadData => {
@@ -243,6 +246,8 @@ const patchOne = <T extends BaseRecord>(list: T[], id: Id, fn: (r: T) => T): T[]
 export const useSquad = persisted('squad', {
   version: 2,
   empty,
+  // What this phone allowed, read and skipped. Saved here and never synced: the permissions and contact ids are this phone's own.
+  local: ['exactNoteSeen', 'contactSkips', 'texts', 'track', 'suggest', 'suggestSkips'],
   seed,
   migrations: {
     2: (old, ctx) => {

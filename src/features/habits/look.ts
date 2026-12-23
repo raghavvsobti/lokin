@@ -1,4 +1,4 @@
-import { persisted } from '@/lib/store';
+import { persisted, type Full } from '@/lib/store';
 import type { Ms } from '@/lib/time';
 
 /** Who moves along the road on The grind. The bike, auto and rocket are bought with Spark. */
@@ -21,7 +21,7 @@ declare module '@/lib/store' {
   }
 }
 
-export const empty = (): GrindLook => ({ traveler: 'runner', mark: 'flame', sky: null, sound: null, confetti: null, theme: null });
+export const empty = (): Full<GrindLook> => ({ traveler: 'runner', mark: 'flame', sky: null, sound: null, confetti: null, theme: null });
 
 /** Sample: the car, so both travelers get seen. */
 export const seed = (_at: Ms): GrindLook => ({ traveler: 'car', mark: 'flame', sky: null, sound: null, confetti: null, theme: null });

@@ -1,6 +1,6 @@
 import { seedId, type Id } from '@/lib/id';
 import { create, live, remove, touch, unremove, type BaseRecord } from '@/lib/record';
-import { persisted } from '@/lib/store';
+import { persisted, type Full } from '@/lib/store';
 import { addDays, dayKey, now as clockNow, type Day, type Min, type Ms } from '@/lib/time';
 
 export type EventKind = 'Plan' | 'Flight' | 'Day off';
@@ -85,7 +85,7 @@ declare module '@/lib/store' {
 }
 
 /** A fresh install: no events, no fasts. */
-export const empty = (): CalendarData => ({ events: [], fasts: [], fastDates: [] });
+export const empty = (): Full<CalendarData> => ({ events: [], fasts: [], fastDates: [], hideHolidays: [] });
 
 export const EKADASHI: FastBasis = { type: 'tithi', tithis: [11, 26], at: 'sunrise' };
 export const PURNIMA: FastBasis = { type: 'tithi', tithis: [15], at: 'evening' };

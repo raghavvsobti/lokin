@@ -30,12 +30,15 @@ export type Migration = (old: Raw, ctx: MigrateCtx) => Raw;
 
 type Patch<D> = Partial<D> | ((d: D) => Partial<D>);
 
+/** `D` with every key spelled out. Only the keys `empty()` names are saved, so an optional one left out is lost on the next launch. */
+export type Full<D> = { [K in keyof Required<D>]: D[K] };
+
 /** Everything a store declares. */
 export type StoreSpec<D extends object, A extends object> = {
   /** 2 for every converted store. Must equal `store-versions.json`. */
   version: number;
-  /** Pure. No dates before now, no people, counts 0. */
-  empty: () => D;
+  /** Pure. No dates before now, no people, counts 0. Names every key, optional ones too: a key it leaves out is never saved. */
+  empty: () => Full<D>;
   /** Artboard sample data with dates relative to `now`. Required unless `sync` is `'local'`. */
   seed?: (now: Ms) => D;
   migrations?: Record<number, Migration>;

@@ -43,7 +43,7 @@ export default function AlarmEdit() {
 
   if (id && !stored) {
     return (
-      <Screen tab="today" header={<Header title="Alarm" back={{ label: 'Wake-up calls', to: 'Alarms' }} />}>
+      <Screen fab={false} tab="today" header={<Header title="Alarm" back={{ label: 'Wake-up calls', to: 'Alarms' }} />}>
         <EmptyState title="This isn't here anymore." action={{ label: 'Back', onPress: () => back('Alarms') }} />
       </Screen>
     );
@@ -93,7 +93,7 @@ export default function AlarmEdit() {
   const cancel = () => (dirty && !stored ? setAsking('discard') : back('Alarms'));
 
   return (
-    <Screen tab="today" gap={12} header={<Header title={stored || habit ? a.label || 'Alarm' : 'New alarm'} sub={sum} back={{ label: 'Wake-up calls', to: 'Alarms' }} onBack={cancel} right={<NavBtn label="Save" onPress={ok ? () => { void save(); } : refuseSave} />} />}>
+    <Screen fab={false} tab="today" gap={12} header={<Header title={stored || habit ? a.label || 'Alarm' : 'New alarm'} sub={sum} back={{ label: 'Wake-up calls', to: 'Alarms' }} onBack={cancel} right={<NavBtn label="Save" onPress={ok ? () => { void save(); } : refuseSave} />} />}>
       <NameCard label="Alarm" value={a.label} onChangeText={(v) => set({ label: v })} placeholder="Wake up" bg={HERO.pop} multiline={false} />
       {interval ? (
         <>

@@ -2,7 +2,7 @@
  * Small helpers shared by the Stash care features (gadgets, supplies, home, car). Days come from
  * `@/lib/time`, text from `@/lib/format`. Nothing here reads a store.
  */
-import { formatDay, localePrefs, plural } from '@/lib/format';
+import { dateFormat, formatDay, localePrefs, plural } from '@/lib/format';
 import { diffDays, parseDay, type Day } from '@/lib/time';
 
 /** Nine in the morning, when day-based pings ring. */
@@ -40,7 +40,7 @@ export function fullDay(day: Day, month: 'short' | 'long' = 'short'): string {
   try {
     const at = new Date(0);
     at.setUTCFullYear(y, m - 1, d);
-    return new Intl.DateTimeFormat(localePrefs().locale, { day: 'numeric', month, year: 'numeric', timeZone: 'UTC' }).format(at);
+    return dateFormat(localePrefs().locale, { day: 'numeric', month, year: 'numeric', timeZone: 'UTC' }).format(at);
   } catch {
     return `${formatDay(day, 'short')} ${y}`;
   }
@@ -67,7 +67,7 @@ export function monthYear(day: Day, month: 'short' | 'long' = 'short'): string {
   try {
     const at = new Date(0);
     at.setUTCFullYear(y, m - 1, 1);
-    return new Intl.DateTimeFormat(localePrefs().locale, { month, year: 'numeric', timeZone: 'UTC' }).format(at);
+    return dateFormat(localePrefs().locale, { month, year: 'numeric', timeZone: 'UTC' }).format(at);
   } catch {
     return formatDay(day, 'monthYear');
   }

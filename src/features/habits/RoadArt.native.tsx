@@ -1,6 +1,7 @@
 import { BlurMask, Canvas, Circle, DashPathEffect, Group, Line, LinearGradient, Oval, Path, Rect, RoundedRect, vec } from '@shopify/react-native-skia';
 import { useEffect } from 'react';
-import { Easing, useDerivedValue, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
+import { cancelAnimation, Easing, useDerivedValue, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
+import { useFocused } from '@/ui/focus';
 
 import { ASPHALT, EDGE, LIT, RAIN_GAP, ROAD_W, skyLayers, type Dot, type RoadArtProps, type SkyLayer } from './road-art';
 
@@ -46,11 +47,13 @@ export function RoadArt({ width, height, all, done, scene, line, look }: RoadArt
   const slow = useSharedValue(0);
   /** Fast clock, one turn every 2.4 s: the light on the road and the lane marks. */
   const fast = useSharedValue(0);
+  const on = useFocused();
   useEffect(() => {
-    if (reduce) return;
+    if (reduce || !on) return undefined;
     slow.value = withRepeat(withTiming(1, { duration: 60000, easing: Easing.linear }), -1, false);
     fast.value = withRepeat(withTiming(1, { duration: 2400, easing: Easing.linear }), -1, false);
-  }, [reduce, slow, fast]);
+    return () => { cancelAnimation(slow); cancelAnimation(fast); };
+  }, [reduce, on, slow, fast]);
 
   const cometEnd = useDerivedValue(() => Math.min(1, fast.value * 1.25));
   const cometStart = useDerivedValue(() => Math.max(0, fast.value * 1.25 - 0.22));

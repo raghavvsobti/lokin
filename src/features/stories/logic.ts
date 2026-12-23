@@ -1,5 +1,5 @@
 import { firstName } from '@/features/squad/logic';
-import { localePrefs, plural } from '@/lib/format';
+import { dateFormat, localePrefs, plural } from '@/lib/format';
 import type { MediaRef } from '@/lib/media';
 import { daysInMonth, dayKey, parseDay, type Day } from '@/lib/time';
 import type { Story, StoryWhen } from './store';
@@ -19,7 +19,7 @@ function part(d: Day, style: 'day' | 'month' | 'year'): string {
   const { y, m, d: dd } = parseDay(d);
   const opts: Intl.DateTimeFormatOptions = style === 'day' ? { day: 'numeric', month: 'short', year: 'numeric' } : style === 'month' ? { month: 'short', year: 'numeric' } : { year: 'numeric' };
   try {
-    return new Intl.DateTimeFormat(localePrefs().locale, { ...opts, timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, dd)));
+    return dateFormat(localePrefs().locale, { ...opts, timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, dd)));
   } catch {
     return style === 'day' ? `${dd} ${MONTHS[m - 1]} ${y}` : style === 'month' ? `${MONTHS[m - 1]} ${y}` : String(y);
   }

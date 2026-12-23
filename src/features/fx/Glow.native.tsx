@@ -1,9 +1,10 @@
 import { Blur, Canvas, Circle, Group } from '@shopify/react-native-skia';
 import { useEffect, useState } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
-import { Easing, useDerivedValue, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { cancelAnimation, Easing, useDerivedValue, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { HERO } from '@/theme';
+import { useFocused } from '@/ui/focus';
 import { motes, type Mote } from './glow-shape';
 
 const HUES = [HERO.butter, HERO.pop, HERO.rose] as const;
@@ -20,11 +21,13 @@ export function Glow({ seed = 'glow', height = 120, lit = false, style }: { seed
   const [box, setBox] = useState({ w: 0, h: 0 });
   const w = box.w;
   const h = box.h || height;
+  const on = useFocused();
   const t = useSharedValue(0);
   useEffect(() => {
-    if (reduce) return;
+    if (reduce || !on) return undefined;
     t.value = withRepeat(withTiming(60, { duration: 60000, easing: Easing.linear }), -1, false);
-  }, [reduce, t]);
+    return () => cancelAnimation(t);
+  }, [reduce, on, t]);
   return (
     <View testID="glow" accessible={false} importantForAccessibility="no-hide-descendants" pointerEvents="none" onLayout={(e) => setBox({ w: Math.round(e.nativeEvent.layout.width), h: Math.round(e.nativeEvent.layout.height) })} style={[{ height }, style]}>
       {w > 0 ? (

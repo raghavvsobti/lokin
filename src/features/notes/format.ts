@@ -1,4 +1,4 @@
-import { formatDay, formatTime, localePrefs, plural } from '@/lib/format';
+import { dateFormat, formatDay, formatTime, localePrefs, plural } from '@/lib/format';
 import { activeTz, dayKey, diffDays, minOf, now as clockNow, parseDay, weekday, type Day, type Ms } from '@/lib/time';
 import { BIN_DAYS, type Attachment, type Block, type Note, type SortKey } from './store';
 
@@ -9,7 +9,7 @@ const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'Ju
 function weekdayName(d: Day): string {
   try {
     const { y, m, d: dd } = parseDay(d);
-    return new Intl.DateTimeFormat(localePrefs().locale, { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, dd)));
+    return dateFormat(localePrefs().locale, { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, dd)));
   } catch {
     return DAY_NAMES[weekday(d)];
   }
@@ -18,7 +18,7 @@ function weekdayName(d: Day): string {
 /** `November` for a month number 1 to 12. */
 function monthName(m: number): string {
   try {
-    return new Intl.DateTimeFormat(localePrefs().locale, { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2000, m - 1, 1)));
+    return dateFormat(localePrefs().locale, { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2000, m - 1, 1)));
   } catch {
     return MONTH_NAMES[m - 1];
   }

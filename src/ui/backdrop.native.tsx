@@ -1,9 +1,11 @@
 import { Canvas, Circle, Fill, Group, RadialGradient, Turbulence, vec } from '@shopify/react-native-skia';
 import { useEffect } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Easing, useDerivedValue, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { cancelAnimation, Easing, useDerivedValue, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { HERO, useTheme } from '@/theme';
+
+import { useFocused } from './focus';
 
 const FILL = StyleSheet.absoluteFill;
 
@@ -16,15 +18,18 @@ export function Backdrop() {
   const { dark } = useTheme();
   const reduce = useReducedMotion();
   const { width: w, height: h } = useWindowDimensions();
+  const on = useFocused();
   const t = useSharedValue(0);
   useEffect(() => {
     if (reduce) {
       t.value = 0.35;
       return undefined;
     }
+    // Under another screen the lights hold still where they are.
+    if (!on) return undefined;
     t.value = withRepeat(withTiming(1, { duration: 55000, easing: Easing.inOut(Easing.sin) }), -1, true);
-    return () => { t.value = 0; };
-  }, [reduce, t]);
+    return () => cancelAnimation(t);
+  }, [reduce, on, t]);
 
   const R1 = Math.max(w, 320) * 0.7;
   const R2 = Math.max(w, 320) * 0.6;

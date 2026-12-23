@@ -1,10 +1,11 @@
 import { BlurMask, Canvas, Circle } from '@shopify/react-native-skia';
 import { useEffect } from 'react';
 import { View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { useTheme } from '@/theme';
 import { Flame } from '@/ui';
+import { useFocused } from '@/ui/focus';
 
 /** Professional themes show the plain flame, with no halo. */
 export function FlameGlow(p: { size?: number; lit?: boolean }) {
@@ -15,12 +16,13 @@ export function FlameGlow(p: { size?: number; lit?: boolean }) {
 /** A habit flame with a warm halo that breathes slowly. Unlit flames get no halo. Still with reduce motion. */
 function Glow({ size = 24, lit = true }: { size?: number; lit?: boolean }) {
   const reduce = useReducedMotion();
+  const on = useFocused();
   const pulse = useSharedValue(1);
   useEffect(() => {
-    if (!lit || reduce) { pulse.value = 1; return undefined; }
+    if (!lit || reduce || !on) { cancelAnimation(pulse); pulse.value = 1; return undefined; }
     pulse.value = withRepeat(withTiming(0.55, { duration: 1600, easing: Easing.inOut(Easing.sin) }), -1, true);
     return undefined;
-  }, [lit, reduce, pulse]);
+  }, [lit, reduce, on, pulse]);
   const a = useAnimatedStyle(() => ({ opacity: pulse.value }));
   const pad = Math.round(size * 0.5);
   const box = size + pad * 2;

@@ -1,6 +1,6 @@
 /** Pure vault rules: expiry wording, reminder dates, routes, the plain list. */
 import { diffDays, addDays, addMonths, dayKey, type Day, type Min, type Ms } from '@/lib/time';
-import { formatDay, localePrefs } from '@/lib/format';
+import { dateFormat, formatDay, localePrefs } from '@/lib/format';
 import type { DocType, RemindKey, VaultDoc } from './types';
 
 /** Days counted as soon: shown in bold and under Handle this. */
@@ -33,7 +33,7 @@ function monthName(day: Day): string {
   try {
     const at = new Date(0);
     at.setUTCFullYear(y, m - 1, 1);
-    return new Intl.DateTimeFormat(localePrefs().locale, { month: 'long', timeZone: 'UTC' }).format(at);
+    return dateFormat(localePrefs().locale, { month: 'long', timeZone: 'UTC' }).format(at);
   } catch {
     return formatDay(day, 'monthYear').replace(/\s*\d+$/, '');
   }

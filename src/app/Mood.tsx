@@ -2,7 +2,7 @@ import '@/features/journal/selectors';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { formatDay } from '@/lib/format';
+import { dateFormat, formatDay } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { go } from '@/lib/routes';
 import { useStat } from '@/lib/stats';
@@ -26,7 +26,7 @@ function monthWord(d: Day): string {
   const at = new Date(0);
   at.setUTCFullYear(y, m - 1, dd);
   try {
-    return new Intl.DateTimeFormat(localePrefs().locale, { month: 'long', timeZone: 'UTC' }).format(at);
+    return dateFormat(localePrefs().locale, { month: 'long', timeZone: 'UTC' }).format(at);
   } catch {
     return formatDay(d, 'monthYear').replace(/ \d+$/, '');
   }

@@ -10,6 +10,7 @@ import { cancelAnimation, Easing, SensorType, useAnimatedReaction, useAnimatedSe
 
 import { levelTop, surfacePath, tiltOf } from '@/features/glow/motion';
 import { HERO, useTheme } from '@/theme';
+import { useFocused } from '@/ui/focus';
 
 const PAD = 8;
 const R = 34;
@@ -18,6 +19,7 @@ const glass = (w: number, h: number) => `M${R} ${PAD}H${w - R}A${R} ${R} 0 0 1 $
 export function Tank({ pct, w, h, marks = [], label }: { pct: number; w: number; h: number; marks?: number[]; label: string }) {
   const { c } = useTheme();
   const reduce = useReducedMotion();
+  const on = useFocused();
   const top = useSharedValue(levelTop(h, pct, PAD + 6));
   const tilt = useSharedValue(0);
   const phase = useSharedValue(0);
@@ -30,9 +32,10 @@ export function Tank({ pct, w, h, marks = [], label }: { pct: number; w: number;
 
   useEffect(() => {
     if (reduce) { cancelAnimation(phase); phase.value = 0; return undefined; }
+    if (!on) return undefined;
     phase.value = withRepeat(withTiming(Math.PI * 2, { duration: 3200, easing: Easing.linear }), -1, false);
     return () => cancelAnimation(phase);
-  }, [reduce, phase]);
+  }, [reduce, on, phase]);
 
   // Soft springs make it overshoot and settle, which is the slosh.
   useAnimatedReaction(

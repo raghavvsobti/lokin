@@ -1,7 +1,7 @@
 import { Gabarito_600SemiBold, Gabarito_700Bold, Gabarito_800ExtraBold } from '@expo-google-fonts/gabarito';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
 import '@/features';
-import { router, Stack, useGlobalSearchParams, usePathname } from 'expo-router';
+import { router, Stack, useGlobalSearchParams, useNavigationContainerRef, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -20,7 +20,7 @@ import { LockEmergency } from '@/features/shell/LockEmergency';
 import { Gate } from '@/lib/gate';
 import { bootDemo } from '@/lib/demo';
 import { startNotify } from '@/lib/notify';
-import { listFallback } from '@/lib/routes';
+import { listFallback, setNavReader } from '@/lib/routes';
 import { startShotTour } from '@/lib/shotTour';
 import { checkSession, cloudConfigured, loadCloud, startCloudSync } from '@/lib/cloud';
 import { AppTheme } from '@/features/shell/AppTheme';
@@ -64,6 +64,12 @@ function Opened() {
 
 function Nav() {
   const { c, dark, theme } = useTheme();
+  // Tabs look through the open screens to return to their page instead of opening a second copy.
+  const nav = useNavigationContainerRef();
+  useEffect(() => {
+    setNavReader(() => (nav.isReady() ? nav.getRootState() : undefined) as ReturnType<Parameters<typeof setNavReader>[0] & object>);
+    return () => setNavReader(null);
+  }, [nav]);
   return (
     <>
       <StatusBar style={dark ? 'light' : 'dark'} />

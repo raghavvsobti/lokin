@@ -116,13 +116,52 @@ export function resolveAddress(pathname: string): string | null {
   return root ?? null;
 }
 
-/** Open a screen by artboard name. Tab roots pop back to the existing root. */
+type NavState = { index?: number; routes: { name: string; state?: NavState }[] };
+let readState: (() => NavState | undefined) | null = null;
+
+/** The root layout hands over a way to read the open screens, so a tab can find its own page among them. */
+export function setNavReader(read: (() => NavState | undefined) | null): void {
+  readState = read;
+}
+
+/** The names of the open screens, oldest first. Null before the navigator is ready. */
+export function openScreens(): string[] | null {
+  let s = readState?.();
+  // Expo Router wraps the stack in one `__root` route.
+  while (s && s.routes.length === 1 && s.routes[0]?.name === '__root' && s.routes[0].state) s = s.routes[0].state;
+  return s ? s.routes.map((r) => r.name) : null;
+}
+
+const screenOf = (p: string): string => (p === '/' ? 'index' : p.slice(1));
+
+/**
+ * What a jump to a tab root does, given the open screens. A root that is already open comes back
+ * (`pop`): the screens above it close. From another tab's root the new one takes its place
+ * (`replace`), so tab roots never pile up. Otherwise it opens on top (`push`). Today sits at the
+ * bottom of everything, so going there always returns to it.
+ */
+export function rootMove(open: readonly string[] | null, p: string): 'pop' | 'replace' | 'push' {
+  if (!open || open.length === 0) return 'push';
+  const target = screenOf(p);
+  if (open.includes(target) || target === 'index') return 'pop';
+  const top = open[open.length - 1] ?? '';
+  return top !== 'index' && `/${top}` in reverseRoots ? 'replace' : 'push';
+}
+
+/** Open a screen by artboard name. A tab root that is already open comes back; it is never opened twice. */
 export function go(name: string, params?: Record<string, string>) {
   const list = LIST_OF[name];
   if (list && !params?.id) return go(list);
   const p = path(name);
-  if (p in reverseRoots) router.navigate(p as never);
-  else router.push({ pathname: p, params } as never);
+  if (!(p in reverseRoots)) { router.push({ pathname: p, params } as never); return; }
+  const open = openScreens();
+  // Before the navigator is ready there is nothing to look through.
+  if (!open) { router.navigate(p as never); return; }
+  const move = rootMove(open, p);
+  const r = router as typeof router & { dismissTo?: (href: never) => void };
+  if (move === 'pop' && r.dismissTo) r.dismissTo(p as never);
+  else if (move === 'replace') router.replace(p as never);
+  else router.push(p as never);
 }
 
 /**

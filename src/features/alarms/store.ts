@@ -45,7 +45,7 @@ export type Alarm = BaseRecord & {
   to: string;
   habitId: string | null;
   part: 'morning' | 'night' | null;
-  /** The person's own words on the ring screen. Missing or '' shows one of lokin's lines. */
+  /** The person's own words on the ring screen. Missing or '' shows one of Betterish's lines. */
   line?: string;
 };
 

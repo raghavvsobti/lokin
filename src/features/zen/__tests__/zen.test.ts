@@ -67,8 +67,8 @@ describe('zen rules', () => {
 
   it('GROW-MeditateAdd-05 GROW-MeditateAdd-06 short, long and unreadable files are refused with their own copy', () => {
     expect(fileError(5, 1000)).toBe('That file is too short');
-    expect(fileError(4 * 3600, 1000)).toBe('That file is too big for lokin');
-    expect(fileError(600, 600 * 1024 * 1024)).toBe('That file is too big for lokin');
+    expect(fileError(4 * 3600, 1000)).toBe('That file is too big for Betterish');
+    expect(fileError(600, 600 * 1024 * 1024)).toBe('That file is too big for Betterish');
     expect(fileError(0, 100)).toBe('Cannot play this file. Try an mp3, m4a or wav');
     expect(fileError(600, 5_000_000)).toBeNull();
   });

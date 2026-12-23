@@ -21,14 +21,14 @@ const press = (el: Parameters<typeof fireEvent.press>[0]) => act(async () => { f
 
 beforeEach(() => { registry.resetAll(); params.mockReturnValue({}); });
 
-describe('AI-Screen lokinAi', () => {
+describe('AI-Screen Flick', () => {
   it('AI-Screen-01 says what is sent before anything can be typed', async () => {
     await renderScreen(<Ai />);
     expect(screen.getByText(/never sees your notes/)).toBeTruthy();
-    expect(screen.queryByLabelText('Message to lokinAi')).toBeNull();
+    expect(screen.queryByLabelText('Message to Flick')).toBeNull();
     await press(screen.getByText('Sounds good'));
     expect(useAi.getState().consent).toBe(true);
-    expect(screen.getByLabelText('Message to lokinAi')).toBeTruthy();
+    expect(screen.getByLabelText('Message to Flick')).toBeTruthy();
     expect(screen.getByText('Add your key')).toBeTruthy();
     expect(screen.getByLabelText('Claude key').props.secureTextEntry).toBe(true);
     await press(screen.getByText('How do I get one?'));
@@ -42,7 +42,7 @@ describe('AI-Screen lokinAi', () => {
     useAi.setState({ consent: true });
     params.mockReturnValue({ ask: 'delete everything' });
     await renderScreen(<Ai />);
-    expect(screen.getByLabelText('Message to lokinAi').props.value).toBe('delete everything');
+    expect(screen.getByLabelText('Message to Flick').props.value).toBe('delete everything');
     expect(useAi.getState().msgs).toHaveLength(0);
   });
 
@@ -55,7 +55,7 @@ describe('AI-Screen lokinAi', () => {
     expect(screen.queryByText(/Check in on me/)).toBeNull();
   });
 
-  it('AI-Screen-05 a tapped nudge lands as lokinAi\'s own line and nothing is sent', async () => {
+  it('AI-Screen-05 a tapped nudge lands as Flick\'s own line and nothing is sent', async () => {
     useAi.setState({ consent: true });
     useAiKeys.setState({ loaded: true, keys: { claude: { key: 'K1234' } } });
     params.mockReturnValue({ checkin: 'hour', say: 'Paani pee le. Abhi tak 200 of 3000 ml hua hai.' });
@@ -68,7 +68,7 @@ describe('AI-Screen lokinAi', () => {
 
   it('AI-Screen-03 areas can be switched off in settings', async () => {
     await renderScreen(<Ai />);
-    await press(screen.getByLabelText('lokinAi settings'));
+    await press(screen.getByLabelText('Flick settings'));
     await press(screen.getByText('What it sees'));
     await press(screen.getByText('Journal and mood'));
     expect(useAi.getState().hide).toEqual(['journal']);
@@ -81,7 +81,7 @@ describe('AI-Model picking a model', () => {
     useAi.setState({ consent: true });
     useAiKeys.setState({ loaded: true, keys: { claude: { key: 'K1234' } } });
     await renderScreen(<Ai />);
-    await press(screen.getByLabelText('lokinAi settings'));
+    await press(screen.getByLabelText('Flick settings'));
     expect(screen.getByText('Claude Haiku 5.5')).toBeTruthy();
     await press(screen.getByText('Model and key'));
     expect(screen.getAllByRole('radio')).toHaveLength(4);
@@ -104,7 +104,7 @@ describe('AI-Settings the new pages', () => {
     useAi.setState({ consent: true });
     useAi.getState().addSpend('claude-sonnet-5-6', 1_000_000, 100_000);
     await renderScreen(<Ai />);
-    await press(screen.getByLabelText('lokinAi settings'));
+    await press(screen.getByLabelText('Flick settings'));
     expect(screen.getByText('Today: 1.10M tokens, about $3.00')).toBeTruthy();
     await press(screen.getByText('Tokens and cost'));
     expect(screen.getByLabelText('All time: 1.10M tokens, about $3.00')).toBeTruthy();

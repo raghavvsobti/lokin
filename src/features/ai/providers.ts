@@ -1,6 +1,6 @@
 /**
- * The models lokinAi can use, called straight from this phone with the person's own key. One shape
- * in, one shape out, whichever answers. lokin's server is not involved and never sees a key or a word.
+ * The models Flick can use, called straight from this phone with the person's own key. One shape
+ * in, one shape out, whichever answers. Betterish's server is not involved and never sees a key or a word.
  */
 import { Platform } from 'react-native';
 
@@ -34,7 +34,7 @@ export const PROVIDERS: readonly { id: ProviderId; name: string; model: string; 
   { id: 'claude', name: 'Claude', model: 'claude-haiku-5-5', keyUrl: 'https://platform.claude.com/settings/keys', hint: 'sk-ant-...', steps: [
     'Tap “Open the key page” and sign in, or make an account.',
     'Add a little credit under Billing. Claude needs it before a key works.',
-    'On the API keys page, tap “Create key” and name it lokin.',
+    'On the API keys page, tap “Create key” and name it Betterish.',
     'Copy the key at once. It starts with sk-ant- and is shown only one time.',
     'Come back here, paste it, pick a model and tap “Save key”.',
   ] },
@@ -67,7 +67,7 @@ export const MODELS: Record<ProviderId, readonly ModelOption[]> = {
   ],
   gemini: [
     { id: 'gemini-3.5-flash-lite', name: '3.5 Flash-Lite', line: 'Quick answers, adding and ticking things.', tag: 'Fastest' },
-    { id: 'gemini-3.8-flash', name: '3.8 Flash', line: 'Good at everything lokin needs. Start here.', tag: 'Balanced' },
+    { id: 'gemini-3.8-flash', name: '3.8 Flash', line: 'Good at everything Betterish needs. Start here.', tag: 'Balanced' },
     { id: 'gemini-4-argon', name: '4 Argon', line: 'Thinks harder about patterns and plans.', tag: 'Deep' },
   ],
   openai: [],

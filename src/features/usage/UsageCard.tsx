@@ -11,7 +11,7 @@ import { useUsage } from './store';
 // weekday() counts from Monday.
 const LETTER = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] as const;
 
-/** The profile card for the run of days lokin was opened: the run, the last seven days, the best and the total. */
+/** The profile card for the run of days Betterish was opened: the run, the last seven days, the best and the total. */
 export function UsageCard() {
   const { c } = useTheme();
   const today = useDayKey();

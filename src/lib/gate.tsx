@@ -6,6 +6,7 @@ import { AppState, Linking, Platform, Pressable, View } from 'react-native';
 
 import { HERO, useTheme } from '@/theme';
 import { LockScreen } from '@/ui/lock-screen';
+import { Wordmark } from '@/ui/brand';
 import { T } from '@/ui/text';
 import { setLockCover, setLockedState } from './lock';
 import { runPendingOpen } from './notify/open';
@@ -24,7 +25,7 @@ export type LockCheck = 'ok' | 'cancelled' | 'none';
  * Ask the phone to unlock: fingerprint, face, or the phone's PIN or pattern.
  * `none` means the phone has no screen lock at all, so there is nothing to ask.
  */
-export async function authenticate(prompt = 'Unlock lokin', mode: 'any' | 'bio' = 'any'): Promise<LockCheck> {
+export async function authenticate(prompt = 'Unlock Betterish', mode: 'any' | 'bio' = 'any'): Promise<LockCheck> {
   const level = await LocalAuthentication.getEnrolledLevelAsync().catch(() => LocalAuthentication.SecurityLevel.NONE);
   if (level === LocalAuthentication.SecurityLevel.NONE) return 'none';
   // `bio` asks for the fingerprint only, so the phone never jumps straight to its PIN pad.
@@ -103,7 +104,7 @@ export function Gate({ children, lockExtra }: { children: ReactNode; /** Shown u
     try {
       const hasBio = await hasBiometrics();
       setBio(hasBio);
-      const r = await authenticate('Unlock lokin', hasBio ? how : 'any');
+      const r = await authenticate('Unlock Betterish', hasBio ? how : 'any');
       if (r === 'ok') {
         setNoLock(false);
         if (lockedNow.current) setOpening(true);
@@ -174,7 +175,7 @@ export function Gate({ children, lockExtra }: { children: ReactNode; /** Shown u
       {cover ? <View pointerEvents="auto" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: c.paper }} /> : null}
       {showLock && noLock ? (
         <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: c.paper, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 32 }}>
-          <T size={38} lh={40} w={800} title accessibilityRole="header">lokin</T>
+          <Wordmark size={44} header />
           <T color="sub" center accessibilityLiveRegion="polite">Set up a screen lock in your phone settings to use app lock.</T>
           <Pressable onPress={() => void Linking.openSettings()} accessibilityRole="button" style={{ minHeight: 54, paddingHorizontal: 28, borderRadius: 27, backgroundColor: HERO.pop, justifyContent: 'center' }}>
             <T w={600} color="#17140f">Open settings</T>

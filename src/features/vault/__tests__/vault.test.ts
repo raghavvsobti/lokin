@@ -98,7 +98,7 @@ describe('vault rules', () => {
 
   it('DRIP-Vault-66 the plain list has no files and a header', () => {
     const text = vaultText([{ name: 'Passport', type: 'ID', expires: '2031-03-15' }], '2026-12-10');
-    expect(text.split('\n')[0]).toBe('lokin vault list. No files in here.');
+    expect(text.split('\n')[0]).toBe('Betterish vault list. No files in here.');
     expect(text).toContain('Passport (ID): Until 2031');
   });
 

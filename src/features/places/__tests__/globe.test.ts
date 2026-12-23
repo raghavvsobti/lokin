@@ -116,7 +116,7 @@ describe('GLOBE the drawn planet', () => {
   });
 });
 
-describe('MAPSTYLE lokin map style', () => {
+describe('MAPSTYLE Betterish map style', () => {
   it.each(['night', 'day'] as const)('MAPSTYLE-01 the %s style is a valid MapLibre style', (look) => {
     expect(validateStyleMin(mapStyle(look))).toEqual([]);
     expect(validateStyleMin(mapStyle(look, { globe: true }))).toEqual([]);

@@ -142,7 +142,7 @@ export default function CardAdd() {
       ]} />
       {photoOff ? (
         <View style={{ gap: 8 }}>
-          <Note>Photos are off for lokin</Note>
+          <Note>Photos are off for Betterish</Note>
           <Btn label="Open settings" kind="s" onPress={() => Linking.openSettings().catch(() => toast('No connection, or no app to open this.'))} />
         </View>
       ) : null}

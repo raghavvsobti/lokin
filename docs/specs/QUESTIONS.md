@@ -139,6 +139,6 @@ The artboard wins (CLAUDE.md), so these need design sign-off. Default: build the
 | Q-P3 | Approve the passphrase quiz and 12 words over the artboard's 8? | Approve | platform Q3, start Q6 | |
 | Q-P4 | Keep `expo-sqlite` installed for P2? | Keep | platform Q10 | |
 | Q-P5 | Over the air JS updates with `expo-updates` after P4? | No | platform Q9 | |
-| Q-P6 | Name: keep lokin? | Keep | SCOPE | |
+| Q-P6 | Name: keep Betterish? | Keep | SCOPE | |
 | Q-P7 | How many family members and friends join in the first 6 months? It sizes the backend | Plan for 25 | SCOPE | |
 | Q-P8 | Crash reports: Sentry cloud or self hosted GlitchTip, on or off by default? | Sentry cloud, on by default with the onboarding line, off switch in Settings | platform Q8 | |

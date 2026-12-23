@@ -1,10 +1,10 @@
 /**
  * Scroll lock: a daily cap on Reels and Shorts, counted per video. The phone side is the
- * `lokin-scroll` module, an Android accessibility service. This is the part with no phone in it:
+ * `betterish-scroll` module, an Android accessibility service. This is the part with no phone in it:
  * which apps it knows, the settings it hands the service, and reading the counts back.
  */
 
-import { LOOKS } from '@/features/flame/art';
+import { LOOKS, type Look } from '@/features/flame/art';
 import type { Mood } from '@/features/flame/mood';
 
 /**
@@ -48,7 +48,7 @@ export type LockSettings = {
   bumps: boolean;
   /** The screen fades as the flame dies. */
   dim: boolean;
-  /** A tap on the flame over a Reel opens lokinAi. */
+  /** A tap on the flame over a Reel opens Flick. */
   ai: boolean;
   /** Funny GIFs saved on this phone for the covers. File paths, no `file://`. */
   gifs: string[];
@@ -114,18 +114,18 @@ export type ServiceConfig = {
   looks: Record<Mood, ServiceLook>;
 };
 
-/** lokin's flame in its four moods, as plain path data the service draws over the player. */
-export function serviceLooks(): Record<Mood, ServiceLook> {
+/** Betterish's flame in its four moods, as plain path data the service draws over the player. */
+export function serviceLooks(wear: Record<Mood, Look> = LOOKS): Record<Mood, ServiceLook> {
   const out = {} as Record<Mood, ServiceLook>;
-  for (const mood of Object.keys(LOOKS) as Mood[]) {
-    const l = LOOKS[mood];
+  for (const mood of Object.keys(wear) as Mood[]) {
+    const l = wear[mood];
     out[mood] = { k: l.k, disc: l.disc, shapes: [...l.shapes, ...l.zs].map((s) => ({ ...s })) };
   }
   return out;
 }
 
 /** The settings in the shape the service reads. Only the feeds that are switched on go in. */
-export function serviceConfig(s: LockSettings): ServiceConfig {
+export function serviceConfig(s: LockSettings, wear?: Record<Mood, Look>): ServiceConfig {
   const apps = FEEDS.filter((f) => s.feeds[f.key] !== false).map((f) => ({ pkg: f.pkg, name: f.name, ids: [...f.ids], shared: [...f.shared], ask: f.ask }));
   const mode: Mode = s.mode === 'medium' || s.mode === 'easy' ? s.mode : 'strict';
   return {
@@ -133,7 +133,7 @@ export function serviceConfig(s: LockSettings): ServiceConfig {
     counter: s.counter, shared: s.shared !== false, lookup: s.lookup !== false, bumps: s.bumps !== false, dim: s.dim !== false, ai: s.ai !== false,
     lines: Object.fromEntries(Object.entries(LINES).map(([k, v]) => [k, [...v]])),
     gifs: Array.isArray(s.gifs) ? s.gifs.filter((g) => typeof g === 'string' && g.startsWith('/')) : [],
-    apps, looks: serviceLooks(),
+    apps, looks: serviceLooks(wear),
   };
 }
 

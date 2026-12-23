@@ -99,7 +99,7 @@ export default function Medicine() {
             <Card>
               <T lh={24}>Purpose, label dose, gap between doses, daily maximum, food rule, warnings, stock and expiry.</T>
             </Card>
-            <Note>You copy the dose from the label or prescription. lokin never does the maths for you.</Note>
+            <Note>You copy the dose from the label or prescription. Betterish never does the maths for you.</Note>
           </View>
         )}
         initialNumToRender={12}

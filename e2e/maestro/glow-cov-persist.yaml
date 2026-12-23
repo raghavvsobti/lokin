@@ -1,6 +1,6 @@
 # GLOW-X-12
 # A fresh install uses all six features once, is force stopped and reopened, and everything is still there once.
-# Needs an Android 14 emulator and the lokin debug APK.
+# Needs an Android 14 emulator and the Betterish debug APK.
 appId: app.lokin
 ---
 - launchApp:
@@ -16,44 +16,44 @@ appId: app.lokin
 - tapOn: "Skip"
 - tapOn: "Continue"
 # Water
-- openLink: "lokin:///Water"
+- openLink: "betterish:///Water"
 - tapOn: "Add ¼ bottle"
 - assertVisible: "0.25 L.*|250 ml.*|¼ L.*"
 # Sips
-- openLink: "lokin:///Sips"
+- openLink: "betterish:///Sips"
 - tapOn: "Log Coffee"
 - assertVisible: ".*130 mg.*"
 # Medicine
-- openLink: "lokin:///MedAdd"
+- openLink: "betterish:///MedAdd"
 - tapOn: "Name on the label"
 - inputText: "Zinc"
 - tapOn: "Save"
 - assertVisible: "Zinc"
 # Salon
-- openLink: "lokin:///SalonAdd"
+- openLink: "betterish:///SalonAdd"
 - tapOn: "Fade"
 - tapOn: "Save"
 - assertVisible: "Fade.*"
 # Gym
-- openLink: "lokin:///GymDay?day=0"
+- openLink: "betterish:///GymDay?day=0"
 - tapOn: "Add exercises"
 - tapOn: "Add Bench press.*"
 - pressKey: back
 # Glow (Emergency card)
-- openLink: "lokin:///Emergency"
+- openLink: "betterish:///Emergency"
 - tapOn: "Blood group, add"
 - tapOn: "O+"
 - stopApp
 - launchApp
 # Everything is still there, once.
-- openLink: "lokin:///Water"
+- openLink: "betterish:///Water"
 - assertVisible: ".*0.25 L.*|.*250 ml.*|.*¼ L.*"
-- openLink: "lokin:///Sips"
+- openLink: "betterish:///Sips"
 - assertVisible: ".*130 mg.*"
-- openLink: "lokin:///Medicine"
+- openLink: "betterish:///Medicine"
 - assertVisible: "1 in your cabinet"
 - assertVisible: "Zinc"
-- openLink: "lokin:///Salon"
+- openLink: "betterish:///Salon"
 - assertVisible: ".*Fade.*"
-- openLink: "lokin:///Emergency"
+- openLink: "betterish:///Emergency"
 - assertVisible: "Blood group, O+"

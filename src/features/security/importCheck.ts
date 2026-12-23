@@ -32,7 +32,8 @@ export function checkImport(text: string, known: Readonly<Record<string, number>
   } catch {
     return { ok: false, reason: 'not-json' };
   }
-  if (!plain(root) || !plain(root.manifest) || !plain(root.data) || root.manifest.app !== 'lokin' || !plain(root.manifest.schema)) return { ok: false, reason: 'shape' };
+  // A file exported before the app was renamed says `lokin`. It still imports.
+  if (!plain(root) || !plain(root.manifest) || !plain(root.data) || (root.manifest.app !== 'betterish' && root.manifest.app !== 'lokin') || !plain(root.manifest.schema)) return { ok: false, reason: 'shape' };
   if (hasUnsafeKey(root)) return { ok: false, reason: 'unsafe-key' };
   const schema = root.manifest.schema as Record<string, unknown>;
   const data: Record<string, unknown> = Object.create(null) as Record<string, unknown>;

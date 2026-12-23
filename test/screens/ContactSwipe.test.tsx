@@ -67,7 +67,7 @@ describe('Add from contacts', () => {
   it('SQUAD-Swipe-13 no permission says why and offers settings; nothing is read', async () => {
     C.requestPermissionsAsync.mockResolvedValue({ granted: false, status: 'denied' });
     await renderScreen(<ContactSwipe />);
-    expect(await screen.findByText("lokin can't see your contacts.")).toBeTruthy();
+    expect(await screen.findByText("Betterish can't see your contacts.")).toBeTruthy();
     expect(C.getContactsAsync).not.toHaveBeenCalled();
   });
 

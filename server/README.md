@@ -1,4 +1,4 @@
-# lokin API
+# Betterish API
 
 Node 22, TypeScript, Express 5 and MongoDB (official driver). The contract is in `../docs/API.md`.
 

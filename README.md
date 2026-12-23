@@ -1,6 +1,6 @@
-# lokin
+# Betterish
 
-Your whole life. One app. Zero chaos.
+Your whole life, a little better. Ish.
 
 A personal life app for Android, built with Expo and React Native.
 

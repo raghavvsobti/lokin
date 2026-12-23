@@ -1,10 +1,10 @@
 # GROW-VisionBoard-25
-# Needs an emulator with two photos in the gallery and the lokin debug APK.
+# Needs an emulator with two photos in the gallery and the Betterish debug APK.
 appId: app.lokin
 ---
 - launchApp:
     clearState: true
-- openLink: "lokin:///VisionBoard"
+- openLink: "betterish:///VisionBoard"
 - tapOn: "Add pictures"
 - tapOn:
     index: 0
@@ -17,6 +17,6 @@ appId: app.lokin
 - assertVisible: "2 pictures.*"
 - stopApp
 - launchApp
-- openLink: "lokin:///VisionBoard"
+- openLink: "betterish:///VisionBoard"
 - assertVisible: "2 pictures.*"
 - assertNotVisible: "Photo missing"

@@ -54,7 +54,7 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
 31. **Save navigates away before scheduling.** `back('Manifest')` runs before permission and scheduling (`ManifestAdd.tsx:127-132`). Denied notifications show no message. The user thinks reminders exist. Fix: show "Reminders are off" banner and a button to Settings. P1.
 32. **Seeded items schedule on first view of Manifest.** The effect at `Manifest.tsx:33-39` schedules pings on screen open, with no permission request. A user who never opens the screen gets no pings. Fix: schedule on save and on launch reconcile. P1.
 33. **Permission on the wrong moment.** `askPermission` runs after Save (`ManifestAdd.tsx:129`). Fix: ask when the first time is added, explain why. P1.
-34. **Microphone denial dead-ends.** Alert says "Allow the microphone for lokin" with no button to settings (`ManifestAdd.tsx:79`). Fix: "Open settings" action. P1.
+34. **Microphone denial dead-ends.** Alert says "Allow the microphone for Betterish" with no button to settings (`ManifestAdd.tsx:79`). Fix: "Open settings" action. P1.
 35. **Recording is capped by nothing.** No max length, no storage check, no level meter, no preview before keeping, no re-record warning (`ManifestAdd.tsx:68-88`). A tap on "Record" over an existing recording replaces it with no undo. Fix: preview, max 10 min, replace confirm. P1.
 36. **Recording name is a date.** "my-voice-2026-12-10.m4a" is shown to the user (`ManifestAdd.tsx:73,150`). Two recordings on a day collide in name. Fix: show "Your voice, 1:12". P1.
 37. **File name and length in a 92 pt tile.** `${rec.name}, ${clock(rec.secs)}` can wrap to three lines in a tile of fixed height 92 (`ManifestAdd.tsx:148-156`). Fix: min height, wrap. P1.
@@ -335,7 +335,7 @@ type DayLit = { id: string, day: string, createdAt: string, updatedAt: string, d
   - If there is nothing pending it falls back to the last session (`:33`) and says "Finish this one and your flame lights up" for a day already lit.
   - Fixed top padding 96 and no scroll at large font scale.
   - Card text colours are fixed for dark only.
-  - The "now" text and "lokin" label are tiny 15 pt grey on dark (contrast 4.3 or less is possible).
+  - The "now" text and "Betterish" label are tiny 15 pt grey on dark (contrast 4.3 or less is possible).
 - Spec for real behaviour:
   1. Decide the role (open question 3). Default here: ManifestPing is a full-screen "now" card opened by the notification's full-screen intent on Android only when the user turns on "Wake the screen for manifest time" in Pings (default off). Otherwise the notification opens `ManifestSession` directly.
   2. The route reads `id` and `time` params, falls back to the next pending, and shows a closed state if none: "All done today" with a link to Manifest.
@@ -413,7 +413,7 @@ type ManifestPingData = { to: 'ManifestSession', kind: 'manifest', id: string, s
 type Recording = {
   id: string
   manifestationId: string | null
-  file: string              // relative to the lokin recordings dir, e.g. 'rec_k3j2.m4a'
+  file: string              // relative to the Betterish recordings dir, e.g. 'rec_k3j2.m4a'
   secs: number
   bytes: number
   source: 'recorded' | 'imported'
@@ -484,7 +484,7 @@ type Recording = {
   4. Recording: first tap requests the microphone. On denial: "Microphone is off. Turn it on in Settings" with an "Open settings" button. Record shows a level meter, elapsed time and a stop button. Maximum 10 minutes then stops with a note. After stop, a preview player (play, pause, replace). "Keep" is implicit on Save. Replacing an existing recording asks "Replace your recording?" and keeps the old one until Save.
   5. Import: "File" opens the document picker with `copyToCacheDirectory: true` only as a transit step. On pick, copy into the document directory `lokin/recordings/` (see Media section M-B), read its duration, reject files over 60 minutes or 100 MB with "That file is too long for a manifestation. Pick one under 60 minutes".
   6. Drafts: all new files stay in a temp area until Save. Cancel or Back with changes asks "Discard this manifestation?" with "Discard" and "Keep editing". Discard deletes temp files. Replacing the recording on edit deletes the old file only after Save succeeds.
-  7. Save order: validate, write files, write store, route back, then ask notification permission (first time only, with a pre-prompt "lokin pings you at these times"), then schedule via reconcile. If denied show the banner on Manifest. Failures to schedule do not block save.
+  7. Save order: validate, write files, write store, route back, then ask notification permission (first time only, with a pre-prompt "Betterish pings you at these times"), then schedule via reconcile. If denied show the banner on Manifest. Failures to schedule do not block save.
   8. Vision board link: tapping "Vision board" saves a draft in memory and opens VisionBoard with `for=draftId`. Pictures added there are staged and applied when the manifestation is saved. Count shows staged plus existing. The tile uses the first linked photo as a cover.
   9. Edit mode entry points: Manifest row overflow "Edit" and session screen "Edit". Edit keeps `since`, slot ids and marks. Removing a slot removes only today's pending mark for it, history stays. Changing the statement keeps the title if the user set one manually (add a `titleLocked`) and regenerates it otherwise.
   10. Title: editable "Short name" field, hidden under "More" (default derived). Name max 60.
@@ -564,14 +564,14 @@ type DraftManifestation = Omit<Manifestation, 'createdAt' | 'updatedAt' | 'delet
   3. Import pipeline (Media section M-C): copy to `lokin/pictures/`, downscale to 1600 px long edge (JPEG 0.82), make a 480 px thumb, record `width`, `height`, `bytes`. A failed picture is skipped with a summary toast "2 of 5 could not be added".
   4. Areas: Body, Travel, Home, Work, Love (add Love). The draft card keeps "What is this dream?" and area pills. Title is optional with the existing default "My dream".
   5. Tap a tile opens a detail sheet: title edit, area change, linked manifestations (multi-select), "Remove". Long press stays as a shortcut but is not the only path (hint also says "Double tap to open").
-  6. Remove: confirm on all platforms "Remove this picture? The photo file will be deleted from lokin", then a 10 s undo toast. The file is deleted after the toast expires.
+  6. Remove: confirm on all platforms "Remove this picture? The photo file will be deleted from Betterish", then a 10 s undo toast. The file is deleted after the toast expires.
   7. Layout is masonry by stored aspect ratio, thumb in the grid and the full file in detail and slideshow. Tiles do not change height when the list changes.
   8. Missing file: tile shows a neutral icon, the title and the label "Photo missing". Detail offers "Remove". Never a blank tile.
   9. Header sub: "N pictures. Look at it every morning" with plural: "1 picture", "No pictures". It shows the filtered count only when filtered ("3 of 12 pictures").
   10. Slideshow: auto advance 4 s, hold to pause, swipe left or right, tap closes. It keeps the screen awake (`expo-keep-awake`), honours reduce motion by not fading, shows a counter "3 of 12" and announces each title through a live region once per slide. Dark mode colours.
   11. Wallpaper: rename the button to "Share picture" (opens the system share sheet via `expo-sharing`, P3) until a real wallpaper module exists. In P1 remove the button. P3 option: Android WallpaperManager through an Expo module, set lock screen and home. Requires `SET_WALLPAPER` permission. Open question 5.
   12. Linking: a picture can belong to zero or more manifestations. Removing a manifestation unlinks, never deletes pictures.
-  13. Storage: show "12 pictures, 18 MB" in the screen's footer. Over 200 pictures or 300 MB shows a notice "Your board is big. Remove some to keep lokin quick".
+  13. Storage: show "12 pictures, 18 MB" in the screen's footer. Over 200 pictures or 300 MB shows a notice "Your board is big. Remove some to keep Betterish quick".
   14. Accessibility: tiles are buttons labelled "Title, Travel, picture 3 of 12" with actions Open, Remove. Filter pills are a tab list. Slideshow close is a labelled button of 44 pt (today the whole surface is the button).
   15. Edge cases: HEIC and PNG with alpha (convert to JPEG), 100 MP photo (guard with decode failure), EXIF rotation (bake in), animated GIF (first frame), a title of 100 characters wraps in the sheet and truncates never on the tile (the chip grows), low storage, app killed during import (temp swept), picking the same photo twice (allowed, separate files), dark mode chip colours.
   16. Offline: local. P2 sync does not carry files, only metadata (SCOPE.md:60).
@@ -656,7 +656,7 @@ type Picture = {
   2. Goal: `goalMin` default 10, range 5 to 60, step 5, edited in a sheet with a stepper and a slider. Change applies from tomorrow (store `goalHistory` with `from` day) so past lit days stay lit. The same threshold is used for the streak, the hero line, MeditateAdd's row and MeditatePlay's line.
   3. Today's progress: under the streak "4 of 10 min today". It appears after the first listened second.
   4. Week strip: starts on the locale's first weekday, localised short names (Intl), today highlighted. Each day announces minutes: "Mon 7, 12 minutes, lit".
-  5. Session rows: title, then `${minutes}. ${kindLabel}` (no file name). Row tap plays. A "..." button (44 pt) offers Edit, Delete. Delete confirms "Delete this session? The audio file lokin copied will be deleted. Your original stays where it is." Then 10 s undo and the file is freed after expiry.
+  5. Session rows: title, then `${minutes}. ${kindLabel}` (no file name). Row tap plays. A "..." button (44 pt) offers Edit, Delete. Delete confirms "Delete this session? The audio file Betterish copied will be deleted. Your original stays where it is." Then 10 s undo and the file is freed after expiry.
   6. Reminder: "Reminder" row opens a time picker. A daily notification "Time to breathe" with the session kind, opens `MeditatePlay` for the last played session (or Meditate if none). Row shows "Off" when disabled and "Daily, 6:30 am" when on. Skip if today's goal is already met (cancel today's, re-arm tomorrow, like Manifest). Ping kind `zen` is added in P4 (today it must reuse `streak`, flagged in Cross-feature).
   7. Stats exposed: `zenStreak`, `zenBest`, `zenMinutesToday`, `zenSessionCount`. Brain row reads `zenStreak`: "N days" or "Not started".
   8. Reading the log: day totals come from `ZenLog` records per day. A 12 month grid (P4) could follow.
@@ -827,14 +827,14 @@ type ZenSession = {
   - `Note` function shadows the `Note` UI export name (`:16`), harmless but confusing.
   - Header save label "Save" has no disabled state.
 - Spec for real behaviour:
-  1. Pick: document picker with `audio/*`. On pick, copy into `lokin/zen/` with a generated name, keep `origin` (the display name) and `bytes`. Reject files under 10 s with "That file is too short" and over 3 hours or 500 MB with "That file is too big for lokin". Unreadable: "Cannot play this file. Try an mp3, m4a or wav". Show a spinner "Reading length" for up to 8 s, then an error with Retry. Save is disabled until length is known.
+  1. Pick: document picker with `audio/*`. On pick, copy into `lokin/zen/` with a generated name, keep `origin` (the display name) and `bytes`. Reject files under 10 s with "That file is too short" and over 3 hours or 500 MB with "That file is too big for Betterish". Unreadable: "Cannot play this file. Try an mp3, m4a or wav". Show a spinner "Reading length" for up to 8 s, then an error with Retry. Save is disabled until length is known.
   2. Name: default from the file name (existing logic), editable, max 60, required. A duplicate name shows a soft warning, not a block.
   3. Type pills: Morning, Sleep, Breathing, Focus. Type drives the reminder text and the optional sleep timer default (Sleep 30 min).
   4. Rows: "Counts for streak after" shows the live goal (for example "10 min") and opens the goal sheet from Meditate. "Fade in and out" is a switch with role. "Remind me" is the single zen reminder (a global setting), tapping it opens the time picker and says "Daily, 6:30 am" or "Off".
   5. Edit mode: changing the file replaces it. The old file is deleted after Save succeeds. If the file is missing, the card shows "File missing. Pick it again".
   6. Cancel with changes asks "Discard this session?". Discard deletes a freshly copied temp file.
-  7. Privacy copy stays but is exact: "The audio is copied into lokin and stays on this phone. It is never uploaded. Back it up with Export" (the last sentence once Export exists in P3).
-  8. Storage: show "lokin audio: 84 MB" under the list in Meditate (P4 settings storage page).
+  7. Privacy copy stays but is exact: "The audio is copied into Betterish and stays on this phone. It is never uploaded. Back it up with Export" (the last sentence once Export exists in P3).
+  8. Storage: show "Betterish audio: 84 MB" under the list in Meditate (P4 settings storage page).
   9. Accessibility: the pick card is a button "Pick audio file". Meta is read as one string. Pills have selected state. Error text is announced. Targets 44 pt.
   10. Edge cases: files named with emoji or 200 characters (name truncation never on display, wrap), files from cloud providers that need download (document picker returns a URI that may fail, show a retry), a file picked twice, low storage (check free space against file size plus 50 MB), a file protected by DRM, permission model on Android 13 (document picker needs none), app killed during copy (temp swept on launch).
   11. Offline: local.
@@ -863,7 +863,7 @@ type ZenDraft = {
 | GROW-MeditateAdd-03 | P1 | unit | File name "morning-calm.mp3" | `nameFromFile` | "Morning calm" |
 | GROW-MeditateAdd-04 | P1 | unit | Picked file | Import | Copy exists in `lokin/zen/`, path is relative, origin and bytes stored |
 | GROW-MeditateAdd-05 | P1 | unit | 5 s file | Import | Rejected "That file is too short" |
-| GROW-MeditateAdd-06 | P1 | unit | 4 hour file | Import | Rejected "That file is too big for lokin" |
+| GROW-MeditateAdd-06 | P1 | unit | 4 hour file | Import | Rejected "That file is too big for Betterish" |
 | GROW-MeditateAdd-07 | P1 | component | Length cannot be read | Wait 8 s | Error with Retry. Save is refused with a red line |
 | GROW-MeditateAdd-08 | P1 | component | Unplayable file | Pick | "Cannot play this file. Try an mp3, m4a or wav" |
 | GROW-MeditateAdd-09 | P1 | component | Goal is 20 min | Open | Streak row reads "20 min" and opens the goal sheet |
@@ -900,7 +900,7 @@ Requirements.
 7. Write order is file first, record second. A crash between them leaves an orphan the sweep removes. Never the other way, which leaves a dangling record.
 8. Size guards: recording max 10 min (about 10 MB at HIGH_QUALITY), imported manifestation audio max 60 min or 100 MB, zen max 3 hours or 500 MB, picture 1600 px long edge. Free-space check before any write (`Paths.availableDiskSpace` or equivalent) with a 50 MB margin.
 9. Web: the same API writes to IndexedDB blobs and returns `blob:` URLs, so Playwright can run the flows. The store still keeps relative names.
-10. Privacy: files never leave the phone (SCOPE.md:60). P3 export bundles them with `expo-sharing`. P4 backup and restore includes `lokin/` as a zip.
+10. Privacy: files never leave the phone (SCOPE.md:60). P3 export bundles them with `expo-sharing`. P4 backup and restore includes `betterish/` as a zip.
 11. Dark corner: Android Auto Backup may restore records without files. On launch, mark records with missing files `fileMissing` in memory and show the "missing" states.
 
 Acceptance tests.
@@ -1039,7 +1039,7 @@ Each task is under a day.
 7. Sleep timer, loop and seek bar in Zen. Tests: MeditatePlay-24, MeditatePlay-25.
 8. Flash card from topic. Test: Grow-21.
 9. Perf pass on the vision board. Test: VisionBoard-29.
-10. Backup and restore includes `lokin/`. Test: Media-12.
+10. Backup and restore includes `betterish/`. Test: Media-12.
 11. Error boundary and toasts shared helper. Test: Grow-15 and Manifest-07 reuse it.
 12. Manifest ping snooze action. Test: ManifestPing-10.
 13. Typed link for CameTrue.

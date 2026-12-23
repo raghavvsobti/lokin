@@ -1,5 +1,5 @@
 # GLOW-Water-27 GLOW-GymDay-03 GLOW-SalonVisit-10
-# Needs an Android 14 emulator with notifications allowed, a photo in the gallery, and the lokin debug APK.
+# Needs an Android 14 emulator with notifications allowed, a photo in the gallery, and the Betterish debug APK.
 appId: app.lokin
 ---
 - launchApp:
@@ -17,7 +17,7 @@ appId: app.lokin
 - tapOn: "Continue"
 
 # GLOW-Water-27: with reminders on, tapping the Water notification opens Water.
-- openLink: "lokin:///Water"
+- openLink: "betterish:///Water"
 - tapOn: "Remind me"
 - assertVisible: "Water"
 - stopApp
@@ -30,22 +30,22 @@ appId: app.lokin
 - assertVisible: "Today's drinks"
 
 # GLOW-GymDay-03: an active session and its ticked sets come back after a kill and reopen.
-- openLink: "lokin:///GymPlanEdit"
+- openLink: "betterish:///GymPlanEdit"
 - tapOn: "Save"
-- openLink: "lokin:///GymDay?day=0"
+- openLink: "betterish:///GymDay?day=0"
 - tapOn: "Bench press, set 1 of 3.*"
 - tapOn: "Bench press, set 2 of 3.*"
 - assertVisible: "2 of .* sets done"
 - stopApp
 - launchApp
-- openLink: "lokin:///GymDay?day=0"
+- openLink: "betterish:///GymDay?day=0"
 - assertVisible: "2 of .* sets done"
 - assertVisible: "Bench press, set 1 of 3.*, done"
 - assertVisible: "Bench press, set 2 of 3.*, done"
 - assertVisible: "Bench press, set 3 of 3.*, not done"
 
 # GLOW-SalonVisit-10: a photo added to a visit still shows after a kill and reopen.
-- openLink: "lokin:///SalonAdd"
+- openLink: "betterish:///SalonAdd"
 - tapOn: "Fade"
 - tapOn: "Before photo, add"
 - tapOn: "Photo.*"
@@ -53,7 +53,7 @@ appId: app.lokin
 - assertVisible: "Before photo"
 - stopApp
 - launchApp
-- openLink: "lokin:///Salon"
+- openLink: "betterish:///Salon"
 - tapOn: ".*Fade.*"
 - assertVisible: "Before photo"
 - assertNotVisible: "Before photo, add"

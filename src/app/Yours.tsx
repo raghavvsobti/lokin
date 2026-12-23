@@ -19,7 +19,7 @@ export default function Yours() {
   const setQuiet = useSparkStore((s) => s.setQuiet);
 
   return (
-    <Screen gap={16} header={<Header title="Your lokin" sub="Switch off what you do not use." back={{ label: 'Settings', to: 'Settings' }} />}>
+    <Screen gap={16} header={<Header title="Your Betterish" sub="Switch off what you do not use." back={{ label: 'Settings', to: 'Settings' }} />}>
       <Note>Switched-off places hide from the tabs, More, search and tips. Your data stays. Switch them back on any time.</Note>
       <Toggles rows={[{ title: 'Daily tip', sub: 'One place you have not tried, on Today.', on: tips, onChange: setTips }, { title: 'Quiet mode', sub: 'Hides the Spark badge, pops, level ups and shop prompts. Spark still adds up.', on: quiet, onChange: setQuiet }]} />
       {SHOWN.map((a) => {

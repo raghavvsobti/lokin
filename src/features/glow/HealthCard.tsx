@@ -29,7 +29,7 @@ export function HealthCard() {
         useGlow.getState().setHealth(true);
         await syncHealthNow(true);
         toast('Connected. Steps and sleep fill in on their own.');
-      } else if (r === 'denied') toast('Allow Steps and Sleep for lokin in Health Connect.');
+      } else if (r === 'denied') toast('Allow Steps and Sleep for Betterish in Health Connect.');
       else {
         toast(r === 'update' ? 'Update Health Connect first.' : 'Get Health Connect from the Play Store first.');
         Promise.resolve().then(() => Linking.openURL(PLAY)).catch(() => undefined);

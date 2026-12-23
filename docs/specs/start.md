@@ -81,7 +81,7 @@ Each item: what the user sees, why it is a problem, the fix, the phase.
 ### Login (`src/app/Login.tsx`)
 - Purpose: first screen of a signed-out app. Start an account or unlock the existing one.
 - Works today:
-  - Artboard copy matches: "lokin", "Your whole life. One app. Less chaos than your notes app.", "Continue with Google", "Unlock with fingerprint" (`Login.tsx:57-74`).
+  - Artboard copy matches: "Betterish", "Your whole life, a little better. Ish.", "Continue with Google", "Unlock with fingerprint" (`Login.tsx:57-74`).
   - Name is required before the account is made (`Login.tsx:34`). Keyboard avoids buttons (`Login.tsx:52`). Logo has an a11y label (`Login.tsx:54`).
   - Biometric prompt is skipped safely on web and when hardware or enrollment is missing (`Login.tsx:41-43`).
   - Redirects signed-out users here from any screen outside `OPEN` (`gate.tsx:11, 30`).
@@ -152,7 +152,7 @@ type Account = {
   - Defaults `notifications`, `exactAlarms`, `battery` true (`auth/store.ts:17`) regardless of OS state. Switch state is never reconciled with the OS after the first set (`Setup.tsx:11-19`).
   - Continue always routes to Passphrase and back link is always Login (`Setup.tsx:26, 30`), including when opened from Settings.
   - Denied permissions leave the switch OFF with no explanation and no path to system settings (`Setup.tsx:18`).
-  - "lokin works without the last three." (`Setup.tsx:33`) is fine for contacts, location, usage, but exact alarms and notifications are what the app needs, and the copy says nothing about that.
+  - "Betterish works without the last three." (`Setup.tsx:33`) is fine for contacts, location, usage, but exact alarms and notifications are what the app needs, and the copy says nothing about that.
   - Location in the manifest is foreground only. The map promise of background sharing needs a second permission and is not requested.
   - Permission state lives in `useAuth.perms` and is persisted, so it drifts from the OS.
 - Spec for real behaviour:
@@ -348,10 +348,10 @@ Starters are static data, so no sync fields. Created habits carry their own `id`
   4. Quiet hours row: trail "10 pm to 6 am" from `settings.quietFromMin` and `quietToMin`. Opens the new QuietHours sheet with two real time pickers (`@react-native-community/datetimepicker`), a switch "Medicine and wishes still ring" and an Off state. Wraps midnight. Same minute for both means off.
   5. App lock: toggling ON checks enrolled level (`getEnrolledLevelAsync`), prompts once, sets `appLock`. The Gate must not prompt again on that change. Not enrolled: "Set up a fingerprint or PIN in your phone settings first." Toggling OFF prompts once. Web: row hidden.
   6. Sync (P1): sub "Not syncing yet", trail "Off". Tapping explains "Sync arrives with accounts. Your data is on this phone only." P2: states Synced HH:MM, Syncing, Offline, Failed with Retry and last error. Time is `lastSyncAt` written by the sync engine only.
-  7. Export and restore (D28). P1: the row opens a sheet with one action "Export everything" that writes `registry.snapshotAll()` as `lokin-export-YYYY-MM-DD.json` and opens the share sheet (`expo-sharing`). Media files are not in the P1 file, and the sheet says so: "Photos and recordings are not in this file yet." Trail reads "Never" or "Last export 3 days ago" from `exportState.lastAt`. P4 adds media, restore with `expo-document-picker`, a version check and a dry run summary "Found 214 records. Replace what is on this phone?".
+  7. Export and restore (D28). P1: the row opens a sheet with one action "Export everything" that writes `registry.snapshotAll()` as `betterish-export-YYYY-MM-DD.json` and opens the share sheet (`expo-sharing`). Media files are not in the P1 file, and the sheet says so: "Photos and recordings are not in this file yet." Trail reads "Never" or "Last export 3 days ago" from `exportState.lastAt`. P4 adds media, restore with `expo-document-picker`, a version check and a dry run summary "Found 214 records. Replace what is on this phone?".
   8. Sample data row: P1 shows "Sample data" with a switch bound to `settings.demo`. ON is allowed only if all stores are empty, else the row sub reads "Clear your data first." and the switch is disabled. OFF opens a confirm: "Remove sample data? This clears every screen. Your own data is untouched." This is only offered when `demo` is true. On confirm calls `applyDemo(false)` which wipes (see Demo switch).
-  9. Sign out: confirm sheet "Sign out of lokin? Your data stays on this phone." Buttons "Sign out", "Cancel". On confirm sets `signedIn: false`, locks, keeps stores, routes to Login in `signedOut` mode. Notifications stay scheduled. P2 also stops sync and clears tokens.
-  10. Delete: opens a sheet "Delete everything" listing what goes (habits, notes, vault, photos kept by lokin, scheduled pings, phrase), asks to type "delete" (trimmed, any case), with a Cancel. On confirm run `eraseThisPhone()` (`src/lib/erase.ts`, P1-FOUNDATIONS F1): reset every registered store to `empty()`, remove all `lokin.` AsyncStorage keys, `Notifications.cancelAllScheduledNotificationsAsync()`, delete app-owned files in `documentDirectory/lokin`, delete SecureStore keys, reset settings to defaults with `signedIn: false`, then route to Login. P2 also calls `DELETE /account` and shows "Your cloud copy is gone" or an error with Retry. If the cloud call fails local wipe still runs and the error is shown.
+  9. Sign out: confirm sheet "Sign out of Betterish? Your data stays on this phone." Buttons "Sign out", "Cancel". On confirm sets `signedIn: false`, locks, keeps stores, routes to Login in `signedOut` mode. Notifications stay scheduled. P2 also stops sync and clears tokens.
+  10. Delete: opens a sheet "Delete everything" listing what goes (habits, notes, vault, photos kept by Betterish, scheduled pings, phrase), asks to type "delete" (trimmed, any case), with a Cancel. On confirm run `eraseThisPhone()` (`src/lib/erase.ts`, P1-FOUNDATIONS F1): reset every registered store to `empty()`, remove all `lokin.` AsyncStorage keys, `Notifications.cancelAllScheduledNotificationsAsync()`, delete app-owned files in `documentDirectory/betterish`, delete SecureStore keys, reset settings to defaults with `signedIn: false`, then route to Login. P2 also calls `DELETE /account` and shows "Your cloud copy is gone" or an error with Retry. If the cloud call fails local wipe still runs and the error is shown.
   11. Language row removed until localisation. Time format row: "Match phone", "12 hour", "24 hour". Used by every time formatter.
   12. Appearance row is inline Pills as today. Tapping a pill applies at once. Persist across restart.
   13. Home screen widget row opens Widget (P1 preview, P3 shows install steps).
@@ -414,7 +414,7 @@ type SettingsRecord = {
 | START-Settings-21 | P2 | component | Sync fails | Render | "Failed" with Retry and last error time |
 | START-Settings-22 | P2 | e2e (Maestro) | Signed in with cloud data | Delete everything | Cloud delete called and local wipe done, Login shows |
 | START-Settings-23 | P1 | component | Export sheet | Tap "Export everything" | Share sheet called with a JSON file holding `manifest.schema` and one key per registered store, and the trail reads "Last export just now" |
-| START-Settings-24 | P4 | component | Restore file with newer version | Pick | "This backup is from a newer lokin. Update the app first." |
+| START-Settings-24 | P4 | component | Restore file with newer version | Pick | "This backup is from a newer Betterish. Update the app first." |
 | START-Settings-25 | P1 | component | Screen reader | Focus App lock | Label "App lock, on" and state announced |
 
 ### Pings (`src/app/Pings.tsx`)
@@ -709,7 +709,7 @@ type WidgetSnapshot = {
   - Recents screenshot shows content because the overlay is added only after the background event.
   - Gate depends on `useSegments()` and `router.replace` in an effect, with no guard against redirect loops.
   - Notification tap only through the live listener (Absurd 15, 16). Does not mark inbox read. Not gated on sign in or lock. No error boundary at the root, so a thrown render shows a red screen in dev and a crash in release.
-  - No `Linking` deep link handling for `lokin://` beyond the default router.
+  - No `Linking` deep link handling for `betterish://` beyond the default router.
   - `shouldSetBadge: true` is set (`notify.ts:16`) but the badge is never cleared or computed.
 - Spec for real behaviour:
   1. Boot sequence: fonts and settings and the stores needed for the first route are hydrated before the splash hides. A `useBoot()` hook waits for `settings` and for the stores of the destination route (a registry of `hydrated()` per store, with a 2 s cap, after which it renders anyway and logs).
@@ -719,13 +719,13 @@ type WidgetSnapshot = {
      - `signedIn && onboarded` and route in `[Login, Onboard]` returns `/`.
   3. Nothing from `children` renders until `decideRoute` has run once, so no flash.
   4. Lock: `locked` is initialised from `settings.appLock && signedIn` after hydration, so the overlay covers the first frame. A `lockAfterSec` setting (Immediately, 1 min, 5 min, default Immediately) uses the time spent in background. The overlay also covers the app in the recents switcher: set it on `inactive` too, ignoring the 600 ms window while the OS biometric sheet is open (a `busy` ref already exists and is reused).
-  5. Unlock uses `authenticateAsync({ promptMessage: 'Unlock lokin', disableDeviceFallback: false })`. If `getEnrolledLevelAsync()` is `NONE`, the Gate shows "Set up a screen lock in your phone settings to use app lock." with Open settings and a "Turn off app lock" button that requires the user to confirm. It never opens silently.
+  5. Unlock uses `authenticateAsync({ promptMessage: 'Unlock Betterish', disableDeviceFallback: false })`. If `getEnrolledLevelAsync()` is `NONE`, the Gate shows "Set up a screen lock in your phone settings to use app lock." with Open settings and a "Turn off app lock" button that requires the user to confirm. It never opens silently.
   6. After 5 failed attempts the system locks out. The overlay shows the system message.
   7. Notification routing in `src/lib/notify/open.ts` (P1-FOUNDATIONS F6): `openFromNotification(data)` validates `to` against `ROUTES` from `routes.ts`, passes `params`, marks the Inbox item read, and if the user is signed out or locked stores the intent in a `pendingOpen` ref which runs after unlock. Cold start: on mount call `Notifications.getLastNotificationResponse()` once and handle it, guarded by response id to avoid repeats.
   8. Unknown `to` goes to Inbox. A target that needs an id and has none goes to the list screen, not "lowest item".
   9. Root error boundary (`ErrorBoundary` export in `_layout.tsx`) shows "Something broke. Your data is safe." with Retry and "Copy details". P4 adds crash reporting opt-in.
   10. Badge: set from `inbox.unread` on every inbox change and cleared at 0 (`Notifications.setBadgeCountAsync`).
-  11. Deep links: `lokin://Water`, `lokin://Person?id=` accepted only for the route table and only when unlocked.
+  11. Deep links: `betterish://Water`, `betterish://Person?id=` accepted only for the route table and only when unlocked.
   12. Accessibility: lock overlay title is a header, Unlock is 54 pt and gets focus on show. Status bar adapts to theme (already).
   13. Time zone and clock: Gate re-evaluates day-based UI on resume with `AppState` and a midnight timer in the shared `useDayKey()` hook (`src/lib/time.ts`, F3), replacing per-screen `todayKey()` snapshots.
   14. Web: no lock, no notifications, no splash wait for fonts beyond the check. Playwright runs on web export.
@@ -883,7 +883,7 @@ type StoreEntry = {
   4. Habits: chips Wake up, Pooja, Gym, Read, Water, plus "Add your own" with a text field. Pick 1 to 3, default none selected. Pick 0 allowed ("Skip" goes to First). Copy: "Pick up to 3. More next week. No burnout era." Over 3 disables other chips with "Three is plenty for now."
   5. Water: goal stepper 1.5 to 4 L in 0.25 L steps, default 2.5 L (`SCOPE` says goal in litres). Copy "Your daily goal. Change it any time." Saves `water.goal`. Bottle or glass size is set later on Water.
   6. Birthdays: P1 buttons "Add a birthday" (PersonAdd, returns here) and "Skip". P3 adds "Import from contacts" which requests `READ_CONTACTS`, lets the user tick people with a birthday and imports name, birthday and phone. Denied shows "No problem. Add them by hand later."
-  7. Lock: "Lock lokin with your fingerprint?" Turn on prompts once. If not enrolled, the row explains and skips. Default off.
+  7. Lock: "Lock Betterish with your fingerprint?" Turn on prompts once. If not enrolled, the row explains and skips. Default off.
   8. Finish: one `finishOnboarding()` transaction: create the picked habits with `since = today`, schedule the wake alarm and the streak saver through the shared scheduler (only when notifications are granted), set `water.goal`, set `onboarded true`, `onboarding.step null`, route to `/`. Idempotent: running twice creates no duplicates.
   9. Result: Today lists the chosen habits with zero streaks. No celebrate. If none chosen, First content shows.
   10. Resume: the Gate sends a signed-in, not onboarded user to the saved step. Killing the app mid-way keeps answers in `settings.onboarding = { step, answers }`.
@@ -1167,7 +1167,7 @@ Settings, Make it yours, Theme. Five themes: Bodega (default), Matcha, Blueprint
 
 ## Lock screen (11 Dec 2026)
 
-App lock now covers the app with a full lock screen: tomato sunrise, the lokin mark floating, a greeting with your first name, and a big fingerprint button with a breathing ring. With a fingerprint or face set up, the lock always asks for it first, with no PIN pad in the way; "Use phone PIN instead" sits under it. Cancel, leave and come back, and the fingerprint prompt opens again. A phone with only a PIN gets one "Unlock with phone PIN" button. The in-app logo is the new icon.
+App lock now covers the app with a full lock screen: tomato sunrise, the Betterish mark floating, a greeting with your first name, and a big fingerprint button with a breathing ring. With a fingerprint or face set up, the lock always asks for it first, with no PIN pad in the way; "Use phone PIN instead" sits under it. Cancel, leave and come back, and the fingerprint prompt opens again. A phone with only a PIN gets one "Unlock with phone PIN" button. The in-app logo is the new icon.
 
 | ID | Phase | Kind | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
@@ -1180,12 +1180,12 @@ The tour now has eight pages and covers every tab and tool, each row opening its
 
 ## Every page, round A (12 Dec 2026)
 
-Pings groups its switches under Your day, People and Housekeeping; Settings puts Make it yours right after Nudges and moves the tour, widget and version into About lokin; a long task or reminder title wraps instead of clipping at one line; the first-run Login mark is the app icon tile.
+Pings groups its switches under Your day, People and Housekeeping; Settings puts Make it yours right after Nudges and moves the tour, widget and version into About Betterish; a long task or reminder title wraps instead of clipping at one line; the first-run Login mark is the app icon tile.
 
 | ID | Phase | Kind | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
 | SHELL-Pings-20 | P1 | component | Pings opens | Render | Headings Your day, People and Housekeeping, every switch under one of them |
-| SHELL-Settings-20 | P1 | component | Settings opens | Render | Sections run Nudges, Make it yours, Your stuff, About lokin, Exit doors |
+| SHELL-Settings-20 | P1 | component | Settings opens | Render | Sections run Nudges, Make it yours, Your stuff, About Betterish, Exit doors |
 | SHELL-NameBox-01 | P1 | component | A long title | Render the name card | The input is multiline with no line cap and no fixed height |
 
 ## Special features (14 Dec 2026)

@@ -129,7 +129,7 @@ function Page({ day, confirm, setConfirm }: { day: Day; confirm: boolean; setCon
           </View>
           {photoOff ? (
             <View style={{ marginTop: 10, gap: 8 }}>
-              <Note>Photos are off for lokin</Note>
+              <Note>Photos are off for Betterish</Note>
               <Btn label="Open settings" kind="s" onPress={() => Linking.openSettings().catch(() => toast('No connection, or no app to open this.'))} />
             </View>
           ) : null}

@@ -24,7 +24,7 @@ Conventions: `Ms` is epoch milliseconds, `Day` is a local `YYYY-MM-DD` string, `
 | F12 | `test/setup.ts`, `test/clock.ts`, `test/factories.ts`, `jest.config.js`, `e2e/web/fixtures.ts` | the two mocks file and the `signedIn: true` fixture |
 | F13 | `eslint.config.js`, `scripts/no-fixed-numbers.mjs`, `scripts/spec-coverage.mjs`, `.github/workflows/ci.yml` | none |
 
-Install with `npx expo install`: `@react-native-community/datetimepicker`, `expo-localization`, `expo-file-system`, `expo-image-manipulator`, `expo-sharing`, `expo-screen-capture`, `expo-background-task`, `expo-task-manager`. Dev: `fast-check`. Read each package's SDK 58 docs before use (AGENTS.md). If an API named here differs in SDK 58, keep the exported lokin signature and adapt the inside.
+Install with `npx expo install`: `@react-native-community/datetimepicker`, `expo-localization`, `expo-file-system`, `expo-image-manipulator`, `expo-sharing`, `expo-screen-capture`, `expo-background-task`, `expo-task-manager`. Dev: `fast-check`. Read each package's SDK 58 docs before use (AGENTS.md). If an API named here differs in SDK 58, keep the exported Betterish signature and adapt the inside.
 
 Layering rules. `src/lib` imports nothing from `src/features` or `src/app`. `src/ui` imports `src/lib` and `src/theme` only. A feature imports `src/lib`, `src/ui` and its own folder. A feature reads another feature's numbers only through `useStat` or `stat`, and writes to another feature only through that feature's exported `actions.ts`.
 
@@ -106,7 +106,7 @@ Behaviour:
 2. A missing key hydrates to `empty()`.
 3. Merge is `deepMergeDefaults(saved, empty())`: plain objects merge key by key, arrays and primitives come from `saved`. A new key in `empty()` appears for old users.
 4. Migration: before the first step runs, the raw value is copied to `lokin.<name>.bak`. Steps run in order from the saved version to `spec.version`. A thrown step leaves the store read-only on the pre-migration data (writes are dropped), marks health `readonly`, logs `MIGRATE_FAIL` with the store name and version only, and the root shows "Something went wrong with your data. Nothing was deleted." with "Try again".
-5. A saved version above `spec.version` loads read-only with health `readonly` and the message "This data came from a newer lokin. Update the app."
+5. A saved version above `spec.version` loads read-only with health `readonly` and the message "This data came from a newer Betterish. Update the app."
 6. Corrupt JSON: the raw string moves to `lokin.<name>.corrupt.<ms>`, the store starts from `empty()`, health is `recovered`, and Settings shows "A saved section could not be read. A copy is kept."
 7. Only data keys persist. Functions never persist. `local` keys persist but are skipped by `snapshot` and `restore`.
 8. In dev, `persisted` throws if `spec.version` differs from `store-versions.json[name]` or if `name` registers twice.
@@ -701,7 +701,7 @@ export function toTriggers(reqs: readonly PingRequest[], ctx: { at: Ms, tz: stri
 7. **Quiet hours** (D13). With `quietOn`, an occurrence inside `[quietFromMin, quietToMin)` rings only when `quiet` is `bypass`. The rest fold into one summary per quiet window, key `digest:quiet:<Day>`, at quiet end, channel `digest`, title "{n} things while you were away.", body the first five titles joined by ", ".
 8. **Identity and diff.** OS identifier is `lokin:<key>` (date chain occurrences add `@<Day>`). The ledger (persisted store `notifyLedger`, `sync: 'local'`) maps identifier to `{ fingerprint, nextFireAt, scheduledAt }`. Fingerprint is a hash of trigger, title, body, channel and data. Same fingerprint: keep. Changed: cancel and add. Missing from the plan: cancel. In the ledger but not in `getAllScheduledNotificationsAsync()`: add again and count a repair.
 9. **Budget** (D16). Sort occurrences by priority then time. Keep 450. The rest go to `dropped`.
-10. **Permission.** Not granted: schedule nothing, keep the plan, `problems: ['permission']`. Exact alarm denied: schedule inexact, `problems: ['exact-denied']`. The exact state is read on every reconcile. If SDK 58 has no getter, a local Expo module `modules/lokin-alarm` exposes `canScheduleExactAlarms()`.
+10. **Permission.** Not granted: schedule nothing, keep the plan, `problems: ['permission']`. Exact alarm denied: schedule inexact, `problems: ['exact-denied']`. The exact state is read on every reconcile. If SDK 58 has no getter, a local Expo module `modules/betterish-alarm` exposes `canScheduleExactAlarms()`.
 11. **Content.** `data` is `{ key, kind, to, params, fireAt }`. Medicine and wish set Android `visibility: private` and a public version from `publicTitle` unless `pings.showOnLock`.
 12. **Foreground handler.** Shows a banner with sound for `medicine`, `wish`, `alarm`, `task`, `manifest`. Others are silent in the foreground but still land in the Inbox. While any `muteForeground` reason is on, banners show without sound except `medicine`, `wish` and `alarm`.
 13. **Taps** (`open.ts`). `openFromNotification(data)` validates `to` against `ROUTES` (`src/lib/routes.ts`), keeps only string params, marks the Inbox item read, and calls `go(to, params)`. While locked or signed out it stores one pending open that the Gate runs after unlock, or drops when the user is not signed in. Unknown `to` opens Inbox. A screen that needs an `id` it does not get opens its list screen and toasts "That's gone."
@@ -951,7 +951,7 @@ Behaviour: `EmptyState` centres one icon, one title line, an optional body line 
 3. `jest.config.js` adds four projects for the date suites with `TZ` set to `Asia/Kolkata`, `America/Los_Angeles`, `Pacific/Auckland` and `UTC`. Files that match `**/time*.test.ts`, `**/notify/**` and `**/selectors.test.ts` run in all four.
 4. `test/factories.ts` exports `make<Record>(overrides)` for every record type, built on `create()`. Fixtures never use artboard names.
 5. `e2e/web/fixtures.ts`: `seed(page, stores)` writes `{ state, version }` with `version` from `src/lib/store-versions.json`. The `app` fixture writes `settings: { mode: 'local', onboarded: true, appLock: false, name: 'Test' }`.
-6. E2E builds (`EXPO_PUBLIC_E2E=1`) expose `window.__lokin = { clock, inboxAdd, reconcile, planPreview }` on web and the deep link `lokin://__e2e/clock?to=<iso>` on Android. Store builds strip both.
+6. E2E builds (`EXPO_PUBLIC_E2E=1`) expose `window.__betterish = { clock, inboxAdd, reconcile, planPreview }` on web and the deep link `betterish://__e2e/clock?to=<iso>` on Android. Store builds strip both.
 7. `e2e/maestro/smoke.yaml` taps "Start on this phone", not "Continue with Google".
 
 | ID | Level | Given | When | Then |

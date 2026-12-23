@@ -1,0 +1,28 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Who you called and for how long. Asked for only when the person turns on phone calls in Squad. -->
+  <uses-permission android:name="android.permission.READ_CALL_LOG" />
+  <!-- Tells Betterish when a phone call ends, so it can ask for a note. -->
+  <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+  <!-- Who texted you and when. Message text is never read. -->
+  <uses-permission android:name="android.permission.READ_SMS" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+  <application>
+    <!-- Sees WhatsApp and Botim call and message notifications. Turned on by the person in phone settings. -->
+    <service
+      android:name="app.lokin.talk.TalkListener"
+      android:label="Betterish call and text log"
+      android:exported="true"
+      android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+      <intent-filter>
+        <action android:name="android.service.notification.NotificationListenerService" />
+      </intent-filter>
+    </service>
+    <receiver android:name="app.lokin.talk.PhoneReceiver" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.PHONE_STATE" />
+      </intent-filter>
+    </receiver>
+    <receiver android:name="app.lokin.talk.NotNowReceiver" android:exported="false" />
+  </application>
+</manifest>

@@ -48,7 +48,7 @@ export async function requestNotifyPermission(): Promise<'granted' | 'denied' | 
   return p === 'granted' || p === 'blocked' ? p : 'denied';
 }
 
-/** Open the system notification settings for lokin. */
+/** Open the system notification settings for Betterish. */
 export async function openNotifySettings(): Promise<void> {
   await Linking.openSettings();
 }

@@ -39,7 +39,7 @@ export type NudgesData = {
   answered: Answered[];
   /** Mood app icon switch. Off by default. Device only. */
   iconOn: boolean;
-  /** The icon the phone shows now, as lokin last set it. Device only. */
+  /** The icon the phone shows now, as Betterish last set it. Device only. */
   iconPick: IconPick;
   /** The day of the last switches and how many there were that day. Device only. */
   iconDay: Day | '';

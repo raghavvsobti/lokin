@@ -1,20 +1,20 @@
-# lokin on iPhone
+# Betterish on iPhone
 
 The app code and config are iOS-ready: bundle id `app.lokin`, permission texts for camera, photos, microphone, location (only while in use), contacts and Face ID, the pouring water sound bundled, and Android-only parts (Health Connect, screen time, Botim launcher, exact alarms, battery settings) hidden on iPhone.
 
 ## Check it builds (no Apple account)
 
-Push a commit whose message contains `ios-sim`. CI builds an unsigned iPhone simulator app on a Mac runner and attaches `lokin-ios-sim-<sha>.zip` to a GitHub release. Unzip it and drag `lokin.app` onto a running simulator in Xcode on any Mac.
+Push a commit whose message contains `ios-sim`. CI builds an unsigned iPhone simulator app on a Mac runner and attaches `betterish-ios-sim-<sha>.zip` to a GitHub release. Unzip it and drag `lokin.app` onto a running simulator in Xcode on any Mac.
 
 ## Unsigned .ipa (any Windows or Mac, free Apple ID)
 
-Push a commit whose message contains `build-ipa`. CI attaches `lokin-<sha>.ipa` to a GitHub release. It is unsigned, so install it with a sideloading tool that signs it with your Apple ID:
+Push a commit whose message contains `build-ipa`. CI attaches `betterish-<sha>.ipa` to a GitHub release. It is unsigned, so install it with a sideloading tool that signs it with your Apple ID:
 
 1. Install Sideloadly (sideloadly.io) on a Windows PC or Mac, plus iTunes and iCloud from Apple's site on Windows.
 2. Plug in the iPhone, open Sideloadly, drop the .ipa in, type your Apple ID, Start.
 3. On the iPhone: Settings, General, VPN and Device Management, trust your Apple ID. On iOS 16 and later also turn on Settings, Privacy and Security, Developer Mode.
 
-A free Apple ID signature lasts 7 days, then reinstall (AltStore can refresh it on its own over Wi-Fi). Push notifications from a server do not work with a free Apple ID; lokin's local reminders do.
+A free Apple ID signature lasts 7 days, then reinstall (AltStore can refresh it on its own over Wi-Fi). Push notifications from a server do not work with a free Apple ID; Betterish's local reminders do.
 
 ## Put it on a real iPhone
 

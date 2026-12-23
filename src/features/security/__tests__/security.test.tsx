@@ -64,7 +64,14 @@ describe('SEC safeUrl', () => {
 });
 
 describe('SEC checkImport', () => {
-  const good = () => ({ manifest: { app: 'lokin', exportedAt: 1, schema: { settings: 1 }, media: false }, data: { settings: { name: 'A' } } });
+  const good = () => ({ manifest: { app: 'betterish', exportedAt: 1, schema: { settings: 1 }, media: false }, data: { settings: { name: 'A' } } });
+
+  it('SEC a file exported before the rename, marked lokin, still imports', () => {
+    const old = { ...good(), manifest: { ...good().manifest, app: 'lokin' } };
+    expect(checkImport(JSON.stringify(old), { settings: 1 }).ok).toBe(true);
+    const other = { ...good(), manifest: { ...good().manifest, app: 'other' } };
+    expect(checkImport(JSON.stringify(other), { settings: 1 }).ok).toBe(false);
+  });
   const text = (o: unknown) => JSON.stringify(o);
 
   it('SEC-Import-01 accepts a real export and returns the parsed data', () => {
@@ -92,7 +99,7 @@ describe('SEC checkImport', () => {
   });
 
   it('SEC-Import-04 refuses __proto__, constructor and prototype keys at any depth', () => {
-    const raw = '{"manifest":{"app":"lokin","exportedAt":1,"schema":{"settings":1},"media":false},"data":{"settings":{"a":[{"__proto__":{"polluted":true}}]}}}';
+    const raw = '{"manifest":{"app":"betterish","exportedAt":1,"schema":{"settings":1},"media":false},"data":{"settings":{"a":[{"__proto__":{"polluted":true}}]}}}';
     expect(checkImport(raw, { settings: 1 })).toEqual({ ok: false, reason: 'unsafe-key' });
     const ctor = text(good()).replace('"name"', '"constructor"');
     expect(checkImport(ctor, { settings: 1 })).toEqual({ ok: false, reason: 'unsafe-key' });
@@ -103,7 +110,7 @@ describe('SEC checkImport', () => {
 describe('SEC manifest', () => {
   const android = (JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../../../app.json'), 'utf8')) as { expo: { android: { blockedPermissions?: string[]; permissions: string[]; allowBackup: boolean } } }).expo.android;
 
-  it('SEC-Manifest-01 blocks permissions that libraries add but lokin never uses', () => {
+  it('SEC-Manifest-01 blocks permissions that libraries add but Betterish never uses', () => {
     for (const p of ['android.permission.WRITE_EXTERNAL_STORAGE', 'android.permission.READ_EXTERNAL_STORAGE', 'android.permission.SYSTEM_ALERT_WINDOW', 'android.permission.WRITE_CONTACTS']) {
       expect(android.blockedPermissions).toContain(p);
     }

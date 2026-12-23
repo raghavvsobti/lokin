@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 maestro test learn-cov2-reading-nudge.yaml
 sleep 3
 before=$(adb shell dumpsys alarm | grep -c "app.lokin" || true)
-[ "$before" -ge 1 ] || { echo "LEARN-Reading-13: no lokin alarm for the nudge"; exit 1; }
+[ "$before" -ge 1 ] || { echo "LEARN-Reading-13: no Betterish alarm for the nudge"; exit 1; }
 maestro test learn-cov2-reading-finish.yaml
 sleep 5
 after=$(adb shell dumpsys alarm | grep -c "app.lokin" || true)

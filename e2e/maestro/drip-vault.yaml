@@ -4,10 +4,10 @@ appId: app.lokin
 ---
 - launchApp:
     clearState: true
-- openLink: "lokin:///Vault"
+- openLink: "betterish:///Vault"
 - assertVisible: "Nothing in the vault."
 # DocAdd-31: add a document with a name, it appears in the list after unlock.
-- openLink: "lokin:///DocAdd"
+- openLink: "betterish:///DocAdd"
 - inputText: "Licence"
 - tapOn: "Save"
 - assertVisible: "Licence"

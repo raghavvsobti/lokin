@@ -15,7 +15,7 @@ import { empty, useSettings } from '@/lib/settings';
 import { fireEvent, renderScreen, screen } from '../render';
 
 const mockNative = { setIconMood: jest.fn(() => true), iconMood: jest.fn(() => 'default') };
-jest.mock('../../modules/lokin-focus/src', () => ({ get LokinFocus() { return mockNative; } }));
+jest.mock('../../modules/betterish-focus/src', () => ({ get BetterishFocus() { return mockNative; } }));
 
 beforeEach(async () => {
   await registry.whenHydrated();
@@ -30,7 +30,7 @@ describe('Mood app icon row', () => {
     jest.replaceProperty(Platform, 'OS', 'android');
     await renderScreen(<Settings />);
     expect(screen.getByText('Mood app icon')).toBeTruthy();
-    expect(screen.getByText("Your home screen icon shows the flame's mood. Some phones close lokin or move the icon when it changes.")).toBeTruthy();
+    expect(screen.getByText("Your home screen icon shows the flame's mood. Some phones close Betterish or move the icon when it changes.")).toBeTruthy();
     expect(screen.getByRole('switch', { name: 'Mood app icon, off' })).toBeTruthy();
     expect(useNudges.getState().iconOn).toBe(false);
     await fireEvent.press(screen.getByRole('switch', { name: 'Mood app icon, off' }));
@@ -60,6 +60,6 @@ describe('The flame character on screens', () => {
     const { makeHabit } = require('@/features/habits/__tests__/helpers') as typeof import('@/features/habits/__tests__/helpers');
     useHabits.setState({ habits: [makeHabit({ id: 'gym', name: 'Gym' })] } as never);
     await renderScreen(<Streak />);
-    expect(screen.getByLabelText(/^Flame, (blazing|warm|shivering|asleep)$/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Flick, (blazing|warm|shivering|asleep)$/)).toBeTruthy();
   });
 });

@@ -108,7 +108,7 @@ describe('Settings', () => {
     useCloud.setState({ user: { id: 'u1', email: 'a@b.co', name: 'A' } as never });
     await renderScreen(<Settings />);
     await fireEvent.press(screen.getByText('Sign out'));
-    expect(screen.getByText('Sign out of lokin?')).toBeTruthy();
+    expect(screen.getByText('Sign out of Betterish?')).toBeTruthy();
     await fireEvent.press(screen.getByText('Cancel'));
     expect(useSettings.getState().mode).toBe('local');
   });
@@ -124,7 +124,7 @@ describe('Settings', () => {
     expect(router.replace).toHaveBeenCalledWith('/Login');
   });
 
-  it('START-Settings-10 erase empties every store and removes every lokin key', async () => {
+  it('START-Settings-10 erase empties every store and removes every Betterish key', async () => {
     useHabits.getState().add({ name: 'Read', short: 'Read', time: 480, days: Array(7).fill(true), pauseIn: [], counts: true, icon: 'Book' });
     await eraseThisPhone();
     expect(registry.list().every((e) => e.name === 'settings' || e.isEmpty())).toBe(true);

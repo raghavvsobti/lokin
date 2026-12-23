@@ -30,7 +30,7 @@ describe('More tab', () => {
     useDiscover.getState().setOn('Fast', false);
     await renderScreen(<More />);
     expect(screen.queryByLabelText(/^Fasting, /)).toBeNull();
-    expect(screen.getAllByText('Your lokin').length).toBeGreaterThan(1);
+    expect(screen.getAllByText('Your Betterish').length).toBeGreaterThan(1);
     expect(screen.getByText('1 switched off')).toBeTruthy();
   });
 
@@ -65,7 +65,7 @@ describe('More tab', () => {
 
   it('FIND-More-06 the search row opens Search', async () => {
     await renderScreen(<More />);
-    await fireEvent.press(screen.getByLabelText('Search lokin'));
+    await fireEvent.press(screen.getByLabelText('Search Betterish'));
     expect(push).toHaveBeenCalledWith({ pathname: '/Search', params: undefined });
   });
 });

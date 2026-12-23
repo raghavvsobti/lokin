@@ -35,7 +35,7 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
 8. **"Continue with Google" is two text boxes.** It asks you to type a name and an email and trusts them (`Login.tsx:32-37`, the comment at `:25-31` admits it). Fix: real Google sign-in in P2. Until then label the button "Start on this phone". P1, P2.
 9. **Sign out says your data is encrypted.** The row sub is "Your data stays encrypted on this phone" (`Settings.tsx:80`). It is plain text. Signing in again as someone else shows the first person's data. Fix: sign out revokes the session and keeps data behind the lock, and a second action wipes the phone. P1, P2.
 10. **"Delete account and data" does not delete the data.** It removes `lokin.*` keys and resets five stores (`Settings.tsx:29-38`). The other 30 stores stay in memory and rewrite their keys on the next change. Scheduled notifications keep firing. Picked photos and recordings stay on disk. After the wipe the name is back to Raghhav (`settings.ts:17`). It is also a local wipe sold as an account deletion. Fix: store registry `resetAll()`, cancel notifications, delete media, delete server account. P1, P2.
-11. **A deep link shows the recovery phrase to a signed-out stranger.** The Gate lets `Login`, `Setup` and `Passphrase` render signed out (`src/lib/gate.tsx:11,30`). `lokin://Passphrase` calls `loadPhrase()` which also creates and saves a new phrase if none exists. Fix: Passphrase needs session plus biometric. P1.
+11. **A deep link shows the recovery phrase to a signed-out stranger.** The Gate lets `Login`, `Setup` and `Passphrase` render signed out (`src/lib/gate.tsx:11,30`). `betterish://Passphrase` calls `loadPhrase()` which also creates and saves a new phrase if none exists. Fix: Passphrase needs session plus biometric. P1.
 12. **App lock fails open.** With no enrolled biometric the Gate unlocks silently (`gate.tsx:38`). In Settings the App lock row just does nothing when biometrics are missing (`Settings.tsx:52-53`), no message. Fix: fall back to device PIN, and say why when it cannot. P1.
 13. **The recents screen shows your Vault.** The cover appears on `AppState === 'background'` (`gate.tsx:51`), which comes after Android takes the thumbnail. Screens with documents, notes and the phrase are screenshot-able. Fix: FLAG_SECURE on sensitive screens, and app-wide when "Hide previews" is on. P1.
 14. **Quiet hours are a label.** `quietFrom` and `quietTo` are stored (`settings.ts:22-23`) and shown (`src/app/Pings.tsx:35`, `src/app/Alarms.tsx:33`). Nothing reads them when scheduling. They are strings like `'10:00 pm'` that every reader must parse. Fix: minutes since midnight, enforced in the one scheduler. P1.
@@ -106,7 +106,7 @@ Each system below follows the screen template: Purpose, Works today, Fake or bro
 5. **Versions and migrations.** Each store declares `version: n` and `migrations: Record<number, (old: unknown) => unknown>`, one function per step from `n-1` to `n`. `persisted` builds zustand's `migrate` by chaining the steps. A global `lokin.meta` key holds `{ appSchema, lastMigratedAt, lastAppVersion }`.
    - Before the first migration of a launch, copy each affected raw value to `lokin.<name>.bak` (one backup, replaced by the next successful launch after 7 days).
    - A thrown migration does not reset the store. The store loads the backup into memory read-only, the app shows a full-screen "Something went wrong with your data. Nothing was deleted." with "Send report" and "Try again". The error code goes to crash reporting, the content never does.
-   - Downgrades: a stored `version` greater than the code's version loads read-only with the same screen and the text "This data came from a newer lokin. Update the app." No write happens.
+   - Downgrades: a stored `version` greater than the code's version loads read-only with the same screen and the text "This data came from a newer Betterish. Update the app." No write happens.
 6. **Merge.** Replace zustand's default shallow merge with `deepMergeDefaults(persisted, empty())` for plain objects (not arrays). This keeps new keys such as a new ping kind. A unit test covers `usePings`.
 7. **Record base type.** Every record in a `records` store extends `BaseRecord` (below). The helper `touch(rec, now)` sets `updatedAt`. `remove(rec, now)` sets `deletedAt`. Stores never `filter` records out of an array directly. Selectors exclude `deletedAt != null`.
    - Existing `deletedAt` on notes is the bin today. It becomes `binnedAt` (domain, user visible, restorable). `deletedAt` is the sync tombstone and means "gone". Migration v2 renames. "Empty the bin" sets `deletedAt` on binned notes.
@@ -184,7 +184,7 @@ type SettingsData = {
 | PLATFORM-Store-08 | P1 | unit | Persisted pings `{on:{manifest:true}}` from an old build | Store hydrates under new code with kind `reading` | `on.reading` equals its default and `on.manifest` stays true |
 | PLATFORM-Store-09 | P1 | unit | Persisted v1 data and a v2 migration | Store hydrates | Data is v2, a `.bak` copy of v1 exists |
 | PLATFORM-Store-10 | P1 | unit | A migration that throws | Store hydrates | Store is read-only from the backup, no write reaches storage, error code is reported |
-| PLATFORM-Store-11 | P1 | unit | Persisted version greater than code version | Store hydrates | Store is read-only and shows the "newer lokin" message |
+| PLATFORM-Store-11 | P1 | unit | Persisted version greater than code version | Store hydrates | Store is read-only and shows the "newer Betterish" message |
 | PLATFORM-Store-12 | P1 | unit | Corrupt JSON in a key | Store hydrates | Raw value is kept under `.corrupt`, store uses `empty()` and flags `recovered` |
 | PLATFORM-Store-13 | P1 | unit | A record in an array | Code removes it via `remove()` | Record stays with `deletedAt` set and selectors exclude it |
 | PLATFORM-Store-14 | P1 | unit | Notes with old `deletedAt` | Migration v2 runs | They have `binnedAt` and `deletedAt: null` |
@@ -360,8 +360,8 @@ type RecapStats = {
    - Settings > Devices lists sessions with "This phone" first and a "Sign out" action per other device. Copy for the empty state does not apply (there is always one).
 4. **Signed in definition.** `signedIn` is derived: `mode === 'local'` or a refresh token exists in secure store. It is not a stored boolean. Clearing AsyncStorage cannot sign anyone in.
 5. **App lock.** Setting `appLock` (default off, asked at onboarding, START Onboarding step `lock`).
-   - Prompt: biometric with device credential fallback (`authenticateAsync({ disableDeviceFallback: false })`). Title "Unlock lokin".
-   - If the device has no biometric and no screen lock, Settings toggle shows "Set a screen lock on your phone first" with a button that opens `android.settings.SECURITY_SETTINGS`. The toggle stays off. The Gate does not fail open when the lock is on and the check cannot run: it shows "Locked. Set a screen lock to open lokin." with an "Open settings" button.
+   - Prompt: biometric with device credential fallback (`authenticateAsync({ disableDeviceFallback: false })`). Title "Unlock Betterish".
+   - If the device has no biometric and no screen lock, Settings toggle shows "Set a screen lock on your phone first" with a button that opens `android.settings.SECURITY_SETTINGS`. The toggle stays off. The Gate does not fail open when the lock is on and the check cannot run: it shows "Locked. Set a screen lock to open Betterish." with an "Open settings" button.
    - `lockAfterSec`: 0, 60 or 300 seconds after leaving the app (Settings row "Lock after"). The timer starts on `AppState` `background` and compares on `active`.
    - `lockout` and `lockout_permanent` errors show "Too many tries. Try again in 30 seconds." or "Use your phone PIN".
    - The Gate covers the screen on `inactive` and `background` and FLAG_SECURE (S9) hides the thumbnail.
@@ -376,7 +376,7 @@ type RecapStats = {
    - New phone: after Google sign-in, if `keyBlob` exists and the DEK is missing, show "Enter your recovery phrase" with 12 fields, paste support, word suggestions, and 5 wrong tries per 10 minutes (client side backoff, the server also rate limits). Success restores keys and starts a full pull.
    - Lost phrase and lost phone: no recovery. The screen says so before the user can finish onboarding.
 9. **Web.** No secure store exists in a browser. The web build never holds a real phrase, session or DEK. It runs local mode and demo only (Playwright target) and says "Install the app to sync" where needed. Remove `webPhrase` (`auth/store.ts:11`).
-10. **Deep links.** `lokin://Passphrase`, `Vault`, `Settings` and notification targets pass through a `requireUnlocked` guard in the Gate. A locked app queues the target, unlocks, then navigates. Signed-out (not local, no session) users see only Login.
+10. **Deep links.** `betterish://Passphrase`, `Vault`, `Settings` and notification targets pass through a `requireUnlocked` guard in the Gate. A locked app queues the target, unlocks, then navigates. Signed-out (not local, no session) users see only Login.
 11. **Onboarding order.** Login, name (if not from Google), wake time, habits, water goal, birthdays, permissions, app lock, then the phrase (only if signed in). The phrase is the last step so permissions are asked in context. The First screen owns the habits step (Today spec).
 
 **Data model**
@@ -414,7 +414,7 @@ Secure-store keys: `lokin.refresh`, `lokin.dek.v1`, `lokin.deviceId`. None of th
 | PLATFORM-Auth-01 | P1 | component | Fresh install, Login | User taps "Start on this phone" | `mode` is `local`, user lands on Setup and name is empty |
 | PLATFORM-Auth-02 | P1 | component | Fresh install | User taps "Unlock with fingerprint" | Nothing signs in and a message says there is no account yet |
 | PLATFORM-Auth-03 | P1 | component | `settings` storage edited to `signedIn: true` | App starts | User is still on Login (signed in is derived) |
-| PLATFORM-Auth-04 | P1 | component | Signed out, deep link `lokin://Passphrase` | Router opens it | Login shows and no phrase is generated |
+| PLATFORM-Auth-04 | P1 | component | Signed out, deep link `betterish://Passphrase` | Router opens it | Login shows and no phrase is generated |
 | PLATFORM-Auth-05 | P1 | component | Lock on, device has no biometric or PIN | Gate mounts | Gate stays locked with "Set a screen lock" and "Open settings" |
 | PLATFORM-Auth-06 | P1 | component | Lock on, biometric returns `lockout` | Unlock runs | Message "Too many tries" shows and PIN fallback is offered |
 | PLATFORM-Auth-07 | P1 | unit | Grace 60 s, app backgrounded 30 s | App returns | No prompt |
@@ -464,7 +464,7 @@ Secure-store keys: `lokin.refresh`, `lokin.dek.v1`, `lokin.deviceId`. None of th
    - `keyBlob` on the server: `{ v, kdf: { name, salt, params }, nonce, wrappedDek }`. The server stores it per user and returns it only to an authenticated session.
 2. **KDF.** Phrase to KEK with scrypt (N 2^15, r 8, p 1) or Argon2id (64 MB, 3 passes, 1 lane), whichever `react-native-quick-crypto` exposes natively on the pinned version. Parameters live in the blob so they can change. A spike task in P2 confirms native speed under 1.5 s on a 2019 mid range phone. A pure JS KDF is a fallback only if it also meets that budget in a Hermes benchmark. 128 bit phrases make brute force impractical even at modest KDF cost, so strength comes from the phrase.
 3. **Cipher.** AES-256-GCM, 96 bit random nonce per message, 128 bit tag. Records and key wraps use different AAD so one cannot stand in for the other.
-4. **Record encryption.** Payload = `JSON.stringify(record)` then optional gzip when over 2 KB, then AES-GCM. AAD = `lokin|1|<collection>|<id>|<schemaVersion>`. The envelope `{ v: 1, n: base64(nonce), c: base64(ciphertext) }` is the `ct` field in S6. A swapped record (different id) fails to decrypt because the id is in the AAD.
+4. **Record encryption.** Payload = `JSON.stringify(record)` then optional gzip when over 2 KB, then AES-GCM. AAD = `Betterish|1|<collection>|<id>|<schemaVersion>`. The envelope `{ v: 1, n: base64(nonce), c: base64(ciphertext) }` is the `ct` field in S6. A swapped record (different id) fails to decrypt because the id is in the AAD.
 5. **What is encrypted.**
    - Encrypted: every field of every synced record, including names, notes, journal text, mood, medicine, vault metadata, people, birthdays, grocery lists.
    - Not encrypted and visible to the server: `userId`, `collection`, record `id`, `updatedAt`, `deletedAt`, `rev`, schema version, ciphertext size, attachment ids and sizes, device ids, IP address in access logs, push token.
@@ -779,7 +779,7 @@ type SyncResponse = {
 9. **Sync never blocks the UI.** All sync work runs off the render path. A store write returns before any network call. Screens do not wait on sync state. The app never shows a spinner for sync, only the status line.
 10. **Status states** (shown on the Settings Sync row and a small dot on the avatar): `off` (local mode or demo), `idle` ("Synced 2 min ago", real `lastOkAt`), `syncing` ("Syncing"), `waiting` ("3 waiting. No connection"), `error` ("Couldn't sync. Tap to retry", with code), `paused` (sign in again), `stuck` ("2 items couldn't sync"). The count reads `sync.waiting` from the stats layer. Row copy keeps the artboard title "Sync" and sub "Encrypted backup to your cloud" only when the state is not `off`.
 11. **Initial sync.** After first sign in with local data, upload everything in batches of 200 with a progress line "Backing up 340 of 1,200". Pull first on a new phone, with a progress line "Restoring". Both are resumable. Local first run with an existing account and no local data pulls only.
-12. **Schema versions.** The envelope `v` carries the writer's store version. A client that receives `v` above its own keeps the record in `quarantine` untouched, does not push over it, and shows "Update lokin to see N items". When it updates, the migration runs on quarantined records. Older `v` records get migrated on apply.
+12. **Schema versions.** The envelope `v` carries the writer's store version. A client that receives `v` above its own keeps the record in `quarantine` untouched, does not push over it, and shows "Update Betterish to see N items". When it updates, the migration runs on quarantined records. Older `v` records get migrated on apply.
 13. **Attachments (photos, audio, files).** This extends SCOPE, which keeps media on the phone (`docs/SCOPE.md`, Tech and limits). It ships behind Q1 and is P2 stretch or P4.
     - Pipeline for add: copy the picked file to `documentDirectory/media/<attachmentId>` (never keep the picker cache path). Images resize to 1600 px long edge at JPEG quality 80 with `expo-image-manipulator`. Audio stays as recorded (m4a). Files stay as they are.
     - Encrypt per S4 item 6 to a temp file. `POST /attachments/presign` returns `{ id, url, headers }`. `PUT` the bytes straight to object storage (R2 or S3), single request up to 25 MB. `POST /attachments/:id/commit` with `bytes` and `sha256`.
@@ -913,7 +913,7 @@ type Dose = BaseRecord & { medId: Id, at: Ms }
 12. **Inbox.** Each fire writes `InboxItem` with `at: number`. Sources: `addNotificationReceivedListener` (foreground), `getPresentedNotificationsAsync` at launch (delivered while away), and the ledger (a key with `nextFireAt` in the past that has no inbox row gets one with `at = nextFireAt`, `deliveredAt` null until seen). Dedup key is `key@fireAt`. Inbox cap 200 items, older than 30 days removed. `earlier` is derived (`at < startOfToday`), not stored. A missed recap shows full screen on next launch (REVIEW P4).
 13. **Time zones.** With Travel time on (`account.travelTime`, `Settings.tsx:84`), reminders follow the phone's zone. Off, they stay in the home zone (set at onboarding) and the planner converts. For medicine the app asks first: "You're in a new time zone. Move your doses to local time?" before any dose time shifts (SCOPE edge case). Person birthdays store `tz` and the wish uses a dated trigger in that zone (replaces `squad/logic.ts:100-106` limitation). 29 February birthdays follow the person's choice (28 Feb or 1 Mar).
 14. **Tap routing.** Payload `{ key, kind, to, params, fireAt }`. A tap calls `go(to, params)` after unlock. Cold start taps use `useLastNotificationResponse`. A tap on an item whose target record was deleted opens the parent list with a toast "That's gone". Medicine notifications get actions "Taken" and "Snooze 10 min" (P4, needs `expo-task-manager`).
-15. **Permissions.** `POST_NOTIFICATIONS` is asked after a short rationale (S9 copy). On denial the Pings screen shows "Notifications are off for lokin" with "Turn on in settings". Setup and Pings read the real state.
+15. **Permissions.** `POST_NOTIFICATIONS` is asked after a short rationale (S9 copy). On denial the Pings screen shows "Notifications are off for Betterish" with "Turn on in settings". Setup and Pings read the real state.
 16. **Web.** No notifications. The scheduler no ops and the Inbox still receives in app events so Playwright can test planners.
 17. **Limits.** D16. Android caps an app at 500 alarms on API 31 and up. The engine keeps at most 450 scheduled, nearest first, by the priority order in F6. Dropped requests are listed in `problems`. Test with 800 planned requests.
 
@@ -992,10 +992,10 @@ The binding types (`PingKind`, `When`, `PingRequest`, `LedgerRow`, `InboxItem`, 
 | Capability | Package or module | Android permission | Play or policy note | Fallback when missing |
 | --- | --- | --- | --- | --- |
 | Sleep, steps | `react-native-health-connect` plus config plugin | `READ_SLEEP`, `READ_STEPS` through the Health Connect permission UI | Health Connect declaration form, privacy policy must say it. Health Connect is built into Android 14 and an app on 13 and below | Manual entry for sleep, steps hidden |
-| Screen time | Local Expo module `lokin-usage` (Kotlin, `UsageStatsManager`) | `PACKAGE_USAGE_STATS` (special access page) | Play restricts this permission and wants a core feature justification in the declaration | Empty state "Turn on Usage Access to see this" |
+| Screen time | Local Expo module `betterish-usage` (Kotlin, `UsageStatsManager`) | `PACKAGE_USAGE_STATS` (special access page) | Play restricts this permission and wants a core feature justification in the declaration | Empty state "Turn on Usage Access to see this" |
 | Birthdays from contacts | `expo-contacts` | `READ_CONTACTS` runtime | Only the picker flow reads, never uploads the address book | Manual add |
 | Read aloud | `expo-speech` | none | Needs a text to speech engine on the phone, `getAvailableVoicesAsync` empty means unavailable | Button hidden with a line "Read aloud needs a text to speech engine" |
-| Document scan | Local Expo module `lokin-mlkit` wrapping ML Kit Document Scanner (Play services) | none (scanner UI handles camera) | Needs Google Play services | Image picker |
+| Document scan | Local Expo module `betterish-mlkit` wrapping ML Kit Document Scanner (Play services) | none (scanner UI handles camera) | Needs Google Play services | Image picker |
 | Text scan (OCR) | Same module, ML Kit text recognition (bundled Latin model, about 4 MB) | none | Latin script only, say so in the UI | Manual typing |
 | Background removal | Same module, ML Kit subject segmentation (Play services, model downloads on first use) | none | Beta API, needs network once | Keep the photo as is and drop the line "Background removed" |
 | Home widget | `react-native-android-widget` plus config plugin | none | Widgets read a snapshot, not stores | Preview screen only |
@@ -1006,7 +1006,7 @@ The binding types (`PingKind`, `When`, `PingRequest`, `LedgerRow`, `InboxItem`, 
 | Network and background | `@react-native-community/netinfo`, `expo-background-task`, `expo-task-manager` | none | WorkManager schedules, not exact | Foreground sync |
 | Screen security | `expo-screen-capture` | none | None | none |
 
-5. **`lokin-usage` interface.**
+5. **`betterish-usage` interface.**
 
 ```ts
 type UsageApi = {
@@ -1015,8 +1015,8 @@ type UsageApi = {
   daily(from: Ms, to: Ms): Promise<{ day: Day, packageName: string, ms: number }[]>
 }
 ```
-   Package names map to the five groups on the ScreenTime artboard (Video, Chat, Photos, Games, other) with `ApplicationInfo.category` and an editable override map. lokin's own time is included. Only group totals sync. Package names stay on the phone.
-6. **`lokin-mlkit` interface.**
+   Package names map to the five groups on the ScreenTime artboard (Video, Chat, Photos, Games, other) with `ApplicationInfo.category` and an editable override map. Betterish's own time is included. Only group totals sync. Package names stay on the phone.
+6. **`betterish-mlkit` interface.**
 
 ```ts
 type MlKitApi = {
@@ -1025,7 +1025,7 @@ type MlKitApi = {
   removeBackground(uri: string): Promise<{ uri: string }> // PNG with alpha
 }
 ```
-7. **Widget contract.** A `WidgetSnapshot` JSON `{ nextHabit, doneOf, waterMl, goalMl, tonight, updatedAt }` is written by `stats.widgetSnapshot()` to the widget's shared storage whenever a related store changes (debounced 2 s). Widget taps use deep links (`lokin://Water?add=250`, `lokin://Main?tick=<id>`). Quick actions that must not open the app write an entry to `widget_actions.json`, and the app applies and clears them on next foreground, so only one writer touches the stores. Widget text uses the same `format.ts`.
+7. **Widget contract.** A `WidgetSnapshot` JSON `{ nextHabit, doneOf, waterMl, goalMl, tonight, updatedAt }` is written by `stats.widgetSnapshot()` to the widget's shared storage whenever a related store changes (debounced 2 s). Widget taps use deep links (`betterish://Water?add=250`, `betterish://Main?tick=<id>`). Quick actions that must not open the app write an entry to `widget_actions.json`, and the app applies and clears them on next foreground, so only one writer touches the stores. Widget text uses the same `format.ts`.
 8. **Permissions flow.** Each capability has a `PermissionGate`. It shows the rationale first (S9 copy), then the system prompt or settings page, then re-checks on return. On denial it shows the fallback column and a "Try again" link. Contacts denial never blocks manual add.
 9. **Testing.** Native code is tested with unit tests in Kotlin for mapping logic (package to group), TypeScript tests against the fakes, Maestro smoke flows (Usage Access screen opens, document scan launches), and a manual device matrix in the release checklist (S12): Pixel (current and one older), Samsung, Xiaomi.
 10. **Binary size and startup.** Budget: release APK under 60 MB, cold start under 2.5 s on a mid phone, measured in CI on the emulator as a trend, not a gate.
@@ -1073,7 +1073,7 @@ type WidgetSnapshot = {
 | PLATFORM-Native-12 | P3 | component | Segmentation fails | Cloth photo is added | Photo stays and no "Background removed" label shows |
 | PLATFORM-Native-13 | P3 | unit | Habit tick and water add | Stores change | `WidgetSnapshot` rewrites within 2 s, once |
 | PLATFORM-Native-14 | P3 | unit | `widget_actions.json` has two ticks | App foregrounds | Both apply once and the file clears |
-| PLATFORM-Native-15 | P3 | e2e (Maestro) | Emulator with Usage Access granted by adb | ScreenTime opens | Non zero minutes show for lokin |
+| PLATFORM-Native-15 | P3 | e2e (Maestro) | Emulator with Usage Access granted by adb | ScreenTime opens | Non zero minutes show for Betterish |
 | PLATFORM-Native-16 | P3 | e2e (Maestro) | Emulator | Add widget to the home screen, tick a habit from it | The habit shows ticked in the app |
 | PLATFORM-Native-17 | P3 | e2e (Maestro) | Emulator | Scan flow with a test image | Document URI saved under `media` |
 | PLATFORM-Native-18 | P3 | unit | `app.json` after prebuild | Permission list read | Only permissions in this table plus current ones appear |
@@ -1102,11 +1102,11 @@ type WidgetSnapshot = {
 
 **Spec for real behaviour**
 1. **Export my data.** Settings > "Export and restore" opens a new screen (not Vault). It offers:
-   - "Export everything" builds `lokin-export-YYYY-MM-DD.zip` with `manifest.json` (app version, schema versions, counts, export time, time zone), `data/<store>.json` (every store's `snapshot`, excluding `local` fields), `csv/` (habits, tasks, water, sips, medicine doses, journal, purchases, car visits, workouts: one CSV per list with header row and ISO dates), `media/` (all photos, scans, audio and files) and `README.txt` ("How to read this export"). Zip made with `fflate` in a worker friendly chunked write to `cacheDirectory`, then `expo-sharing` or the Storage Access Framework folder the user picks.
-   - "Make it private" (default on) wraps the zip in a passphrase protected container: a password the user types (not the recovery phrase), scrypt, AES-GCM, extension `.lokinbackup`. Copy: "Pick a password for this file. lokin can't reset it."
+   - "Export everything" builds `betterish-export-YYYY-MM-DD.zip` with `manifest.json` (app version, schema versions, counts, export time, time zone), `data/<store>.json` (every store's `snapshot`, excluding `local` fields), `csv/` (habits, tasks, water, sips, medicine doses, journal, purchases, car visits, workouts: one CSV per list with header row and ISO dates), `media/` (all photos, scans, audio and files) and `README.txt` ("How to read this export"). Zip made with `fflate` in a worker friendly chunked write to `cacheDirectory`, then `expo-sharing` or the Storage Access Framework folder the user picks.
+   - "Make it private" (default on) wraps the zip in a passphrase protected container: a password the user types (not the recovery phrase), scrypt, AES-GCM, extension `.betterishbackup`. Copy: "Pick a password for this file. Betterish can't reset it."
    - Progress and cancel. A 500 MB export must not run out of memory: stream per file.
    - After a successful export `exportState.lastAt` is set. The Settings row sub shows "Last export 6 days ago" or "Never exported" (real value).
-2. **Restore.** "Restore from a file" picks a `.zip` or `.lokinbackup`, asks for the password if needed, validates `manifest.json` and schema versions (newer than the app is refused with "This file is from a newer lokin. Update the app."), runs a dry run that shows counts per area ("42 habits, 310 notes, 18 photos"), then asks "Replace everything on this phone" or "Add to what's here" (merge by id with newer `updatedAt` winning). A local safety snapshot is made first and kept 7 days ("Undo restore" in Settings). Replace and merge both re-run migrations. P1 ships a JSON export of store data only (D28). P4 ships the zip with media, the private option and restore.
+2. **Restore.** "Restore from a file" picks a `.zip` or `.betterishbackup`, asks for the password if needed, validates `manifest.json` and schema versions (newer than the app is refused with "This file is from a newer Betterish. Update the app."), runs a dry run that shows counts per area ("42 habits, 310 notes, 18 photos"), then asks "Replace everything on this phone" or "Add to what's here" (merge by id with newer `updatedAt` winning). A local safety snapshot is made first and kept 7 days ("Undo restore" in Settings). Replace and merge both re-run migrations. P1 ships a JSON export of store data only (D28). P4 ships the zip with media, the private option and restore.
 3. **"Last tested".** Removed. The "test restore" idea becomes a dry run action "Check this file" with a real result.
 4. **Account deletion.** Settings > "Delete account and data".
    - Sequence: tap, explainer sheet ("This deletes your account, your cloud copy and everything on this phone. We can't undo it. Export first?" with buttons "Export first", "Delete", "Cancel"), biometric, Google re-auth, type `delete`, final button "Delete everything". In local mode there is no account, the row is called "Erase this phone" and skips Google.
@@ -1118,17 +1118,17 @@ type WidgetSnapshot = {
 
 | Permission | When asked | Title | Rationale | On denial |
 | --- | --- | --- | --- | --- |
-| Notifications (`POST_NOTIFICATIONS`) | Setup step, or first reminder created | Let lokin ping you | Reminders, medicine and wishes need to show up on time. You choose which ones on Pings. | "Pings are off. lokin can't remind you until you turn this on." Button "Open settings" |
+| Notifications (`POST_NOTIFICATIONS`) | Setup step, or first reminder created | Let Betterish ping you | Reminders, medicine and wishes need to show up on time. You choose which ones on Pings. | "Pings are off. Betterish can't remind you until you turn this on." Button "Open settings" |
 | Exact alarms (`SCHEDULE_EXACT_ALARM`) | First wish, medicine or alarm | Make it sharp | Without this, a 12:00 am wish can land a few minutes late. | Banner on Today and Pings: "Midnight wishes and medicine may arrive late." Button "Turn on" |
-| Battery (system list page) | Setup, and when a ping misses by over 5 minutes twice | Keep lokin awake | Some phones stop apps in the background. Allow lokin to run so reminders land on time. | Hint in Settings > Help only |
-| Contacts (`READ_CONTACTS`) | Add person > "Import" | Pick people to import | lokin reads names and birthdays on this phone. Nothing goes to the cloud unless you add the person. | "No contacts. Add people by hand." |
+| Battery (system list page) | Setup, and when a ping misses by over 5 minutes twice | Keep Betterish awake | Some phones stop apps in the background. Allow Betterish to run so reminders land on time. | Hint in Settings > Help only |
+| Contacts (`READ_CONTACTS`) | Add person > "Import" | Pick people to import | Betterish reads names and birthdays on this phone. Nothing goes to the cloud unless you add the person. | "No contacts. Add people by hand." |
 | Location (foreground) | First time the Map opens or "share location" is on | Show where you are | Used only while you share. Friends see your dot. Turn it off any time. | Map shows friends without you, "You're hidden" |
-| Background location | Share window start (P2) | Keep sharing with the screen off | Needed to update your dot when lokin is closed. It runs only during your share window and shows a notification while it does. | Sharing works only while the app is open |
-| Usage Access | Screen time card | See your screen time | Android keeps app usage on the phone. lokin reads totals per group. App names never leave the phone. | Empty state on Screen time |
-| Health Connect (sleep, steps) | Glow > sleep card | Bring in sleep and steps | lokin reads them from Health Connect on this phone. You can stop any time in Health Connect. | "Add sleep by hand" |
+| Background location | Share window start (P2) | Keep sharing with the screen off | Needed to update your dot when Betterish is closed. It runs only during your share window and shows a notification while it does. | Sharing works only while the app is open |
+| Usage Access | Screen time card | See your screen time | Android keeps app usage on the phone. Betterish reads totals per group. App names never leave the phone. | Empty state on Screen time |
+| Health Connect (sleep, steps) | Glow > sleep card | Bring in sleep and steps | Betterish reads them from Health Connect on this phone. You can stop any time in Health Connect. | "Add sleep by hand" |
 | Camera | Scan, wardrobe photo, vision board | Take a picture | Used for the photo you take. Nothing is saved until you keep it. | "Pick from photos instead" |
 | Microphone (`RECORD_AUDIO`) | Manifest recording, notes audio, meditations | Record your voice | Recordings stay on this phone unless you turn on cloud files. | "Recording is off. You can still type." |
-| Biometric | App lock toggle | Lock lokin | Your fingerprint opens lokin. It never leaves the phone. | Toggle stays off with "Set a screen lock first" |
+| Biometric | App lock toggle | Lock Betterish | Your fingerprint opens Betterish. It never leaves the phone. | Toggle stays off with "Set a screen lock first" |
 
    The manifest requests only permissions a shipped feature uses. `CAMERA`, `RECORD_AUDIO` and location are requested at runtime through the gates. `READ_MEDIA_*` is not declared, the system photo picker is used.
 6. **FLAG_SECURE.** `src/lib/secure.ts` wraps `expo-screen-capture` (`preventScreenCaptureAsync`, `allowScreenCaptureAsync`) in `useSecureScreen(reason)`.
@@ -1141,7 +1141,7 @@ type WidgetSnapshot = {
 9. **Privacy policy and store forms.** A policy page at `https://lokin.app/privacy` states: what is collected (Google account id, email, display name, encrypted records, attachment blobs, push token, crash reports, IP in server logs for 14 days), what is not (no ads, no analytics, no sale, no contact upload), who sees what (S4 item 5), retention (deleted within 60 minutes of account deletion, backups 35 days), contact email, children (not directed at children, kid profiles are the user's own content), and user rights (export, delete). Play Data safety answers match it and are tested by a checklist (S12).
 10. **Third party data.** When a user adds another person (name, birthday, phone, location), they are warned once: "You are saving a friend's details. Only add what they'd be fine with." Shared location needs the friend's accept (Squad spec). Kid profiles show a short consent line on first add.
 11. **Sensitive text in notifications.** Lock screen visibility: medicine and wish notifications use `visibility: PRIVATE` with a public version ("Medicine time", "A wish is ready") so names do not show on a locked screen, with a setting "Show details on lock screen" (default off).
-12. **Input handling.** Deep link parameters are validated (ids must exist). `lokin://` handlers ignore unknown routes. WhatsApp links use `encodeURIComponent` (as `squad/logic.ts:100-101`). No `eval`, no WebView with remote content.
+12. **Input handling.** Deep link parameters are validated (ids must exist). `betterish://` handlers ignore unknown routes. WhatsApp links use `encodeURIComponent` (as `squad/logic.ts:100-101`). No `eval`, no WebView with remote content.
 13. **Dependencies.** `npm audit --omit=dev` at `high` fails CI. Dependabot weekly. A license check lists third party licenses into Settings > About.
 14. **Threat notes.** In scope: lost phone, shoulder surfing, screenshot, malicious app reading backups, server breach, curious operator, network attacker. Out of scope: rooted phone with the unlocked app, malware with accessibility control, a user who loses phone and phrase.
 
@@ -1149,7 +1149,7 @@ type WidgetSnapshot = {
 
 ```ts
 type ExportManifest = {
-  app: 'lokin'
+  app: 'Betterish'
   appVersion: string
   schema: Record<string, number>
   exportedAt: Ms
@@ -1158,7 +1158,7 @@ type ExportManifest = {
   encrypted: boolean
 }
 
-type ExportState = { lastAt: Ms | null, lastBytes: number | null, lastKind: 'zip' | 'lokinbackup' | null }
+type ExportState = { lastAt: Ms | null, lastBytes: number | null, lastKind: 'zip' | 'betterishbackup' | null }
 type RestoreSnapshot = { id: Id, createdAt: Ms, expiresAt: Ms, path: string }
 ```
 
@@ -1192,7 +1192,7 @@ type RestoreSnapshot = { id: Id, createdAt: Ms, expiresAt: Ms, path: string }
 | PLATFORM-Privacy-20 | P2 | component | Delete flow | User skips typing `delete` | Final button stays disabled |
 | PLATFORM-Privacy-21 | P2 | e2e (Maestro) | Signed in with data | Delete account end to end | App returns to Login and a re-sign-in finds an empty account |
 | PLATFORM-Privacy-22 | P4 | unit | A valid export | Restore with replace | Stores equal the export and a safety snapshot exists |
-| PLATFORM-Privacy-23 | P4 | unit | Export from a newer app | Restore | Refused with the "newer lokin" message and no data changes |
+| PLATFORM-Privacy-23 | P4 | unit | Export from a newer app | Restore | Refused with the "newer Betterish" message and no data changes |
 | PLATFORM-Privacy-24 | P4 | unit | Export, restore with merge | Records exist on both sides | Newer `updatedAt` wins per id |
 | PLATFORM-Privacy-25 | P4 | component | Restore dry run | File is picked | Counts per area show before anything applies |
 | PLATFORM-Privacy-26 | P4 | e2e (Playwright) | Web build with sample data | Export then erase then restore (web file API) | Data returns, as proof of the round trip |
@@ -1318,7 +1318,7 @@ type LogLine = { t: Ms, level: 'debug' | 'info' | 'warn' | 'error', code: LogCod
 6. **Property tests.** `fast-check` for sync convergence (S6), SRS monotonic intervals, date add and diff round trips, plural and format functions.
 7. **Component test rules.** Each screen has: an empty state test (exact copy), a seeded test, and an accessibility test (every `Pressable` has a role and a label, height at least 44, checked through a helper that walks the tree with style flattening). Snapshot tests are banned except for tiny pure markup.
 8. **Playwright.** Chromium, viewport 390 by 844, device scale 2. `page.clock` controls time. Each test starts with cleared storage. Flows are the web safe ones: first run is empty, demo on and off, add habit then tick then streak, stats propagate (Stats-20), add task and note, pings inbox in app event, export and erase and restore through the web file API, light and dark smoke with screenshots stored as artifacts (not pixel gates in P1). Web cannot do biometrics, notifications, secure store, Google sign-in or native modules, so those are Maestro.
-9. **Maestro.** `e2e/maestro/` flows run on an API 34 x86_64 emulator in CI (`reactivecircus/android-emulator-runner`, KVM on `ubuntu-latest`). The test build is a release type build signed with a CI test keystore, built with `EXPO_PUBLIC_E2E=1`. That flag, stripped from store builds, enables a few hooks: a deep link `lokin://__e2e/clock?to=<iso>` to move the app clock, a fake Google token provider, and fixed biometric success (the lock logic still runs, only the OS prompt is replaced). Flows: first run and permissions, add medicine and see its notification, lock and unlock with PIN, reboot then alarms exist, widget add and tick (P3), screen time with Usage Access granted by adb, two emulator sync (P2). Each flow runs `adb` steps through `runScript` for `dumpsys alarm`, `pm grant`, `settings put`.
+9. **Maestro.** `e2e/maestro/` flows run on an API 34 x86_64 emulator in CI (`reactivecircus/android-emulator-runner`, KVM on `ubuntu-latest`). The test build is a release type build signed with a CI test keystore, built with `EXPO_PUBLIC_E2E=1`. That flag, stripped from store builds, enables a few hooks: a deep link `betterish://__e2e/clock?to=<iso>` to move the app clock, a fake Google token provider, and fixed biometric success (the lock logic still runs, only the OS prompt is replaced). Flows: first run and permissions, add medicine and see its notification, lock and unlock with PIN, reboot then alarms exist, widget add and tick (P3), screen time with Usage Access granted by adb, two emulator sync (P2). Each flow runs `adb` steps through `runScript` for `dumpsys alarm`, `pm grant`, `settings put`.
 10. **Coverage targets** (enforced by `coverageThreshold` per path, ratchet up only):
 
 | Path | Lines | Branches |
@@ -1408,7 +1408,7 @@ type SpecTest = { id: `PLATFORM-${string}-${number}`, file: string, passes: bool
    - `release.yml` (tag `v*.*.*`): runs the whole test suite, builds the AAB and the APK, signs, uploads source maps, creates a GitHub release with notes, uploads the AAB to Play internal.
    - `android-e2e.yml` (nightly and label): Maestro on the emulator.
    - `server.yml` (tag `server-v*`): tests, build, deploy.
-2. **Signing.** Create a real upload keystore once (`keytool`, RSA 4096 or EC, 25 year validity, alias `lokin-upload`).
+2. **Signing.** Create a real upload keystore once (`keytool`, RSA 4096 or EC, 25 year validity, alias `betterish-upload`).
    - Store it in a password manager and one offline copy. Store the base64 in GitHub secrets `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Never commit it. The workflow decodes it to `$RUNNER_TEMP`.
    - A config plugin `plugins/withReleaseSigning.js` edits the generated `build.gradle` so `release` uses `signingConfigs.release` read from env vars, and fails the build when they are missing on a tag build. A script step runs `apksigner verify --print-certs` and fails if the certificate subject is `Android Debug`.
    - Enable Play App Signing. Google holds the app signing key and the keystore here is the upload key, which can be reset through Play if lost.
@@ -1416,7 +1416,7 @@ type SpecTest = { id: `PLATFORM-${string}-${number}`, file: string, passes: bool
 3. **Versioning.**
    - `version` (user facing) comes from the git tag `v1.2.3`. A script `scripts/version.mjs` writes it to `app.json` in CI only (the repo copy is the last release).
    - `android.versionCode` = `GITHUB_RUN_NUMBER + 1000` at release, monotonic across tags. Local builds use 1.
-   - Conventional commits (`feat:`, `fix:`) feed a generated changelog and release notes. Server versions use `server-v` tags and an `X-Lokin-Server` header, and the API has `/v1`. A client sends `appVersion` and the server may answer `426 upgrade_required` with a message if the app is below a minimum version.
+   - Conventional commits (`feat:`, `fix:`) feed a generated changelog and release notes. Server versions use `server-v` tags and an `X-Betterish-Server` header, and the API has `/v1`. A client sends `appVersion` and the server may answer `426 upgrade_required` with a message if the app is below a minimum version.
 4. **Build config.** `expo-build-properties`: `minSdkVersion` per S8, `targetSdkVersion` per Play, `enableProguardInReleaseBuilds: true`, `enableShrinkResourcesInReleaseBuilds: true`, `android.allowBackup false` (S9), `usesCleartextTraffic false`. Hermes on. R8 keep rules for native modules are tested by the Maestro smoke flow on the release build. `new architecture` stays as the SDK default.
 5. **Reproducibility and supply chain.** Node 22 pinned (`.nvmrc`), lockfile required (`npm ci`), JDK 17 pinned, Gradle wrapper pinned and verified, actions pinned to SHAs, Dependabot weekly, `npm audit --omit=dev` at high, `expo-doctor` in CI. Build outputs have a SHA-256 in the release notes.
 6. **Play listing and forms** (a checklist file `docs/release/play-checklist.md`, not part of this spec to write): app name, short and long description, screenshots (light and dark), feature graphic, category, content rating questionnaire, target audience (adults, not for children), privacy policy URL, Data safety form that matches S9 item 9, account deletion URL (`https://lokin.app/delete`), permission declarations (exact alarm if prompted, background location with a video, Health Connect, Usage Access/`PACKAGE_USAGE_STATS`, foreground service type location), Photo and video permissions not declared, and OAuth consent screen verified.
@@ -1442,7 +1442,7 @@ type BuildInfo = {
   e2e: boolean
 }
 ```
-`BuildInfo` shows in Settings > About ("lokin 1.4.0 (1042)") and in crash tags.
+`BuildInfo` shows in Settings > About ("Betterish 1.4.0 (1042)") and in crash tags.
 
 **Dependencies**
 - GitHub Actions, JDK 17, Android SDK, Play Console and a service account, Google Cloud OAuth, S9 policy pages, S10 symbol upload, S11 jobs.
@@ -1461,7 +1461,7 @@ type BuildInfo = {
 | PLATFORM-Release-07 | P4 | unit | Built AAB | Inspect manifest | `allowBackup` false, no `READ_MEDIA_*`, cleartext off, package `app.lokin` |
 | PLATFORM-Release-08 | P4 | e2e (Maestro) | Release build on emulator | First run flow | Passes with R8 on (no missing class crash) |
 | PLATFORM-Release-09 | P4 | unit | Release job | Source map upload fails | Job fails |
-| PLATFORM-Release-10 | P4 | unit | App version below the minimum on the server | Any API call | 426 `upgrade_required` and the app shows "Update lokin to keep syncing." |
+| PLATFORM-Release-10 | P4 | unit | App version below the minimum on the server | Any API call | 426 `upgrade_required` and the app shows "Update Betterish to keep syncing." |
 | PLATFORM-Release-11 | P4 | unit | Tag build | AAB uploaded | Appears on the internal track in Play (manual verify step, then service account upload logs OK) |
 | PLATFORM-Release-12 | P4 | unit | Release checklist file | CI reads it | Every item has a signer and date before promote (a script checks the issue template) |
 | PLATFORM-Release-13 | P4 | component | Settings > About | Opens | Shows version and build number from `BuildInfo` |
@@ -1575,11 +1575,11 @@ Each task is under a day for one engineer. The tests are the IDs in the tables a
 
 1. Native wrapper interfaces, fakes, web stubs, `NativeResult`. Passes: Native-01, Native-02.
 2. Dev client build and `expo-build-properties` levels. Passes: Native-18.
-3. `lokin-usage` Kotlin module, group mapping, Usage Access screen wiring. Passes: Native-03 to Native-05, Native-15.
+3. `betterish-usage` Kotlin module, group mapping, Usage Access screen wiring. Passes: Native-03 to Native-05, Native-15.
 4. Health Connect module, sleep merge, manual fallback. Passes: Native-06, Native-07.
 5. `expo-contacts` import and birthdays. Passes: Native-08, Native-09.
 6. `expo-speech` read aloud with voice check. Passes: Native-10.
-7. `lokin-mlkit` module: scan, OCR, background removal. Passes: Native-11, Native-12, Native-17.
+7. `betterish-mlkit` module: scan, OCR, background removal. Passes: Native-11, Native-12, Native-17.
 8. Widget snapshot writer, widget actions file, `react-native-android-widget`. Passes: Native-13, Native-14, Native-16.
 9. `expo-print` PDF export for Wardrobe and `expo-sharing`. Passes: owned by Stash spec, Platform provides the share wrapper.
 10. Size and startup trend job. Passes: Native-19.
@@ -1606,7 +1606,7 @@ Each task is under a day for one engineer. The tests are the IDs in the tables a
 3. **Q3. Passphrase quiz.** It adds a step the artboard lacks, and 12 words replace 8. Approve the artboard change.
 4. **Q4. Where does the API run?** Vercel Hobby is non-commercial. Default in this spec is Fly.io or Railway with Atlas M10 at release. Confirm budget.
 5. **Q5. Finer ping rows.** The data model has 20 kinds and the Pings artboard has 10 rows. Keep 10 rows with grouped kinds, or add rows (needs artboard).
-6. **Q6. `SCHEDULE_EXACT_ALARM` or `USE_EXACT_ALARM`.** The second needs Play approval as an alarm or calendar app and skips the user switch. Wake-up calls make lokin arguably an alarm app. Which route?
+6. **Q6. `SCHEDULE_EXACT_ALARM` or `USE_EXACT_ALARM`.** The second needs Play approval as an alarm or calendar app and skips the user switch. Wake-up calls make Betterish arguably an alarm app. Which route?
 7. **Q7. OEM battery help.** Include the dontkillmyapp link in Settings > Help, or keep a single hint?
 8. **Q8. Crash reports.** Sentry cloud or self hosted GlitchTip, and on or off by default.
 9. **Q9. Over the air JS updates.** Adopt `expo-updates` after P4 for faster fixes, or ship only through Play.

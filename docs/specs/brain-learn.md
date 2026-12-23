@@ -4,7 +4,7 @@ Screens: Cards (Brain tab root), CardAdd, Words, WordCheck, Dictionary, Journal,
 
 ## Summary
 
-This group is the thinking half of lokin. You review flash cards and words, write one page a day, track goals and books, see phone time, and get a weekly and monthly recap. All 13 screens match the artboards and the local logic mostly runs. The trouble is truth. Every store ships a stranger's life as seed data, the recap is one fixed text block, screen time is a sample day, "Hear it" and "Read it aloud" do nothing, and several buttons lead to the wrong screen. P1 makes the data honest and computes the recap. P3 adds real voice and real Usage Access screen time.
+This group is the thinking half of Betterish. You review flash cards and words, write one page a day, track goals and books, see phone time, and get a weekly and monthly recap. All 13 screens match the artboards and the local logic mostly runs. The trouble is truth. Every store ships a stranger's life as seed data, the recap is one fixed text block, screen time is a sample day, "Hear it" and "Read it aloud" do nothing, and several buttons lead to the wrong screen. P1 makes the data honest and computes the recap. P3 adds real voice and real Usage Access screen time.
 
 ## Binding decisions (review, 10 Dec 2026)
 
@@ -22,7 +22,7 @@ The lead review settled shared questions across all specs. `docs/specs/README.md
 Format per item: what you see, why it hurts, fix, phase.
 
 1. **A stranger's diary is yours.** Journal opens with entries about "Nani", "Kabir" and a deadlift record, plus a "First day at the new gym" page from last year (`src/features/journal/store.ts:36-46`). The Brain row then says "9 days" from that seed (`src/app/brain.tsx:69,76`). Trust dies on day one. Fix: empty store, seed only behind the demo switch. P1.
-2. **Forty-six words you never learned.** Word bank starts with 46 saved, 29 "locked in", 8 "due now", level Advanced (`src/features/words/store.ts:31-46,54`). You have not seen one of them. Fix: empty bank, level Medium default, seed behind demo. P1.
+2. **Forty-six words you never learned.** Word bank starts with 46 saved, 29 "learned", 8 "due now", level Advanced (`src/features/words/store.ts:31-46,54`). You have not seen one of them. Fix: empty bank, level Medium default, seed behind demo. P1.
 3. **Example sentences name other people.** The bundled word list says "Kabir is gregarious at every party", "Nani gives sagacious advice", "Chai stalls are ubiquitous in Delhi", "Mumbai weather is capricious" (`src/features/words/list.ts:16,51,63,71,76,77,91,106`). Every user in every country reads these. Fix: neutral examples. P1.
 4. **"Search any word" searches 106 words.** The placeholder promises any word (`src/app/Dictionary.tsx:34`) but the list has 106 (`list.ts`). SCOPE promises a free open dictionary. Fix: honest copy now, online lookup with local cache later. P1 copy, P3 lookup.
 5. **"Hear it" and "Read it aloud" are decorations.** "Hear it" gives a haptic tap (`src/app/Words.tsx:49-50`). The card toggle "Read it aloud" saves a flag nothing reads (`src/app/CardAdd.tsx:29,56`). Fix: hide both until expo-speech ships, then wire. P1 hide, P3 build.
@@ -52,7 +52,7 @@ Format per item: what you see, why it hurts, fix, phase.
 29. **Tapping Next up swaps your book.** A row tap starts that book and bumps the current one back to Next up with no confirm (`Reading.tsx:63`, `reading/store.ts:74-77`). Fix: confirm sheet. P1.
 30. **Finished is one line.** It shows only "Last month 2 books" (`Reading.tsx:67`). No finished list, no yearly goal edit, no way to reopen a mistake. Fix: finished list, goal editor, undo. P1.
 31. **Screen time is a sample day.** "2h 40m", Video 1h 2m, Chat 41m (`src/features/screentime/store.ts:20-26`). The header brags "25 min less than yesterday. Big W." (`src/app/ScreenTime.tsx:22`). The Brain row shows the same fiction (`brain.tsx:67,82`). Fix: honest unavailable state now, real Usage Access in P3. P1 and P3.
-32. **Limits do nothing and hide behind a tap.** Tapping an app row silently cycles its limit (`ScreenTime.tsx:32`, `screentime/store.ts:29-37`). No limit is ever enforced or announced. Fix: sheet picker, limit alert, copy that says lokin tells you and does not block. P3.
+32. **Limits do nothing and hide behind a tap.** Tapping an app row silently cycles its limit (`ScreenTime.tsx:32`, `screentime/store.ts:29-37`). No limit is ever enforced or announced. Fix: sheet picker, limit alert, copy that says Betterish tells you and does not block. P3.
 33. **The recap is a poster.** One fixed text: "24 day streak", "Asha is waiting, no call in 21 days", "Car PUC ends soon" (`src/features/recap/store.ts:11-24`). Month says "November wrap" in December. Range reads "30 Nov to 6 Dec" forever. Fix: computed recap. P1.
 34. **Recap and Inbox disagree.** Inbox says "Your week: 5 of 7 days on fire" (`src/lib/inbox.ts:32`). Report says 91% habits and a 24 day streak. Fix: Inbox item written from the snapshot. P1.
 35. **Two schedulers, double pings, no off switch.** `scheduleRecaps` runs only when you open Report (`Report.tsx:54`), hard-codes 8 pm (`recap/schedule.ts:17`) and ignores the "Weekly recap" alarm (`src/features/alarms/store.ts:68`) which also schedules the same weekly and monthly pings (`alarms/schedule.ts:85-89`). Turn the recap ping off and the first set keeps firing, since the guard only blocks creation (`recap/schedule.ts:14`). Fix: one scheduler. P1.
@@ -200,7 +200,7 @@ type CardReview = Base & {
   2. Deck row. Tapping opens a sheet listing existing decks plus "New deck". New deck asks for a name (any length, unique ignoring case). Default deck is the last used, or the first deck, or none. With no decks the sheet opens automatically on first Save.
   3. Validation. Front and back must be non-empty after trim, no length limit. Inline message under the field: "Add a front" or "Add a back". Haptic warn.
   4. Save returns with `back('Cards')`. "Save and add another" clears front, back, picture and keeps deck, then focuses Front. A toast reads "Saved".
-  5. Picture. On tap, request media permission through the picker. If denied, show "Photos are off for lokin" with a button "Open settings". The chosen image is resized to max 1024 px and copied into `documentDirectory/brain/cards/<id>.jpg`. A "Remove" action appears on the trail.
+  5. Picture. On tap, request media permission through the picker. If denied, show "Photos are off for Betterish" with a button "Open settings". The chosen image is resized to max 1024 px and copied into `documentDirectory/brain/cards/<id>.jpg`. A "Remove" action appears on the trail.
   6. Read it aloud row. Hidden until speech ships (P3). Then default off, and saved per card. Row label unchanged.
   7. Discard guard. If either text field has content and the user taps Cancel or system back, ask "Discard this card?" with "Keep editing" and "Discard".
   8. Duplicate guard. Saving a card whose front equals an existing card in the same deck (case-insensitive) shows "You already have this one" with "Save anyway".
@@ -226,7 +226,7 @@ type CardReview = Base & {
 | LEARN-CardAdd-09 | P1 | component | Save and add another | Tap it | Front and back clear, deck kept, front focused |
 | LEARN-CardAdd-10 | P1 | component | Same front in same deck | Save | "You already have this one" shown |
 | LEARN-CardAdd-11 | P1 | unit | Picture chosen | Save | Stored URI starts with documentDirectory and file exists |
-| LEARN-CardAdd-12 | P1 | e2e (Maestro) | Photos permission denied | Tap Picture | "Photos are off for lokin" and Open settings button show |
+| LEARN-CardAdd-12 | P1 | e2e (Maestro) | Photos permission denied | Tap Picture | "Photos are off for Betterish" and Open settings button show |
 | LEARN-CardAdd-13 | P1 | component | Edit mode id | Delete card | Card `deletedAt` set, undo toast shows, Undo clears it |
 | LEARN-CardAdd-14 | P1 | component | 600 chars in front | Type | Kept whole, no limit |
 | LEARN-CardAdd-15 | P1 | e2e (Playwright) | Web export | Create deck, add card, open Brain | The card is the hero |
@@ -382,7 +382,7 @@ type WordReview = Base & {
 - Works today:
   - Offline search by prefix and contains (`list.ts` search, `Dictionary.tsx:26`).
   - Save toggle on results (`Dictionary.tsx:43-47`).
-  - Real stats: saved, locked in, due now (`Dictionary.tsx:52-56`).
+  - Real stats: saved, learned, due now (`Dictionary.tsx:52-56`).
   - Level and words a day persist (`Dictionary.tsx:65-66`).
   - My words list with "See all" (`Dictionary.tsx:57-60`).
 - Fake or broken today:
@@ -399,7 +399,7 @@ type WordReview = Base & {
   2. Results: prefix matches first, then word or meaning contains. Max 20. Tap Save toggles. Saved shows "Saved" and a tap removes with undo.
   3. No match: "No match in the offline list." plus, in P3 when online, a button "Look it up online". Result is cached in `WordCache` and can be saved. Offline: "Connect to look it up".
   4. My words rows show word, meaning, next due text ("New", "tomorrow", "3 days"). Each row has a remove action (swipe or menu) with undo.
-  5. Stats card: saved, locked in (interval 14 or more), due now. From `stats.wordsSaved()`, `wordsLockedIn()`, `wordsDue()`.
+  5. Stats card: saved, learned (interval 14 or more), due now. From `stats.wordsSaved()`, `wordsLockedIn()`, `wordsDue()`.
   6. Settings group. "Level" opens a sheet with Easy, Medium, Advanced. "Words a day" opens a number picker 1 to 5 (no wrap). "Drop time" opens a time picker. Sub text under Level: "Applies from tomorrow".
   7. Changing Words a day or Drop time reschedules pings (see Words 7). Changing Words a day today keeps today's drop and extends it by the extra words if the number grew, and never removes handled words.
   8. Empty bank: Note "Search a word and save it. It joins your Memory check." (keep).
@@ -811,20 +811,20 @@ type ReadingPrefs = Base & { yearGoal: number }   // one row, id 'prefs'
   2. P3 state machine. `unsupported` (not Android), `needsAccess` (never granted), `granted`, `revoked` (was granted, now off), `loading`, `error`. Each state has its own screen content (see P3 spec below).
   3. P3 permission flow. Usage Access cannot be granted by a normal runtime prompt. The user switches it on by hand in system settings.
   4. P3 data source, Usage Access, in detail:
-     - Native Expo module `lokin-usage` (Kotlin) using `UsageStatsManager` and `AppOpsManager`.
+     - Native Expo module `betterish-usage` (Kotlin) using `UsageStatsManager` and `AppOpsManager`.
      - Manifest: `<uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions"/>` and a `<queries>` block with a MAIN and LAUNCHER intent so app labels resolve on Android 11 and later. No `QUERY_ALL_PACKAGES`.
      - A config plugin writes both entries. Needs an EAS dev build or release APK. Expo Go cannot run it.
      - `hasAccess(): boolean` checks `AppOpsManager.OPSTR_GET_USAGE_STATS` for `Process.myUid()` and treats `MODE_ALLOWED` as granted, and `MODE_DEFAULT` with `checkCallingOrSelfPermission == GRANTED` as granted.
      - `openSettings()` fires `Settings.ACTION_USAGE_ACCESS_SETTINGS` with data `package:<id>` on Android 10 and later so the right row opens, and falls back to the plain action.
      - `readDays(fromDay, toDay): { day, pkg, label, category, ms }[]` uses `queryEvents`, pairs `ACTIVITY_RESUMED` and `ACTIVITY_PAUSED` events per package, clips each span at local midnight boundaries computed from `ZoneId.systemDefault()`, and sums per day and package. Spans that are still open at query time end at now. Do not use `INTERVAL_DAILY` aggregates because their buckets do not match local days on every vendor.
-     - Exclude packages with a total under 1 minute per day, the system launcher, and `android`. Keep lokin itself.
+     - Exclude packages with a total under 1 minute per day, the system launcher, and `android`. Keep Betterish itself.
      - `label` comes from `PackageManager.getApplicationLabel`. `category` from `ApplicationInfo.category` (API 26 and later), else "Other".
-  5. P3 retention. Android keeps event history for only about a week. lokin copies finished days into its own store. Sync on app start, on foreground, and from an `expo-background-task` job every 12 hours as best effort. On each sync read from `lastSyncedDay` to today. A gap longer than the retention window leaves missing days, which show as "No data" and never as 0.
+  5. P3 retention. Android keeps event history for only about a week. Betterish copies finished days into its own store. Sync on app start, on foreground, and from an `expo-background-task` job every 12 hours as best effort. On each sync read from `lastSyncedDay` to today. A gap longer than the retention window leaves missing days, which show as "No data" and never as 0.
   6. P3 today view. Header title stays the total of today ("2h 40m") but a visually hidden heading "Screen time today" precedes it for screen readers. Sub line compares with yesterday up to the same clock time, not the whole day: "25 min less than yesterday so far. Big W.", "40 min more than yesterday so far.", "Same as yesterday so far.", "First day tracked.". Rounding by whole minutes.
   7. P3 list. Top 8 apps by today's time, then one row "Everything else" with the sum. Each row shows the real app label, the time (`hm`), and a bar scaled to the top app. Rows under 1 minute show "<1m". Refresh when the screen focuses, on foreground, and every 60 seconds while visible. At local midnight the screen rolls to the new day.
-  8. P3 limits. Tapping a row opens a bottom sheet "Limit for <app>" with presets 15m, 30m, 1h, 1h 30m, 2h, "Custom" (minutes 5 to 720) and "No limit". Limits are keyed by package. The limits group shows each limited app with `left` or `over`. Under it a Note: "lokin tells you when you hit a limit. It does not block apps."
+  8. P3 limits. Tapping a row opens a bottom sheet "Limit for <app>" with presets 15m, 30m, 1h, 1h 30m, 2h, "Custom" (minutes 5 to 720) and "No limit". Limits are keyed by package. The limits group shows each limited app with `left` or `over`. Under it a Note: "Betterish tells you when you hit a limit. It does not block apps."
   9. P3 limit alerts. When a sync sees today's total for a limited app at or above its limit, post one notification per app per day, kind `screentime`, title "<App> hit its limit", body "<time> today." Quiet hours apply. Sync runs on foreground and in the 15 minute-minimum background task, so alerts can be late. Do not promise exact timing in copy.
-  10. P3 needsAccess screen. Hero: title "Screen time needs Usage Access", sub "Android makes you switch it on by hand. Data stays on this phone." Three numbered rows: "Open settings", "Pick lokin in the list", "Switch Allow usage access on". Button "Open settings". On return (AppState active) recheck and move to `granted`.
+  10. P3 needsAccess screen. Hero: title "Screen time needs Usage Access", sub "Android makes you switch it on by hand. Data stays on this phone." Three numbered rows: "Open settings", "Pick Betterish in the list", "Switch Allow usage access on". Button "Open settings". On return (AppState active) recheck and move to `granted`.
   11. P3 revoked screen. Banner "Usage Access is off. Showing saved days." over the last stored day, a button "Turn it back on", and no new data.
   12. P3 unsupported screen. Web and iOS: "Screen time is Android only." No button.
   13. P3 error screen. Module throws: "Could not read usage. Try again." and a "Try again" button. Never show partial numbers as complete.
@@ -860,7 +860,7 @@ type UsageSync = Base & {   // one row, id 'sync'
 }
 ```
 
-- Dependencies: P1 none. P3 Expo module `lokin-usage` (Kotlin, config plugin), `expo-background-task`, `expo-task-manager`, expo-notifications, `Intent` settings launch, the `screentime` ping kind (P4 formalizes it).
+- Dependencies: P1 none. P3 Expo module `betterish-usage` (Kotlin, config plugin), `expo-background-task`, `expo-task-manager`, expo-notifications, `Intent` settings launch, the `screentime` ping kind (P4 formalizes it).
 - Acceptance tests:
 
 | ID | Phase | Level | Given | When | Then |
@@ -886,7 +886,7 @@ type UsageSync = Base & {   // one row, id 'sync'
 | LEARN-ScreenTime-18 | P3 | e2e (Maestro) | Limit 15m, usage 20m | Foreground sync | One notification "<App> hit its limit" |
 | LEARN-ScreenTime-19 | P3 | unit | Limit alert already sent today | Sync again | No second notification |
 | LEARN-ScreenTime-20 | P3 | unit | Quiet hours 10 pm to 6 am, alert at 11 pm | Evaluate | Deferred to 6 am |
-| LEARN-ScreenTime-21 | P3 | component | Limits group | Render | Note "lokin tells you when you hit a limit. It does not block apps." |
+| LEARN-ScreenTime-21 | P3 | component | Limits group | Render | Note "Betterish tells you when you hit a limit. It does not block apps." |
 | LEARN-ScreenTime-22 | P3 | component | Module throws | Render | "Could not read usage. Try again." |
 | LEARN-ScreenTime-23 | P3 | component | Screen reader | Focus row | "Video, 1h 2m. Set a limit" |
 | LEARN-ScreenTime-24 | P3 | unit | Sync payload built (P2) | Serialize | No `AppUsageDay` rows included |
@@ -897,7 +897,7 @@ type UsageSync = Base & {   // one row, id 'sync'
 | LEARN-ScreenTime-32 | P1 | unit | A limit on a kind or an app | Status | "22m over" or "30m left" |
 | LEARN-ScreenTime-33 | P1 | unit | Apps for a day | Rows built | One row per app per day |
 | LEARN-ScreenTime-34 | P1 | component | Android, access off | Render, tap the button | Steps shown, Usage access settings open, nothing read |
-| LEARN-ScreenTime-35 | P1 | component | Access on | Render | Total without lokin, line against yesterday, top app, today and yesterday stored |
+| LEARN-ScreenTime-35 | P1 | component | Access on | Render | Total without Betterish, line against yesterday, top app, today and yesterday stored |
 | LEARN-ScreenTime-36 | P1 | component | Access on | Tap Kinds | Time by kind of app |
 | LEARN-ScreenTime-37 | P1 | component | Video 1h 2m | Add a 60 minute Video limit | "2m over" and a red line |
 | LEARN-ScreenTime-38 | P1 | component | Access off | Turn it on, come back | Numbers read again, Brain row shows the total |
@@ -923,7 +923,7 @@ type UsageSync = Base & {   // one row, id 'sync'
   - Date and clock ignore the time the recap actually dropped.
 - Spec for real behaviour:
   1. Role. This screen is the missed-recap screen. It appears full screen on launch when the newest recap snapshot was never opened and its notification was missed (rules in Report, section "Missed recap launch"). It also opens in a dev-only "Preview" via Settings in debug builds.
-  2. Content. Date line and big time show the `scheduledFor` of the snapshot (for example "Sunday, 6 December" and "8:00") in the user's locale, not the current time. The card text is the snapshot's ping title and body. Card label "lokin" and "now" becomes the weekday and time of the drop ("Sun 8:00 pm") when the drop was more than 1 hour ago, else "now".
+  2. Content. Date line and big time show the `scheduledFor` of the snapshot (for example "Sunday, 6 December" and "8:00") in the user's locale, not the current time. The card text is the snapshot's ping title and body. Card label "Betterish" and "now" becomes the weekday and time of the drop ("Sun 8:00 pm") when the drop was more than 1 hour ago, else "now".
   3. Action. "Open recap" opens Report on that snapshot and marks it seen. System back or swipe also dismisses the screen, goes to Main, and counts as "shown once". A screen reader user hears the screen as "Recap ready. Open recap".
   4. Once rule. The interstitial for a snapshot shows at most once (`interstitialShownAt`). A dismissal does not remove the "New" tag on Brain.
   5. No snapshot. Opening the route with no snapshot redirects to Report.
@@ -1014,7 +1014,7 @@ Where a source does not exist yet (`water.history`, `medicine.createdAt`, review
 
 If `activeDays < 3` for a week or `< 8` for a month, the snapshot is `kind: 'thin'`. Report shows one hero card and no lists. Copy:
 - Week hero big: "Quiet week", sub "Not much logged. Tick a few habits and next week fills in."
-- Month hero big: "Quiet month", sub "Not much logged. Use lokin a bit each day and the wrap fills in."
+- Month hero big: "Quiet month", sub "Not much logged. Use Betterish a bit each day and the wrap fills in."
 - Notification title "Your week was quiet" (month: "Your month was quiet"), body "Tick a few habits and the next one fills in."
 
 **D. Key numbers (hero tiles)**
@@ -1032,7 +1032,7 @@ Week `big`, first rule that matches:
 | Order | Rule | Text |
 | --- | --- | --- |
 | 1 | `habitRate >= 85` and `litDays` is greater than the best of the last 3 week snapshots | "Best week this month." |
-| 2 | `habitRate >= 85` | "Locked in this week." |
+| 2 | `habitRate >= 85` | "Blazing this week." |
 | 3 | `habitRate >= 60` | "Solid week. Room to push." |
 | 4 | `habitRate >= 30` | "Rough week. It happens." |
 | 5 | else | "Low week. Fresh start Monday." |
@@ -1397,7 +1397,7 @@ Each task fits in under a day. Tests listed are the ones it turns green.
 
 1. expo-speech: wire Hear it in Words, WordCheck, Cards and the CardAdd toggle. Cards-21, CardAdd-17, Words-16, Words-17, WordCheck-15.
 2. Online dictionary lookup with cache and offline message. Dictionary-15 to Dictionary-17, placeholder back to "Search any word".
-3. Usage Access module `lokin-usage` with config plugin. ScreenTime-06 to ScreenTime-08.
+3. Usage Access module `betterish-usage` with config plugin. ScreenTime-06 to ScreenTime-08.
 4. Usage store, daily sync, background task, retention gap handling. ScreenTime-09, ScreenTime-25, ScreenTime-26.
 5. Permission state machine and screens. ScreenTime-10 to ScreenTime-12, ScreenTime-22.
 6. Today view, top 8 plus Everything else, yesterday comparison. ScreenTime-13 to ScreenTime-15, ScreenTime-23.

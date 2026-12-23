@@ -166,9 +166,9 @@ describe('reminders on a phone in Dubai', () => {
   it('REM-08 answering an alarm on the ringer opens a screen that exists', () => {
     const base = { ownerId: 'a', kind: 'alarm' as const, title: 'Wake up', body: 'Wake up', channel: 'alarm' as const, when: { type: 'daily' as const, min: 360 } };
     const url = (to: string, params?: Record<string, string>) => toRings([{ ...base, key: `alarm:${to}`, to, params }], at, DUBAI)[0]!.url;
-    expect(url('Main')).toBe('lokin://');
-    expect(url('People')).toBe('lokin://squad');
-    expect(url('Habit', { id: 'h1' })).toBe('lokin://Habit?id=h1');
+    expect(url('Main')).toBe('betterish://');
+    expect(url('People')).toBe('betterish://squad');
+    expect(url('Habit', { id: 'h1' })).toBe('betterish://Habit?id=h1');
     expect(toRings([{ ...base, key: 'k', to: 'Main' }], at, DUBAI)[0]!.at).toBe(utc(2026, 12, 22, 2));
   });
 

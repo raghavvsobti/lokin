@@ -76,7 +76,7 @@ export default function Alarms() {
       <Section title="Snooze roasts" />
       <Card style={{ gap: 10 }}>
         <Seg options={ROAST_LANGS} value={lang} onChange={(v) => useAlarms.getState().setRoast(v)} />
-        <T size={15} lh={21} color="sub">{sample ? `Third snooze: “${sample}”` : 'Snooze in peace. No comments from lokin.'}</T>
+        <T size={15} lh={21} color="sub">{sample ? `Third snooze: “${sample}”` : 'Snooze in peace. No comments from Betterish.'}</T>
       </Card>
       <Group rows={[
         { lead: <Lead name="moon" />, title: 'Quiet hours', sub: `${quietOn ? formatTimeRange(from, to) : 'Off'}. Choose what still rings`, to: 'Pings' },

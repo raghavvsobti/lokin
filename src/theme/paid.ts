@@ -31,7 +31,7 @@ export const PAID_THEMES: Record<string, ThemeDef> = {
     hero: { pop: '#f08a55', rose: '#f4aab0', sky: '#b0cce0', butter: '#f5cd6a', sand: '#e6c49a', mint: '#b5d9a8' },
   },
   diwali: {
-    label: 'Diwali gold', blurb: 'Deep maroon, lamp gold',
+    label: 'Diwali gold', blurb: 'Deep maroon, lamp gold', belly: '#fcf3de',
     light: skin(bodegaLight, { paper: '#f3e3c4', card: '#fcf3de', ink: '#2a0d12', sub: '#683729', line: '#e1c999', fill: '#ebd5a6', tint: '#8a1c2b', onink: '#fcf3de', pop: '#e3a700' }, false),
     dark: skin(bodegaDark, { paper: '#1c0509', card: '#2c0b12', ink: '#fbe9c0', sub: '#d1a97a', line: '#4a1b22', fill: '#3a121a', tint: '#f7c948', onink: '#2a0d12', pop: '#e3a700' }, true),
     hero: { pop: '#f2b705', rose: '#f0a0a8', sky: '#a8c8e0', butter: '#f7d96a', sand: '#e6c88c', mint: '#b0d8a0' },

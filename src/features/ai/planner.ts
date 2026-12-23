@@ -5,12 +5,12 @@ import { MOM_HOURS, PLAIN_HOURS, momDay, momLine, type MomDay } from './mom';
 import { insights } from './patterns';
 import type { AiData } from './store';
 
-/** When lokinAi checks in: after lunch and in the evening, while there is still time to fix the day. */
+/** When Flick checks in: after lunch and in the evening, while there is still time to fix the day. */
 export const CHECKINS = [{ slot: 'midday', min: 14 * 60 + 10 }, { slot: 'evening', min: 19 * 60 + 40 }] as const;
 
 const PLAIN = { en: 'How is today going? Two minutes with me and we fix the rest of it.', hi: 'Kaisa chal raha hai din? Do minute de, baaki din set kar dete hain.' };
 
-/** The ping carries its own words into the chat, so a tap shows them there as lokinAi's line. */
+/** The ping carries its own words into the chat, so a tap shows them there as Flick's line. */
 const said = <T extends PingRequest>(r: T): T => ({ ...r, params: { ...r.params, say: r.body } });
 
 /**
@@ -26,7 +26,7 @@ export function planCheckins(snap: Snap, at: Ms, notes = insights): PingRequest[
   // The streak line is praise, not something to act on.
   const found = notes(at, ai.hide).filter((i) => i.id !== 'streak');
   return CHECKINS.flatMap(({ slot, min }, i): PingRequest[] => {
-    const base = { kind: 'coach' as const, ownerId: 'ai', title: 'lokinAi', to: 'Ai', params: { checkin: slot } };
+    const base = { kind: 'coach' as const, ownerId: 'ai', title: 'Flick', to: 'Ai', params: { checkin: slot } };
     const note = found[i] ?? found[0];
     const when = atMin(today, min);
     return [
@@ -48,7 +48,7 @@ export function planMom(snap: Snap, at: Ms, dayOf: (at: Ms) => MomDay = momDay):
   const today = dayKey(at);
   const day = dayOf(at);
   return MOM_HOURS.flatMap((hour): PingRequest[] => {
-    const base = { kind: 'coach' as const, ownerId: 'ai', title: 'lokinAi', to: 'Ai', params: { checkin: 'hour' } };
+    const base = { kind: 'coach' as const, ownerId: 'ai', title: 'Flick', to: 'Ai', params: { checkin: 'hour' } };
     const when = atMin(today, hour * 60);
     const body = when > at ? momLine(day, hour, { hi, heat: ai.heat, hide: ai.hide }) : null;
     return [

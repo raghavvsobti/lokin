@@ -9,4 +9,4 @@ appId: app.lokin
 - tapOn: "Name"
 - inputText: "Test"
 - tapOn: "Continue"
-- assertVisible: "What do you want lokin for?"
+- assertVisible: "What do you want Betterish for?"

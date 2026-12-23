@@ -9,7 +9,7 @@
  * Not protected against: malware with root at runtime while the vault is unlocked, a user who hands
  * over an unlocked phone, accessibility services that read the screen.
  * Limits of P1 key handling: the key sits in the Keystore with `requireAuthentication: false`, so the
- * fingerprint prompt is an app check, not a key check. Root running as lokin can ask the Keystore to
+ * fingerprint prompt is an app check, not a key check. Root running as Betterish can ask the Keystore to
  * unwrap it. Copied files and backups alone cannot. The P4 hardening switch closes this.
  *
  * Nonces. Files: 8 random bytes per file plus a 4 byte chunk counter, so chunks of one file never

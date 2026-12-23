@@ -106,7 +106,7 @@ export default function Vault() {
 
   const shareList = async () => {
     const r = shown ? { ok: true } : await unlockVault();
-    if (r.ok) await shareText('lokin vault', vaultText(useVaultDocs.getState().docs, today));
+    if (r.ok) await shareText('Betterish vault', vaultText(useVaultDocs.getState().docs, today));
   };
 
   if (web) {

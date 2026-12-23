@@ -10,7 +10,7 @@ import { Btn, Card, Header, Icon, Note, Press, Screen, Section, T, toast } from 
 
 /** Artboard: design/screens/Widget.dc.html ("Home screen widgets") */
 
-const STEPS = ['Hold an empty spot on your home screen', 'Tap Widgets', 'Find lokin and drag one out'];
+const STEPS = ['Hold an empty spot on your home screen', 'Tap Widgets', 'Find Betterish and drag one out'];
 
 const WORDS: Record<string, string> = {
   LokinShortcuts: 'Eight one tap cells: water, coffee, mood, a note, a task, a reminder, Zen and manifest.',

@@ -41,7 +41,7 @@ export default function SupplyItem() {
   const l = level(s, buys, today);
   const learned = buys.length >= 2;
   const headline = !l.known ? (s.stocked ? 'Unknown' : 'Not bought yet') : learned ? `${l.pct}%` : span(l.daysLeft);
-  const line = !l.known ? (s.stocked ? 'Log your next buy and lokin keeps count' : 'Log your first buy and lokin keeps count') : l.daysLeft > 0 ? `${leftLine(l)} ${learned ? 'at your pace' : 'left'}` : 'Ran out. Time to restock';
+  const line = !l.known ? (s.stocked ? 'Log your next buy and Betterish keeps count' : 'Log your first buy and Betterish keeps count') : l.daysLeft > 0 ? `${leftLine(l)} ${learned ? 'at your pace' : 'left'}` : 'Ran out. Time to restock';
   const aria = `${s.name}, ${l.known ? (l.daysLeft > 0 ? `about ${span(l.daysLeft)} left` : 'ran out') : s.stocked ? 'level unknown' : 'not bought yet'}${l.known && !learned ? ', a guess' : ''}`;
   const reminder = async () => {
     if (s.reminder) return setSheet('off');
@@ -65,7 +65,7 @@ export default function SupplyItem() {
           <T size={15} lh={20}>Left</T>
           <T size={44} lh={48} w={800} title em={-0.03}>{headline}</T>
           <T style={{ marginTop: 2, marginBottom: l.known && !learned ? 4 : 12 }}>{line}</T>
-          {l.known && !learned ? <T size={14} lh={19} style={{ marginBottom: 12 }}>A guess for now. Log another buy and lokin learns your pace</T> : null}
+          {l.known && !learned ? <T size={14} lh={19} style={{ marginBottom: 12 }}>A guess for now. Log another buy and Betterish learns your pace</T> : null}
         </View>
         {l.known ? <View accessible accessibilityRole="progressbar" accessibilityLabel={`${s.name} level`} accessibilityValue={{ min: 0, max: 100, now: l.pct }}><Track pct={l.pct} h={10} color="#17140f" /></View> : null}
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>

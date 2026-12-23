@@ -1,6 +1,6 @@
 # LEARN-Reading-13
 # A book with a nudge, then finished: the notification is cancelled. The wrapper learn-cov2-reading-nudge.sh counts
-# lokin alarms before and after (Maestro cannot run adb itself). The Daily brief is off so the nudge rings on its own.
+# Betterish alarms before and after (Maestro cannot run adb itself). The Daily brief is off so the nudge rings on its own.
 appId: app.lokin
 ---
 - launchApp:
@@ -10,9 +10,9 @@ appId: app.lokin
 - tapOn: "Name"
 - inputText: "Test"
 - tapOn: "Continue"
-- openLink: "lokin:///Pings"
+- openLink: "betterish:///Pings"
 - tapOn: "Daily brief, on"
-- openLink: "lokin:///GoalAdd?seg=Book"
+- openLink: "betterish:///GoalAdd?seg=Book"
 - tapOn: "A book on running"
 - inputText: "Born to Run"
 - tapOn: "Pages, empty"
@@ -20,6 +20,6 @@ appId: app.lokin
 - hideKeyboard
 - tapOn: "Nudge me"
 - tapOn: "Save"
-- openLink: "lokin:///Reading"
+- openLink: "betterish:///Reading"
 - assertVisible: "Born to Run"
 - assertVisible: "Page 0 of 100"

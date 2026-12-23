@@ -9,10 +9,10 @@ import { setSettings } from '@/lib/settings';
 import { dayKey, now } from '@/lib/time';
 
 /** The JSON the "Export everything" button writes. No photos, recordings or files (D28). */
-export function buildExport(at = now()): { manifest: { app: 'lokin'; exportedAt: number; schema: Record<string, number>; media: false }; data: Record<string, unknown> } {
+export function buildExport(at = now()): { manifest: { app: 'betterish'; exportedAt: number; schema: Record<string, number>; media: false }; data: Record<string, unknown> } {
   const schema: Record<string, number> = {};
   for (const e of registry.list()) schema[e.name] = e.version;
-  return { manifest: { app: 'lokin', exportedAt: at, schema, media: false }, data: redact(registry.snapshotAll()) };
+  return { manifest: { app: 'betterish', exportedAt: at, schema, media: false }, data: redact(registry.snapshotAll()) };
 }
 
 /**
@@ -26,13 +26,13 @@ function redact(data: Record<string, unknown>): Record<string, unknown> {
   return { ...data, vault: { ...vault, docs: vault.docs.map(({ plain: _plain, name: _name, ...rest }) => rest) } };
 }
 
-/** File name for today, `lokin-export-2026-12-10.json`. */
-export const exportName = (at = now()): string => `lokin-export-${dayKey(at)}.json`;
+/** File name for today, `betterish-export-2026-12-10.json`. */
+export const exportName = (at = now()): string => `betterish-export-${dayKey(at)}.json`;
 
 /** Delete export files an earlier run left in the cache. The file holds everything in plain text, so it must not linger. */
 export function sweepExports(): void {
   try {
-    for (const f of Paths.cache.list()) if (f instanceof File && /^lokin-export-.*\.json$/.test(f.name)) f.delete();
+    for (const f of Paths.cache.list()) if (f instanceof File && /^(?:betterish|lokin)-export-.*\.json$/.test(f.name)) f.delete();
   } catch {
     // Nothing to sweep, or the cache is not listable. The next export tries again.
   }
@@ -53,7 +53,7 @@ export async function exportEverything(): Promise<void> {
     if (file.exists) file.delete();
     file.create({ intermediates: true });
     file.write(text);
-    await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Export lokin' });
+    await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Export Betterish' });
   }
   setSettings({ lastExportAt: at });
 }

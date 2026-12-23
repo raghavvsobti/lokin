@@ -88,5 +88,5 @@ export const storage: Storage = {
 // expose the flush so e2e flows can land pending writes before they navigate.
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
   window.addEventListener('pagehide', () => void storage.flush());
-  (window as unknown as { __lokinFlush?: () => Promise<void> }).__lokinFlush = () => storage.flush();
+  (window as unknown as { __betterishFlush?: () => Promise<void> }).__betterishFlush = () => storage.flush();
 }

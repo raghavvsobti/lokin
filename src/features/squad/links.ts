@@ -1,11 +1,11 @@
 /**
- * Contacts, WhatsApp and Instagram. lokin takes a name, number and birthday
+ * Contacts, WhatsApp and Instagram. Betterish takes a name, number and birthday
  * from one contact the user picks, and opens WhatsApp or Instagram with a
  * link. It never reads chats, followers or feeds: neither app lets a phone
  * app do that.
  */
 
-/** The fields of a phone contact lokin reads. Months count from 0, as the phone gives them. */
+/** The fields of a phone contact Betterish reads. Months count from 0, as the phone gives them. */
 export type PhoneContact = {
   name?: string;
   firstName?: string;
@@ -65,7 +65,7 @@ export type CallWay = { key: 'phone' | 'whatsapp' | 'botim'; label: string; hint
 /**
  * The ways to reach someone by voice. WhatsApp and Botim have no link that
  * starts a call: WhatsApp opens the chat, where the call button is. Botim has
- * no chat link at all, so lokin opens the app with the number on the clipboard.
+ * no chat link at all, so Betterish opens the app with the number on the clipboard.
  */
 export function callWays(phone: string | undefined): CallWay[] {
   const wa = phone ? whatsAppUrl(phone) : null;

@@ -8,7 +8,7 @@ import { widgetNamed } from './widgets';
 
 /**
  * Draws the two home screen widgets. Both are static: every cell is an `OPEN_URI` link to
- * `lokin://Do?a=<id>`, so a tap needs no JavaScript here. Android opens the app, and the Do screen
+ * `betterish://Do?a=<id>`, so a tap needs no JavaScript here. Android opens the app, and the Do screen
  * runs the action once the person is in.
  */
 export async function widgetTaskHandler(props: WidgetTaskHandlerProps): Promise<void> {

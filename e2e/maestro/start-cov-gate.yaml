@@ -16,7 +16,7 @@ appId: app.lokin
 - tapOn: "Skip"
 - tapOn: "Skip"
 - tapOn: "Continue"
-- openLink: "lokin:///Settings"
+- openLink: "betterish:///Settings"
 - tapOn: "App lock"
 - inputText: "1234"
 - pressKey: Enter

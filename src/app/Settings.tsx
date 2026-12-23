@@ -179,7 +179,7 @@ export default function Settings() {
         { lead: ic('check'), title: 'Check-in', sub: 'Meals, drinks, haircuts', trail: checkOn ? 'On' : 'Off', to: 'CheckIn' },
       ]} />
       <Section title="Make it yours" />
-      <Group rows={[{ lead: ic('check'), title: 'Your lokin', sub: switchedOff > 0 ? `${switchedOff} switched off` : 'Everything is on', to: 'Yours' }]} />
+      <Group rows={[{ lead: ic('check'), title: 'Your Betterish', sub: switchedOff > 0 ? `${switchedOff} switched off` : 'Everything is on', to: 'Yours' }]} />
       <Card padH={16} padV={2}>
         <Row first title="Theme" trail={themeOf(theme).label} onPress={() => setOpen('theme')} />
         <Row title="Appearance" trail={toLook[s.appearance]} onPress={() => setOpen('looks')} />
@@ -195,7 +195,7 @@ export default function Settings() {
       </Card>
       <Section title="Locked down" />
       <Group rows={[
-        ...(web ? [] : [{ lead: ic('finger'), title: 'App lock', sub: `${Bio()} or phone ${pin()} when you open lokin`, trail: s.appLock ? 'On' : 'Off', onPress: () => void toggleLock() }]),
+        ...(web ? [] : [{ lead: ic('finger'), title: 'App lock', sub: `${Bio()} or phone ${pin()} when you open Betterish`, trail: s.appLock ? 'On' : 'Off', onPress: () => void toggleLock() }]),
         ...(!web && s.appLock ? [{ lead: ic('clock'), title: 'Wait a minute before locking', sub: s.lockAfterSec ? 'Locks after 1 minute away' : 'Locks the moment you leave', trail: s.lockAfterSec ? 'On' : 'Off', onPress: () => setSettings({ lockAfterSec: s.lockAfterSec ? 0 : 60 }) }] : []),
         ...(!web && s.appLock ? [{ lead: <Icon name="lock" size={22} />, title: 'Lock screen look', sub: 'The scene behind the Buddha', trail: LOOK_NAMES[s.lockLook], onPress: () => setOpen('lock-look') }] : []),
         { lead: ic('clock'), title: 'Travel time', sub: 'Reminders follow the phone clock', trail: s.travelTime ? 'On' : 'Off', onPress: () => setSettings({ travelTime: !s.travelTime }) },
@@ -220,9 +220,9 @@ export default function Settings() {
         ...(cloud.user ? [
           { lead: ic('people'), title: cloud.user.email, sub: cloud.status === 'syncing' ? 'Syncing…' : cloud.error ?? (cloud.lastSyncAt ? `Synced ${ago(cloud.lastSyncAt, now())}` : 'Not synced yet'), trail: 'Sync now', onPress: () => { void syncTap(); } },
         ] : cloudConfigured() ? [
-          { lead: ic('people'), title: 'Sync and web', sub: 'Sign in to back up and use lokin on the web', onPress: () => router.push({ pathname: '/SignIn', params: { from: 'Settings' } }) },
+          { lead: ic('people'), title: 'Sync and web', sub: 'Sign in to back up and use Betterish on the web', onPress: () => router.push({ pathname: '/SignIn', params: { from: 'Settings' } }) },
         ] : []),
-        { lead: ic('lock'), title: 'Where your data lives', sub: cloud.user ? 'On this device and in your lokin account.' : 'Only on this phone. Not syncing yet.', trail: cloud.user ? 'Synced' : 'This phone', onPress: () => setOpen('where') },
+        { lead: ic('lock'), title: 'Where your data lives', sub: cloud.user ? 'On this device and in your Betterish account.' : 'Only on this phone. Not syncing yet.', trail: cloud.user ? 'Synced' : 'This phone', onPress: () => setOpen('where') },
         { lead: ic('save'), title: 'Export everything', sub: 'Your backup. Photos and recordings are not in this file yet.', trail: s.lastExportAt ? `Last export ${ago(s.lastExportAt, now())}` : 'Never', onPress: () => setOpen('export') },
         { lead: ic('people'), title: 'Kids', trail: kids == null ? undefined : `${kids} ${kids === 1 ? 'profile' : 'profiles'}`, to: 'Kids' },
       ]} />
@@ -230,9 +230,9 @@ export default function Settings() {
         <Row first title="Sample data" sub={s.demo ? 'Fake people and numbers to look around' : hasData ? 'Clear your data first.' : 'Fake people and numbers to look around'}
           onPress={hasData && !s.demo ? undefined : () => void sampleOn(!s.demo)} trail={s.demo ? 'On' : 'Off'} />
       </Card>
-      <Section title="About lokin" />
+      <Section title="About Betterish" />
       <Card padH={16} padV={2}>
-        <Row first title="Take the tour" sub="The 60 second version of lokin" to="Tour" />
+        <Row first title="Take the tour" sub="The 60 second version of Betterish" to="Tour" />
         <Row title="Home screen widgets" sub="One tap shortcuts. Android only for now." to="Widget" />
         {web ? null : <Row title="Check for updates" sub={updateSub} trail={updateTrail} onPress={updateTap} />}
         <Row title="About" trail={version ? `Version ${version}` : undefined} onPress={() => void Linking.openURL('https://github.com/').catch(() => undefined)} />
@@ -264,7 +264,7 @@ export default function Settings() {
       </Sheet>
       <Sheet open={open === 'where'} onClose={close} title="Where your data lives">
         <T size={15} lh={20} color="sub">{cloud.user
-          ? `Everything is saved on this device and synced to your lokin account (${cloud.user.email}), so it shows up on the web and on any phone you sign in on. Photos, recordings and vault documents stay on this phone for now.`
+          ? `Everything is saved on this device and synced to your Betterish account (${cloud.user.email}), so it shows up on the web and on any phone you sign in on. Photos, recordings and vault documents stay on this phone for now.`
           : 'Everything is saved on this phone only. Nothing is uploaded and nothing syncs yet. Use Export everything to keep a backup.'}</T>
         {cloud.user ? <Btn label="Delete my account" kind="s" onPress={() => setOpen('drop')} /> : null}
         <Btn label="Close" kind="s" onPress={close} />
@@ -286,12 +286,12 @@ export default function Settings() {
         <Pills options={WEEKS} value={toWeek[s.weekStart]} onChange={(l) => setSettings({ weekStart: fromWeek[l] })} />
         <Btn label="Done" onPress={close} />
       </Sheet>
-      <ConfirmSheet open={open === 'drop'} title="Delete your lokin account?" body="Everything synced to the account is deleted from the server. This device keeps its own copy." confirmLabel="Delete account" danger onConfirm={() => { void dropAccount(); }} onCancel={close} />
-      <ConfirmSheet open={open === 'signout'} title="Sign out of lokin?" body="Your data stays on this phone." confirmLabel="Sign out" onConfirm={() => { void signOut(); }} onCancel={close} />
+      <ConfirmSheet open={open === 'drop'} title="Delete your Betterish account?" body="Everything synced to the account is deleted from the server. This device keeps its own copy." confirmLabel="Delete account" danger onConfirm={() => { void dropAccount(); }} onCancel={close} />
+      <ConfirmSheet open={open === 'signout'} title="Sign out of Betterish?" body="Your data stays on this phone." confirmLabel="Sign out" onConfirm={() => { void signOut(); }} onCancel={close} />
       <ConfirmSheet open={open === 'sample-off'} title="Remove sample data?" body="Anything you added while trying it goes too." confirmLabel="Remove sample data" danger
         onConfirm={() => { close(); void applyDemo(false).then(() => router.replace('/')); }} onCancel={close} />
       <ConfirmSheet open={open === 'delete'} title="Delete everything" danger typeToConfirm="delete" confirmLabel="Delete everything"
-        body="This removes your habits, notes, vault, photos kept by lokin and scheduled pings from this phone. It cannot be undone." onConfirm={() => void erase()} onCancel={close} />
+        body="This removes your habits, notes, vault, photos kept by Betterish and scheduled pings from this phone. It cannot be undone." onConfirm={() => void erase()} onCancel={close} />
     </Screen>
   );
 }

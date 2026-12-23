@@ -99,7 +99,7 @@ export function Viewer({ doc, today, onClose, onEdit }: { doc: VaultDoc; today: 
         ) : step === 'elsewhere' ? (
           <>
             <T size={20} lh={25} w={600} title accessibilityRole="header">Open in another app?</T>
-            <T size={15} lh={20} color="sub">This opens the file in another app. lokin can't block screenshots there.</T>
+            <T size={15} lh={20} color="sub">This opens the file in another app. Betterish can't block screenshots there.</T>
             <BtnRow>
               <Btn label="Cancel" kind="s" onPress={() => setStep('view')} style={{ flex: 1 }} />
               <Btn label="Open" onPress={elsewhere} style={{ flex: 1 }} />

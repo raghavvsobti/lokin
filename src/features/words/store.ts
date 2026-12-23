@@ -39,7 +39,7 @@ export const empty = (): WordsData => ({
   prefs: { level: 'Medium', perDay: 3, dropMin: 780, askedPing: false, quietNoted: false },
 });
 
-/** The artboard's bank (46 saved, 29 locked in, 8 due now) and today's three-word drop. */
+/** The artboard's bank (46 saved, 29 learned, 8 due now) and today's three-word drop. */
 export const seed = (at: Ms): WordsData => {
   const today = dayKey(at);
   const rest = WORDS.map((w) => w.word).filter((w) => !FIRST.includes(w)).slice(0, 43);

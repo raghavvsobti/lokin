@@ -1,8 +1,9 @@
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 
-import { BASE, GRID, LOOKS, moodLabel, swOf, type Shape } from './art';
+import { BASE, GRID, moodLabel, swOf, type Shape } from './art';
 import type { Mood } from './mood';
+import { useLook } from './useLook';
 
 export type MascotProps = {
   mood: Mood;
@@ -24,7 +25,7 @@ function Piece({ s, k }: { s: Shape; k: number }) {
  * and an idle animation (Mascot.native.tsx). Use it anywhere the flame has a feeling.
  */
 export function Mascot({ mood, size = 48, disc = false, style }: MascotProps) {
-  const look = LOOKS[mood];
+  const look = useLook(mood);
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={moodLabel(mood)} testID={`mascot-${mood}`} style={[{ width: size, height: size }, style]}>
       <Svg width={size} height={size} viewBox={`0 0 ${GRID} ${GRID}`}>

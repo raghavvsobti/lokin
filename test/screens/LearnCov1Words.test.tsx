@@ -227,7 +227,7 @@ describe('Dictionary (Word bank)', () => {
   it('LEARN-Dictionary-01 a fresh install shows 0, 0, 0 and the empty My words note', async () => {
     await renderScreen(<Dictionary />);
     expect(screen.getAllByText('0')).toHaveLength(3);
-    for (const t of ['saved', 'locked in', 'due now']) expect(screen.getByText(t)).toBeTruthy();
+    for (const t of ['saved', 'learned', 'due now']) expect(screen.getByText(t)).toBeTruthy();
     expect(screen.getByText('My words')).toBeTruthy();
     expect(screen.getByText('Search a word and save it. It joins your Memory check.')).toBeTruthy();
   });

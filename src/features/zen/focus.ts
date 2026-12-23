@@ -1,6 +1,6 @@
 import { AppState, Platform } from 'react-native';
 
-import { LokinFocus } from '../../../modules/lokin-focus/src';
+import { BetterishFocus } from '../../../modules/betterish-focus/src';
 
 /**
  * The phone side of quiet Zen. Safe everywhere: off Android, or in a build without the module,
@@ -9,31 +9,31 @@ import { LokinFocus } from '../../../modules/lokin-focus/src';
  */
 
 /** The platform quiet Zen can act on, or `other` when there is nothing it can do (iPhone, web, no module). */
-export const quietPlatform = (): string => (Platform.OS === 'android' && LokinFocus != null ? 'android' : 'other');
+export const quietPlatform = (): string => (Platform.OS === 'android' && BetterishFocus != null ? 'android' : 'other');
 
 export function hasDndAccess(): boolean {
-  try { return LokinFocus?.hasDndAccess() ?? false; } catch { return false; }
+  try { return BetterishFocus?.hasDndAccess() ?? false; } catch { return false; }
 }
 
 export function openDndAccess(): void {
-  try { LokinFocus?.openDndAccess(); } catch { /* the settings page is missing on this phone */ }
+  try { BetterishFocus?.openDndAccess(); } catch { /* the settings page is missing on this phone */ }
 }
 
 /** True when Do Not Disturb is on in any form. Android filter 1 is "all notifications", 0 is unknown. */
 export function dndIsOn(): boolean {
-  try { const f = LokinFocus?.getDnd() ?? 0; return f > 1; } catch { return false; }
+  try { const f = BetterishFocus?.getDnd() ?? 0; return f > 1; } catch { return false; }
 }
 
 export function setDnd(on: boolean): void {
-  try { LokinFocus?.setDnd(on); } catch { /* no access, nothing changes */ }
+  try { BetterishFocus?.setDnd(on); } catch { /* no access, nothing changes */ }
 }
 
 export function isAirplaneOn(): boolean {
-  try { return LokinFocus?.isAirplaneOn() ?? false; } catch { return false; }
+  try { return BetterishFocus?.isAirplaneOn() ?? false; } catch { return false; }
 }
 
 export function openAirplaneSettings(): void {
-  try { LokinFocus?.openAirplaneSettings(); } catch { /* the panel is missing on this phone */ }
+  try { BetterishFocus?.openAirplaneSettings(); } catch { /* the panel is missing on this phone */ }
 }
 
 /** Calls back each time the app comes back to the front, for a recheck after a settings screen. */

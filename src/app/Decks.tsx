@@ -55,7 +55,7 @@ export default function Decks() {
       {kept.length ? (
         <Group rows={kept.flatMap((id) => { const l = lessonOf(id); return l ? [{ key: id, title: l.t, sub: l.deck.name, onPress: () => open(l.deck.key, l.n) }] : []; })} />
       ) : <T size={15} lh={20} style={{ color: c.sub, marginHorizontal: 4 }}>Tap the heart on a lesson and it stays here.</T>}
-      <T size={13} lh={18} color="sub" style={{ marginHorizontal: 4 }}>{'Ideas in lokin’s own words, with the source named.'}</T>
+      <T size={13} lh={18} color="sub" style={{ marginHorizontal: 4 }}>{'Ideas in Betterish’s own words, with the source named.'}</T>
     </Screen>
   );
 }

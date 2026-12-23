@@ -10,7 +10,7 @@ export type QuietState = { platform: string; hasDndAccess: boolean; dndOn: boole
 export type QuietPlan = {
   /** Show the "Go quiet first?" sheet at all. */
   show: boolean;
-  /** none: not here. needs-access: ask for access first. turn-on: lokin can turn it on. already-on: nothing to do. */
+  /** none: not here. needs-access: ask for access first. turn-on: Betterish can turn it on. already-on: nothing to do. */
   dnd: 'none' | 'needs-access' | 'turn-on' | 'already-on';
   /** none: not here. offer: show "Open airplane mode". already-on: nothing to offer. */
   airplane: 'none' | 'offer' | 'already-on';
@@ -23,7 +23,7 @@ export function quietPlan(s: QuietState): QuietPlan {
   return { show: dnd !== 'already-on' || airplane !== 'already-on', dnd, airplane };
 }
 
-/** What lokin or the person changed for this session, kept in memory only. */
+/** What Betterish or the person changed for this session, kept in memory only. */
 export type Mem = { dndWasOff: boolean; airplaneWasOff: boolean };
 
 let mem: Mem = { dndWasOff: false, airplaneWasOff: false };
@@ -41,7 +41,7 @@ export type RestorePlan = { ask: boolean; dnd: boolean; airplane: boolean };
 
 /**
  * After the session: give back only what was off when it started. Do Not Disturb is asked about when
- * lokin turned it on and it is still on. Airplane mode is offered when it was off at the start and
+ * Betterish turned it on and it is still on. Airplane mode is offered when it was off at the start and
  * is on now, because the person flipped it for this session.
  */
 export function restorePlan(m: Mem, now: { dndOn: boolean; airplaneOn: boolean }): RestorePlan {

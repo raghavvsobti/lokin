@@ -169,9 +169,9 @@ describe('Widgets screen', () => {
   it('WIDGET-10 on Android it explains both widgets, shows three steps and runs a cell like the real one', async () => {
     Platform.OS = 'android';
     await renderScreen(<><Widget /><ToastHost /></>);
-    expect(screen.getAllByText('lokin shortcuts').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('lokin quick log').length).toBeGreaterThan(0);
-    for (const s of ['Hold an empty spot on your home screen', 'Tap Widgets', 'Find lokin and drag one out']) expect(screen.getByText(s)).toBeTruthy();
+    expect(screen.getAllByText('Betterish shortcuts').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Betterish quick log').length).toBeGreaterThan(0);
+    for (const s of ['Hold an empty spot on your home screen', 'Tap Widgets', 'Find Betterish and drag one out']) expect(screen.getByText(s)).toBeTruthy();
     expect(screen.queryByText(/Android only for now/)).toBeNull();
     await fireEvent.press(screen.getAllByRole('button', { name: 'Log water' })[0]!);
     expect(water()).toHaveLength(1);

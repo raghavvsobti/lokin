@@ -64,7 +64,7 @@ function AddCar() {
     <>
       <Hero bg={CAR_BLUE} pad={20}>
         <T size={30} lh={36} w={800} title em={-0.02}>Add your car</T>
-        <T style={{ marginVertical: 8 }}>Tell lokin the car and km. It works out what is due.</T>
+        <T style={{ marginVertical: 8 }}>Tell Betterish the car and km. It works out what is due.</T>
         <Btn label="Add car" onPress={() => setOpen(true)} />
       </Hero>
       <Sheet open={open} onClose={() => { setOpen(false); setTried(false); }} title="Add your car">
@@ -169,7 +169,7 @@ export default function CarCheck() {
       <Hero bg={CAR_BLUE} pad={20}>
         <T size={15} lh={20}>Next up</T>
         <T size={30} lh={36} w={800} title em={-0.02} style={{ marginVertical: 2 }}>{!top ? 'Nothing logged yet' : top.due ? top.part : 'All caught up'}</T>
-        <T style={{ marginBottom: 12 }}>{!top ? 'Log your first job and lokin tracks the rest' : top.due ? top.dueLine : `Next: ${top.part}. ${top.dueLine}`}</T>
+        <T style={{ marginBottom: 12 }}>{!top ? 'Log your first job and Betterish tracks the rest' : top.due ? top.dueLine : `Next: ${top.part}. ${top.dueLine}`}</T>
         {top ? <Track pct={top.pct} h={10} color={hi.ink} /> : null}
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
           <Btn label="Log it" onPress={() => go('CarLogAdd', top?.due ? { part: top.part } : undefined)} style={{ flex: 1, paddingHorizontal: 16 }} />

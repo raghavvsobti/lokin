@@ -5,7 +5,7 @@ import { blankDay, type CheckinCfg, type DayLog, type Drinks, type Food, type Gr
 
 export type CheckinData = CheckinCfg & {
   days: DayLog[];
-  /** A party from before lokin, typed in by hand. */
+  /** A party from before Betterish, typed in by hand. */
   partyBefore: Day | null;
 };
 

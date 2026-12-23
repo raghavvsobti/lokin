@@ -19,12 +19,12 @@ export type WidgetDef = {
 
 export const WIDGETS: readonly WidgetDef[] = [
   {
-    name: 'LokinShortcuts', label: 'lokin shortcuts', cols: 4,
+    name: 'LokinShortcuts', label: 'Betterish shortcuts', cols: 4,
     description: 'Water, coffee, mood, a note, a task, a reminder, Zen and manifest. One tap each.',
     ids: ['water', 'coffee', 'mood', 'note', 'task', 'reminder', 'zen', 'manifest'],
   },
   {
-    name: 'LokinQuickLog', label: 'lokin quick log', cols: 5,
+    name: 'LokinQuickLog', label: 'Betterish quick log', cols: 5,
     description: 'Log water, a coffee, a drink, a haircut or a beard trim in one tap.',
     ids: ['water', 'coffee', 'alcohol', 'haircut', 'beard'],
   },

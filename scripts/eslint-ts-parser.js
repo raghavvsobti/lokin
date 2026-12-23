@@ -38,4 +38,4 @@ function parseForESLint(code) {
   return { ast };
 }
 
-module.exports = { parseForESLint, meta: { name: 'lokin-ts-parser' } };
+module.exports = { parseForESLint, meta: { name: 'betterish-ts-parser' } };

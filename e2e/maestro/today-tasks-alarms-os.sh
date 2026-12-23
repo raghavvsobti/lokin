@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 maestro test today-tasks-alarms-os.yaml
-adb shell dumpsys alarm | grep -q app.lokin || { echo "no lokin alarm before the reboot"; exit 1; }
+adb shell dumpsys alarm | grep -q app.lokin || { echo "no Betterish alarm before the reboot"; exit 1; }
 adb reboot
 adb wait-for-device
 until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 2; done

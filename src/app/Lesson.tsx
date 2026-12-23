@@ -81,7 +81,7 @@ export default function LessonScreen() {
         <IconBtn icon="send" label="Share this lesson" onPress={() => { void Share.share({ message: `${lesson.q}\n\n${lesson.t}\n${lesson.l}\n\n${deck.name}, ${deck.by}` }).catch(() => undefined); }} />
       </View>
       <Group rows={[
-        { title: 'Talk it through with lokinAi', sub: 'Ask how it fits your week', to: undefined, onPress: () => go('Ai', { ask: `I just read this lesson from ${deck.name}: "${lesson.t}" ${lesson.l} How does it apply to my week?` }) },
+        { title: 'Talk it through with Flick', sub: 'Ask how it fits your week', to: undefined, onPress: () => go('Ai', { ask: `I just read this lesson from ${deck.name}: "${lesson.t}" ${lesson.l} How does it apply to my week?` }) },
         { title: carded ? 'In your flash cards' : 'Add this deck to flash cards', sub: carded ? 'They come up on Brain' : `${list.length} cards, ${CARDS_A_DAY} new each day`, onPress: toCards },
       ]} />
       {deck.note ? <T size={13} lh={18} color="sub" style={{ marginHorizontal: 4 }}>{deck.note}</T> : null}

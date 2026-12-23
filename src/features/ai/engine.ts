@@ -44,7 +44,7 @@ export const sayError = (e: unknown): string => sayKeyError(e, activeKey()?.name
 export function sayKeyError(e: unknown, name: string): string {
   if (!(e instanceof AiError)) return 'Something broke on my side. Try again.';
   if (e.status === 0) return `I cannot reach ${name}. Check your connection and try again.`;
-  if (e.status === 401 || e.status === 403 || /api[ _]key/i.test(e.detail)) return `${name} refused that key. Copy it again and save it in lokinAi settings.`;
+  if (e.status === 401 || e.status === 403 || /api[ _]key/i.test(e.detail)) return `${name} refused that key. Copy it again and save it in Flick settings.`;
   if (e.status === 402 || /credit|billing|quota/i.test(e.detail)) return `Your ${name} account is out of credit or over its limit. Top it up, or wait for it to reset.`;
   if (e.status === 429 || e.status === 529 || e.status === 503) return `${name} is busy or you hit its limit. Try again in a minute.`;
   if (e.status === 404) return `${name} does not know that model. Clear the model name in settings to use the usual one.`;
@@ -72,7 +72,7 @@ async function imagesOf(photos: readonly MediaRef[]): Promise<{ mime: string; da
   return out;
 }
 
-/** Stands in for the person before a nudge lokinAi sent on its own. Sent to the model, never shown. */
+/** Stands in for the person before a nudge Flick sent on its own. Sent to the model, never shown. */
 export const NUDGED = '(I said nothing. You checked in on me on your own, like you do every hour.)';
 
 /** Earlier messages as plain text: old photos and tool steps are named, not sent again. */
@@ -166,7 +166,7 @@ export async function send(text: string, photos: readonly MediaRef[] = [], opts:
     if (current()) error = sayError(e);
   }
 
-  if (did.length) void reconcile('lokinai').catch(() => undefined);
+  if (did.length) void reconcile('flick').catch(() => undefined);
   const stopped = !current();
   if (stopped && !did.length) return;
   const words = [said, error].filter(Boolean).join('\n\n') || (stopped ? 'Stopped.' : did.length ? 'Done.' : 'I have nothing to add.');
@@ -183,6 +183,6 @@ export function undoLast(): boolean {
   useAiLive.setState({ undo: null });
   for (const [k, v] of u.after) if (!deepEqual(v, registry.get(k)?.snapshot())) return false;
   for (const [k, v] of u.before) registry.get(k)?.restore(v);
-  void reconcile('lokinai-undo').catch(() => undefined);
+  void reconcile('flick-undo').catch(() => undefined);
   return true;
 }

@@ -254,7 +254,7 @@ export default function Main() {
   const sleepAvg = useStat('glow.sleepAvg', 7);
   const [origin, setOrigin] = useState({ x: width * 0.28, y: 300 });
 
-  // One thing: shake the phone, or tap the row, and lokin picks one small thing to do now.
+  // One thing: shake the phone, or tap the row, and Betterish picks one small thing to do now.
   const [one, setOne] = useState<{ open: boolean; n: number }>({ open: false, n: 0 });
   const things = candidates({
     nowMin,
@@ -458,7 +458,7 @@ export default function Main() {
                   ))}
                 </Card>
               ) : null}
-              {only.length ? <View style={{ gap: 12 }}><Section title="Only in lokin" /><Group rows={only} /></View> : null}
+              {only.length ? <View style={{ gap: 12 }}><Section title="Only in Betterish" /><Group rows={only} /></View> : null}
             </View>
           </View>
           <StopSheet habit={active.find((h) => h.id === openId) ?? null} day={now} done={openId ? isDone(data, openId, now) : false}
@@ -558,7 +558,7 @@ export default function Main() {
         ) : null}
         {only.length ? (
           <Rise i={4} style={{ gap: 12 }}>
-            <Section title="Only in lokin" />
+            <Section title="Only in Betterish" />
             <Group rows={only} />
           </Rise>
         ) : null}

@@ -1,0 +1,45 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Which apps on the phone can turn speech into text and read text aloud. No microphone permission: the phone's own speech screen listens. -->
+  <queries>
+    <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent>
+    <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+  </queries>
+
+  <application>
+    <!-- Opens Flick ready to listen, then gets out of the way. Handling ASSIST lets the person pick Betterish as the phone's assistant. -->
+    <activity
+      android:name="app.lokin.voice.AskActivity"
+      android:exported="true"
+      android:excludeFromRecents="true"
+      android:taskAffinity=""
+      android:label="@string/flick"
+      android:theme="@android:style/Theme.NoDisplay">
+      <intent-filter>
+        <action android:name="android.intent.action.ASSIST" />
+        <category android:name="android.intent.category.DEFAULT" />
+      </intent-filter>
+    </activity>
+    <!-- A second home screen icon, off until switched on in Flick settings. Back tap and side key settings can only pick apps that have an icon. -->
+    <activity-alias
+      android:name="app.lokin.voice.AskIcon"
+      android:targetActivity="app.lokin.voice.AskActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:label="@string/flick">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <service
+      android:name="app.lokin.voice.AskTile"
+      android:exported="true"
+      android:icon="@drawable/flick_tile"
+      android:label="@string/flick"
+      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+      </intent-filter>
+    </service>
+  </application>
+</manifest>

@@ -13,7 +13,7 @@ import { Btn, Card, Group, Header, Note, Pills, Screen, Section, Seg, Sheet, T, 
 
 /**
  * Artboard: design/screens/ScreenTime.dc.html
- * Reads Android's usage events through the lokin-usage module once the person turns on Usage access.
+ * Reads Android's usage events through the betterish-usage module once the person turns on Usage access.
  */
 
 const KINDS = ['Video', 'Social', 'Games', 'Music', 'Photos', 'News', 'Work', 'Other'] as const;
@@ -55,7 +55,7 @@ export default function ScreenTime() {
     const load = async () => {
       if (!hasAccess()) { useScreenTime.getState().setAccess('needsAccess'); if (alive) setState('needsAccess'); return; }
       const d = dayKey();
-      // Time spent in lokin itself does not count against you.
+      // Time spent in Betterish itself does not count against you.
       const [t, y] = (await Promise.all([readDay(d), readDay(addDays(d, -1))])).map((l) => l.filter((a: AppUse) => !a.self));
       if (!alive) return;
       useScreenTime.getState().putDay(d, t);
@@ -84,7 +84,7 @@ export default function ScreenTime() {
           ) : (
             <>
               <T size={17} lh={24} w={600} accessibilityRole="header">Screen time is Android only.</T>
-              <T size={15} lh={20} color="sub" style={{ marginTop: 6 }}>Open lokin on an Android phone to see it.</T>
+              <T size={15} lh={20} color="sub" style={{ marginTop: 6 }}>Open Betterish on an Android phone to see it.</T>
             </>
           )}
         </Card>
@@ -92,7 +92,7 @@ export default function ScreenTime() {
         {ios ? null : <Group rows={[
           { key: 'a', lead: 'clock', title: 'Today so far', sub: 'Total time on your phone, and how it compares with yesterday.' },
           { key: 'b', lead: 'chart', title: 'Where it went', sub: 'Apps and kinds, biggest first. Video, Social, Games and the rest.' },
-          { key: 'c', lead: 'bell', title: 'Limits', sub: 'Pick an app and a number of minutes. lokin tells you when you pass it. It never blocks anything.' },
+          { key: 'c', lead: 'bell', title: 'Limits', sub: 'Pick an app and a number of minutes. Betterish tells you when you pass it. It never blocks anything.' },
           { key: 'e', lead: 'lock', title: 'Scroll lock', sub: 'A daily limit on Reels and Shorts, with the count on screen while you scroll. At the limit they close until tomorrow.' },
           { key: 'd', lead: 'lock', title: 'Stays on the phone', sub: 'Needs Usage access, which you turn on once. Nothing is uploaded.' },
         ]} />}
@@ -106,9 +106,9 @@ export default function ScreenTime() {
       <Screen tab="learn" gap={14} header={<Header title="Screen time" back={{ label: 'Brain', to: 'Cards' }} />}>
         <Card>
           <T size={20} lh={26} w={700} title accessibilityRole="header">One switch, then the numbers</T>
-          <T size={15} lh={21} color="sub" style={{ marginTop: 6 }}>Android keeps track of how long each app is open. lokin needs Usage access to read it.</T>
+          <T size={15} lh={21} color="sub" style={{ marginTop: 6 }}>Android keeps track of how long each app is open. Betterish needs Usage access to read it.</T>
           <View style={{ gap: 8, marginTop: 14 }}>
-            {['Tap the button below.', 'Find lokin in the list.', 'Switch on "Permit usage access".', 'Come back here.'].map((t, i) => (
+            {['Tap the button below.', 'Find Betterish in the list.', 'Switch on "Permit usage access".', 'Come back here.'].map((t, i) => (
               <View key={t} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
                 <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}><T size={13} lh={17} w={700} color={c.onink}>{String(i + 1)}</T></View>
                 <T style={{ flex: 1 }} lh={22}>{t}</T>
@@ -117,7 +117,7 @@ export default function ScreenTime() {
           </View>
           <Btn label="Turn on Usage access" onPress={() => void openAccess()} style={{ marginTop: 16 }} />
         </Card>
-        <Note>This stays on your phone. lokin sees app names and minutes, never what you do inside them.</Note>
+        <Note>This stays on your phone. Betterish sees app names and minutes, never what you do inside them.</Note>
         <ScrollLockCard />
       </Screen>
     );

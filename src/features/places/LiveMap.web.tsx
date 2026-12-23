@@ -19,7 +19,7 @@ export type { FriendPin, LiveMapProps, LiveMapRef, MapMode } from './LiveMap';
 
 /** Under this zoom the web map is a globe you can see the edge of. */
 const EARTH_BELOW = 4.2;
-const HEAT = 'lokin-heat';
+const HEAT = 'betterish-heat';
 /** Saved place chips only show once you are close enough for them to mean something. */
 const PLACES_FROM = 8;
 /** On the globe the planet sits in the part of the box the sheet and search bar leave free. */
@@ -43,9 +43,9 @@ const heatData = (friends: readonly FriendPin[], me: Spot | null): GeoJSON.Featu
 type Pinned = { el: HTMLDivElement; marker: GlMarker };
 
 /**
- * The web map: MapLibre GL with lokin's style on a real globe. Zoomed out it is the planet in
+ * The web map: MapLibre GL with Betterish's style on a real globe. Zoomed out it is the planet in
  * space, zoomed in it leans back and the buildings stand up. Friends, places and you are
- * ordinary lokin bubbles, held in place by map markers.
+ * ordinary Betterish bubbles, held in place by map markers.
  */
 export function LiveMap({ ref, start, me, saved, friends, selectedId, onPickFriend, meInitial, dark, onMoveStart, onSettle, onMode }: LiveMapProps) {
   const box = useRef<ComponentRef<typeof View>>(null);

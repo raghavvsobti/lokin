@@ -89,7 +89,7 @@ export default function Dictionary() {
         <>
           <Stats items={[
             { n: mine.length, t: 'saved' },
-            { n: mine.filter(lockedIn).length, t: 'locked in' },
+            { n: mine.filter(lockedIn).length, t: 'learned' },
             { n: dueWords(bank).length, t: 'due now' },
           ]} />
           <Section title="My words" right={mine.length > 3 ? (all ? 'Show less' : 'See all') : undefined} onRight={() => { setAll((a) => !a); setLimit(PAGE); }} />

@@ -1,4 +1,4 @@
-/** Original lines, written for lokin. Short enough for a lock screen. */
+/** Original lines, written for Betterish. Short enough for a lock screen. */
 export const LINES: readonly string[] = [
   'Small steps still move you. Take one now.',
   'You do not need a perfect day. You need a next step.',

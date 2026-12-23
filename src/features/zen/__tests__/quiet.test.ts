@@ -23,7 +23,7 @@ describe('quiet plan', () => {
     expect(quietPlan({ ...on, dndOn: true, airplaneOn: true }).show).toBe(false);
   });
 
-  it('ZEN-Quiet-05 only what lokin turned on is given back', () => {
+  it('ZEN-Quiet-05 only what Betterish turned on is given back', () => {
     expect(restorePlan({ dndWasOff: true, airplaneWasOff: false }, { dndOn: true, airplaneOn: true })).toEqual({ ask: true, dnd: true, airplane: false });
     expect(restorePlan({ dndWasOff: false, airplaneWasOff: false }, { dndOn: true, airplaneOn: true })).toEqual({ ask: false, dnd: false, airplane: false });
   });

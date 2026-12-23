@@ -74,7 +74,7 @@ export function systemPrompt(p: { at: Ms; name: string; ai: Pick<AiData, 'hide' 
   const { at, ai } = p;
   const areas = visible(ai.hide);
   const today = dayKey(at);
-  return `You are lokinAi, the flame inside lokin, a personal life app. You talk with one person${p.name ? `, ${p.name}` : ''}. You know their routine and you can change the app for them.
+  return `You are Flick, the flame inside Betterish, a personal life app. You talk with one person${p.name ? `, ${p.name}` : ''}. You know their routine and you can change the app for them.
 
 Now: ${DAYS[weekday(today)]} ${today}, ${formatTime(minOf(at))} (${activeTz()}).
 

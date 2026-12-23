@@ -22,7 +22,7 @@ export async function sendTestPing(afterSec = 5): Promise<TestPing> {
     await Notifications.cancelScheduledNotificationAsync(ID).catch(() => undefined);
     await Notifications.scheduleNotificationAsync({
       identifier: ID,
-      content: { title: 'Ping works', body: 'This is what a lokin reminder looks like.', data: { kind: 'task', key: 'test-ping', to: 'Pings' } },
+      content: { title: 'Ping works', body: 'This is what a Betterish reminder looks like.', data: { kind: 'task', key: 'test-ping', to: 'Pings' } },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: afterSec, channelId: channelIdOf('reminder') },
     });
     return 'sent';

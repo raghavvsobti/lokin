@@ -9,7 +9,7 @@ import { now, parseClock, setZoneSource, type Min, type Ms, type Weekday } from 
 /** The scenes on the App lock cover. `auto` follows the time of day. */
 export const LOCK_LOOKS = ['bodhi', 'auto', 'night', 'sunrise', 'gold', 'classic'] as const;
 export type LockLook = (typeof LOCK_LOOKS)[number];
-/** How lokin looks: follow the phone or force a theme. */
+/** How Betterish looks: follow the phone or force a theme. */
 export type Appearance = 'system' | 'light' | 'dark';
 /** The colour themes. The palettes live in `@/theme/themes`, in the same order. */
 export const THEME_IDS = ['bodega', 'matcha', 'blueprint', 'bubblegum', 'newsprint', 'slate', 'graphite', 'linen'] as const;
@@ -24,11 +24,11 @@ export type OnboardingState = {
   finishedAt: Ms | null;
 };
 
-/** Everything lokin remembers about the person and the phone, in one record (D24). */
+/** Everything Betterish remembers about the person and the phone, in one record (D24). */
 export type SettingsData = {
   /** '' by default, at least 1 character when set. No upper limit. */
   name: string;
-  /** 'cloud' is signed in to a lokin account (email or Google) and syncing. */
+  /** 'cloud' is signed in to a Betterish account (email or Google) and syncing. */
   mode: 'none' | 'local' | 'google' | 'cloud';
   onboarded: boolean;
   onboarding: OnboardingState | null;

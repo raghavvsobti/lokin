@@ -22,7 +22,7 @@ export const firstLine = (s: string): string => s.split(/\r?\n/)[0] ?? '';
 export function shopText(items: readonly ShopItem[]): string {
   const open = live(items).filter((i) => !i.done);
   const lines = open.map((i) => `- ${i.name}${i.qty > 1 ? ` x${i.qty}` : ''}${i.note ? ` (${i.note})` : ''}`);
-  return ['lokin shopping list', ...lines].join('\n');
+  return ['Betterish shopping list', ...lines].join('\n');
 }
 
 /** Earlier names that start with what is typed, newest first, at most 3. */

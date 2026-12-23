@@ -134,7 +134,7 @@ All times are epoch milliseconds in UTC. Dates without a time are `YYYY-MM-DD` s
 11. Quiet hours do not silence wish pings (SCOPE, Pings).
 12. Each delivered wish ping writes an Inbox item with `kind: 'wish'`, `to: 'Midnight'`, `params: { id }`.
 13. Pull to refresh does nothing in P1. In P2 it triggers a sync and a peer fetch.
-14. Loading and error states. The list renders from the local store, so there is no spinner. In P2, if the last sync failed show a one line note under the header: "Can't reach lokin. Showing what's on this phone." with Retry.
+14. Loading and error states. The list renders from the local store, so there is no spinner. In P2, if the last sync failed show a one line note under the header: "Can't reach Betterish. Showing what's on this phone." with Retry.
 15. Offline. Everything works offline. P2 peer data shows its last fetch time.
 16. Accessibility. Each row has one label: "Asha, every 14 days, 7 days late". The hero is one focus group: name, when, message field, then buttons. Add button label "Add person". Targets at least 44.
 17. Edge cases. 200 people: rows are virtualised with `FlatList`, Group is used only up to 30 rows. Names of 80 characters wrap. Two people named Asha show the relationship as the sub line in Everyone. A birthday on 29 February with `feb29: 'mar1'` counts as 1 March in non leap years. Time zone change on the phone: re-arm on `AppState` active when `Intl` zone differs from the stored one. DST: pings use absolute instants computed per year from the zone, never "24 h later".
@@ -155,7 +155,7 @@ type Person = Meta & {
   ideas?: string, lastGift?: string, sizes?: string,
   wish?: string,                                      // user text, else template by rel
   wishedYear?: number,                                // year the user last opened WhatsApp for
-  linkId?: string | null,                             // P2: squad link to a lokin account
+  linkId?: string | null,                             // P2: squad link to a Betterish account
 }
 type CallLog = Meta & { personId: string, at: number, source: 'manual' | 'quickadd' | 'mutual' | 'import' }
 ```
@@ -190,7 +190,7 @@ type CallLog = Meta & { personId: string, at: number, source: 'manual' | 'quicka
 | SQUAD-People-21 | P1 | component | Everyone section, 2 people named Asha | Render | Both rows show, each with its relationship as the sub line |
 | SQUAD-People-22 | P2 | component | No active grants towards me | Render | Map row trail reads "Nobody yet" |
 | SQUAD-People-23 | P2 | component | 2 active grants towards me | Render | Map row trail reads "2 sharing" |
-| SQUAD-People-24 | P2 | component | Last sync failed | Render | Banner "Can't reach lokin. Showing what's on this phone." with Retry |
+| SQUAD-People-24 | P2 | component | Last sync failed | Render | Banner "Can't reach Betterish. Showing what's on this phone." with Retry |
 | SQUAD-People-25 | P1 | unit | Quiet hours 10 pm to 7 am | A wish ping at 12:00 am is scheduled | It is not suppressed and carries no quiet hours delay |
 
 ### Person (`src/app/Person.tsx`)
@@ -221,7 +221,7 @@ type CallLog = Meta & { personId: string, at: number, source: 'manual' | 'quicka
 7. Location row (P2). Trail: "Sharing with you" when the person has an active grant to me, "You share" when I have a grant to them, "Both", or "Off". Tapping opens Map focused on them. A person with no link shows "Invite" and opens the invite sheet (P2).
 8. Gifts rows stay. Empty rows show "Add". Edits happen in PersonAdd.
 9. Edit opens PersonAdd with the id. Delete lives there.
-10. P2. A linked person shows a small "On lokin" tag under the name. Their shared birthday and time zone replace local ones, labelled "From Asha". The local value is kept in `localBirthday` and used if the link is removed.
+10. P2. A linked person shows a small "On Betterish" tag under the name. Their shared birthday and time zone replace local ones, labelled "From Asha". The local value is kept in `localBirthday` and used if the link is removed.
 11. Accessibility. Hero is one group "Asha. Last spoke 21 days ago. You set every 14 days." Buttons have visible text. We spoke announces "Logged" via live region.
 12. Edge cases. A person with 100 logs shows 5. A phone number with spaces or a plus is normalised for display and kept raw for dialling. Name of 80 characters wraps in the header. Deleting a person while on this screen from a notification returns to Squad.
 
@@ -249,7 +249,7 @@ type CallLog = Meta & { personId: string, at: number, source: 'manual' | 'quicka
 | SQUAD-Person-14 | P1 | component | Name of 80 characters | Render at 2x font | Name wraps, no truncation |
 | SQUAD-Person-15 | P2 | component | Person with an active grant to me | Render | Location row trail "Sharing with you" |
 | SQUAD-Person-16 | P2 | component | Linked person with a birthday | Render | Birthday row sub line "From Asha" and local value kept |
-| SQUAD-Person-17 | P2 | component | Link removed | Render | Birthday returns to the local value, tag "On lokin" gone |
+| SQUAD-Person-17 | P2 | component | Link removed | Render | Birthday returns to the local value, tag "On Betterish" gone |
 | SQUAD-Person-18 | P1 | component | Screen reader on | Focus the hero | One announcement: name, last spoke, gap |
 
 ### PersonAdd (`src/app/PersonAdd.tsx`)
@@ -465,8 +465,8 @@ Decks stay in the cards store with `kidId: string | null` added there.
 5. States. `ghost` (default, nothing shared), `sharing` (at least one active grant, task running), `expired` (box ended, back to ghost automatically). Transitions: Start sharing, Go ghost, expiry, Unlink a person, sign out (all end sharing).
 6. Time boxes. Segmented control: 15 min, 1 hour, 8 hours (artboard wins over REVIEW and SCOPE where they differ). "Until I stop" is not offered without owner approval (Open questions). The box applies to all selected people. The status line reads "{names} see you for {box}." where names are the people I granted, never the people who share with me. With one person: "Asha sees you for 1 hour." With three: "Asha, Papa and Nani see you for 1 hour." With more than three: "Asha, Papa and 3 more see you for 1 hour."
 7. Audience. Press Start sharing opens a sheet "Who can see you?" with a checkbox row per linked person who has the location scope on (default: all checked, none if no link). Only people with an accepted link and the `location` scope appear. Kids never appear. Confirm starts the grants. Person screen has the same sheet for one person.
-8. Permission flow on Android. Step 1: explain. Sheet "Share your location" with body "lokin needs your location to share it. It uses your location in the background while sharing is on, and stops when the time ends." Buttons Continue and Not now. Step 2: request foreground, then background ("Allow all the time" on Android 11 and up opens settings). If foreground is granted and background is denied, offer "Share while lokin is open" and show the status "Updates only while lokin is open." Denied foreground: stay in ghost with "Location is off. Allow it in settings to share." and an Open settings button.
-9. Background task. Add `expo-task-manager`. On Start, call `Location.startLocationUpdatesAsync('lokin-share', { accuracy: Balanced, timeInterval: 5 min, distanceInterval: 200 m, foregroundService: { notificationTitle: 'Sharing your location', notificationBody: 'Until {time}. Tap to stop.', killServiceOnDestroy: false } })`. While the phone is charging (via `expo-battery`) use `timeInterval` 1 min and `distanceInterval` 50 m. Battery saver on the phone is respected: stop high accuracy.
+8. Permission flow on Android. Step 1: explain. Sheet "Share your location" with body "Betterish needs your location to share it. It uses your location in the background while sharing is on, and stops when the time ends." Buttons Continue and Not now. Step 2: request foreground, then background ("Allow all the time" on Android 11 and up opens settings). If foreground is granted and background is denied, offer "Share while Betterish is open" and show the status "Updates only while Betterish is open." Denied foreground: stay in ghost with "Location is off. Allow it in settings to share." and an Open settings button.
+9. Background task. Add `expo-task-manager`. On Start, call `Location.startLocationUpdatesAsync('betterish-share', { accuracy: Balanced, timeInterval: 5 min, distanceInterval: 200 m, foregroundService: { notificationTitle: 'Sharing your location', notificationBody: 'Until {time}. Tap to stop.', killServiceOnDestroy: false } })`. While the phone is charging (via `expo-battery`) use `timeInterval` 1 min and `distanceInterval` 50 m. Battery saver on the phone is respected: stop high accuracy.
 10. Manifest. Add `ACCESS_BACKGROUND_LOCATION`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` to `app.json` and the `expo-location` plugin with `isAndroidBackgroundLocationEnabled` and `isAndroidForegroundServiceEnabled`. Android 14 needs the service type `location`. Sideloaded APKs skip the Play background location review, a Play release needs a declaration (Open questions).
 11. Each fix is encrypted on the phone with the link's location key (see Cross-feature contracts) and sent as `PUT /location/fix` with `{ grantIds, ciphertext, at, expiresAt }`. Only the latest fix exists on the server. No history is stored anywhere, on server or phone. The server drops the fix at `expiresAt` plus 5 minutes.
 12. Expiry. Enforced in three places: the task checks `Date.now() > expiresAt` on every update and stops itself, a scheduled local notification at the end shows "Location sharing ended." (silent, channel `location`), and the server refuses fixes after `expiresAt`. Expiry never depends on this screen being open.
@@ -506,7 +506,7 @@ type PeerFix = { linkId: string, lat: number, lng: number, accuracyM: number, at
 | SQUAD-Map-07 | P2 | unit | People share with me but I grant nobody | `statusLine` | Ghost text, never names those people |
 | SQUAD-Map-08 | P2 | component | Two linked people | Press Start sharing | Audience sheet lists both checked, a kid is never listed |
 | SQUAD-Map-09 | P2 | unit | Foreground denied | Start | State stays ghost, message "Location is off. Allow it in settings to share." |
-| SQUAD-Map-10 | P2 | unit | Foreground granted, background denied | Start | Status "Updates only while lokin is open." and no task started |
+| SQUAD-Map-10 | P2 | unit | Foreground granted, background denied | Start | Status "Updates only while Betterish is open." and no task started |
 | SQUAD-Map-11 | P2 | unit | Both granted | Start with 1 hour | Task starts with 5 min and 200 m, a foreground service title, grants created with `expiresAt` = now + 1 h |
 | SQUAD-Map-12 | P2 | unit | Phone is charging | Task options | 1 min and 50 m |
 | SQUAD-Map-13 | P2 | unit | Task update arrives after `expiresAt` | Handler | Task stops, no fix uploaded, ended notification scheduled once |
@@ -1174,7 +1174,7 @@ Each store exports `seed()` and `empty()`. `persisted()` init calls `empty()`. A
 
 This section is the design for the Squad core in P2. The Map section above holds the location detail. These pieces share one link record and one key exchange.
 
-**Link.** A `Link` is a squad connection between two lokin accounts.
+**Link.** A `Link` is a squad connection between two Betterish accounts.
 ```ts
 type Scope = 'birthday' | 'spoke' | 'location'
 type Link = Meta & {
@@ -1190,9 +1190,9 @@ type Invite = Meta & {
 ```
 
 **Invite flow.**
-1. Entry points: Person (row "Invite to lokin" when the person has no link) and PersonAdd after save. These need an artboard (Open questions). Squad's empty state also offers "Invite someone".
-2. The inviter picks scopes (Birthday on, We spoke on, Location off by default, each with a one line explanation) and taps Share invite. The app calls `POST /invites` and shares the text "Join me on lokin: {link}" through the system sheet. Link form `https://{domain}/i/{code}`, custom scheme fallback `lokin://invite/{code}`. Codes are 10 characters of base32, single use, valid 7 days.
-3. The invitee opens the link. If lokin is not installed the page offers the APK. If installed, the app opens an Accept screen: "{Name} invited you." with the scopes in words and two buttons "Accept" and "Not now". They must be signed in first (Google, then passphrase). The Accept screen has no artboard (Open questions).
+1. Entry points: Person (row "Invite to Betterish" when the person has no link) and PersonAdd after save. These need an artboard (Open questions). Squad's empty state also offers "Invite someone".
+2. The inviter picks scopes (Birthday on, We spoke on, Location off by default, each with a one line explanation) and taps Share invite. The app calls `POST /invites` and shares the text "Join me on Betterish: {link}" through the system sheet. Link form `https://{domain}/i/{code}`, custom scheme fallback `betterish://invite/{code}`. Codes are 10 characters of base32, single use, valid 7 days.
+3. The invitee opens the link. If Betterish is not installed the page offers the APK. If installed, the app opens an Accept screen: "{Name} invited you." with the scopes in words and two buttons "Accept" and "Not now". They must be signed in first (Google, then passphrase). The Accept screen has no artboard (Open questions).
 4. On Accept the app generates nothing new. It sends its public key (`POST /invites/:code/accept`). Both phones derive the pair key (see below). A `Link` with `status: accepted` is created on both sides and a `Person` is created for the invitee (or linked to an existing one, matched by the invite's `personId`).
 5. Revoke. Either side can end the link from Person ("Remove from squad"). It deletes the link, all grants, cached peer data and the shared fields on both phones. The local `Person` stays with its local values.
 6. Expired, used or revoked codes show "This invite has expired. Ask {Name} for a new one." No details of the inviter leak beyond their first name.
@@ -1309,7 +1309,7 @@ Each task is under a day for one engineer. Tests named are the ones that must pa
 1. Link, Invite and Grant types, stores and sync registration. SQUAD-Squad-01.
 2. Hono routes for invites, links, scopes. SQUAD-Squad-02, 03, 18.
 3. Key generation, vault wrapping, pair key derivation. SQUAD-Squad-06, 07.
-4. Invite share sheet and deep link handler (`lokin://invite`). SQUAD-Squad-04.
+4. Invite share sheet and deep link handler (`betterish://invite`). SQUAD-Squad-04.
 5. Accept screen (after artboard). SQUAD-Squad-05.
 6. Link removal both sides. SQUAD-Squad-16, 19.
 7. Shared birthdays: publish and read, Settings fields. SQUAD-Squad-08 to 10, SQUAD-Person-16, 17.

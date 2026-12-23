@@ -2,7 +2,7 @@
  * The mood app icon (Android). Rules, in one place so a test can hold every one:
  * - the switch is off until the person turns it on,
  * - the icon changes at most once a day, and only when the mood really changed,
- * - only after lokin stayed in the background for 5 seconds, or at the next cold start,
+ * - only after Betterish stayed in the background for 5 seconds, or at the next cold start,
  * - an icon state that shows more than one launcher entry, or none, is repaired,
  * - never on web or iPhone.
  *
@@ -15,7 +15,7 @@ import * as QuickActions from 'expo-quick-actions';
 import { Platform } from 'react-native';
 
 import type { Mood } from '@/features/flame/mood';
-import { LokinFocus } from '../../../modules/lokin-focus/src';
+import { BetterishFocus } from '../../../modules/betterish-focus/src';
 import { stat } from '@/lib/stats';
 import { dayKey, type Day } from '@/lib/time';
 
@@ -41,7 +41,7 @@ export function nextIcon(s: IconState, mood: Mood, day: Day): { pick: IconPick; 
 }
 
 /** True on a phone that can change its icon: Android with the native module. */
-export const iconSupported = (): boolean => moodIcon.enabled && Platform.OS === 'android' && !!LokinFocus?.setIconMood;
+export const iconSupported = (): boolean => moodIcon.enabled && Platform.OS === 'android' && !!BetterishFocus?.setIconMood;
 
 /** The launcher entries the phone has switched on. One is right; none or several is a broken state. */
 const enabledIcons = (shown: string | undefined): string[] => (shown ?? 'default').split(',').map((x) => x.trim()).filter(Boolean);
@@ -55,19 +55,19 @@ export function applyIcon(): boolean {
   try {
     const st = useNudges.getState();
     // The phone is the truth: after a restore or an update the saved pick can be stale.
-    const shown = enabledIcons(LokinFocus!.iconMood?.() ?? st.iconPick);
+    const shown = enabledIcons(BetterishFocus!.iconMood?.() ?? st.iconPick);
     const mood = stat('flame.mood') ?? 'warm';
     const day = dayKey();
     // More than one launcher entry (two icons on the home screen) or none: put one right back, whatever the day's count says.
     if (shown.length !== 1) {
       const want: IconPick = st.iconOn ? mood : 'default';
-      if (!LokinFocus!.setIconMood(want)) return false;
+      if (!BetterishFocus!.setIconMood(want)) return false;
       st.noteIcon(want, day, false);
       return true;
     }
     const step = nextIcon({ iconOn: st.iconOn, iconPick: (shown[0] as IconPick) || 'default', iconDay: st.iconDay, iconSwitches: st.iconSwitches }, mood, day);
     if (!step) return false;
-    if (!LokinFocus!.setIconMood(step.pick)) return false;
+    if (!BetterishFocus!.setIconMood(step.pick)) return false;
     st.noteIcon(step.pick, day, step.counted);
     // Some launchers drop the app's shortcuts when the launcher entry changes. Publish them again.
     // Loaded here, not at the top: the quick feature pulls in the theme, which this file must not wait for at start-up.

@@ -6,7 +6,7 @@ Screens: Health (`src/app/glow.tsx`), Water, GymPlan, GymDay, Exercise, Exercise
 
 Glow is the health and body tab: water, meals, medicine cabinet, caffeine, haircut log, gym plan, sickness check, sleep and steps, and the emergency card. The local logic mostly works (water undo and daily reset, gym session and rest timer, expiry parsing, caffeine maths). The group still reads as a demo for three reasons. Every store ships a stranger's life as first-run data. Sleep, steps and the "Health Connect" note are fake. Several health surfaces make claims the code does not keep: "checks allergies", "uses the emergency number of the country you are in", "opens without unlocking", "logs in one tap", "kept as a record". For a health tab those are safety bugs, not polish. This spec fixes honesty and safety first (P1), then sync (P2), Health Connect and contacts (P3), then tests and shared helpers (P4).
 
-Conventions in this file: line numbers are from the build in `/home/claude/lokin` on 10 Dec 2026. Times of day are stored as `Min` (minutes after local midnight, D8) and shown in the phone's clock style with `formatTime`. Every `HHmm` field below is a `Min` number. Migration v2 converts the old strings with `parseClock`. Days are local `YYYY-MM-DD` keys. Timestamps are epoch milliseconds. Test levels: unit (Jest, pure functions), component (React Native Testing Library), e2e Playwright (web export, web-safe flows), e2e Maestro (Android emulator, native flows).
+Conventions in this file: line numbers are from the build in `/home/claude/betterish` on 10 Dec 2026. Times of day are stored as `Min` (minutes after local midnight, D8) and shown in the phone's clock style with `formatTime`. Every `HHmm` field below is a `Min` number. Migration v2 converts the old strings with `parseClock`. Days are local `YYYY-MM-DD` keys. Timestamps are epoch milliseconds. Test levels: unit (Jest, pure functions), component (React Native Testing Library), e2e Playwright (web export, web-safe flows), e2e Maestro (Android emulator, native flows).
 
 ## Binding decisions (review, 10 Dec 2026)
 
@@ -74,7 +74,7 @@ Each item gives what the user sees, why it matters, the fix and the phase.
 49. **Prescription medicine without a prescription.** Sees: no control for "prescribed" and no course dates. An antibiotic whose purpose contains "pain" would be suggested for fever (`medicine/store.ts:25,100`, `MedAdd.tsx:66-76`). Fix: prescribed toggle with course end date. Phase: P1.
 50. **A cabinet you cannot clean.** Sees: `remove` exists and no screen calls it. Units are stuck on "tablets". "Warnings" are promised and the model has no such field (`medicine/store.ts:11-35,59`, `MedAdd.tsx:73`, `Medicine.tsx:38`). Fix: delete, unit picker, warnings field. Phase: P1.
 51. **Sick starts a sickness when you only answer a question.** Sees: tapping No, or Yes, creates a sick record (`Sick.tsx:32-35`). The header says "Started today" before anything started (`Sick.tsx:26`). Fix: records start only from an explicit "Log it" action. Phase: P1.
-52. **"lokin checks expiry, allergies and your last dose first."** Sees: that line (`Sick.tsx:86`). The code checks expiry and stock only. `card.allergies` is never read (`medicine/store.ts:97-101`). Why: a false safety claim. Fix: build the allergy check or remove the word. Phase: P1.
+52. **"Betterish checks expiry, allergies and your last dose first."** Sees: that line (`Sick.tsx:86`). The code checks expiry and stock only. `card.allergies` is never read (`medicine/store.ts:97-101`). Why: a false safety claim. Fix: build the allergy check or remove the word. Phase: P1.
 53. **A fever suggestion with no dose and a green light.** Sees: "Paracetamol, In date. No dose logged today" (`Sick.tsx:37-43`). Why: reads as clearance to take it. The SCOPE rule says no saved dose means no suggestion. Fix: see the safety contract. Phase: P1.
 54. **Substring matching.** Sees: "Folic acid" matches Acidity, "Gastro" matches gas, "Pain relief gel" matches fever (`medicine/store.ts:88-100`). Fix: user picks a symptom tag per medicine. Phase: P1.
 55. **A red flag button that says Call and does not call.** Sees: "Call and show my card" opens the card, then you tap call again (`Sick.tsx:67`). Fix: dial first. Phase: P1.
@@ -893,7 +893,7 @@ type SalonPrefs = Rec & { reminderOn: boolean, reminderTime: HHmm }  // no notif
 
 **Works today**
 - Splits medicines into "Use or replace" (expired or within 30 days) and "In date" with the expiry (`Medicine.tsx:12-27`, `medicine/store.ts:73-78`).
-- Header count and the standing note "lokin never works one out" (`Medicine.tsx:31,40`).
+- Header count and the standing note "Betterish never works one out" (`Medicine.tsx:31,40`).
 - Rows open MedAdd (`Medicine.tsx:14`).
 
 **Fake or broken today**
@@ -910,7 +910,7 @@ type SalonPrefs = Rec & { reminderOn: boolean, reminderTime: HHmm }  // no notif
 3. Row trail: "Expired", "Today", "12 days" for expiry rows. "4 left" for low rows. Month and year for in date rows ("Aug 2027"), "No date" when unknown.
 4. Header sub counts medicines in the cabinet, not tombstones, "1 in your cabinet" for one.
 5. A row opens MedAdd. A row that has a dose today adds "Taken 9:02 am" to its sub.
-6. Copy follows HS-8. The standing note stays: "You copy the dose from the label or prescription. lokin never works one out."
+6. Copy follows HS-8. The standing note stays: "You copy the dose from the label or prescription. Betterish never works one out."
 7. Reminder state: a medicine with reminder times and the `medicine` ping off shows "Reminders are off" in its sub (HS-9).
 8. Accessibility: section headings are headings. Rows read "Antacid. For acidity. 4 left. Expires in 12 days". Names wrap. 44 touch targets.
 9. 200 medicines render in a `FlatList` sectioned list.
@@ -970,7 +970,7 @@ type DoseLog = Rec & { medId: string, medName: string, at: number, undoneAt: num
 **Works today**
 - Name required, expiry parsed from text, stock number, label photo, daily reminder (`MedAdd.tsx:28-48`).
 - Reminder cancel and reschedule when time or name changes (`MedAdd.tsx:35-40`).
-- Standing note "lokin never fills in a dose" (`MedAdd.tsx:78`). Dose fields start blank with "From label" (`MedAdd.tsx:68-70`).
+- Standing note "Betterish never fills in a dose" (`MedAdd.tsx:78`). Dose fields start blank with "From label" (`MedAdd.tsx:68-70`).
 - Doubles as edit by `id` (`MedAdd.tsx:20`).
 
 **Fake or broken today**
@@ -1061,7 +1061,7 @@ All HS rules apply. In particular HS-2 to HS-8.
    2. A switch "Getting worse?" visible when an illness is active.
    3. "In your cabinet" with the matches, or "Nothing in your cabinet for this. Ask a pharmacist or doctor." for none, for Other, and when every match is filtered (HS-7).
    4. Button "Start a sick log" when no illness is active. Tapping it creates the record, then offers "Switch to Sick mode?" for Today modes.
-   5. The standing note, unchanged: "lokin checks expiry, allergies and your last dose first. It does not diagnose. See a doctor if a fever passes 3 days, you feel worse, or you are unsure."
+   5. The standing note, unchanged: "Betterish checks expiry, allergies and your last dose first. It does not diagnose. See a doctor if a fever passes 3 days, you feel worse, or you are unsure."
 6. Matching rule: a medicine matches when the user tagged it with the symptom in MedAdd. No text search. Filters in order (HS-2, HS-3): saved dose text present, not expired, stock above zero or unknown, prescription only inside its course, no allergy hit, no shared ingredient with a dose taken in the last 24 hours, doses logged in 24 hours below `maxDoses`. Each filtered medicine is listed as one line "Hidden: Paracetamol. At your daily maximum." with the reason, so the user knows why.
 7. Each match shows: name, "From your label: {dose text}", "Gap on your label: {gapHours} hours" or the legacy text, "Most in a day on your label: {maxDoses}", the food rule, warnings, "Last dose logged at 9:10 am" or "No dose logged today", "Your label gap ends at 3:10 pm" when a dose was logged and a gap number exists (open question 1), and "Open saved label". A button "Log a dose" writes a `DoseLog`.
 8. An illness holds `symptom`, `startedAt`, `endedAt`, `worse`, `note`, and the dose logs made between start and end. "I feel better" sets `endedAt` after a confirm "End this sick log?". Only one illness is active. Starting another asks to end the first.
@@ -1429,7 +1429,7 @@ Each task is sized for one engineer in under a day. IDs in brackets are the test
 7. Share emergency card with `expo-print` and `expo-sharing`. [GLOW-Emergency-21]
 8. Label scan with ML Kit text recognition for name and expiry only. [GLOW-Scan-01, 02, 03]
 9. Exercise demo media from a licensed set. [GLOW-Exercise-03]
-10. Optional: read workouts from Health Connect and write lokin sessions (open question 8).
+10. Optional: read workouts from Health Connect and write Betterish sessions (open question 8).
 
 | ID | Phase | Level | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
@@ -1475,7 +1475,7 @@ Each task is sized for one engineer in under a day. IDs in brackets are the test
 5. **Exercise demo media.** Which licensed source do we use, for example a public domain image set, and where do the files live (bundle or download)? Without an answer the "Looping demo" tag stays removed.
 6. **Clinical review.** A pharmacist or doctor should approve the red flag list, the 72 hour rule, the interaction filters, and the choice of only Fever and Acidity. Should the red flag list add stroke signs, severe bleeding, and a baby under three months with a fever?
 7. **Shoulders group.** Add a sixth muscle group to the picker? The artboard shows five.
-8. **Health Connect workouts.** Read other apps' workouts into the gym stat, write lokin sessions back, both, or neither?
+8. **Health Connect workouts.** Read other apps' workouts into the gym stat, write Betterish sessions back, both, or neither?
 9. **Health data in sync.** Default on or off? Should Body data always stay local?
 10. **Meals.** The meal card has no history screen and no reader except the recap's eat out count. Keep it, add a history, or drop it?
 11. **Gym streak.** Do planned rest days extend the streak (current rule) or only bridge it (proposed)?

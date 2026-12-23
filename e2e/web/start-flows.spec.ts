@@ -7,12 +7,12 @@ async function startOnThisPhone(page: import('@playwright/test').Page, name = 'T
   await page.getByText('Start on this phone').click();
   await page.getByLabel('Name').fill(name);
   await page.getByText('Continue', { exact: true }).click();
-  await expect(page.getByText('What do you want lokin for?').first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('What do you want Betterish for?').first()).toBeVisible({ timeout: 15_000 });
   await page.getByText('Next', { exact: true }).click();
   await expect(page.getByText('Set your day').first()).toBeVisible();
 }
 
-const STEP_TITLES = ['Pick a habit to start', 'Birthdays', 'Lock lokin with your fingerprint?'];
+const STEP_TITLES = ['Pick a habit to start', 'Birthdays', 'Lock Betterish with your fingerprint?'];
 
 test('START-Gate-05 and START-Login-06 a fresh phone opening /Water gets Login and never Water or Today', async ({ page }) => {
   await page.goto('/Water');
@@ -29,7 +29,7 @@ test('START-Onb-16 walking onboarding with two habits lands on Today with those 
   await expect(page.getByText('Pick a habit to start')).toBeVisible();
   await page.getByRole('checkbox', { name: 'Gym' }).click();
   await page.getByRole('checkbox', { name: 'Read' }).click();
-  for (const title of ['Birthdays', 'Lock lokin with your fingerprint?']) {
+  for (const title of ['Birthdays', 'Lock Betterish with your fingerprint?']) {
     await page.getByText('Next', { exact: true }).click();
     await expect(page.getByText(title).first()).toBeVisible();
   }
@@ -137,8 +137,8 @@ test('START-Settings-19 Dark appearance survives a reload', async ({ page }) => 
 
 test('START-TabHeader-13 keyboard focus moves logo, search, bell, avatar', async ({ app }) => {
   await app.goto('/squad');
-  await expect(app.getByRole('button', { name: 'lokin home' })).toBeVisible();
-  await app.getByRole('button', { name: 'lokin home' }).focus();
+  await expect(app.getByRole('button', { name: 'Betterish home' })).toBeVisible();
+  await app.getByRole('button', { name: 'Betterish home' }).focus();
   await app.keyboard.press('Tab');
   await expect(app.getByRole('button', { name: 'Search' })).toBeFocused();
   await app.keyboard.press('Tab');

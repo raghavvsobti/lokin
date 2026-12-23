@@ -25,7 +25,7 @@ export const FEATURES: readonly Feature[] = [
   { id: 'Streak', area: 'today', icon: 'flag', name: 'Streak', line: 'Your flame, freezes and best run.', core: true, words: 'flame habit' },
   { id: 'Spark', area: 'today', icon: 'flag', name: 'Spark', line: 'Points for every streak. Spend them in the shop.', words: 'xp points score level shop freeze' },
   { id: 'Routine', area: 'today', icon: 'tick', name: 'The grind', line: 'Your habits in time order.', core: true, words: 'habits routine' },
-  { id: 'Ai', area: 'today', icon: 'send', name: 'lokinAi', line: 'Talk to your flame. It knows your day and fills the app in for you.', words: 'ai chat bot assistant coach claude gemini help ask' },
+  { id: 'Ai', area: 'today', icon: 'send', name: 'Flick', line: 'Talk to your flame. It knows your day and fills the app in for you.', words: 'ai chat bot assistant coach claude gemini help ask' },
   { id: 'QuickAdd', area: 'today', icon: 'plus', name: 'Quick add', line: 'Type it like you would say it.', core: true },
   { id: 'Todo', area: 'today', icon: 'list', name: 'Tasks', line: 'One-off things to finish.', words: 'to do' },
   { id: 'Tasks', area: 'today', icon: 'bell', name: 'Reminders', line: 'Nudges at a time or a place.' },
@@ -83,7 +83,7 @@ export const FEATURES: readonly Feature[] = [
   { id: 'Search', area: 'app', icon: 'find', name: 'Search', line: 'Find any screen or anything you saved.', core: true },
   { id: 'Inbox', area: 'app', icon: 'bell', name: 'Inbox', line: 'Every ping lands here too.', core: true, words: 'notifications missed bell' },
   { id: 'Pings', area: 'app', icon: 'bell', name: 'Pings', line: 'Pick what buzzes.', core: true, words: 'notifications alerts' },
-  { id: 'Yours', area: 'app', icon: 'check', name: 'Your lokin', line: 'Switch off what you do not use.', core: true, words: 'hide features switches' },
+  { id: 'Yours', area: 'app', icon: 'check', name: 'Your Betterish', line: 'Switch off what you do not use.', core: true, words: 'hide features switches' },
   { id: 'Tour', area: 'app', icon: 'pin', name: 'Take the tour', line: 'A quick map of the app.', core: true, words: 'help guide' },
   { id: 'Settings', area: 'app', icon: 'gear', name: 'Settings', line: 'Theme, app lock, backup.', core: true, words: 'theme dark mode appearance lock backup export' },
 ];

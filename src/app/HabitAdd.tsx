@@ -143,7 +143,7 @@ export default function HabitAdd() {
       {endBad ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>End time must be after the start.</T> : null}
       <T size={15} w={600} style={{ marginHorizontal: 4 }}>Linked to</T>
       <Pills options={LINKS} value={linkChoice} onChange={setLinkPick} />
-      <Note>When you finish a Zen session or a gym day, lokin asks to tick this.</Note>
+      <Note>When you finish a Zen session or a gym day, Betterish asks to tick this.</Note>
       <Group rows={[
         { lead: <Lead name="bell" />, title: 'Alarm', trail: h ? (alarm ? 'Edit' : 'Add') : choice, chevron: true,
           onPress: h ? () => go('AlarmEdit', alarm ? { id: alarm.id } : { habit: h.id }) : () => setPicking(true) },

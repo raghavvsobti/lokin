@@ -53,7 +53,7 @@ export function read<K extends StatId>(id: K, arg: StatArg<K>, at: Ms): StatValu
   try { return (stat as (i: K, a: StatArg<K>, t: Ms) => StatValue<K> | null)(id, arg, at); } catch { return null; }
 }
 
-export type Insight = { id: string; area: StoreName; /** English, then Hinglish. */ en: string; hi: string; /** What tapping it asks lokinAi. */ ask: string };
+export type Insight = { id: string; area: StoreName; /** English, then Hinglish. */ en: string; hi: string; /** What tapping it asks Flick. */ ask: string };
 
 /** What stands out right now, most useful first. Areas the person switched off are left out. */
 export function insights(at: Ms, hide: readonly string[] = []): Insight[] {

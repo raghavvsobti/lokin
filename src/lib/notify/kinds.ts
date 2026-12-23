@@ -82,7 +82,7 @@ const ROW_TITLES: readonly { id: PingRowId; title: string }[] = [
   { id: 'water', title: 'Water' },
   { id: 'checkin', title: 'Daily check-in' },
   { id: 'boost', title: 'Daily boost' },
-  { id: 'coach', title: 'lokinAi check-ins' },
+  { id: 'coach', title: 'Flick check-ins' },
   { id: 'habits', title: 'Habits and streak at risk' },
   { id: 'journal', title: 'Journal' },
   { id: 'words', title: 'Word drop' },

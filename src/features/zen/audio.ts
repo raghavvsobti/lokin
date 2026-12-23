@@ -236,7 +236,7 @@ function expoPort(): AudioPort {
         seekTo: (s) => p.seekTo(s),
         setVolume: (v) => { p.volume = v; },
         setLockScreen: (on, title) => {
-          if (on) p.setActiveForLockScreen(true, { title: title ?? '', artist: 'lokin' });
+          if (on) p.setActiveForLockScreen(true, { title: title ?? '', artist: 'Betterish' });
           else p.setActiveForLockScreen(false);
         },
         remove: () => p.remove(),

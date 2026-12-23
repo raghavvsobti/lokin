@@ -1,4 +1,4 @@
-/** A tiny in-memory copy of the lokin API (docs/API.md) behind a fake fetch, for app tests. */
+/** A tiny in-memory copy of the Betterish API (docs/API.md) behind a fake fetch, for app tests. */
 type Doc = { rev: number; data: unknown; updatedAt: number };
 type User = { id: string; email: string; name: string; password?: string; google: boolean; createdAt: number };
 type MediaRec = { bytes: Uint8Array; mime: string; updatedAt: number };

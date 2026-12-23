@@ -14,8 +14,8 @@ export function pingCheck(s: NotifyStatus, show: (at: number) => string, battery
   }
   // Battery saver holds pings back for hours on many phones. Only shown when the phone can tell.
   if (battery !== 'unknown') {
-    rows.push(battery === 'granted' ? { id: 'battery', title: 'Battery saver', sub: 'Leaves lokin alone.', ok: true }
-      : { id: 'battery', title: 'Battery saver', sub: 'Holds pings back. Let lokin run in the background.', ok: false, fix: 'battery' });
+    rows.push(battery === 'granted' ? { id: 'battery', title: 'Battery saver', sub: 'Leaves Betterish alone.', ok: true }
+      : { id: 'battery', title: 'Battery saver', sub: 'Holds pings back. Let Betterish run in the background.', ok: false, fix: 'battery' });
   }
   rows.push(s.nextFire ? { id: 'next', title: 'Next ping', sub: show(s.nextFire.at), ok: true }
     : { id: 'next', title: 'Next ping', sub: s.problems.includes('demo') ? 'Sample data is on, so pings are paused.' : 'Nothing planned. Turn on a reminder.', ok: false });

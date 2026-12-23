@@ -18,7 +18,7 @@ const OFF: Partial<Record<PingKind, string>> = { refill: 'Refill pings are off i
 /** The words for a gate that did not open, or null when it did. */
 export function gateLine(gate: PingGate, kind: PingKind): string | null {
   if (gate === 'ok') return null;
-  if (gate === 'denied') return 'Notifications are off for lokin on this phone, so no ping.';
+  if (gate === 'denied') return 'Notifications are off for Betterish on this phone, so no ping.';
   return OFF[kind] ?? 'Heads-up pings are off in Settings, so no ping.';
 }
 

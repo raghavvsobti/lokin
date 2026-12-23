@@ -2,7 +2,7 @@
 appId: app.lokin
 ---
 - launchApp
-- openLink: "lokin:///GadgetItem?id=gadget-a"
+- openLink: "betterish:///GadgetItem?id=gadget-a"
 - tapOn: "Serial number"
 - assertVisible: ".*(PIN|pattern|fingerprint|Confirm).*"
 - pressKey: back

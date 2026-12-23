@@ -30,7 +30,7 @@ export function GoQuietSheet({ open, onDone, onNever }: { open: boolean; onDone:
     if (plan.dnd === 'already-on') return onDone();
     if (plan.dnd === 'turn-on') return apply();
     // No access yet: send the person to the access screen and carry on when they come back.
-    setNote('lokin needs Do Not Disturb access first. Turn it on for lokin, then come back.');
+    setNote('Betterish needs Do Not Disturb access first. Turn it on for Betterish, then come back.');
     openDndAccess();
     off.current?.();
     off.current = onReturn(() => {
@@ -49,7 +49,7 @@ export function GoQuietSheet({ open, onDone, onNever }: { open: boolean; onDone:
 
   return (
     <Sheet open={open && plan.show} onClose={onDone} title="Go quiet first?">
-      <T color="sub">lokin turns on Do Not Disturb for this session and turns it off when you finish. Airplane mode is yours to flip: Android does not let apps do it.</T>
+      <T color="sub">Betterish turns on Do Not Disturb for this session and turns it off when you finish. Airplane mode is yours to flip: Android does not let apps do it.</T>
       {note ? <T size={14} lh={19} accessibilityLiveRegion="polite">{note}</T> : null}
       {plan.dnd !== 'already-on' ? <Btn label="Go quiet" onPress={goQuiet} /> : null}
       {plan.airplane === 'offer' ? <Btn kind="s" label="Open airplane mode" onPress={airplane} /> : null}
@@ -62,7 +62,7 @@ export function GoQuietSheet({ open, onDone, onNever }: { open: boolean; onDone:
 }
 
 /**
- * After the session ends or is left: give back Do Not Disturb if lokin turned it on, and point to
+ * After the session ends or is left: give back Do Not Disturb if Betterish turned it on, and point to
  * airplane mode if it was switched on for the session. Closes itself when there is nothing to give back.
  */
 export function QuietRestoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {

@@ -202,7 +202,7 @@ describe('Vault', () => {
     await fireEvent.press(screen.getByText('Policy'));
     await fireEvent.press(screen.getByText('Open file'));
     expect(screen.getByText('Open in another app?')).toBeTruthy();
-    expect(screen.getByText("This opens the file in another app. lokin can't block screenshots there.")).toBeTruthy();
+    expect(screen.getByText("This opens the file in another app. Betterish can't block screenshots there.")).toBeTruthy();
     expect(Sharing.shareAsync).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByText('Open'));
     await act(async () => {});

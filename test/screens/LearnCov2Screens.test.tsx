@@ -467,12 +467,12 @@ describe('Report screen', () => {
   });
   it('LEARN-Report-67 with 3 weekly recaps the Earlier group lists the 2 older ones, newest first', async () => {
     const mk = (id: string, end: string, start: string, big: string) => snap({ id, endDay: end, startDay: start, big, range: `r ${id}`, scheduledFor: atMin(end, 1200) });
-    useRecap.setState({ snapshots: [mk('c', '2026-12-06', '2026-11-30', 'Solid week. Room to push.'), mk('b', '2026-11-29', '2026-11-23', 'Locked in this week.'), mk('a', '2026-11-22', '2026-11-16', 'Low week. Fresh start Monday.')] });
+    useRecap.setState({ snapshots: [mk('c', '2026-12-06', '2026-11-30', 'Solid week. Room to push.'), mk('b', '2026-11-29', '2026-11-23', 'Blazing this week.'), mk('a', '2026-11-22', '2026-11-16', 'Low week. Fresh start Monday.')] });
     await renderScreen(<Report />);
     expect(screen.getByText('Earlier')).toBeTruthy();
     expect(screen.getByText('r b')).toBeTruthy();
     expect(screen.getByText('r a')).toBeTruthy();
-    expect(screen.getByText('Locked in this week.')).toBeTruthy();
+    expect(screen.getByText('Blazing this week.')).toBeTruthy();
     expect(screen.getAllByText('r c')).toHaveLength(1); // the range under the title, not a row in Earlier
     await fireEvent.press(screen.getByText('r b'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/Report', params: { key: 'week:2026-11-29' } });

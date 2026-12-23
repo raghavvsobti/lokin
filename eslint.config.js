@@ -1,5 +1,5 @@
 /**
- * lokin lint guards (docs/specs/P1-FOUNDATIONS.md F13). Every rule here keeps one
+ * Betterish lint guards (docs/specs/P1-FOUNDATIONS.md F13). Every rule here keeps one
  * piece of shared code behind one module. CI runs them in warning mode until the
  * group stage clears today's violations: see the "Guards" comment in
  * .github/workflows/ci.yml for how to make them blocking.

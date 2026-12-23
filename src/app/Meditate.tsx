@@ -162,7 +162,7 @@ export default function Meditate() {
         <Btn kind="s" label="Edit" onPress={() => { const id = menu; setMenu(null); if (id) go('MeditateAdd', { id }); }} />
         <Btn kind="s" label="Delete" color={c.danger} onPress={() => { setConfirm(menu); setMenu(null); }} />
       </Sheet>
-      <ConfirmSheet open={!!target} title="Delete this session?" body="The audio file lokin copied will be deleted. Your original stays where it is." confirmLabel="Delete" cancelLabel="Keep" danger
+      <ConfirmSheet open={!!target} title="Delete this session?" body="The audio file Betterish copied will be deleted. Your original stays where it is." confirmLabel="Delete" cancelLabel="Keep" danger
         onCancel={() => setConfirm(null)} onConfirm={() => target && remove(target)} />
       <QuietRestoreSheet open={giveBack} onClose={() => setGiveBack(false)} />
     </Screen>

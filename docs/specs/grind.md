@@ -37,7 +37,7 @@ The grind is a day timeline. Each habit has a start and an end (the form asks fo
 
 A habit linked to Zen mode or the gym is asked about once the thing happened: the app never ticks without a press. Zen is done today when a session was finished today or at least 1 minute was listened today. The gym is done today when a workout was finished today. The question comes right after a Zen session ends (`MeditatePlay`) or a gym day is finished (`GymDay`), and as `PendingCard` on Today when something is still waiting. "Not now" is remembered for the day in the `links` store, so each habit is asked once a day. Code: `src/features/links/`.
 
-Quiet Zen: before the audio starts on Android, the "Go quiet first?" sheet offers Do Not Disturb (needs "Do Not Disturb access", granted by the person in system settings) and a shortcut to the airplane mode panel. Android does not let an app switch airplane mode, and iPhone and web allow neither, so there the sheet is skipped and nothing is promised. At the end, or when the person leaves the session, lokin offers to turn Do Not Disturb back off, only if lokin turned it on. If airplane mode was switched on for the session, the same ask offers to open its panel. That ask comes before the "Tick" question. Code: `modules/lokin-focus` (Kotlin, not compiled here), `src/features/zen/{focus,quiet,QuietSheets}`.
+Quiet Zen: before the audio starts on Android, the "Go quiet first?" sheet offers Do Not Disturb (needs "Do Not Disturb access", granted by the person in system settings) and a shortcut to the airplane mode panel. Android does not let an app switch airplane mode, and iPhone and web allow neither, so there the sheet is skipped and nothing is promised. At the end, or when the person leaves the session, Betterish offers to turn Do Not Disturb back off, only if Betterish turned it on. If airplane mode was switched on for the session, the same ask offers to open its panel. That ask comes before the "Tick" question. Code: `modules/betterish-focus` (Kotlin, not compiled here), `src/features/zen/{focus,quiet,QuietSheets}`.
 
 | ID | P | Level | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
@@ -64,7 +64,7 @@ Quiet Zen: before the audio starts on Android, the "Go quiet first?" sheet offer
 | ZEN-Quiet-02 | P1 | unit | Android without access | Plan | Ask for access first |
 | ZEN-Quiet-03 | P1 | unit | iPhone or web | Plan | Nothing is offered |
 | ZEN-Quiet-04 | P2 | unit | Do Not Disturb or airplane already on | Plan | That part is not offered, both on means no sheet |
-| ZEN-Quiet-05 | P1 | unit | What lokin turned on | Restore plan | Only that is given back |
+| ZEN-Quiet-05 | P1 | unit | What Betterish turned on | Restore plan | Only that is given back |
 | ZEN-Quiet-06 | P2 | unit | The person already turned it off, or flipped airplane | Restore plan | No ask, or the airplane shortcut only when it was flipped for the session |
 | ZEN-Quiet-07 | P2 | unit | Two starts in a row | Memory | What was turned on is kept until answered |
 | ZEN-Quiet-10 | P1 | component | Android, a session opened | Before the audio | The "Go quiet first?" sheet with its exact words, no audio yet |
@@ -76,9 +76,9 @@ Quiet Zen: before the audio starts on Android, the "Go quiet first?" sheet offer
 | ZEN-Quiet-16 | P1 | component | The sheet is open | Do not ask again | The audio starts, the sheet never shows again |
 | ZEN-Quiet-17 | P1 | component | iPhone or web | A session opens | No sheet, the audio starts |
 | ZEN-Quiet-18 | P2 | component | Both already on | A session opens | No sheet |
-| ZEN-Quiet-20 | P1 | component | lokin turned Do Not Disturb on | The session ends | "Turn notifications back on?" and Turn back on sets it off |
+| ZEN-Quiet-20 | P1 | component | Betterish turned Do Not Disturb on | The session ends | "Turn notifications back on?" and Turn back on sets it off |
 | ZEN-Quiet-21 | P1 | component | The ask is open | Keep quiet | Do Not Disturb stays on, no more asks |
-| ZEN-Quiet-22 | P1 | component | lokin turned nothing on | The session ends | No ask |
+| ZEN-Quiet-22 | P1 | component | Betterish turned nothing on | The session ends | No ask |
 | ZEN-Quiet-23 | P2 | component | Airplane mode was switched on for the session | The session ends | The ask also has Open airplane mode |
 | ZEN-Quiet-24 | P1 | component | A Meditation habit and a quiet session | The session ends | The quiet ask first, the tick question after, never both |
 | ZEN-Quiet-25 | P2 | component | The person left the session early | The Zen list shows | The same ask gives Do Not Disturb back |
@@ -117,7 +117,7 @@ Pings that arrive on their own, with a timing screen under Pings. A heads-up rin
 
 ## Quick actions and widgets
 
-One list of quick actions (`src/features/quick/catalog.ts` and `actions.ts`) feeds three places: a grid on More and Spill it, four launcher shortcuts under the app icon, and two Android home screen widgets. Each action either opens a screen or logs a record first (water, coffee, haircut, beard trim). The widgets and the shortcuts open `lokin://Do?a=<id>`. The `Do` screen waits for a signed in, onboarded person and a lifted app lock, runs the action once, then replaces itself with where it lands. Alcohol is not tracked, so its action opens Sips.
+One list of quick actions (`src/features/quick/catalog.ts` and `actions.ts`) feeds three places: a grid on More and Spill it, four launcher shortcuts under the app icon, and two Android home screen widgets. Each action either opens a screen or logs a record first (water, coffee, haircut, beard trim). The widgets and the shortcuts open `betterish://Do?a=<id>`. The `Do` screen waits for a signed in, onboarded person and a lifted app lock, runs the action once, then replaces itself with where it lands. Alcohol is not tracked, so its action opens Sips.
 
 | ID | P | Level | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
@@ -143,7 +143,7 @@ One list of quick actions (`src/features/quick/catalog.ts` and `actions.ts`) fee
 | QUICK-32 | P1 | component | More and Spill it | Render | Both have a Quick actions section |
 | QUICK-40 | P1 | component | Android launcher | Mount, press a shortcut | Four shortcuts are set and the press opens /Do?a=id |
 | QUICK-41 | P1 | component | Unknown shortcut id, or web | Press, mount | Ignored, and the web sets nothing |
-| WIDGET-01 | P1 | unit | Both widgets | Read cells | Each cell links to lokin://Do?a= with a known action |
+| WIDGET-01 | P1 | unit | Both widgets | Read cells | Each cell links to betterish://Do?a= with a known action |
 | WIDGET-02 | P1 | unit | Both widgets | Read cells | Shortcuts has 8 cells and quick log has 5, in order |
 | WIDGET-03 | P1 | unit | Shortcuts | Group rows | Two rows of four |
 | WIDGET-04 | P1 | unit | app.json | Read plugins | Both widget names, labels and preview images match the code |
@@ -157,7 +157,7 @@ One list of quick actions (`src/features/quick/catalog.ts` and `actions.ts`) fee
 
 ## Add a widget from the app (15 Dec 2026)
 
-The Widgets screen asks the launcher to place a widget (`requestPinAppWidget`), so nobody has to hunt for lokin in the widget list.
+The Widgets screen asks the launcher to place a widget (`requestPinAppWidget`), so nobody has to hunt for Betterish in the widget list.
 
 | ID | P | Level | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
@@ -168,13 +168,13 @@ The Widgets screen asks the launcher to place a widget (`requestPinAppWidget`), 
 
 ## Pings and alarms that arrive (15 Dec 2026)
 
-Android 14 and later switch exact alarms off for new installs, so pings fell back to "roughly then" and battery saver held them for hours. lokin now declares `USE_EXACT_ALARM` (granted with the install), asks the phone to leave it out of battery saver, and shows every cause with its fix on Today, Alarms and Pings. Sample data pauses all pings, and now says so.
+Android 14 and later switch exact alarms off for new installs, so pings fell back to "roughly then" and battery saver held them for hours. Betterish now declares `USE_EXACT_ALARM` (granted with the install), asks the phone to leave it out of battery saver, and shows every cause with its fix on Today, Alarms and Pings. Sample data pauses all pings, and now says so.
 
 | ID | P | Level | Given | When | Then |
 | --- | --- | --- | --- | --- | --- |
 | PING-Health-01 | P1 | component | Everything allowed | Open | Nothing shows |
 | PING-Health-02 | P1 | component | Sample data on | Open | Says alarms and pings are paused |
-| PING-Health-03 | P1 | component | Battery saver on | Tap Allow it | The phone asks to let lokin run in the background |
+| PING-Health-03 | P1 | component | Battery saver on | Tap Allow it | The phone asks to let Betterish run in the background |
 | PING-Health-04 | P2 | component | Several problems | Today | Only the worst one shows |
 
 ## The road and the launcher tiles (15 Dec 2026)

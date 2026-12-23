@@ -7,7 +7,7 @@ export const canListContacts = true;
 
 /**
  * Open the phone's own contact picker and return the one person picked.
- * lokin reads that single contact and keeps only the name, number, birthday
+ * Betterish reads that single contact and keeps only the name, number, birthday
  * and Instagram handle. It never uploads or scans the phone book.
  */
 export async function pickContact(): Promise<Picked | 'denied' | null> {

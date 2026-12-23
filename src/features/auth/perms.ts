@@ -4,7 +4,7 @@ import { Linking, Platform } from 'react-native';
 import { openExactAlarmSettings, requestNotifyPermission } from '@/lib/notify';
 import { readExact, readPermission } from '@/lib/notify/permissions';
 import { now } from '@/lib/time';
-import { LokinFocus } from '../../../modules/lokin-focus/src';
+import { BetterishFocus } from '../../../modules/betterish-focus/src';
 import type { Perm } from './store';
 
 /** One row of the permissions screen. `os` rows have a real system state. The others only open phone settings. */
@@ -32,8 +32,8 @@ const android = () => Platform.OS === 'android';
 
 /** Battery saver state, read from the phone. Unknown off Android or in a build without the module. */
 export function readBattery(): PermStatus {
-  if (!android() || !LokinFocus?.isIgnoringBattery) return 'unknown';
-  try { return LokinFocus.isIgnoringBattery() ? 'granted' : 'denied'; } catch { return 'unknown'; }
+  if (!android() || !BetterishFocus?.isIgnoringBattery) return 'unknown';
+  try { return BetterishFocus.isIgnoringBattery() ? 'granted' : 'denied'; } catch { return 'unknown'; }
 }
 
 /** Ask the phone what is allowed right now. Nothing is read from a saved store. */
@@ -73,7 +73,7 @@ export async function request(k: Perm): Promise<PermStatus> {
       return r.granted ? 'granted' : r.canAskAgain === false ? 'blocked' : 'denied';
     }
     case 'battery':
-      if (android() && LokinFocus?.requestIgnoreBattery) { try { LokinFocus.requestIgnoreBattery(); } catch { await openAndroidSettings('android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS'); } }
+      if (android() && BetterishFocus?.requestIgnoreBattery) { try { BetterishFocus.requestIgnoreBattery(); } catch { await openAndroidSettings('android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS'); } }
       else if (android()) await openAndroidSettings('android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS');
       else await Linking.openSettings();
       return readBattery();
@@ -86,7 +86,7 @@ export async function request(k: Perm): Promise<PermStatus> {
   }
 }
 
-/** Open the phone's settings page for lokin. */
+/** Open the phone's settings page for Betterish. */
 export function openPhoneSettings(): Promise<void> {
   return Linking.openSettings().catch(() => undefined);
 }

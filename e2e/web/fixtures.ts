@@ -31,7 +31,7 @@ export const signedIn: Stores = { settings: { mode: 'local', onboarded: true, si
 /** Land debounced saves before a full page navigation, the way backgrounding does on a phone. */
 async function flushSaves(page: Page) {
   if (page.url() === 'about:blank') return;
-  await page.evaluate(() => (window as unknown as { __lokinFlush?: () => Promise<void> }).__lokinFlush?.()).catch(() => undefined);
+  await page.evaluate(() => (window as unknown as { __betterishFlush?: () => Promise<void> }).__betterishFlush?.()).catch(() => undefined);
 }
 
 export const test = base.extend<{ app: Page }>({

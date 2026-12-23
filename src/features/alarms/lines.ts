@@ -1,7 +1,7 @@
 /**
  * What an alarm says: one line for what it is for, and a roast that gets worse with each snooze.
- * The lines are lokin's own, so none of them is pinned on a famous name. Pure: the ringer on the
- * phone gets the whole table once and picks from it with lokin closed.
+ * The lines are Betterish's own, so none of them is pinned on a famous name. Pure: the ringer on the
+ * phone gets the whole table once and picks from it with Betterish closed.
  */
 
 export const TOPICS = ['wake', 'gym', 'water', 'medicine', 'study', 'work', 'zen', 'sleep', 'people', 'food', 'general'] as const;

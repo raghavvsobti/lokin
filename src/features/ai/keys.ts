@@ -6,7 +6,7 @@ import { clearKeys, readKeys, writeKeys } from './vault-key';
 
 type Keys = Partial<Record<ProviderId, KeyInfo>>;
 
-/** The person's own model keys while lokin is open. Saved only in the keystore, never in a store that syncs or exports. */
+/** The person's own model keys while Betterish is open. Saved only in the keystore, never in a store that syncs or exports. */
 export const useAiKeys = create<{ loaded: boolean; keys: Keys }>(() => ({ loaded: false, keys: {} }));
 
 let loading: Promise<void> | null = null;

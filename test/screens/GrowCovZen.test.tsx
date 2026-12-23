@@ -195,7 +195,7 @@ describe('MeditateAdd (coverage)', () => {
   it('GROW-MeditateAdd-06 a 4 hour file is refused as too big and nothing stays on the phone', async () => {
     await renderScreen(<MeditateAdd />);
     await pick('night.mp3', { secs: 4 * 3600 });
-    expect(await screen.findByText('That file is too big for lokin')).toBeTruthy();
+    expect(await screen.findByText('That file is too big for Betterish')).toBeTruthy();
     expect(stored()).toEqual([]);
   });
 

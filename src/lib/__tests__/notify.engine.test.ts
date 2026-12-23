@@ -277,7 +277,7 @@ describe('notify engine', () => {
     expect(os.scheduled.size).toBe(0);
   });
 
-  it('cancelAll removes every scheduled lokin notification and the ledger', async () => {
+  it('cancelAll removes every scheduled Betterish notification and the ledger', async () => {
     plan(req());
     await reconcile();
     expect(await cancelAll()).toBe(1);

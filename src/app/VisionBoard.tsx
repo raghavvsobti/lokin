@@ -213,7 +213,7 @@ export default function VisionBoard() {
       {off ? (
         <Card>
           <T accessibilityRole="alert">Photos are off</T>
-          <T size={15} lh={20} color="sub" style={{ marginTop: 4 }}>Allow photos for lokin in Settings to add pictures.</T>
+          <T size={15} lh={20} color="sub" style={{ marginTop: 4 }}>Allow photos for Betterish in Settings to add pictures.</T>
           <Btn kind="s" label="Open Settings" style={{ marginTop: 10 }} onPress={() => void Linking.openSettings()} />
         </Card>
       ) : null}

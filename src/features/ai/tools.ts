@@ -1,8 +1,8 @@
 /**
- * What lokinAi can do. Each tool runs here on the phone through the same actions the screens use:
+ * What Flick can do. Each tool runs here on the phone through the same actions the screens use:
  * the model only asks. Adding and changing happens at once and can be undone. Deleting asks first.
  */
-/* eslint-disable no-restricted-imports -- lokinAi is the one feature whose job is to write in all the others. */
+/* eslint-disable no-restricted-imports -- Flick is the one feature whose job is to write in all the others. */
 import { deleteAlarm, saveAlarm } from '@/features/alarms/actions';
 import { newAlarm } from '@/features/alarms/store';
 import { useCalendar } from '@/features/calendar/store';
@@ -232,7 +232,7 @@ const TOOLS: readonly Tool[] = [
       const at = time(i, 'time');
       const repeat = oneOf(text(i, 'repeat'), REPEATS, 'Never');
       const id = useTasks.getState().saveReminder({
-        title, from: 'lokinAi', trigger: 'Time', date, time: at, place: '', person: '', repeat, nudge: 'None', style: oneOf(text(i, 'style'), STYLES, 'Notification'), snooze: '10 min', list: 'Personal', note: text(i, 'note', 500), source: 'user',
+        title, from: 'Flick', trigger: 'Time', date, time: at, place: '', person: '', repeat, nudge: 'None', style: oneOf(text(i, 'style'), STYLES, 'Notification'), snooze: '10 min', list: 'Personal', note: text(i, 'note', 500), source: 'user',
       });
       return { out: `Added. id ${id}`, did: `Reminder: ${title}, ${date} ${formatTime(at)}${repeat === 'Never' ? '' : `, ${repeat.toLowerCase()}`}` };
     },

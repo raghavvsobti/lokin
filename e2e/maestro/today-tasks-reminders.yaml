@@ -7,7 +7,7 @@ appId: app.lokin
     clearState: true
     permissions: { notifications: allow }
 # TODAY-RemindEdit-21: add a reminder in 2 minutes, kill the app, the notification arrives and opens Reminders.
-- openLink: "lokin:///RemindEdit"
+- openLink: "betterish:///RemindEdit"
 - tapOn: "Remind me to"
 - inputText: "Call the bank"
 - hideKeyboard
@@ -31,7 +31,7 @@ appId: app.lokin
 - assertVisible: "Reminders"
 - assertVisible: "Call the bank"
 # TODAY-RemindEdit-22: tick the next reminder before it fires, nothing arrives.
-- openLink: "lokin:///RemindEdit"
+- openLink: "betterish:///RemindEdit"
 - tapOn: "Remind me to"
 - inputText: "Water the plants"
 - hideKeyboard

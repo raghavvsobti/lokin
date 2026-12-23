@@ -7,7 +7,7 @@ appId: app.lokin
     clearState: true
     permissions: { notifications: allow }
 # TODAY-Alarms-37 and TODAY-AlarmEdit-18: an Alarm style alarm in 2 minutes rings after the app is killed, on the alarm channel.
-- openLink: "lokin:///AlarmEdit"
+- openLink: "betterish:///AlarmEdit"
 - tapOn: "Alarm"
 - inputText: "Stand up"
 - hideKeyboard
@@ -31,7 +31,7 @@ appId: app.lokin
 - tapOn: "Stand up"
 - assertVisible: "Wake-up calls"
 # TODAY-Alarms-38: an alarm switched off before its time never arrives.
-- openLink: "lokin:///AlarmEdit"
+- openLink: "betterish:///AlarmEdit"
 - tapOn: "Alarm"
 - inputText: "Stretch"
 - hideKeyboard

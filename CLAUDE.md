@@ -1,4 +1,4 @@
-# lokin
+# Betterish
 
 A personal life app for Android (Expo SDK 58, React Native, TypeScript, Expo Router). Read `AGENTS.md` for Expo rules and `docs/SCOPE.md` for every product rule.
 
@@ -46,6 +46,17 @@ Text: `T size lh w color title`. `title` switches to Gabarito (titles, big numbe
 - One persisted zustand store per feature in `src/features/<feature>/store.ts`, made with `persisted('<feature>', ...)` from `@/lib/store`. Seed it with the artboard's sample data.
 - Shared: `@/lib/settings` (name, appearance, app lock), `@/lib/inbox` (notifications inbox), `@/lib/notify` (`scheduleDaily`, `usePings`).
 - Never edit `src/ui`, `src/theme`, `src/lib` or `src/app/_layout.tsx` from a feature. Put feature parts in `src/features/<feature>/`.
+
+## The name
+
+The app was called lokin until December 2026. It is Betterish now, and the flame and its AI are Flick. Some ids keep the old name on purpose, because phones already hold them. Never rename these:
+
+- The package id `app.lokin`, the Kotlin packages under it, the EAS slug and the widget names (`LokinShortcuts`, `LokinQuickLog`).
+- Storage keys (`lokin.<store>`), SecureStore keys and keychain services, vault encryption labels, notification ids (`lokin:`) and notification channels.
+- The link scheme `lokin://`, which still opens the app next to `betterish://`.
+- The API host, the web host, the database and the media bucket.
+
+Flick is drawn once, in `src/theme/flick.ts`. `node scripts/make-icons.mjs` draws every icon from it.
 
 ## Checks
 

@@ -30,7 +30,7 @@ export const THEMES = {
     hero: { pop: '#ff7bab', rose: '#ffb3c7', sky: '#a9c8ff', butter: '#ffe066', sand: '#f3c9a8', mint: '#9be7c4' },
   },
   newsprint: {
-    label: 'Newsprint', blurb: 'Black, white and one highlighter',
+    label: 'Newsprint', blurb: 'Black, white and one highlighter', belly: '#f8f8f6',
     light: skin(bodegaLight, { paper: '#e9e9e6', card: '#f8f8f6', ink: '#111111', sub: '#565654', line: '#d3d3cf', fill: '#dededa', tint: '#111111', onink: '#f8f8f6', pop: '#ffe100' }, false),
     dark: skin(bodegaDark, { paper: '#0a0a0a', card: '#171717', ink: '#f2f2ef', sub: '#a3a3a0', line: '#2e2e2e', fill: '#222222', tint: '#ffe100', onink: '#111111', pop: '#ffe100' }, true),
     hero: { pop: '#ffe100', rose: '#e8e8e4', sky: '#cfd8dc', butter: '#fff27a', sand: '#dcd8cf', mint: '#d7e4d2' },

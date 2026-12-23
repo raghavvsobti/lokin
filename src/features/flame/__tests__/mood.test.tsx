@@ -88,6 +88,6 @@ describe('Mascot', () => {
   });
   it.each(MOODS)('FLAME-21 draws %s with a label', async (m) => {
     await renderScreen(<Mascot mood={m} size={64} />);
-    expect(screen.getByLabelText(`Flame, ${m}`)).toBeTruthy();
+    expect(screen.getByLabelText(`Flick, ${m}`)).toBeTruthy();
   });
 });

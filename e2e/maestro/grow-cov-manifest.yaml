@@ -1,11 +1,11 @@
 # GROW-Manifest-23 GROW-ManifestPing-06 GROW-ManifestSession-19 GROW-ManifestAdd-24
-# Needs an emulator with notifications allowed, a microphone and the lokin debug APK.
+# Needs an emulator with notifications allowed, a microphone and the Betterish debug APK.
 appId: app.lokin
 ---
 - launchApp:
     clearState: true
 # GROW-ManifestAdd-24: record 5 seconds, save, restart, and the recording plays from the document folder.
-- openLink: "lokin:///ManifestAdd"
+- openLink: "betterish:///ManifestAdd"
 - tapOn: "I am"
 - inputText: "I am calm and ready"
 - tapOn: "Listen"
@@ -19,7 +19,7 @@ appId: app.lokin
 - tapOn: "Save"
 - stopApp
 - launchApp
-- openLink: "lokin:///Manifest"
+- openLink: "betterish:///Manifest"
 - tapOn: "Calm and ready.*"
 # GROW-ManifestSession-19: play the real recording to the end, then Done lights the day after a reload.
 - tapOn: "Play recording"
@@ -29,10 +29,10 @@ appId: app.lokin
 - tapOn: "Mark .* done"
 - stopApp
 - launchApp
-- openLink: "lokin:///Manifest"
+- openLink: "betterish:///Manifest"
 - assertVisible: "Lit today.*"
 # GROW-Manifest-23: a manifestation two minutes ahead rings, and tapping the notification opens that session.
-- openLink: "lokin:///ManifestAdd"
+- openLink: "betterish:///ManifestAdd"
 - tapOn: "I am"
 - inputText: "I am on time"
 - tapOn: "Save"

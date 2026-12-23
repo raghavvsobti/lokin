@@ -28,13 +28,13 @@ module.exports = {
   // CI runners with coverage are slower than a laptop. Keep real hangs visible but stop false timeouts.
   testTimeout: 20_000,
   projects: [
-    { ...base, displayName: 'unit', globals: { __LOKIN_TZ__: 'UTC' }, testMatch: tests, testPathIgnorePatterns: ['/node_modules/', ...DATE_SUITES] },
+    { ...base, displayName: 'unit', globals: { __BETTERISH_TZ__: 'UTC' }, testMatch: tests, testPathIgnorePatterns: ['/node_modules/', ...DATE_SUITES] },
     ...Object.entries(ZONES).map(([name, tz]) => ({
       ...base,
       displayName: `tz-${name}`,
       testRegex: DATE_SUITES,
       testPathIgnorePatterns: ['/node_modules/'],
-      globals: { __LOKIN_TZ__: tz },
+      globals: { __BETTERISH_TZ__: tz },
     })),
   ],
   collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/**/__tests__/**', '!src/ui/icon-paths.ts'],

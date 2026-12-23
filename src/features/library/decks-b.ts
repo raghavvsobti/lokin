@@ -1,6 +1,6 @@
 import type { DeckDef } from './types';
 
-/** Ideas in lokin's own words, with the book named so you know where to read more. */
+/** Ideas in Betterish's own words, with the book named so you know where to read more. */
 
 export const HABITS: DeckDef = {
   key: 'habits', name: 'Tiny habits, big life', by: 'Ideas from Atomic Habits, by James Clear', tone: 'mint', group: 'Mind',

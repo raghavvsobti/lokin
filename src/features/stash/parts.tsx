@@ -15,7 +15,7 @@ export const tick = (): void => haptic.tap();
 
 /** Explain that the camera is off and offer the phone's settings. Never asks twice for a permission that cannot be asked again. */
 export function cameraOff(): void {
-  const body = 'Allow camera access for lokin in your phone settings.';
+  const body = 'Allow camera access for Betterish in your phone settings.';
   if (Platform.OS === 'web') {
     globalThis.alert?.(`Camera is off\n${body}`);
     return;

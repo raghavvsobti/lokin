@@ -55,7 +55,7 @@ export default function Celebrate() {
 
   return (
     <Screen scroll={false} gap={0} style={{ paddingHorizontal: 0 }}
-      footer={<View style={{ paddingTop: 12, paddingHorizontal: 16, paddingBottom: 36 }}><Btn label="Stay locked in" onPress={next} style={{ minHeight: 54, borderRadius: 27 }} /></View>}>
+      footer={<View style={{ paddingTop: 12, paddingHorizontal: 16, paddingBottom: 36 }}><Btn label="Keep it lit" onPress={next} style={{ minHeight: 54, borderRadius: 27 }} /></View>}>
       <View style={{ flex: 1, paddingTop: 96, paddingHorizontal: 24, alignItems: 'center' }}>
         <Flicker><Flame size={220} /></Flicker>
         <View accessibilityRole="header" accessible accessibilityLabel={habit ? `${habit.short}, ${n} day streak` : `${n} day streak`} style={{ marginTop: 20, alignItems: 'center' }}>

@@ -10,10 +10,10 @@ import { fireEvent, renderScreen, screen } from '../render';
 
 beforeEach(() => { registry.resetAll(); });
 
-describe('Your lokin', () => {
+describe('Your Betterish', () => {
   it('FIND-Yours-01 every non-core place has a switch and core places have none', async () => {
     await renderScreen(<Yours />);
-    expect(screen.getByText('Your lokin')).toBeTruthy();
+    expect(screen.getByText('Your Betterish')).toBeTruthy();
     expect(screen.getByText('Switch off what you do not use.')).toBeTruthy();
     for (const f of FEATURES.filter((x) => !x.core)) expect(screen.getByRole('switch', { name: new RegExp(`^${f.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) })).toBeTruthy();
     // One switch per hideable place, plus the Daily tip and Quiet mode. Core places add none.
@@ -30,7 +30,7 @@ describe('Your lokin', () => {
     expect(useDiscover.getState().off).toEqual(['Fast']);
     await screen.unmount();
     await renderScreen(<Settings />);
-    expect(screen.getByText('Your lokin')).toBeTruthy();
+    expect(screen.getByText('Your Betterish')).toBeTruthy();
     expect(screen.getByText('1 switched off')).toBeTruthy();
   });
 

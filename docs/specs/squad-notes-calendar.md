@@ -1519,3 +1519,51 @@ The Squad root shows people as faces and cards, not as lists of text. Top to bot
 | SQUAD-Board-04 | P1 | unit | Widths with a fraction | colsFor | Width floored; least and most kept; a line never overflows |
 | SQUAD-Board-05 | P1 | component | An action key | Tap | One button with the mark, its name and its spoken label |
 | SQUAD-Board-06 | P1 | unit | The WhatsApp mark | Read | The Simple Icons path in #25D366 |
+
+## Squad orbit (23 Dec 2026)
+
+The top of Squad is an orbit: you in the middle, up to 14 people on three rings. Just spoke is close, Late is far out. Tap a face and the card below shows them, with the same four keys. Log a chat and their face glides to the inner ring while the next late friend steps up. "Top of Squad" in Settings brings back the row of faces (Orbit, Faces). With no call gap and no logged call for anyone, the row of faces shows.
+
+- Order on a phone: search, orbit, the card, birthdays, shortcuts, next birthday, tabs, Don’t ghost them, Everyone. Past 30 people the tabs stay on top while you scroll.
+- Only one birthday wish is open. The others are one line each and swap in with a tap.
+- The ring round a face fills as the gap runs out, and the words under it say when you last spoke.
+- Smooth scrolling: rings are plain SVG or a border, never a canvas per face. Entrances and presses are style animations with no per-frame code. The big list draws several screens ahead, and a photo already checked shows on its first frame.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| SQUAD-Orbit-01 | P1 | unit | People with and without a gap | zoneOf | Late, soon or fresh; no gap is never late |
+| SQUAD-Orbit-02 | P1 | unit | 9 late, 6 soon, 6 fresh | pickOrbit | 6, 4 and 4 people, most late first, 3 more counted |
+| SQUAD-Orbit-03 | P1 | unit | 14 people, four widths | placeOrbit | All inside, no face on another |
+| SQUAD-Orbit-04 | P1 | unit | One chat logged | placeOrbit again | One face moves, the rest stay |
+| SQUAD-Orbit-05 | P3 | unit | Any size | rings | Late is the widest |
+| SQUAD-Orbit-06 | P2 | unit | A gap a quarter gone | arcOf, agoShort | A quarter ring; the words match |
+| SQUAD-Orbit-10 | P1 | component | One late, one fresh | Tap the fresh face, then Next | The card follows |
+| SQUAD-Orbit-11 | P1 | component | One late friend | We spoke, then hold the face | Inner ring; quick actions open |
+| SQUAD-People-55 | P1 | component | Two birthdays tonight | Tap the closed one | The open wish swaps |
+
+### Light on the orbit
+
+Three Skia effects, each on one canvas, each stops by itself, none with reduced motion: ripples behind the orbit for 7 seconds after the page opens, a ring of light and specks where someone lands after a logged chat, and lines of light with sparks on the globe from you to your people. The web draws the first two with plain views and the third as map lines.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| SQUAD-Orbit-07 | P2 | unit | The ripples | 0, 2 and 7 seconds | Faint, full, faint again |
+| SQUAD-Orbit-08 | P2 | unit | The specks | A landing plays | They fly out and are gone at the end |
+
+## Everyone on the map (23 Dec 2026)
+
+Every live person is on the map. A saved city is certain. Without one the spot is a guess, in this order: their time zone, the country of their phone number, your own time zone. A guess has a dashed ring, says it is a guess on its card, offers "Set their city", adds no glow and gets no line. This replaces the rule in SQUAD-Map-78 and SQUAD-Map-85 where people without a city were left out.
+
+People too close to draw apart share a bunch: faces packed like honeycomb, up to 37, then a count. Up to 7 faces are big enough to tap one by one. A tap on a bigger bunch or on its name opens the list, and the camera goes close enough for the bunch to come apart.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| SQUAD-Where-01 | P1 | unit | City, zone, phone, nothing | placeOf | Used in that order, never null |
+| SQUAD-Where-02 | P1 | unit | Phone numbers | countryOfPhone | Longest code wins, no code is null |
+| SQUAD-Where-03 | P1 | unit | 2 to 37 faces | honeycomb | No face on another |
+| SQUAD-Where-04 | P1 | unit | 60 people, four zooms | bunches | Everyone once, no bunch on another |
+| SQUAD-Where-05 | P2 | unit | Two cities | arcAt, projectAt | Ends on the ground, hidden behind the planet |
+| SQUAD-Where-06 | P2 | unit | Tokyo to San Francisco | arcLines | No jump at the date line |
+| SQUAD-Map-87 | P1 | component | Four people, one city | Open Map | All four on it, three are guesses |
+| SQUAD-Map-88 | P1 | component | Dubai and Abu Dhabi | Tap the bunch, zoom in | Fits both, then two bubbles |
+| SQUAD-Map-89 | P2 | component | A saved city and a guess | Open Map | One line of light |

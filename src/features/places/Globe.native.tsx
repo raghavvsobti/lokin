@@ -1,17 +1,21 @@
 'use no memo';
-import { Canvas, Fill, FilterMode, ImageShader, MipmapMode, Shader, Skia, useImage } from '@shopify/react-native-skia';
-import { useMemo, type ReactNode } from 'react';
+import { BlurMask, Canvas, Fill, FilterMode, ImageShader, MipmapMode, Path, Shader, Skia, useImage, usePathValue } from '@shopify/react-native-skia';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { cancelAnimation, runOnJS, useAnimatedStyle, useDerivedValue, useSharedValue, withDecay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { cancelAnimation, runOnJS, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withDecay, withDelay, withRepeat, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 
-import { DIVE_AT, GLOBE_LOOKS, GLOBE_MIN, GLOBE_SKSL, heatUniform, LAT_MAX, project, radiusFor, rgb, wrapLng } from './globe';
+import { arcAt, DIVE_AT, GLOBE_LOOKS, GLOBE_MIN, GLOBE_SKSL, heatUniform, LAT_MAX, project, projectAt, radiusFor, rgb, wrapLng } from './globe';
 import type { GlobeProps } from './Globe';
 import type { Spot } from './logic';
-import { BUBBLE, FriendBubble, MeBubble, TIP_LIFT } from './Pin';
+import { bunchRadius, sureIn } from './where';
+import { HERO } from '@/theme';
+import { BUBBLE, FriendBubble, MeBubble, tipLift } from './Pin';
 
 /** The most bubbles the globe carries. Past this the planet is all faces. */
 const PINS_MAX = 40;
+/** How many short lines make one arc. */
+const STEPS = 28;
 const DEG = 180 / Math.PI;
 
 export type { GlobeProps } from './Globe';
@@ -35,13 +39,13 @@ function Rider({ at, offset, lat, lng, zoom, cx, cy, box, children }: { at: Spot
  * warm spots glow where your people are. One finger turns it and it keeps spinning a little,
  * two fingers pull it closer. Close enough and the street map takes over.
  */
-export function Globe({ lat, lng, zoom, show, active, width, height, lift, dark, friends, me, meInitial, selectedId, onPickFriend, onGrab, onRest, onDive }: GlobeProps) {
+export function Globe({ lat, lng, zoom, show, active, width, height, lift, dark, friends, me, meInitial, selectedId, onPickFriend, onPickPerson, arcs, onGrab, onRest, onDive }: GlobeProps) {
   const effect = useMemo(() => Skia.RuntimeEffect.Make(GLOBE_SKSL), []);
   const earth = useImage(require('../../../assets/map/earth.webp'));
   const cx = width / 2;
   const cy = height / 2 - lift;
   const look = GLOBE_LOOKS[dark ? 'night' : 'day'];
-  const heat = useMemo(() => heatUniform([...friends.map((f) => ({ lat: f.lat, lng: f.lng, n: f.ids.length })), ...(me ? [me] : [])]), [friends, me]);
+  const heat = useMemo(() => heatUniform([...friends.filter(sureIn).map((f) => ({ lat: f.lat, lng: f.lng, n: sureIn(f) })), ...(me ? [me] : [])]), [friends, me]);
   const tex = earth ? [earth.width(), earth.height()] : [1, 1];
   const paint = useMemo(() => ({ uOcean: rgb(look.ocean), uShelf: rgb(look.shelf), uLand: rgb(look.land), uLandLit: rgb(look.landLit), uBorder: rgb(look.border), uGlow: rgb(look.glow) }), [look]);
 
@@ -54,6 +58,46 @@ export function Globe({ lat, lng, zoom, show, active, width, height, lift, dark,
     uHeat: heat.list,
     uHeatN: heat.n,
   }));
+
+  // The lines fly out from you once, then a few sparks run along them. After that nothing moves, so nothing is redrawn.
+  const reduce = useReducedMotion();
+  const grow = useSharedValue(0);
+  const spark = useSharedValue(1);
+  useEffect(() => {
+    if (!active || !arcs.length) return;
+    if (reduce) { grow.value = 1; return; }
+    grow.value = 0;
+    spark.value = 0;
+    grow.value = withDelay(350, withTiming(1, { duration: 1100 }));
+    spark.value = withDelay(1200, withRepeat(withTiming(1, { duration: 2200 }), 4, false));
+  }, [active, arcs, reduce, grow, spark]);
+  const threads = usePathValue((path) => {
+    'worklet';
+    const r = radiusFor(zoom.value);
+    for (const arc of arcs) {
+      let down = false;
+      for (let i = 0; i <= STEPS; i++) {
+        const at = projectAt(arcAt(arc, (i / STEPS) * grow.value), lat.value, lng.value, r);
+        if (!at.seen) { down = false; continue; }
+        if (down) path.lineTo(cx + at.x, cy + at.y);
+        else path.moveTo(cx + at.x, cy + at.y);
+        down = true;
+      }
+    }
+  });
+  const sparks = usePathValue((path) => {
+    'worklet';
+    if (spark.value <= 0 || spark.value >= 1) return;
+    const r = radiusFor(zoom.value);
+    for (const arc of arcs) {
+      for (let i = 0; i < 6; i++) {
+        const t = spark.value - i * 0.022;
+        if (t <= 0) continue;
+        const at = projectAt(arcAt(arc, t), lat.value, lng.value, r);
+        if (at.seen) path.addCircle(cx + at.x, cy + at.y, 3.4 - i * 0.5);
+      }
+    }
+  });
 
   const from = useSharedValue({ lat: 0, lng: 0, zoom: 0 });
   const rest = () => onRest({ lat: lat.value, lng: wrapLng(lng.value) });
@@ -101,6 +145,7 @@ export function Globe({ lat, lng, zoom, show, active, width, height, lift, dark,
 
   const fade = useAnimatedStyle(() => ({ opacity: show.value }));
   const box = BUBBLE * 3;
+  const roomFor = (n: number) => Math.max(box, bunchRadius(n) * 2 + 60);
   const riders = friends.slice(0, PINS_MAX);
 
   if (!width || !height) return null;
@@ -114,11 +159,14 @@ export function Globe({ lat, lng, zoom, show, active, width, height, lift, dark,
                 <ImageShader image={earth} tx="repeat" ty="clamp" fit="none" sampling={{ filter: FilterMode.Linear, mipmap: MipmapMode.None }} />
               </Shader>
             </Fill>
+            <Path path={threads} style="stroke" strokeWidth={6} strokeCap="round" strokeJoin="round" color={HERO.pop} opacity={0.55}><BlurMask blur={5} style="normal" /></Path>
+            <Path path={threads} style="stroke" strokeWidth={1.6} strokeCap="round" strokeJoin="round" color="#ffe9f3" />
+            <Path path={sparks} color={HERO.butter}><BlurMask blur={4} style="solid" /></Path>
           </Canvas>
         ) : null}
         {riders.map((f) => (
-          <Rider key={f.id} at={f} offset={[f.offset[0], f.offset[1] + TIP_LIFT]} lat={lat} lng={lng} zoom={zoom} cx={cx} cy={cy} box={box}>
-            <FriendBubble f={f} selected={!!selectedId && f.ids.includes(selectedId)} onPress={() => onPickFriend(f.id)} />
+          <Rider key={f.id} at={f} offset={[f.offset[0], f.offset[1] + tipLift(f.folk.length)]} lat={lat} lng={lng} zoom={zoom} cx={cx} cy={cy} box={roomFor(f.folk.length)}>
+            <FriendBubble f={f} selectedId={selectedId} onPick={onPickFriend} onPickPerson={onPickPerson} />
           </Rider>
         ))}
         {me ? (

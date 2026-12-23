@@ -43,6 +43,7 @@ const LOOKS = ['Match phone', 'Light', 'Dark'] as const;
 type Look = (typeof LOOKS)[number];
 const LAYOUTS = ['Bento', 'Classic'] as const;
 const TOPS = ['Sky', 'Card'] as const;
+const SQUAD_TOPS = ['Orbit', 'Faces'] as const;
 const toLook: Record<Appearance, Look> = { system: 'Match phone', light: 'Light', dark: 'Dark' };
 const fromLook: Record<Look, Appearance> = { 'Match phone': 'system', Light: 'light', Dark: 'dark' };
 
@@ -191,6 +192,10 @@ export default function Settings() {
         <View style={{ paddingVertical: 12, gap: 8, borderTopWidth: 1, borderTopColor: c.line }}>
           <T size={16} lh={22}>Top of Today</T>
           <Seg options={TOPS} value={s.homeTop === 'card' ? 'Card' : 'Sky'} onChange={(t) => setSettings({ homeTop: t === 'Card' ? 'card' : 'sky' })} />
+        </View>
+        <View style={{ paddingVertical: 12, gap: 8, borderTopWidth: 1, borderTopColor: c.line }}>
+          <T size={16} lh={22}>Top of Squad</T>
+          <Seg options={SQUAD_TOPS} value={s.squadTop === 'faces' ? 'Faces' : 'Orbit'} onChange={(t) => setSettings({ squadTop: t === 'Faces' ? 'faces' : 'orbit' })} />
         </View>
         {bigWeb ? (
           <View style={{ paddingVertical: 12, gap: 8 }}>

@@ -1,5 +1,6 @@
 import type { SharedValue } from 'react-native-reanimated';
 
+import type { Arc } from './globe';
 import type { FriendPin } from './LiveMap';
 import type { Spot } from './logic';
 
@@ -22,6 +23,8 @@ export type GlobeProps = {
   meInitial: string;
   selectedId: string | null;
   onPickFriend: (id: string) => void;
+  onPickPerson: (id: string) => void;
+  arcs: readonly Arc[];
   /** A finger started turning or pinching the planet. */
   onGrab: () => void;
   /** The planet came to rest looking at this spot. */

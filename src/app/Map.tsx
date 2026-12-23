@@ -6,9 +6,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { addressOf, askLocation, findPlace, firstFix, watchFix, type Fix } from '@/features/places/geo';
 import { cityOf, useCities } from '@/features/places/cities';
-import { EARTH_UNDER, pitchFor } from '@/features/places/globe';
+import { ARC_MIN_M, arcBetween, ARCS_MAX, EARTH_UNDER, pitchFor } from '@/features/places/globe';
 import { LiveMap, type FriendPin, type LiveMapRef, type MapMode } from '@/features/places/LiveMap';
-import { aimAbove, distanceM, distanceText, fitTarget, friendLines, geoKey, findPeople, groupLabel, groupPins, needsGeocode, nearestSaved, popDelay, shareText, zoomFor, type Spot } from '@/features/places/logic';
+import { aimAbove, distanceM, distanceText, fitTarget, friendLines, geoKey, findPeople, needsGeocode, nearestSaved, popDelay, shareText, zoomFor, type Spot } from '@/features/places/logic';
+import { bunches, guessLine, placeLine, placeOf, zoomStep, type Folk } from '@/features/places/where';
+import { zoneOf } from '@/features/squad/zones';
 import { CenterPin } from '@/features/places/Pin';
 import { usePlaces, type PlaceKind } from '@/features/places/store';
 import { daysSinceCall, openWhatsApp, statusLine } from '@/features/squad/logic';
@@ -20,13 +22,13 @@ import { live } from '@/lib/record';
 import { go } from '@/lib/routes';
 import { useSettings } from '@/lib/settings';
 import { useStat } from '@/lib/stats';
-import { dayKey, now } from '@/lib/time';
+import { dayKey, deviceTz, now } from '@/lib/time';
 import { useTheme } from '@/theme';
 import { Btn, Card, Field, Group, Header, Icon, Note, Press, Screen, Section, Seg, T, toast, shareOut } from '@/ui';
 import { openUrl } from '@/lib/open-url';
 
 /** Before the first fix the map shows the whole Earth, turned to where most of the squad tends to be. */
-const WORLD = { lat: 22, lng: 48, zoom: 1.2 };
+const WORLD = { lat: 32, lng: 48, zoom: 1.2 };
 /** City level: close enough to see the city, far enough to see its neighbours. */
 const CITY_ZOOM = 11;
 /** A shared bubble opens a little closer than the city, so the list has the place behind it. */
@@ -37,6 +39,10 @@ const PERSON_ZOOM = 15;
 const PIN_FROM = 5;
 /** How far above the middle a picked bubble should sit, so the card under it does not cover it. */
 const CARD_LIFT = 130;
+/** The list of a bunch in different places stays short, so you see them come apart above it. */
+const BUNCH_LIST = 150;
+/** A guess is a country or a time zone, so the camera stays far enough out to show that. */
+const GUESS_ZOOM = 5;
 /** The floating tab bar sits under the sheet. */
 const NAV = 96;
 const SEARCH = 76;
@@ -44,6 +50,7 @@ const SEARCH = 76;
 /**
  * "Where y’all at". A full-height live map with your squad on it as avatar bubbles, like a
  * snap map, except honest: a friend sits in the city you saved for them, not where they are.
+ * Everyone is on it. Without a city they sit at a guess with a dashed ring (see `where.ts`).
  * The map slides under a centre pin that names the address, your own bubble pulses and glides,
  * and a bottom sheet (peek or open) holds the address card, places, friends and sharing.
  * Location is asked for only when you tap Find me. Live sharing still needs squad accounts.
@@ -76,8 +83,10 @@ export default function MapScreen() {
   const [pending, setPending] = useState(false);
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<string | null>(null);
-  /** The shared bubble that is open, by its leader's id. Its card lists everyone in it. */
-  const [crowdId, setCrowdId] = useState<string | null>(null);
+  /** The bunch that is open. Its card keeps listing everyone who was in it while the camera moves in and they come apart. */
+  const [crowd, setCrowd] = useState<FriendPin | null>(null);
+  /** The zoom the bunches are worked out for. */
+  const [step, setStep] = useState(zoomStep(start.zoom));
   const stop = useRef<() => void>(() => undefined);
   const followRef = useRef(false);
   const lookup = useRef(0);
@@ -88,7 +97,8 @@ export default function MapScreen() {
 
   /* ---------- friends ---------- */
 
-  const folks = useMemo(() => live(people).filter((p) => p.city?.trim()), [people]);
+  const everyone = useMemo(() => live(people), [people]);
+  const folks = useMemo(() => everyone.filter((p) => p.city?.trim()), [everyone]);
   // A city saved before the app knew every city has no time zone yet. Fill it in, so the midnight
   // wish lands at their midnight. Only ever adds a zone, never changes one.
   const cities = useCities();
@@ -119,15 +129,29 @@ export default function MapScreen() {
     return () => { dead = true; };
   }, [folks]);
 
-  const friends = useMemo(() => folks.flatMap((p) => {
-    const at = geo[geoKey(p.id, p.city!)];
-    return at ? [{ id: p.id, name: p.name, city: p.city!.trim(), person: p, lat: at.lat, lng: at.lng }] : [];
-  }), [folks, geo]);
-  // People in one place share one bubble: "Rohan & Raghav", "Rohan & 10 more".
-  const pins = useMemo<FriendPin[]>(() => groupPins(friends).map((g, i) => ({ ...g[0]!, label: groupLabel(g.map((f) => f.name)), ids: g.map((f) => f.id), offset: [0, 0], delay: popDelay(i) })), [friends]);
+  const friends = useMemo(() => {
+    const tz = deviceTz();
+    return everyone.map((p) => {
+      const at = placeOf(p, geo, tz);
+      return { id: p.id, name: p.name, city: at.place, how: at.how, at, person: p, lat: at.lat, lng: at.lng };
+    }).sort((a, b) => Number(a.how !== 'city') - Number(b.how !== 'city'));
+  }, [everyone, geo]);
+  const guesses = friends.filter((f) => f.how !== 'city').length;
+  // Too close to draw apart at this zoom: they share a bunch, "Rohan & 10 more", and come apart as you zoom in.
+  const pins = useMemo<FriendPin[]>(() => bunches<Folk & (typeof friends)[number]>(friends, step).map((b, i) => ({
+    ...b.lead, city: b.place, label: b.label, ids: b.folk.map((f) => f.id), folk: b.folk.map((f) => ({ id: f.id, name: f.name, person: f.person, guess: f.how !== 'city' })), offset: [0, 0], delay: popDelay(i),
+  })), [friends, step]);
   const who = friends.find((f) => f.id === picked) ?? null;
-  const crowd = pins.find((p) => p.id === crowdId && p.ids.length > 1) ?? null;
-  const whoPerson = who ? folks.find((p) => p.id === who.id) ?? null : null;
+  const whoPerson = who?.person ?? null;
+
+  /** Lines of light run from you to the places your people are. From your Home, or your time zone, until the map has found you. */
+  const home = saved.find((p) => p.kind === 'Home');
+  const arcs = useMemo(() => {
+    const from: Spot | null = me ?? home ?? zoneOf(deviceTz());
+    if (!from) return [];
+    const ends = bunches(friends.filter((f) => f.how === 'city'), 4).map((b) => b.lead);
+    return ends.filter((f) => distanceM(from, f) > ARC_MIN_M).slice(0, ARCS_MAX).map((f) => arcBetween(from, f));
+  }, [me, home, friends]);
 
   /* ---------- the sheet: peek and open ---------- */
 
@@ -179,6 +203,7 @@ export default function MapScreen() {
     setLifted(false);
     setCenter(at);
     zoomRef.current = zoom;
+    setStep(zoomStep(zoom));
     if (byUser) haptic.tap();
     if (zoom >= PIN_FROM) usePlaces.getState().setLast({ ...at, zoom });
     if (pinningRef.current) nameSpot(at, zoom);
@@ -195,13 +220,13 @@ export default function MapScreen() {
   const togglePin = () => {
     haptic.tap();
     setPicked(null);
-    setCrowdId(null);
+    setCrowd(null);
     setPin(!pinningRef.current);
   };
 
   const findMe = async () => {
     setPicked(null);
-    setCrowdId(null);
+    setCrowd(null);
     if (me) { setFollow(true); map.current?.flyTo(me, zoomFor(me.accuracy)); return; }
     setFinding(true);
     const asked = await askLocation();
@@ -226,7 +251,7 @@ export default function MapScreen() {
     const hit = await findPlace(query);
     if (!hit) { toast('Found nothing by that name.'); return; }
     setFollow(false);
-    setPicked(null); setCrowdId(null);
+    setPicked(null); setCrowd(null);
     setQuery('');
     Keyboard.dismiss();
     map.current?.flyTo(hit, 15.5);
@@ -239,13 +264,14 @@ export default function MapScreen() {
     const f = friends.find((x) => x.id === id);
     if (!f) return;
     haptic.select();
-    setCrowdId(null);
+    setCrowd(null);
     setPicked(id);
     setFollow(false);
     setQuery('');
     Keyboard.dismiss();
     snap(0);
     // Their card covers the lower half, so the camera aims a little south and their bubble shows above it.
+    if (f.how !== 'city') { map.current?.flyTo(aimAbove(f, GUESS_ZOOM, CARD_LIFT - 10), GUESS_ZOOM); return; }
     map.current?.flyTo(aimAbove(f, PERSON_ZOOM, CARD_LIFT, pitchFor(PERSON_ZOOM)), PERSON_ZOOM);
   };
 
@@ -256,16 +282,20 @@ export default function MapScreen() {
     if (pin.ids.length === 1) { pickFriend(id); return; }
     haptic.select();
     setPicked(null);
-    setCrowdId(pin.id);
+    setCrowd(pin);
     setFollow(false);
     snap(0);
+    const spots = friends.filter((f) => pin.ids.includes(f.id));
+    const goal = fitTarget(spots);
+    // In different places: go close enough to see them come apart.
+    if (goal.kind === 'bounds') { map.current?.fit(goal.bounds, { top: SEARCH + 70, left: 70, right: 70, bottom: Math.min(peek + navPad + BUNCH_LIST + 110, box - SEARCH - 70 - 90) }); return; }
     map.current?.flyTo(aimAbove(pin, CROWD_ZOOM, CARD_LIFT, pitchFor(CROWD_ZOOM)), CROWD_ZOOM);
   };
 
   /** Zoom out or in so every friend and you are on screen. */
   const fit = () => {
     haptic.tap();
-    setPicked(null); setCrowdId(null);
+    setPicked(null); setCrowd(null);
     setFollow(false);
     const spots: Spot[] = [...friends, ...(me ? [me] : [])];
     const goal = fitTarget(spots);
@@ -276,7 +306,7 @@ export default function MapScreen() {
 
   const earth = () => {
     haptic.tap();
-    setPicked(null); setCrowdId(null);
+    setPicked(null); setCrowd(null);
     setFollow(false);
     map.current?.earth();
   };
@@ -285,10 +315,11 @@ export default function MapScreen() {
   const here = ready ? nearestSaved(saved, center) : null;
   const away = me && center ? distanceText(distanceM(me, center)) : null;
   const onMap = friends.length;
+  const changeMode = (m: MapMode) => { setMode(m); if (m === 'earth') setStep(zoomStep(WORLD.zoom)); };
   const title = !pinning
     ? (onMap ? `${onMap === 1 ? '1 person' : `${onMap} people`} on the map` : 'Nobody on the map yet')
     : lifted ? 'Let go to drop the pin' : here ? here.label : pending ? 'Finding the address' : address ?? 'Zoom in to pick a spot';
-  const hint = pinning ? (away ?? 'Drag the map. The pin stays put.') : onMap ? 'Tap a face, or search a name.' : 'Save a city on someone’s profile.';
+  const hint = pinning ? (away ?? 'Drag the map. The pin stays put.') : guesses ? `${guesses} ${guesses === 1 ? 'is a guess' : 'are guesses'}, with a dashed ring.` : onMap ? 'Tap a face, or search a name.' : 'Add someone to your squad first.';
 
   const save = (kind: PlaceKind) => {
     if (!center) return;
@@ -303,15 +334,15 @@ export default function MapScreen() {
   const meInitial = (name.trim()[0] ?? 'Y').toUpperCase();
   const canFit = friends.length > 0 || !!me;
 
-  const lines = who ? friendLines(who.name, who.city, daysSinceCall(calls, who.id, dayKey(now()))) : null;
+  const lines = who ? friendLines(who.name, placeLine(who.at).replace(', a guess', ''), daysSinceCall(calls, who.id, dayKey(now()))) : null;
   const ways = callWays(whoPerson?.phone);
   const callUrl = ways.find((w) => w.key === 'phone')?.url ?? null;
 
   return (
     <Screen tab="people" scroll={false} style={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }} header={<Header title="Where y’all at" back={{ label: 'Squad', to: 'People' }} />}>
       <View style={{ flex: 1, backgroundColor: c.land }} onLayout={(e) => setBox(e.nativeEvent.layout.height)}>
-        <LiveMap ref={map} start={start} me={me} saved={saved} friends={pins} selectedId={picked ?? crowdId} onPickFriend={pickPin} meInitial={meInitial} dark={dark}
-          onMoveStart={() => { setLifted(true); setFollow(false); setPicked(null); setCrowdId(null); }} onSettle={settle} onMode={setMode} />
+        <LiveMap ref={map} start={start} me={me} saved={saved} friends={pins} selectedId={picked ?? crowd?.id ?? null} onPickFriend={pickPin} onPickPerson={pickFriend} arcs={arcs} meInitial={meInitial} dark={dark}
+          onMoveStart={() => { setLifted(true); setFollow(false); setPicked(null); setCrowd(null); }} onSettle={settle} onMode={changeMode} />
         {pinning && !who && !crowd && mode !== 'earth' ? <CenterPin lifted={lifted} /> : null}
 
         <View style={{ position: 'absolute', top: 8, left: 12, right: 12, zIndex: 5, gap: 6 }}>
@@ -322,15 +353,14 @@ export default function MapScreen() {
           {query.trim() ? (
             <View testID="search-hits" style={{ borderRadius: 20, backgroundColor: c.card, borderWidth: 1.5, borderColor: c.ink, paddingHorizontal: 6, paddingVertical: 4 }}>
               {found.map((p) => {
-                const placed = friends.some((f) => f.id === p.id);
+                const f = friends.find((x) => x.id === p.id);
                 return (
-                  <Press key={p.id} onPress={() => { if (placed) pickFriend(p.id); else go('Person', { id: p.id }); }} accessibilityRole="button"
-                    accessibilityLabel={placed ? `${p.name}, show on the map` : `${p.name}, open profile`}
+                  <Press key={p.id} onPress={() => pickFriend(p.id)} accessibilityRole="button" accessibilityLabel={`${p.name}, show on the map`}
                     style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, paddingVertical: 6 }}>
                     <Face p={p} size={36} />
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <T size={16} lh={21} w={600}>{p.name}</T>
-                      <T size={14} lh={19} color="sub">{placed ? p.city!.trim() : 'No city saved. Opens their profile.'}</T>
+                      <T size={14} lh={19} color="sub">{f ? placeLine(f.at) : ''}</T>
                     </View>
                   </Press>
                 );
@@ -400,14 +430,14 @@ export default function MapScreen() {
             <Section title="On the map" />
             {friends.length ? (
               <Group rows={friends.map((f) => ({
-                key: f.id, lead: <Face p={f.person} size={36} />, title: f.name, sub: f.city,
-                trail: me ? distanceText(distanceM(me, f)) : undefined,
+                key: f.id, lead: <Face p={f.person} size={36} />, title: f.name, sub: placeLine(f.at),
+                trail: me && f.how === 'city' ? distanceText(distanceM(me, f)) : undefined,
                 onPress: () => pickFriend(f.id),
               }))} />
             ) : (
-              <Card><T size={15} lh={20} color="sub">Nobody yet. Give someone a city on their profile and they show up here.</T></Card>
+              <Card><T size={15} lh={20} color="sub">Nobody yet. Add someone to your squad and they show up here.</T></Card>
             )}
-            <Note>Friends sit in the city you saved for them. It is not where they are right now.</Note>
+            <Note>Friends sit in the city you saved for them. It is not where they are right now. A dashed ring is a guess.</Note>
 
             {saved.length ? (
               <>
@@ -415,7 +445,7 @@ export default function MapScreen() {
                 <Group rows={saved.map((p) => ({
                   lead: 'pin' as const, title: p.label, sub: p.kind === 'Spot' ? undefined : p.address,
                   trail: me ? distanceText(distanceM(me, p)) : undefined,
-                  onPress: () => { setFollow(false); setPicked(null); setCrowdId(null); snap(0); map.current?.flyTo(p, 16); },
+                  onPress: () => { setFollow(false); setPicked(null); setCrowd(null); snap(0); map.current?.flyTo(p, 16); },
                 }))} />
               </>
             ) : null}
@@ -452,9 +482,10 @@ export default function MapScreen() {
                   <Icon d='<path d="M6 6l12 12M18 6L6 18" fill="none"/>' size={20} color={c.sub} />
                 </Press>
               </View>
-              <T size={14} lh={19} color="sub" style={{ marginTop: 10 }}>{lines.honest}</T>
+              <T size={14} lh={19} color="sub" style={{ marginTop: 10 }}>{who.how === 'city' ? lines.honest : guessLine(who.at, whoPerson.city)}</T>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-                <Btn label="WhatsApp" disabled={!whoPerson.phone} onPress={() => { void openWhatsApp('', whoPerson.phone); }} />
+                {who.how === 'city' ? null : <Btn label="Set their city" onPress={() => go('PersonAdd', { id: whoPerson.id, open: 'city' })} />}
+                <Btn kind={who.how === 'city' ? undefined : 's'} label="WhatsApp" disabled={!whoPerson.phone} onPress={() => { void openWhatsApp('', whoPerson.phone); }} />
                 <Btn kind="s" label="Call" disabled={!callUrl} onPress={() => { if (callUrl) void openUrl(callUrl).catch(() => undefined); }} />
                 <Btn kind="s" label="Open profile" onPress={() => go('Person', { id: whoPerson.id })} />
               </View>
@@ -468,14 +499,14 @@ export default function MapScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <T size={20} lh={26} w={700} title>{crowd.label}</T>
-                  <T size={15} lh={20} color="sub">{`${crowd.ids.length} people in ${crowd.city}`}</T>
+                  <T size={15} lh={20} color="sub">{crowd.city && crowd.folk.every((f) => !f.guess) ? `${crowd.ids.length} people in ${crowd.city}` : `${crowd.ids.length} people around here`}</T>
                 </View>
-                <Press onPress={() => setCrowdId(null)} accessibilityRole="button" accessibilityLabel="Close" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                <Press onPress={() => setCrowd(null)} accessibilityRole="button" accessibilityLabel="Close" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
                   <Icon d='<path d="M6 6l12 12M18 6L6 18" fill="none"/>' size={20} color={c.sub} />
                 </Press>
               </View>
-              <ScrollView style={{ maxHeight: 260, marginTop: 10 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-                <Group rows={friends.filter((f) => crowd.ids.includes(f.id)).map((f) => ({ key: f.id, lead: <Face p={f.person} size={36} />, title: f.name, sub: f.city, onPress: () => pickFriend(f.id) }))} />
+              <ScrollView style={{ maxHeight: crowd.city ? 260 : BUNCH_LIST, marginTop: 10 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+                <Group rows={friends.filter((f) => crowd.ids.includes(f.id)).map((f) => ({ key: f.id, lead: <Face p={f.person} size={36} />, title: f.name, sub: placeLine(f.at), onPress: () => pickFriend(f.id) }))} />
               </ScrollView>
             </Card>
           </View>

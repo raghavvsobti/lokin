@@ -6,14 +6,16 @@ import { Icon, T } from '@/ui';
 
 import type { Face } from '@/features/squad/parts';
 
+import type { Arc } from './globe';
 import type { Bounds, Spot } from './logic';
 
 /**
- * One bubble on the map: a friend, or everyone who shares that place. The first of them leads:
- * `id`, `name` and `person` are theirs, and their face is the one drawn. `label` is the name under
- * the bubble (`Rohan & 10 more`), `ids` everyone in it. `delay` is the spring-in stagger in ms.
+ * One bubble on the map: a friend, or a bunch of everyone too close together to draw apart. The first
+ * of them leads: `id`, `name` and `person` are theirs, and the bubble points at their spot. `label` is
+ * the name under it (`Rohan & 10 more`), `ids` everyone in it and `folk` their faces. A `guess` has no
+ * saved city and gets a dashed ring. `delay` is the spring-in stagger in ms.
  */
-export type FriendPin = Spot & { id: string; name: string; city: string; person: ComponentProps<typeof Face>['p']; label: string; ids: string[]; offset: [number, number]; delay: number };
+export type FriendPin = Spot & { id: string; name: string; city: string; person: ComponentProps<typeof Face>['p']; label: string; ids: string[]; offset: [number, number]; delay: number; folk: { id: string; name: string; person: ComponentProps<typeof Face>['p']; guess: boolean }[] };
 
 export type LiveMapRef = {
   flyTo: (s: Spot, zoom?: number) => void;
@@ -34,6 +36,10 @@ export type LiveMapProps = {
   friends: readonly FriendPin[];
   selectedId: string | null;
   onPickFriend: (id: string) => void;
+  /** One face inside a bunch was tapped. */
+  onPickPerson: (id: string) => void;
+  /** Lines of light from you to your people. */
+  arcs: readonly Arc[];
   /** The letter in your own bubble. */
   meInitial: string;
   dark: boolean;

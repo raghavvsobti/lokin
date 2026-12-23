@@ -18,12 +18,15 @@ const DARK = '#17140f';
 const LIGHT = '#fbf8f1';
 const X = '<path d="M6 6l12 12M18 6L6 18"/>';
 
+/** Files already found on this phone, so a face that scrolls back in shows on its first frame and does not blink. Still checked again each time. */
+const seen = new Map<string, string>();
+
 /**
  * The uri of a stored file once it can be shown, else null. On the web `uriOf` is empty until `mediaExists` has loaded
  * the file, so nothing draws before that. On the phone it resolves at once.
  */
 export function useMediaUri(media: MediaRef | undefined): string | null {
-  const [ready, setReady] = useState<string | null>(null);
+  const [ready, setReady] = useState<string | null>(() => (media ? seen.get(`${media.id}:${media.path}`) ?? null : null));
   // Bumped when cloud sync writes this file, so a photo from another device shows once it lands.
   const [arrived, setArrived] = useState(0);
   const key = media ? `${media.id}:${media.path}` : '';
@@ -34,8 +37,12 @@ export function useMediaUri(media: MediaRef | undefined): string | null {
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     let live = true;
-    setReady(null);
-    if (media) mediaExists(media).then((ok) => { if (live && ok) setReady(uriOf(media)); }).catch(() => undefined);
+    setReady(seen.get(key) ?? null);
+    if (media) mediaExists(media).then((ok) => {
+      const uri = ok ? uriOf(media) : null;
+      if (uri) seen.set(key, uri); else seen.delete(key);
+      if (live) setReady(uri);
+    }).catch(() => undefined);
     return () => { live = false; };
   }, [key, arrived]); // eslint-disable-line react-hooks/exhaustive-deps
   return ready;

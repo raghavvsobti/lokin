@@ -1,6 +1,6 @@
 import * as Router from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ElementRef } from 'react';
-import { AccessibilityInfo, findNodeHandle, Pressable, View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Platform, Pressable, View } from 'react-native';
 
 import { dialNumber } from '@/features/glow/emergency';
 import { useGlow, type Illness, type Symptom } from '@/features/glow/store';
@@ -129,6 +129,11 @@ function RedPanel({ number, onCall }: { number: string; onCall: () => void }) {
   const { c } = useTheme();
   const first = useRef<ElementRef<typeof Pressable>>(null);
   useEffect(() => {
+    // findNodeHandle throws on web. There the button takes keyboard focus, which a screen reader follows.
+    if (Platform.OS === 'web') {
+      (first.current as unknown as { focus?: () => void } | null)?.focus?.();
+      return;
+    }
     const node = findNodeHandle(first.current);
     if (node != null) AccessibilityInfo.setAccessibilityFocus(node);
   }, []);

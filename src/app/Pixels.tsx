@@ -7,7 +7,7 @@ import { plural } from '@/lib/format';
 import { useStat } from '@/lib/stats';
 import { useDayKey } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
-import { Card, Header, Note, Pills, Screen, T, TextBtn } from '@/ui';
+import { Card, Header, Note, Pills, Screen, T, TextBtn, useWide } from '@/ui';
 
 /** Artboard: design/screens/Pixels.dc.html */
 
@@ -23,11 +23,11 @@ export default function Pixels() {
   const t = tally(px);
   const tone: Record<Level, string> = { 3: HERO.mint, 2: HERO.butter, 1: HERO.pop };
   const legend = LEGEND[lens];
+  // On a desktop a square as wide as its column is 60 px and the year runs three screens tall. There the grid keeps phone-sized squares and the key sits beside it.
+  const wide = useWide();
 
-  return (
-    <Screen header={<Header title="Year in pixels" sub="Every day you logged, one square each" back={{ label: 'Today', to: 'Main' }} />} gap={16}>
-      <Pills options={LENSES} value={lens} onChange={setLens} wrap />
-      <Card padH={12} padV={14}>
+  const grid = (
+      <Card padH={12} padV={14} style={wide ? { width: 340 } : undefined}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
           <TextBtn label={`‹ ${year - 1}`} onPress={() => setYear((y) => y - 1)} />
           <T w={700} title size={20} lh={26}>{year}</T>
@@ -48,6 +48,8 @@ export default function Pixels() {
           ))}
         </View>
       </Card>
+  );
+  const key = (
       <Card padH={16} padV={12}>
         {([3, 2, 1] as Level[]).map((lvl, i) => (
           <View key={lvl} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36 }}>
@@ -57,9 +59,21 @@ export default function Pixels() {
           </View>
         ))}
       </Card>
-      {t.logged === 0
+  );
+  const note = t.logged === 0
+
         ? <Note>{`Nothing logged for ${lens.toLowerCase()} in ${year}. Squares fill in as you use Betterish.`}</Note>
-        : <Note>{t.bestRun > 1 ? `Best run: ${t.bestRun} green days in a row. ${plural(t.logged, 'day')} logged.` : `${plural(t.logged, 'day')} logged.`}</Note>}
+        : <Note>{t.bestRun > 1 ? `Best run: ${t.bestRun} green days in a row. ${plural(t.logged, 'day')} logged.` : `${plural(t.logged, 'day')} logged.`}</Note>;
+
+  return (
+    <Screen header={<Header title="Year in pixels" sub="Every day you logged, one square each" back={{ label: 'Today', to: 'Main' }} />} gap={16}>
+      <Pills options={LENSES} value={lens} onChange={setLens} wrap />
+      {wide ? (
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 16 }}>
+          {grid}
+          <View style={{ flex: 1, gap: 16 }}>{key}{note}</View>
+        </View>
+      ) : <>{grid}{key}{note}</>}
     </Screen>
   );
 }

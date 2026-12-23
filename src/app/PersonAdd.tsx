@@ -1,12 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
 import { CALLING_CODES, firstName, fmtDM, looksLikePhone, normalizePhone } from '@/features/squad/logic';
 import { AdjustPhoto } from '@/features/squad/AdjustPhoto';
 import { EditRow, Face, NotFound } from '@/features/squad/parts';
 import { findZones, zoneByName, zoneOf, type Zone } from '@/features/squad/zones';
-import { cityOf, cityText, findCities, type City } from '@/features/places/cities';
+import { cityOf, cityText, findCities, useCities, type City } from '@/features/places/cities';
 import { livePeople, PRONOUNS, RELS, usePerson, useSquad, type Birthday, type DayMonth, type Pronoun, type Rel } from '@/features/squad/store';
 import { pickPhotos, removeMedia, takePhoto, type MediaRef } from '@/lib/media';
 import { back, go } from '@/lib/routes';
@@ -90,8 +90,16 @@ export default function PersonAdd() {
   const gap = every === 'Never' ? null : every === 'Custom' ? (customOk ? customDays : null) : Number(every.split(' ')[0]);
   const dirty = JSON.stringify({ ...f, everyDays: gap }) !== JSON.stringify(initial) || spoke;
   // Any city or town can be typed. The list offers real ones as you type, until the text names one exactly.
-  const cityHit = useMemo(() => cityOf(f.city), [f.city]);
-  const cityIdeas = useMemo(() => (f.city.trim() && !cityHit ? findCities(f.city, 5) : []), [f.city, cityHit]);
+  // On the web the city list arrives a moment after the form: look again when it does.
+  const cities = useCities();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `cities` is not read: it re-runs the lookup once the list has landed.
+  const cityHit = useMemo(() => cityOf(f.city), [f.city, cities]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- as above.
+  const cityIdeas = useMemo(() => (f.city.trim() && !cityHit ? findCities(f.city, 5) : []), [f.city, cityHit, cities]);
+  // A city typed before the list landed has no time zone yet. Only ever adds one.
+  useEffect(() => {
+    if (cityHit?.tz) setF((o) => (o.tz || o.city !== f.city ? o : { ...o, tz: cityHit.tz }));
+  }, [cityHit, f.city]);
   const matches = f.city.trim() && !f.tz && !cityIdeas.length ? findZones(f.city, 5) : [];
 
   const toggle = (k: Exclude<Open, null>) => setOpen((o) => (o === k ? null : k));

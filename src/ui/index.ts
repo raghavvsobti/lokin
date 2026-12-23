@@ -19,6 +19,7 @@ export { Icon, Art, type IconName } from './icon';
 export { T } from './text';
 export * from './pickers';
 export * from './feedback';
+export { shareOut } from './share-out';
 export { Sheet } from './sheet';
 export { Skeleton, type SkeletonProps } from './skeleton';
 export { CountUp } from './count-up';

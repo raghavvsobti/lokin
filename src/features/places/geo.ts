@@ -1,6 +1,6 @@
 import * as Location from 'expo-location';
 
-import { cityOf } from './cities';
+import { cityOf, whenCities } from './cities';
 import { addressLine, type Spot } from './logic';
 
 export type Fix = Spot & { accuracy: number | null };
@@ -58,6 +58,7 @@ export async function addressOf(s: Spot): Promise<string> {
 export async function findPlace(text: string): Promise<Spot | null> {
   const q = text.trim();
   if (!q) return null;
+  await whenCities().catch(() => undefined);
   const city = cityOf(q);
   if (city) return { lat: city.lat, lng: city.lng };
   try {

@@ -22,7 +22,7 @@ import { addShop } from '@/features/lists/actions';
 import { AISLES, useLists } from '@/features/lists/store';
 import { useMedicine } from '@/features/medicine/store';
 import { useMemories } from '@/features/memories/store';
-import { cityOf } from '@/features/places/cities';
+import { cityOf, whenCities } from '@/features/places/cities';
 import { logCoffee } from '@/features/quick/stores';
 import { useReading } from '@/features/reading/store';
 import { parseLimit } from '@/features/scrolllock/logic';
@@ -382,6 +382,8 @@ const TOOLS: readonly Tool[] = [
         ...(b && isDay(`${b[1] ?? '2024'}-${b[2]}-${b[3]}`) ? { birthday: { d: Number(b[3]), m: Number(b[2]) - 1, ...(b[1] ? { y: Number(b[1]) } : {}) } } : {}),
         ...(city ? { city } : {}), ...(tz ? { tz } : {}), ...(text(i, 'note') ? { note: text(i, 'note', 300) } : {}), ...(photosOf(i, c)[0] ? { photo: photosOf(i, c)[0] } : {}),
       });
+      // On the web the city list may still be on its way: add the zone when it lands. Only ever adds one.
+      if (city && !tz) void whenCities().then(() => { const z = cityOf(city)?.tz; if (z && !useSquad.getState().people.find((p) => p.id === id)?.tz) useSquad.getState().updatePerson(id, { tz: z }); }).catch(() => undefined);
       return { out: `Added. id ${id}`, did: `Squad: ${name}` };
     },
   },

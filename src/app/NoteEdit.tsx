@@ -4,7 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
-  AppState, Keyboard, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Share, Switch, TextInput, View, type ScrollViewInstance, type ViewInstance,
+  AppState, Keyboard, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Switch, TextInput, View, type ScrollViewInstance, type ViewInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -27,7 +27,7 @@ import { create as makeRecord } from '@/lib/record';
 import { back, go } from '@/lib/routes';
 import { now } from '@/lib/time';
 import { F, useTheme } from '@/theme';
-import { Btn, ConfirmSheet, EmptyState, Header, Icon, IconBtn, Screen, T, toast } from '@/ui';
+import { Btn, ConfirmSheet, EmptyState, Header, Icon, IconBtn, Screen, T, toast, shareOut } from '@/ui';
 
 /** Artboard: design/screens/NoteEdit.dc.html */
 
@@ -492,7 +492,7 @@ function Editor({ id, folder, tag }: { id: string; folder?: string; tag?: string
   /* ---------- this note ---------- */
 
   const toMd = () => toMarkdown(note, allNotes, attachments);
-  const share = async () => { close(); await Share.share({ title: titleOf(note), message: toMd() }).catch(() => undefined); };
+  const share = async () => { close(); await shareOut(toMd(), titleOf(note)).catch(() => undefined); };
   const copy = async () => { await Clipboard.setStringAsync(`Here is a note from my notes app, in Markdown.\n\n${toMd()}`); toast('Copied.'); };
   const copyForAI = () => {
     close();

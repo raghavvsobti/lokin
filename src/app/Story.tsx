@@ -1,7 +1,7 @@
 import * as Sharing from 'expo-sharing';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Share, View, useWindowDimensions } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 
 import { firstName, openWhatsApp } from '@/features/squad/logic';
 import { useSquad } from '@/features/squad/store';
@@ -13,7 +13,7 @@ import { findStory, useStories } from '@/features/stories/store';
 import { formatDay, plural } from '@/lib/format';
 import { uriOf } from '@/lib/media';
 import { back, go } from '@/lib/routes';
-import { Btn, EmptyState, Header, MediaStrip, MediaView, Screen, Section, Sheet, T, toast } from '@/ui';
+import { Btn, EmptyState, Header, MediaStrip, MediaView, Screen, Section, Sheet, T, toast, shareOut } from '@/ui';
 
 /** Artboard: design/screens/Story.dc.html */
 
@@ -57,7 +57,7 @@ export default function Story() {
 
   const shareTextOut = async () => {
     setSheet(false);
-    try { await Share.share({ message: text }); } catch { toast("Couldn't share. Try again."); }
+    try { await shareOut(text); } catch { toast("Couldn't share. Try again."); }
   };
   const shareFile = async () => {
     const item = coverPhoto;

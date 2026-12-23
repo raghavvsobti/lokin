@@ -85,7 +85,8 @@ describe('Main', () => {
     addHabit('Office', 600); addHabit('Wake', 360); addHabit('Gym', 420);
     await renderScreen(<Main />);
     const names = screen.getAllByRole('checkbox').map((n) => String(n.props.accessibilityLabel).replace(/^(Un)?[Tt]ick /, '').split(',')[0]);
-    expect(names).toEqual(['Wake', 'Gym', 'Office']);
+    // Once along the sky, once down the road.
+    expect(names).toEqual(['Wake', 'Gym', 'Office', 'Wake', 'Gym', 'Office']);
   });
   it('TODAY-Main-06 tapping twice ticks and unticks, TODAY-Main-13 the target line shows', async () => {
     addHabit('A', 360); addHabit('B', 400); addHabit('C', 420); addHabit('D', 440);

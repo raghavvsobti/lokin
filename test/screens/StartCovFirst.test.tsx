@@ -44,7 +44,7 @@ describe('First day on Main', () => {
     await renderScreen(<Main />);
     expect(screen.queryByText('Start with one habit. Just one.')).toBeNull();
     expect(screen.queryByText('Or use a starter')).toBeNull();
-    expect(screen.getByText('Read')).toBeTruthy();
+    expect(screen.getAllByText('Read').length).toBeGreaterThan(0);
   });
 
   it('START-First-10 an empty Today shows streak 0 with an unlit flame and opens no Celebrate', async () => {

@@ -42,6 +42,7 @@ const SIGN_OUT = '<path d="M14 4h4.500a1.500 1.500 0 011.500 1.500v13a1.500 1.50
 const LOOKS = ['Match phone', 'Light', 'Dark'] as const;
 type Look = (typeof LOOKS)[number];
 const LAYOUTS = ['Bento', 'Classic'] as const;
+const TOPS = ['Sky', 'Card'] as const;
 const toLook: Record<Appearance, Look> = { system: 'Match phone', light: 'Light', dark: 'Dark' };
 const fromLook: Record<Look, Appearance> = { 'Match phone': 'system', Light: 'light', Dark: 'dark' };
 
@@ -187,6 +188,10 @@ export default function Settings() {
         <Row title="Time format" trail={toClock[s.timeFormat]} onPress={() => setOpen('clock')} />
         <Row title="First day of week" trail={toWeek[s.weekStart]} onPress={() => setOpen('week')} />
         <MoodIconRow />
+        <View style={{ paddingVertical: 12, gap: 8, borderTopWidth: 1, borderTopColor: c.line }}>
+          <T size={16} lh={22}>Top of Today</T>
+          <Seg options={TOPS} value={s.homeTop === 'card' ? 'Card' : 'Sky'} onChange={(t) => setSettings({ homeTop: t === 'Card' ? 'card' : 'sky' })} />
+        </View>
         {bigWeb ? (
           <View style={{ paddingVertical: 12, gap: 8 }}>
             <T size={16} lh={22}>Layout</T>

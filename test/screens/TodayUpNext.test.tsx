@@ -5,6 +5,7 @@ import { useHabits, empty as habitsEmpty } from '@/features/habits/store';
 import { isDone, isSkipped } from '@/features/habits/streak';
 import { useToday, empty as todayEmpty } from '@/features/today/store';
 import { registry } from '@/lib/registry';
+import { useSettings } from '@/lib/settings';
 import { dayKey } from '@/lib/time';
 import { router } from 'expo-router';
 import { useTestClock } from '../clock';
@@ -20,6 +21,8 @@ jest.setTimeout(60_000);
 beforeEach(() => {
   useTestClock('2026-12-10T09:00');
   registry.resetAll();
+  // The Card top. The Sky top has its own file, TodaySky.test.tsx.
+  useSettings.setState({ homeTop: 'card' });
   useHabits.setState(habitsEmpty());
   useToday.setState(todayEmpty());
 });

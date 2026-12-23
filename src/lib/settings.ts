@@ -44,6 +44,8 @@ export type SettingsData = {
   appearance: Appearance;
   /** Web layout on wide windows: the Bento icon rail, or the Classic text side menu. Phones ignore it. */
   webLayout: 'bento' | 'classic';
+  /** The top of Today: the full-width Sky, or the Card with the ring. */
+  homeTop: 'sky' | 'card';
   theme: ThemeId;
   timeFormat: 'system' | '12h' | '24h';
   weekStart: 'system' | 'mon' | 'sun';
@@ -96,6 +98,7 @@ export const empty = (): SettingsData => ({
   hidePreviews: false,
   appearance: 'system',
   webLayout: 'bento',
+  homeTop: 'sky',
   theme: 'bodega',
   timeFormat: 'system',
   weekStart: 'system',
@@ -198,6 +201,7 @@ const CHECKS: { [K in keyof SettingsData]: Check<SettingsData[K]> } = {
   hidePreviews: bool,
   appearance: oneOf('system', 'light', 'dark'),
   webLayout: oneOf('bento', 'classic'),
+  homeTop: oneOf('sky', 'card'),
   theme: oneOf<ThemeId>(...THEME_IDS),
   timeFormat: oneOf('system', '12h', '24h'),
   weekStart: oneOf('system', 'mon', 'sun'),

@@ -97,6 +97,7 @@ export const seed = (at: Ms = clockNow()): CalendarData => {
   const ev = (slug: string, d: Omit<CalEvent, keyof BaseRecord>): CalEvent => create<CalEvent>({ ...d, id: seedId('calendar', slug) }, at);
   const fast = (slug: string, d: Omit<FastRule, keyof BaseRecord>): FastRule => create<FastRule>({ ...d, id: seedId('calendar', slug) }, at);
   return {
+    hideHolidays: [],
     events: [
       ev('flight-mumbai', { kind: 'Flight', title: 'Flight to Mumbai', date: addDays(today, 4), time: 440, tz: 'Asia/Kolkata', repeat: 'Never', exdates: [], remind: 'Evening before', vaultDocId: seedId('vault', 'ticket') }),
       ev('office-holiday', { kind: 'Day off', title: 'Office holiday', date: addDays(today, 15), time: null, tz: null, repeat: 'Never', exdates: [], remind: 'None', vaultDocId: null }),

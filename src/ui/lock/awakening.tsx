@@ -60,12 +60,12 @@ const HUSH_MS = 160;
 
 /**
  * The App lock cover, the first one grown up: a figure in meditation on a lotus under the bodhi
- * tree at night, a mandala turning slowly behind the head, the whole scene breathing. The eyes
- * never open. Unlocking plays the night of the awakening: the morning star comes out, a light
- * starts at the heart and turns the whole body to gold, the mandala unfolds ring after ring, the
- * right hand goes down and touches the earth, light rolls out over the ground, the lotus opens, the
- * tree catches light leaf by leaf, petals fall, the night turns to dawn, and the light grows into
- * the app. A tap anywhere skips it. Fixed colours, the same in every theme.
+ * tree at night, a thin moon, mist on the hills, a mandala turning slowly behind the head, the
+ * whole scene breathing. The eyes never open and the figure never moves. Unlocking plays the
+ * awakening in under three seconds: the morning star comes out, a light starts at the heart and
+ * spreads through the body as gold, the mandala draws itself ring after ring, light rolls out over
+ * the ground, the lotus opens, the tree catches light leaf by leaf, petals fall, the night turns to
+ * dawn, and the light grows into the app. A tap anywhere skips it. Fixed colours, the same in every theme.
  */
 export function AwakeningLock({ name, bio, asking, onBio, onPin, extra, opening = false, onOpened, art: Art = AwakenArt }: Props) {
   const insets = useSafeAreaInsets();

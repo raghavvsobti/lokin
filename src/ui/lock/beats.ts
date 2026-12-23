@@ -1,13 +1,13 @@
 import type { SharedValue } from 'react-native-reanimated';
 
 /** The awakening, then the fade into the app. A tap skips both. */
-export const STORY_MS = 4400;
-export const FADE_MS = 520;
+export const STORY_MS = 2700;
+export const FADE_MS = 380;
 /** The beats of the story, as shares of STORY_MS. Each is where a movement starts and where it rests. */
 export const BEAT = {
-  star: [0, 0.09], heart: [0.04, 0.17], gold: [0.11, 0.42], ring2: [0.19, 0.45], ring3: [0.29, 0.56], ring4: [0.39, 0.68],
-  reach: [0.42, 0.53], wave: [0.53, 0.88], lotus: [0.45, 0.72], tree: [0.5, 0.86], dawn: [0.5, 0.95], sun: [0.56, 0.97],
-  petals: [0.55, 1], aura: [0.32, 0.9], swell: [0.88, 1],
+  star: [0, 0.12], heart: [0.02, 0.2], gold: [0.1, 0.5], ring2: [0.16, 0.46], ring3: [0.26, 0.58], ring4: [0.36, 0.7],
+  wave: [0.4, 0.86], lotus: [0.36, 0.7], tree: [0.4, 0.84], dawn: [0.42, 0.94], sun: [0.48, 0.96],
+  petals: [0.46, 1], aura: [0.24, 0.88], swell: [0.84, 1],
 } as const;
 
 /** Where the figure sits on the screen, and the three clocks the picture moves to. */

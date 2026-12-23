@@ -3,7 +3,7 @@ import { memo, useMemo, type ComponentProps } from 'react';
 import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
 
 import { BEAT, ease, seg, swell, type ArtProps } from './beats';
-import { BODY, BOLD, CROWN, FINE, FORE, FORE_LINES, GAPS, HEART, LAP, LOTUS, OUTLINE, PETAL, SAGE, SAGE_ELBOW, SAGE_TOUCH, SAGE_TURN, glint, land, mandala, rays, ripples, stars, tree } from './shapes';
+import { BODY, BOLD, CROWN, FINE, GAPS, HAIR, HEART, LAP, LOTUS, OUTLINE, PETAL, SAGE, TINY, glint, land, mandala, moon, rays, ripples, stars, tree } from './shapes';
 
 const TAU = Math.PI * 2;
 const GOLD = '#ffcf6b';
@@ -18,8 +18,8 @@ type SV = SharedValue<number>;
 const P = (d: string): SkPath => Skia.Path.MakeFromSVGString(d) ?? Skia.Path.Make();
 let fixed: ReturnType<typeof makeFixed> | null = null;
 const makeFixed = () => ({
-  body: P(BODY), edges: P(`${OUTLINE} ${GAPS}`), fine: P(FINE), bold: P(BOLD), boldLap: P(`${BOLD} ${LAP}`), lap: P(LAP),
-  fore: P(FORE), foreLines: P(FORE_LINES), back: P(LOTUS.back.d), mid: P(LOTUS.mid.d), front: P(LOTUS.front.d), petal: P(PETAL), glint: P(glint(17)),
+  body: P(BODY), edges: P(`${OUTLINE} ${GAPS}`), fine: P(FINE), bold: P(`${BOLD} ${LAP}`), tiny: P(`${HAIR} ${TINY}`), veins: P(LOTUS.veins),
+  back: P(LOTUS.back.d), mid: P(LOTUS.mid.d), front: P(LOTUS.front.d), petal: P(PETAL), glint: P(glint(17)), moon: P(moon(15)),
 });
 /** The figure's own shapes: the same on every screen, so made once for the life of the app. */
 const shapes = () => (fixed ??= makeFixed());
@@ -59,8 +59,6 @@ export const AwakenArt = memo(function AwakenArt({ W, H, left, top, size, breath
   const headY = top + CROWN.y * k;
   const heartY = top + HEART.y * k;
   const groundY = top + 426 * k;
-  const tx = left + SAGE_TOUCH.x * k;
-  const ty = top + SAGE_TOUCH.y * k + 6;
   const far = Math.hypot(Math.max(cx, W - cx), Math.max(headY, H - headY)) + 40;
   const waveR = Math.max(W, size) * 1.05;
   const morning = { x: W * 0.13, y: Math.max(top - 10, groundY - size * 0.66) };
@@ -74,8 +72,8 @@ export const AwakenArt = memo(function AwakenArt({ W, H, left, top, size, breath
     const [s0, s1, s2] = stars(W, H);
     return {
       stars: [P(s0), P(s1), P(s2)] as const,
-      tree: { trunk: P(t.trunk), leaves: P(t.leaves), from: t.from, reach: t.reach },
-      land: { far: P(l.far), mid: P(l.mid), rise: P(l.rise), crest: P(l.crest) },
+      tree: { trunk: P(t.trunk), leaves: P(t.leaves), stems: P(t.stems), ribs: P(t.ribs), from: t.from, reach: t.reach },
+      land: { far: P(l.far), mid: P(l.mid), rise: P(l.rise), crest: P(l.crest), grass: P(l.grass), buds: P(l.buds) },
       rings: [ring(size * 0.34, 12, 0.44, false), ring(size * 0.5, 24, 0.26, true), ring(size * 0.74, 48, 0.14, true), ring(size * 1.06, 32, 0.2, false), ring(size * 1.5, 48, 0.14, true)] as const,
       rays: P(rays(size, 24)),
       ripples: P(ripples(waveR)),
@@ -84,8 +82,10 @@ export const AwakenArt = memo(function AwakenArt({ W, H, left, top, size, breath
   }, [W, H, cx, headY, groundY, size, waveR]);
 
   // The camera leans in a little through the story, and more as the light takes over.
-  // It also gives the smallest start when the hand meets the ground.
-  const camera = useDerivedValue(() => [{ scale: 1 + 0.05 * ease(wake.value, 0, 0.88) + 0.1 * ease(wake.value, BEAT.swell[0], 1) + 0.012 * Math.sin(seg(wake.value, BEAT.wave[0], BEAT.wave[0] + 0.07) * Math.PI) }]);
+  const camera = useDerivedValue(() => [{ scale: 1 + 0.05 * ease(wake.value, 0, 0.88) + 0.1 * ease(wake.value, BEAT.swell[0], 1) }]);
+  // Mist lies along the hills and drifts.
+  const mistA = useDerivedValue(() => [{ translateX: W * 0.3 + Math.sin(clock.value * 40) * W * 0.18 }, { translateY: groundY - size * 0.2 }, { scaleX: 3.4 }, { scaleY: 0.34 }]);
+  const mistB = useDerivedValue(() => [{ translateX: W * 0.74 + Math.sin(clock.value * 31 + 2) * W * 0.16 }, { translateY: groundY - size * 0.08 }, { scaleX: 4 }, { scaleY: 0.3 }]);
   const dawn = useDerivedValue(() => ease(wake.value, BEAT.dawn[0], BEAT.dawn[1]));
   const tw0 = useDerivedValue(() => (0.4 + 0.6 * (0.5 + 0.5 * Math.sin(clock.value * 260))) * (1 - ease(wake.value, BEAT.dawn[0], BEAT.dawn[1])));
   const tw1 = useDerivedValue(() => (0.4 + 0.6 * (0.5 + 0.5 * Math.sin(clock.value * 310 + 2.1))) * (1 - ease(wake.value, BEAT.dawn[0], BEAT.dawn[1])));
@@ -122,7 +122,7 @@ export const AwakenArt = memo(function AwakenArt({ W, H, left, top, size, breath
 
   const poolT = useDerivedValue(() => [{ translateX: cx }, { translateY: groundY }, { scaleX: 1 + 0.6 * ease(wake.value, BEAT.wave[0], BEAT.wave[1]) }, { scaleY: 0.13 }]);
   const poolO = useDerivedValue(() => 0.4 + 0.2 * swell(breath.value) + 0.4 * ease(wake.value, BEAT.heart[0], BEAT.wave[1]));
-  const waveT = useDerivedValue(() => { const t = seg(wake.value, BEAT.wave[0], BEAT.wave[1]); return [{ translateX: tx }, { translateY: ty }, { scale: 0.03 + 0.97 * (1 - (1 - t) * (1 - t) * (1 - t)) }]; });
+  const waveT = useDerivedValue(() => { const t = seg(wake.value, BEAT.wave[0], BEAT.wave[1]); return [{ translateX: cx }, { translateY: groundY + 4 }, { scale: 0.03 + 0.97 * (1 - (1 - t) * (1 - t) * (1 - t)) }]; });
   const crestO = useDerivedValue(() => 0.35 + 0.65 * Math.sin(seg(wake.value, BEAT.wave[0], BEAT.wave[1]) * Math.PI));
   const waveO = useDerivedValue(() => { const t = seg(wake.value, BEAT.wave[0], BEAT.wave[1]); return t > 0 ? 1 - t * t : 0; });
 
@@ -134,9 +134,6 @@ export const AwakenArt = memo(function AwakenArt({ W, H, left, top, size, breath
   const heartO = useDerivedValue(() => ease(wake.value, BEAT.heart[0], BEAT.heart[1]) * (1 - ease(wake.value, BEAT.gold[0] + 0.12, BEAT.gold[1])));
   const goldR = useDerivedValue(() => Math.max(1, 300 * ease(wake.value, BEAT.gold[0], BEAT.gold[1])));
   const goldO = useDerivedValue(() => Math.min(1, ease(wake.value, BEAT.gold[0], BEAT.gold[1]) * 14));
-  const lapO = useDerivedValue(() => (wake.value >= BEAT.reach[0] ? 0 : Math.min(1, ease(wake.value, BEAT.gold[0], BEAT.gold[1]) * 14)));
-  const armO = useDerivedValue(() => (wake.value >= BEAT.reach[0] ? 1 : 0));
-  const armT = useDerivedValue(() => [{ rotate: ((SAGE_TURN * Math.PI) / 180) * (1 - ease(wake.value, BEAT.reach[0], BEAT.reach[1])) }]);
 
   const bloomT = useDerivedValue(() => [{ translateX: cx }, { translateY: headY }, { scale: 0.08 + 1.1 * ease(wake.value, BEAT.swell[0], BEAT.swell[1]) }]);
   const bloomO = useDerivedValue(() => Math.min(1, ease(wake.value, BEAT.swell[0], BEAT.swell[1]) * 2.2));
@@ -162,6 +159,11 @@ export const AwakenArt = memo(function AwakenArt({ W, H, left, top, size, breath
           <Path path={f.glint} color="#ffffff" />
         </Group>
 
+        <Group transform={[{ translateX: W * 0.87 }, { translateY: Math.max(64, headY - size * 0.66) }, { rotate: -0.5 }]} opacity={tw1}>
+          <Circle cx={0} cy={0} r={34}><RadialGradient c={vec(0, 0)} r={34} colors={['#dfe5ff40', '#dfe5ff00']} /></Circle>
+          <Path path={f.moon} color="#f4f1ff" />
+        </Group>
+
         {/* The sun comes up behind the hills. */}
         <Group transform={sunT} opacity={sunO}>
           <Circle cx={0} cy={0} r={size * 0.8}><RadialGradient c={vec(0, 0)} r={size * 0.8} colors={['#fffbe8', '#fff1bcd9', '#ffd27a66', '#ff9a4d00']} positions={[0, 0.1, 0.4, 1]} /></Circle>
@@ -170,19 +172,28 @@ export const AwakenArt = memo(function AwakenArt({ W, H, left, top, size, breath
         <Path path={g.land.far} color="#f0b07a" opacity={dawn} />
         <Path path={g.land.mid} color="#2b1f62" />
         <Path path={g.land.mid} color="#dc8f60" opacity={dawn} />
+        <Group transform={mistA} opacity={0.5}><Circle cx={0} cy={0} r={size * 0.3}><RadialGradient c={vec(0, 0)} r={size * 0.3} colors={['#cdb8ff59', '#cdb8ff00']} /></Circle></Group>
+        <Group transform={mistB} opacity={0.5}><Circle cx={0} cy={0} r={size * 0.3}><RadialGradient c={vec(0, 0)} r={size * 0.3} colors={['#ffc9e04d', '#ffc9e000']} /></Circle></Group>
         <Path path={g.land.rise}><LinearGradient start={vec(0, groundY)} end={vec(0, H)} colors={['#2a1d5e', '#120c2e']} /></Path>
         <Path path={g.land.rise} opacity={dawn}><LinearGradient start={vec(0, groundY)} end={vec(0, H)} colors={['#a85a52', '#4a2436']} /></Path>
         <Path path={g.land.crest} style="stroke" strokeWidth={1.2} color="#ffe9a8" opacity={crestO} />
+        <Path path={g.land.grass} style="stroke" strokeWidth={1} strokeCap="round" color="#5a48a8" />
+        <Path path={g.land.grass} style="stroke" strokeWidth={1} strokeCap="round" color="#7a4a3a" opacity={dawn} />
+        <Path path={g.land.buds} color="#ff9fc0" opacity={0.9} />
 
         {/* The bodhi tree: dark while he sits, and the light runs out along it leaf by leaf. */}
         <Group opacity={treeDark}>
           <Path path={g.tree.trunk} color="#1e144ab8" />
+          <Path path={g.tree.stems} style="stroke" strokeWidth={1} strokeCap="round" color="#1e144ab8" />
           <Path path={g.tree.leaves} color="#1e144ab8" />
+          <Path path={g.tree.ribs} style="stroke" strokeWidth={0.6} color="#4a3a9040" />
         </Group>
         <Group opacity={treeO}>
           <Path path={g.tree.trunk}><RadialGradient c={vec(g.tree.from.x, g.tree.from.y)} r={treeR} colors={['#c98a2e73', '#c98a2e40', '#c98a2e00']} positions={[0, 0.8, 1]} /></Path>
           <Path path={g.tree.leaves}><RadialGradient c={vec(g.tree.from.x, g.tree.from.y)} r={treeR} colors={['#fff6c8', '#ffd76e', '#f2aa32', '#f2aa3200']} positions={[0, 0.45, 0.8, 1]} /></Path>
           <Path path={g.tree.leaves} style="stroke" strokeWidth={0.8}><RadialGradient c={vec(g.tree.from.x, g.tree.from.y)} r={treeR} colors={['#fffbe0cc', '#fffbe0cc', '#fffbe000']} positions={[0, 0.8, 1]} /></Path>
+          <Path path={g.tree.stems} style="stroke" strokeWidth={1} strokeCap="round"><RadialGradient c={vec(g.tree.from.x, g.tree.from.y)} r={treeR} colors={['#c98a2e', '#c98a2e', '#c98a2e00']} positions={[0, 0.8, 1]} /></Path>
+          <Path path={g.tree.ribs} style="stroke" strokeWidth={0.6}><RadialGradient c={vec(g.tree.from.x, g.tree.from.y)} r={treeR} colors={['#b9741a99', '#b9741a99', '#b9741a00']} positions={[0, 0.8, 1]} /></Path>
         </Group>
         {MOTES.map((m, i) => <Mote key={i} x={m.x * W} r={m.r} ms={m.ms} p={m.p} from={groundY + 10} rise={size * 1.5} clock={clock} />)}
 
@@ -222,25 +233,25 @@ export const AwakenArt = memo(function AwakenArt({ W, H, left, top, size, breath
             </Group>
             <Path path={f.body}><LinearGradient start={vec(0, 14)} end={vec(0, 396)} colors={['#2a1f5c', '#191241', '#0d0926']} /></Path>
             <Circle cx={HEART.x} cy={HEART.y} r={96}><RadialGradient c={vec(HEART.x, HEART.y)} r={96} colors={['#ffcf6b2e', '#ffcf6b00']} /></Circle>
+            <Path path={f.body}><RadialGradient c={vec(150, 170)} r={190} colors={['#8a76e04d', '#8a76e000']} /></Path>
+            <Path path={f.edges} style="stroke" strokeWidth={7} strokeJoin="round" color={GOLD} opacity={0.1} />
             <Path path={f.edges} style="stroke" strokeWidth={2} strokeJoin="round" color={GOLD} opacity={0.85} />
+            <Path path={f.tiny} style="stroke" strokeWidth={0.8} strokeCap="round" color={GOLD} opacity={0.38} />
             <Path path={f.fine} style="stroke" strokeWidth={1.2} strokeCap="round" color={GOLD} opacity={0.5} />
-            <Path path={f.boldLap} style="stroke" strokeWidth={1.7} strokeCap="round" color={GOLD} opacity={0.8} />
+            <Path path={f.bold} style="stroke" strokeWidth={1.7} strokeCap="round" color={GOLD} opacity={0.8} />
             <Circle cx={200} cy={96} r={2.6} color="#ffe9a8" />
 
             <Group opacity={goldO}>
               <Path path={f.body}><RadialGradient c={vec(HEART.x, HEART.y)} r={goldR} colors={['#fffbe2', '#ffe08f', '#f6ae45', '#f0a038', '#f0a03800']} positions={[0, 0.26, 0.62, 0.8, 1]} /></Path>
+              <Path path={f.body}><RadialGradient c={vec(HEART.x, HEART.y)} r={goldR} colors={['#b8640a00', '#b8640a00', '#b8640a47', '#b8640a00']} positions={[0, 0.5, 0.79, 0.8]} /></Path>
+              <Path path={f.edges} style="stroke" strokeWidth={8} strokeJoin="round"><RadialGradient c={vec(HEART.x, HEART.y)} r={goldR} colors={['#fff3c44d', '#fff3c44d', '#fff3c400']} positions={[0, 0.8, 1]} /></Path>
               <Path path={f.edges} style="stroke" strokeWidth={2} strokeJoin="round"><RadialGradient c={vec(HEART.x, HEART.y)} r={goldR} colors={['#fffdf0', '#fffdf0', '#fffdf000']} positions={[0, 0.8, 1]} /></Path>
+              <Path path={f.tiny} style="stroke" strokeWidth={0.8} strokeCap="round"><RadialGradient c={vec(HEART.x, HEART.y)} r={goldR} colors={['#8a4a0880', '#8a4a0880', '#8a4a0800']} positions={[0, 0.8, 1]} /></Path>
               <Path path={f.fine} style="stroke" strokeWidth={1.2} strokeCap="round"><RadialGradient c={vec(HEART.x, HEART.y)} r={goldR} colors={['#8a4a08a6', '#8a4a08a6', '#8a4a0800']} positions={[0, 0.8, 1]} /></Path>
               <Path path={f.bold} style="stroke" strokeWidth={1.7} strokeCap="round"><RadialGradient c={vec(HEART.x, HEART.y)} r={goldR} colors={['#8a4a08e0', '#8a4a08e0', '#8a4a0800']} positions={[0, 0.8, 1]} /></Path>
             </Group>
-            <Path path={f.lap} style="stroke" strokeWidth={1.7} strokeCap="round" color="#8a4a08e0" opacity={lapO} />
             <Group transform={heartT} opacity={heartO}>
               <Circle cx={0} cy={0} r={70}><RadialGradient c={vec(0, 0)} r={70} colors={['#ffffff', '#fff6d6d9', '#ffcf6b4d', '#ffcf6b00']} positions={[0, 0.25, 0.6, 1]} /></Circle>
-            </Group>
-            <Group transform={armT} origin={vec(SAGE_ELBOW.x, SAGE_ELBOW.y)} opacity={armO}>
-              <Path path={f.fore}><LinearGradient start={vec(0, 286)} end={vec(0, 412)} colors={['#f9c060', '#ef9f36']} /></Path>
-              <Path path={f.fore} style="stroke" strokeWidth={2} strokeJoin="round" color="#fffdf0" />
-              <Path path={f.foreLines} style="stroke" strokeWidth={1} strokeCap="round" color="#8a4a0873" />
             </Group>
 
             <Group transform={lotusT} origin={vec(LOTUS.root.x, LOTUS.root.y)}>
@@ -249,6 +260,7 @@ export const AwakenArt = memo(function AwakenArt({ W, H, left, top, size, breath
               <Path path={f.mid} style="stroke" strokeWidth={1} color="#ffe3ec" opacity={0.7} />
               <Path path={f.front}><LinearGradient start={vec(0, LOTUS.front.base)} end={vec(0, LOTUS.front.tip)} colors={['#ee7fa0', '#ffd9e4', '#fff4f7']} positions={[0, 0.7, 1]} /></Path>
               <Path path={f.front} style="stroke" strokeWidth={1} color="#ffffff" opacity={0.8} />
+              <Path path={f.veins} style="stroke" strokeWidth={0.7} strokeCap="round" color="#c2487a" opacity={0.4} />
             </Group>
           </Group>
         </Group>

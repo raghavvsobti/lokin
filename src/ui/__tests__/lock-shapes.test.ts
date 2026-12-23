@@ -1,5 +1,5 @@
 import { BEAT, FADE_MS, STORY_MS, ease, seg, swell } from '../lock/beats';
-import { BODY, EDGE, GAPS, LOTUS, OUTLINE, flip, land, mandala, place, rays, reverse, ripples, stars, tree } from '../lock/shapes';
+import { BODY, BOLD, FINE, FLAME, GAPS, HEAD, JEWEL, LOTUS, OUTLINE, SHADE, SHEEN, TINY, TOUCH, URNA, flames, flip, land, mandala, pearls, place, rays, reverse, ripples, stars, tree } from '../lock/shapes';
 
 /** The on-curve points of each closed shape in a path, and the area they wind (the sign is the direction). */
 function winds(d: string): number[] {
@@ -14,14 +14,27 @@ function winds(d: string): number[] {
 }
 
 describe('the lock cover shapes', () => {
-  it('LOCK-Shape-01 the outline is one closed shape, the same on both sides', () => {
-    expect(OUTLINE.startsWith('M200 14 ')).toBe(true);
-    expect(OUTLINE.endsWith('200 14 Z')).toBe(true);
+  it('LOCK-Shape-01 the outline is one closed shape, and the head is the same on both sides', () => {
+    expect(OUTLINE.startsWith('M200 36 ')).toBe(true);
+    expect(OUTLINE.endsWith('200 36 Z')).toBe(true);
     expect(OUTLINE.match(/M/g)).toHaveLength(1);
-    expect(flip(flip(EDGE))).toBe(EDGE);
-    // Walking the left side back up passes the same points as the right side going down, mirrored.
-    const down = [...EDGE.matchAll(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)(?= [CL]|$)/g)].map((m) => `${400 - Number(m[1])} ${m[2]}`);
-    for (const p of down.slice(0, -1)) expect(reverse(flip(EDGE))).toContain(p);
+    expect(flip(flip(HEAD))).toBe(HEAD);
+    // Walking the left of the head back up passes the same points as the right going down, mirrored.
+    const down = [...HEAD.matchAll(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)(?= [CL]|$)/g)].map((m) => `${400 - Number(m[1])} ${m[2]}`);
+    for (const p of down.slice(0, -1)) expect(reverse(flip(HEAD))).toContain(p);
+  });
+
+  it('LOCK-Shape-05 the pose is the earth-touching one: the right hand reaches the seat, the left rests in the lap', () => {
+    // His right is the viewer's left. The lowest point of the outline on that side is the fingertips, on the top of the throne.
+    const pts = [...OUTLINE.matchAll(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+    const near = pts.filter(([x, y]) => Math.abs(x! - TOUCH.x) < 20 && Math.abs(y! - TOUCH.y) < 8);
+    expect(near.length).toBeGreaterThan(0);
+    expect(TOUCH.x).toBeLessThan(200);
+    expect(TOUCH.y).toBeGreaterThan(380);
+    expect(TOUCH.y).toBeLessThan(LOTUS.up.tip + 4);
+    // The marks: the dot between the brows sits on the middle line, the jewel on top of the dome.
+    expect(URNA.x).toBe(200);
+    expect(JEWEL.y).toBeLessThan(40);
   });
 
   it('LOCK-Shape-02 the gaps under the arms are wound against the outline, so a plain fill leaves them open', () => {
@@ -40,13 +53,16 @@ describe('the lock cover shapes', () => {
   it('LOCK-Shape-04 every drawn shape is made of real numbers', () => {
     const t = tree(369, 184, 250, 520, 300);
     const l = land(369, 800, 520, 280);
-    const all = [BODY, LOTUS.back.d, LOTUS.mid.d, LOTUS.front.d, mandala(120, 24, 0.26, true).line, mandala(120, 24, 0.26, true).beads, rays(280, 24), ripples(380), ...stars(369, 800), t.trunk, t.leaves, l.far, l.mid, l.rise, l.crest];
+    const all = [BODY, BOLD, FINE, TINY, FLAME, LOTUS.top, LOTUS.back.d, LOTUS.up2.d, LOTUS.up.d, LOTUS.down.d, LOTUS.pearls, LOTUS.stamens, LOTUS.veins, flames(140, 40, 16), pearls(60, 44, 1.6), mandala(120, 24, 0.26, true).line, mandala(120, 24, 0.26, true).beads, rays(280, 24), ripples(380), ...stars(369, 800), t.trunk, t.leaves, l.far, l.mid, l.rise, l.crest];
     for (const d of all) { expect(d.length).toBeGreaterThan(10); expect(d).not.toMatch(/NaN|Infinity|undefined/); }
     expect(t.reach).toBeGreaterThan(100);
     expect(t.leaves.match(/Z/g)!.length).toBeLessThanOrEqual(70);
     expect(mandala(100, 12, 0.4, true).line.match(/Z/g)).toHaveLength(14);
     expect(mandala(100, 12, 0.4, true).beads.match(/Z/g)).toHaveLength(12);
     expect(mandala(100, 12, 0.4, false).beads).toBe('');
+    expect(flames(140, 40, 16).match(/Z/g)).toHaveLength(40);
+    expect(pearls(60, 44, 1.6).match(/Z/g)).toHaveLength(44);
+    for (const h of [...SHEEN, ...SHADE]) { expect(h.r).toBeGreaterThan(0); expect(h.a).toBeGreaterThan(0); expect(h.a).toBeLessThanOrEqual(1); }
   });
 });
 

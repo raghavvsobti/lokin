@@ -5,7 +5,7 @@ export const STORY_MS = 820;
 export const FADE_MS = 180;
 /** The beats of the story, as shares of STORY_MS. Each is where a movement starts and where it rests. */
 export const BEAT = {
-  star: [0, 0.2], heart: [0, 0.22], gold: [0.06, 0.52], ring2: [0.08, 0.46], ring3: [0.16, 0.56], ring4: [0.24, 0.66],
+  star: [0, 0.2], urna: [0, 0.16], heart: [0, 0.22], gold: [0.06, 0.52], flame: [0.14, 0.4], ring2: [0.08, 0.46], ring3: [0.16, 0.56], ring4: [0.24, 0.66],
   wave: [0.2, 0.8], lotus: [0.2, 0.6], tree: [0.22, 0.76], dawn: [0.26, 0.86], sun: [0.3, 0.9],
   petals: [0.3, 1], aura: [0.12, 0.8], swell: [0.72, 1],
 } as const;

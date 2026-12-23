@@ -12,14 +12,15 @@ type Stop = Pick<Habit, 'id' | 'name' | 'time' | 'end'>;
 
 /**
  * The road through the stops: start gate, every stop, finish flag. Each bend leaves a point
- * going down and arrives going down, so the road snakes.
+ * going down and arrives going down, so the road snakes. A bigger `pull` holds it at a stop for
+ * longer, so it crosses the screen flatter and leaves room for words beside the stops.
  */
-export function segments(points: readonly Pt[]): Seg[] {
+export function segments(points: readonly Pt[], pull = 0.5): Seg[] {
   const out: Seg[] = [];
   for (let i = 0; i < points.length - 1; i++) {
     const a = points[i]!;
     const b = points[i + 1]!;
-    const mid = (b.y - a.y) / 2;
+    const mid = (b.y - a.y) * pull;
     out.push({ a, c1: { x: a.x, y: a.y + mid }, c2: { x: b.x, y: b.y - mid }, b });
   }
   return out;

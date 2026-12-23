@@ -33,6 +33,23 @@ The grind is a day timeline. Each habit has a start and an end (the form asks fo
 | GRIND-Edit-05 | P2 | screen | A new habit | Pick a link and save | The link is saved |
 | GRIND-Edit-06 | P2 | screen | An old habit with no end | Edit it | Ends shows 30 minutes after the start |
 
+## The road, three ways
+
+Phones and Classic draw the day as one of three roads, picked in Road style: Full road (the default, across the whole screen), Side road (the strip beside cards) and Sky bands (a band per stop in the colour of its hour). The car travels unless the person picks Flick, the runner or a bought ride. Road style shows the price of each locked thing and buys it in place.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| GRIND-Full-01 | P1 | unit | Words of any height, 320 to 760 wide | Lay out the full road | The road never runs through the words |
+| GRIND-Full-02 | P2 | unit | A phone and a tablet | Lay out | Stops swing left and right inside the lane |
+| GRIND-Full-03 | P1 | unit | The traveler anywhere on a bend | Lay out | It and its clock stay clear of the words |
+| GRIND-Full-04 | P1 | unit | Every hour of the sky | Pick the text colour | Contrast is above 4.5 |
+| GRIND-Full-05 | P1 | unit | An older save with no road | Read it | Full road |
+| GRIND-Kind-01 | P1 | component | Each road | Tick, open, hold, tap the traveler | Each works the same |
+| GRIND-Kind-02 | P1 | component | Each road | Every ride and every bought sky | It draws |
+| GRIND-Kind-03 | P2 | unit | A done stop with unticked steps | Read its line | It never says "0 of 12 steps" |
+| SPARK-103 | P1 | screen | Enough Spark, a locked ride in Road style | Tap it, then Buy | The Spark is taken and the ride is on |
+| SPARK-104 | P1 | screen | A locked thing | Not now, or too little Spark | Nothing is taken and no Buy shows |
+
 ## Links and quiet zen
 
 A habit linked to Zen mode or the gym is asked about once the thing happened: the app never ticks without a press. Zen is done today when a session was finished today or at least 1 minute was listened today. The gym is done today when a workout was finished today. The question comes right after a Zen session ends (`MeditatePlay`) or a gym day is finished (`GymDay`), and as `PendingCard` on Today when something is still waiting. "Not now" is remembered for the day in the `links` store, so each habit is asked once a day. Code: `src/features/links/`.

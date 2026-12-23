@@ -7,14 +7,13 @@ import { phases } from '@/features/habits/span';
 import { useHabits } from '@/features/habits/store';
 import { dayState, habitStreak, isDone, mainStreak, isPaused, isSkipped, scheduledOn } from '@/features/habits/streak';
 import { DaySky } from '@/features/habits/DaySky';
-import { MARKS, TRAVELERS, useGrindLook, type DoneMark, type Traveler } from '@/features/habits/look';
 import { Road } from '@/features/habits/Road';
 import { whereLine } from '@/features/habits/road';
-import { itemOf, isOpen, NO_LOOKS } from '@/features/spark/items';
-import { LockedPills } from '@/features/spark/LockedPills';
+import { RoadStyle } from '@/features/spark/RoadStyle';
+import { useRoadLook } from '@/features/spark/worn';
 import { useStat } from '@/lib/stats';
 import { StopSheet } from '@/features/habits/StopSheet';
-import { stepCount, useStops } from '@/features/habits/stops';
+import { stopExtra, useStops } from '@/features/habits/stops';
 import { dayLine } from '@/features/habits/timeline';
 import { daysText } from '@/features/today/dates';
 import { shouldBurst } from '@/features/today/confetti';
@@ -29,12 +28,9 @@ import { haptic } from '@/lib/haptics';
 import { go } from '@/lib/routes';
 import { dayKey, minOf, useDayKey, useNow } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
-import { Btn, Card, EmptyState, Group, Header, Hero, IconBtn, Note, Screen, Section, Sheet, T, Track, toast } from '@/ui';
+import { Btn, Card, EmptyState, Group, Header, Hero, IconBtn, Note, Screen, Section, T, Track, toast } from '@/ui';
 
 /** Artboard: design/screens/Routine.dc.html */
-
-const TRAVELER_LABEL: Record<Traveler, string> = { runner: 'Runner', car: 'Car', bike: 'Bike', auto: 'Auto', rocket: 'Rocket' };
-const MARK_LABEL: Record<DoneMark, string> = { flame: 'Flame', check: 'Check', star: 'Star', heart: 'Heart' };
 
 export default function Routine() {
   const { pro } = useTheme();
@@ -55,21 +51,9 @@ export default function Routine() {
   const stopSteps = useStops((s) => s.steps);
   const stopNotes = useStops((s) => s.notes);
   const stopChecks = useStops((s) => s.checks);
-  const owned = useStat('spark.owned') ?? NO_LOOKS;
-  const pickedTraveler = useGrindLook((s) => s.traveler);
-  const pickedMark = useGrindLook((s) => s.mark);
-  // A ride or a mark that is not bought (or not synced yet) falls back to the free one.
-  const traveler: Traveler = isOpen(owned, pickedTraveler) ? pickedTraveler : 'runner';
-  const mark: DoneMark = isOpen(owned, pickedMark) ? pickedMark : 'flame';
-  const setTraveler = useGrindLook((s) => s.setTraveler);
-  const setMark = useGrindLook((s) => s.setMark);
+  const { traveler, mark } = useRoadLook();
   const boughtFreezes = useHabits((s) => s.boughtFreezes);
   const hist = useMemo(() => ({ habits, ticks, skips, snapshots, target, boughtFreezes }), [habits, ticks, skips, snapshots, target, boughtFreezes]);
-  const locked = (id: string) => {
-    const item = itemOf(id);
-    toast(item ? `${item.name} costs ${item.cost} Spark.` : 'Not unlocked yet.', { action: { label: 'Shop', onPress: () => go('Spark') } });
-  };
-
   const moveAnnounced = (from: number, to: number) => {
     move(from, to);
     const name = habits[from]?.name;
@@ -124,11 +108,7 @@ export default function Routine() {
     }
   };
 
-  const extraOf = (id: string): string | undefined => {
-    const n = stepCount({ steps: stopSteps, notes: stopNotes, checks: stopChecks }, id, day);
-    const parts = [n.total ? `${n.done} of ${n.total} steps` : null, stopNotes[id]?.trim() ? 'Note' : null].filter(Boolean);
-    return parts.length ? parts.join('. ') : undefined;
-  };
+  const extraOf = (id: string) => stopExtra({ steps: stopSteps, notes: stopNotes, checks: stopChecks }, id, day, doneIds.has(id));
 
   const header = <Header title="The grind" sub={plural(habits.length, 'habit')} back={{ label: 'Today', to: 'Main' }} right={<IconBtn icon="plus" label="Add habit" to="HabitAdd" />} />;
 
@@ -180,17 +160,9 @@ export default function Routine() {
         <View style={{ flexGrow: 1 }}><Btn kind="s" label="Reorder" onPress={() => setReorder(true)} /></View>
         <View style={{ flexGrow: 1 }}><Btn kind="s" label="Past days" onPress={() => go('GrindPast')} /></View>
       </View>
-      <Note>Tap a stop on the road to tick it. Tap its card for steps and a note. Missed one? It still counts if you tick it.</Note>
+      <Note>Tap a stop on the road to tick it. Tap its name for steps and a note. Missed one? It still counts if you tick it.</Note>
       <StopSheet habit={today.find((h) => h.id === openId) ?? null} day={day} done={openId ? doneIds.has(openId) : false} onClose={() => setOpenId(null)} onTick={tick} onDetails={(id) => go('Habit', { id })} />
-      <Sheet open={style} onClose={() => setStyle(false)} title="Road style">
-        <View style={{ gap: 12 }}>
-          <T w={600}>Who travels</T>
-          <LockedPills options={TRAVELERS.map((t) => ({ id: t, label: TRAVELER_LABEL[t], locked: !isOpen(owned, t) }))} value={traveler} onChange={(v) => setTraveler(v as Traveler)} onLocked={locked} />
-          <T w={600}>A finished stop shows</T>
-          <LockedPills options={MARKS.map((m) => ({ id: m, label: MARK_LABEL[m], locked: !isOpen(owned, m) }))} value={mark} onChange={(v) => setMark(v as DoneMark)} onLocked={locked} />
-          <Btn label="Done" onPress={() => setStyle(false)} />
-        </View>
-      </Sheet>
+      <RoadStyle open={style} onClose={() => setStyle(false)} />
       {archived.length ? <ArchivedList archived={archived} restore={restore} /> : null}
       <StreakPop pop={streaked} />
       <SleepAsk open={sleepDue && !litOpen && mile === null} day={day} guess={guessSleep({ nowMin, bedMin: habits.find((x) => isBedHabit(x.name))?.time ?? null, lastMin: sleepAvg ?? null })} onClose={() => setSleepDue(false)} />

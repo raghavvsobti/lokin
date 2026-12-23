@@ -2,9 +2,9 @@ import '@/features';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { useGrindLook } from '@/features/habits/look';
+import { useGrindLook, type DoneMark, type Traveler } from '@/features/habits/look';
 import { buy, whyNot } from '@/features/spark/actions';
-import { boughtLine, confirmLine, FREEZE_CAP, helpers, ITEMS, looks, NO_LOOKS, type Item } from '@/features/spark/items';
+import { boughtLine, confirmLine, FREEZE_CAP, helpers, ITEMS, looks, NO_LOOKS, type Item, type Slot } from '@/features/spark/items';
 import { isSeasonOn } from '@/features/spark/seasons';
 import { ShopArt } from '@/features/spark/ShopArt';
 import { useSparkStore } from '@/features/spark/store';
@@ -15,8 +15,10 @@ import { Btn, Card, ConfirmSheet, Header, Note, Pills, Screen, Section, Sheet, T
 
 /** Artboard: design/screens/SparkShop.dc.html */
 
-type Slot = 'sky' | 'sound' | 'confetti' | 'theme';
-const WEARABLE = ['sky', 'sound', 'confetti', 'theme'];
+/** The looks, by the part of the app they change. */
+const SHELVES: readonly [string, readonly Slot[]][] = [['For the road', ['traveler', 'mark', 'sky']], ['Themes', ['theme']], ['Sounds and confetti', ['sound', 'confetti']]];
+/** What the road goes back to when a bought ride or mark comes off. */
+const PLAIN = { traveler: 'car', mark: 'flame' } as const;
 
 /** The words on a shop button and whether it can be pressed. */
 function stateOf(item: Item, owned: readonly string[], boughtFreezes: number, boostDay: string | null, today: string): { label: string; off: boolean; sub?: string } {
@@ -37,6 +39,7 @@ export default function SparkShop() {
   const worn = {
     sky: useGrindLook((x) => x.sky ?? null), sound: useGrindLook((x) => x.sound ?? null),
     confetti: useGrindLook((x) => x.confetti ?? null), theme: useGrindLook((x) => x.theme ?? null),
+    traveler: useGrindLook((x) => x.traveler) as string | null, mark: useGrindLook((x) => x.mark) as string | null,
   };
   const today = useDayKey();
   const [pending, setPending] = useState<Item | null>(null);
@@ -65,9 +68,12 @@ export default function SparkShop() {
     toast(r.ok ? boughtLine(rest) : r.reason);
   };
   const wear = (item: Item) => {
-    const slot = item.slot as Slot;
+    const slot = item.slot!;
     const on = worn[slot] === item.id;
-    useGrindLook.getState().wear(slot, on ? null : item.id);
+    const look = useGrindLook.getState();
+    if (slot === 'traveler') look.setTraveler(on ? PLAIN.traveler : item.id as Traveler);
+    else if (slot === 'mark') look.setMark(on ? PLAIN.mark : item.id as DoneMark);
+    else look.wear(slot, on ? null : item.id);
     toast(on ? `${item.name} is off.` : `${item.name} is on.`);
   };
 
@@ -80,8 +86,8 @@ export default function SparkShop() {
   const row = (item: Item) => {
     const st = stateOf(item, owned, s.boughtFreezes, boostDay, today);
     const isOwned = item.kind === 'unlock' && owned.includes(item.id);
-    const canWear = isOwned && !!item.slot && WEARABLE.includes(item.slot);
-    const wearing = canWear && worn[item.slot as Slot] === item.id;
+    const canWear = isOwned && !!item.slot;
+    const wearing = canWear && worn[item.slot!] === item.id;
     return (
       <Card key={item.id} style={{ gap: 12 }} accessibilityLabel={`${item.name}. ${item.line} ${count(item.cost)} Spark.`}>
         <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
@@ -108,7 +114,12 @@ export default function SparkShop() {
       <Section title="Looks" />
       <Note>Looks are for fun and never change your score.</Note>
       {ITEMS.filter((i) => i.kind === 'mystery').map(row)}
-      {looks().map(row)}
+      {SHELVES.map(([title, slots]) => (
+        <View key={title} style={{ gap: 12 }}>
+          <Section title={title} />
+          {looks().filter((i) => i.slot && slots.includes(i.slot)).map(row)}
+        </View>
+      ))}
 
       {seasonal.length > 0 ? (
         <>

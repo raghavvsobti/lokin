@@ -1,9 +1,10 @@
 import { BlurMask, Canvas, Circle, DashPathEffect, Group, Line, LinearGradient, Oval, Path, Rect, RoundedRect, vec } from '@shopify/react-native-skia';
-import { useEffect } from 'react';
+import { memo, useEffect } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { cancelAnimation, Easing, useDerivedValue, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useFocused } from '@/ui/focus';
 
-import { ASPHALT, EDGE, LIT, RAIN_GAP, ROAD_W, skyLayers, type Dot, type RoadArtProps, type SkyLayer } from './road-art';
+import { ASPHALT, EDGE, FULL_W, LIT, RAIN_GAP, ROAD_W, skyLayers, type Dot, type RoadArtProps, type SkyLayer } from './road-art';
 
 /** A star that breathes, each on its own beat. */
 function Star({ s, i, t }: { s: Dot; i: number; t: SharedValue<number> }) {
@@ -41,7 +42,78 @@ function SkyLook({ layers, slow, fall }: { layers: SkyLayer[]; slow: SharedValue
   );
 }
 
-export function RoadArt({ width, height, all, done, scene, line, look }: RoadArtProps) {
+/**
+ * The full road is about ten times the area of the strip, so it draws in two layers. Everything that
+ * holds still (sky, road, the lit part) is drawn once. Only thin things move above it: the lane marks,
+ * the light on the road, and rain.
+ */
+const FullStill = memo(function FullStill({ width, height, all, done, scene, look }: RoadArtProps) {
+  const layers = look ? skyLayers(look, width, height) : [];
+  return (
+    <Canvas pointerEvents="none" style={{ width, height }}>
+      <Rect x={0} y={0} width={width} height={height}>
+        <LinearGradient start={vec(0, 0)} end={vec(0, height)} colors={scene.sky.map((s) => s.color)} positions={scene.sky.map((s) => s.offset)} />
+      </Rect>
+      {scene.sun ? (
+        <Group>
+          <Circle cx={scene.sun.x} cy={scene.sun.y} r={scene.sun.r + 9} color="#fff3b0" opacity={0.5}><BlurMask blur={8} style="normal" /></Circle>
+          <Circle cx={scene.sun.x} cy={scene.sun.y} r={scene.sun.r} color="#fff3b0" />
+        </Group>
+      ) : null}
+      {scene.clouds.map((c, i) => <Oval key={i} x={c.x} y={c.y - 9} width={c.w} height={18} color="#ffffff" opacity={0.75} />)}
+      {scene.stars.map((s, i) => <Circle key={i} cx={s.x} cy={s.y} r={s.r} color="#fff8dc" opacity={0.85} />)}
+      {scene.moon ? (
+        <Group>
+          <Circle cx={scene.moon.x} cy={scene.moon.y} r={scene.moon.r} color="#fff8dc" />
+          <Circle cx={scene.moon.x + scene.moon.r / 2} cy={scene.moon.y - scene.moon.r * 0.375} r={scene.moon.r - 1} color="#141833" />
+        </Group>
+      ) : null}
+      {layers.map((l, i) => (l.t === 'path' ? <Path key={i} path={l.d} style="stroke" strokeWidth={l.width} strokeCap="round" color={l.color} opacity={l.opacity}><BlurMask blur={5} style="normal" /></Path>
+        : l.t === 'rect' ? <Rect key={i} x={l.x} y={l.y} width={l.w} height={l.h} color={l.color} opacity={l.opacity} /> : null))}
+      <Path path={all} style="stroke" strokeWidth={FULL_W + 8} strokeCap="round" color="#17140f" opacity={0.35}><BlurMask blur={5} style="normal" /></Path>
+      <Path path={all} style="stroke" strokeWidth={FULL_W + 5} strokeCap="round" color={EDGE} />
+      <Path path={all} style="stroke" strokeWidth={FULL_W} strokeCap="round" color={ASPHALT} />
+      {done ? (
+        <Group>
+          <Path path={done} style="stroke" strokeWidth={FULL_W} strokeCap="round" color={LIT} />
+          <Path path={done} style="stroke" strokeWidth={4} strokeCap="round" color="#ff5c39" opacity={0.55} />
+        </Group>
+      ) : null}
+    </Canvas>
+  );
+});
+
+function FullLive({ width, height, all, done, look }: RoadArtProps) {
+  const reduce = useReducedMotion();
+  const on = useFocused();
+  const fast = useSharedValue(0);
+  useEffect(() => {
+    if (reduce || !on) return undefined;
+    fast.value = withRepeat(withTiming(1, { duration: 3200, easing: Easing.linear }), -1, false);
+    return () => cancelAnimation(fast);
+  }, [reduce, on, fast]);
+  const end = useDerivedValue(() => Math.min(1, fast.value * 1.25));
+  const start = useDerivedValue(() => Math.max(0, fast.value * 1.25 - 0.12));
+  const fade = useDerivedValue(() => (fast.value > 0.8 ? (1 - fast.value) / 0.2 : 1));
+  const phase = useDerivedValue(() => -fast.value * 24);
+  const drop = useDerivedValue(() => [{ translateY: fast.value * RAIN_GAP }]);
+  const rain = look === 'rain' ? skyLayers(look, width, height) : [];
+  return (
+    <Canvas pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {rain.length ? <Group transform={drop}>{rain.map((l, i) => (l.t === 'line' ? <Line key={i} p1={vec(l.x1, l.y1)} p2={vec(l.x2, l.y2)} color={l.color} opacity={l.opacity} strokeWidth={l.width} strokeCap="round" /> : null))}</Group> : null}
+      {done && !reduce ? <Path path={done} style="stroke" strokeWidth={6} strokeCap="round" color="#ffffff" opacity={fade} start={start} end={end} /> : null}
+      <Path path={all} style="stroke" strokeWidth={2} strokeCap="round" color={EDGE} opacity={0.8}>
+        <DashPathEffect intervals={[3, 9]} phase={phase} />
+      </Path>
+    </Canvas>
+  );
+}
+
+export function RoadArt(props: RoadArtProps) {
+  return props.full ? <View><FullStill {...props} /><FullLive {...props} /></View> : <StripArt {...props} />;
+}
+
+function StripArt({ width, height, all, done, scene, line, look }: RoadArtProps) {
   const reduce = useReducedMotion();
   /** Slow clock, one turn a minute: stars, clouds, the glow. */
   const slow = useSharedValue(0);
@@ -85,7 +157,7 @@ export function RoadArt({ width, height, all, done, scene, line, look }: RoadArt
         <Group>
           <Circle cx={scene.moon.x} cy={scene.moon.y} r={scene.moon.r + 5} color="#fff8dc" opacity={0.25}><BlurMask blur={6} style="normal" /></Circle>
           <Circle cx={scene.moon.x} cy={scene.moon.y} r={scene.moon.r} color="#fff8dc" />
-          <Circle cx={scene.moon.x + 4} cy={scene.moon.y - 3} r={scene.moon.r - 1} color="#141833" />
+          <Circle cx={scene.moon.x + scene.moon.r / 2} cy={scene.moon.y - scene.moon.r * 0.375} r={scene.moon.r - 1} color="#141833" />
         </Group>
       ) : null}
 

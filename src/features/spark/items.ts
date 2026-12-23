@@ -67,7 +67,7 @@ export const helpers = (): Item[] => ITEMS.filter((i) => i.shelf === 'helpers');
 export const looks = (): Item[] => ITEMS.filter((i) => i.shelf === 'looks' && i.kind !== 'mystery' && !i.season);
 export const MYSTERY = ITEMS.find((i) => i.kind === 'mystery')!;
 
-/** Travelers and marks that cost Spark. The runner, the car, the flame and the check are free. */
+/** Travelers and marks that cost Spark. The car, Flick, the runner, the flame and the check are free. */
 export const LOCKED_TRAVELERS = ['bike', 'auto', 'rocket'] as const;
 export const LOCKED_MARKS = ['star', 'heart'] as const;
 

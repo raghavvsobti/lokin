@@ -44,6 +44,13 @@ export function stepCount(d: StopsData, habitId: string, day: Day): { done: numb
   return { done: steps.filter((s) => ticked.has(s.id)).length, total: steps.length };
 }
 
+/** The short line under a stop: steps and a note. A done stop drops the count, so it never reads "0 of 12 steps" beside its tick. */
+export function stopExtra(d: StopsData, habitId: string, day: Day, done: boolean): string | undefined {
+  const n = stepCount(d, habitId, day);
+  const parts = [n.total && (!done || n.done === n.total) ? `${n.done} of ${n.total} steps` : null, d.notes[habitId]?.trim() ? 'Note' : null].filter(Boolean);
+  return parts.length ? parts.join('. ') : undefined;
+}
+
 export const useStops = persisted('stops', {
   version: 2,
   empty,

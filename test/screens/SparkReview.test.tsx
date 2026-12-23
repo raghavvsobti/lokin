@@ -54,9 +54,9 @@ describe('a theme bought in the shop is the theme', () => {
     useSparkStore.setState({ before: 2000 });
     await renderScreen(<AppTheme><Probe /><SparkShop /></AppTheme>);
     expect(probe()).toBe('bodega');
-    // Buy buttons in shelf order: freeze, repair, boost, mystery, bike, auto, rocket, star, heart, monsoon, then chai.
+    // Buy buttons in shelf order: freeze, repair, boost, mystery, bike, auto, rocket, star, heart, aurora, rain, city, monsoon, then chai.
     expect(screen.getByText('Chai theme')).toBeTruthy();
-    await fireEvent.press(screen.getAllByText('Buy')[10]!);
+    await fireEvent.press(screen.getAllByText('Buy')[13]!);
     await fireEvent.press(screen.getAllByText('Buy').slice(-1)[0]!);
     expect(useSparkStore.getState().spent.map((p) => p.item)).toContain('theme:chai');
     // Bought, not worn yet: the app still has its free theme.

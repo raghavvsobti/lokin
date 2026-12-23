@@ -1,23 +1,25 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 
 import { endOf, spanOf, type Phase } from '@/features/habits/span';
 import type { Habit } from '@/features/habits/types';
 import { formatTime, plural } from '@/lib/format';
 import { useTheme } from '@/theme';
+import { RoadBands } from './RoadBands';
+import { RoadFull } from './RoadFull';
 import { RoadPlain } from './RoadPlain';
 import { Art, Flame, Icon, T, useBento } from '@/ui';
 import type { IconName } from '@/ui/icon';
 
 import { useStat } from '@/lib/stats';
-import { useFocused } from '@/ui/focus';
 
-import { BLUE_FLAME, FLAG, FROM_ABOVE, MarkGlyph, RUNNER } from './glyphs';
-import { useGrindLook, type DoneMark, type Traveler } from './look';
+import { BLUE_FLAME, FLAG } from './glyphs';
+import { roadOf, useGrindLook, type DoneMark, type Traveler } from './look';
 import { at, head, pathOf, segments, travel, type Pt } from './road';
 import { pictureFor, LIT, onSky, scene as sceneOf, skyAt, skyLookOf, type Anchor } from './road-art';
 import { RoadArt } from './RoadArt';
+import { Glow, Mover, StopDot } from './roadParts';
 import { RoadWide } from './RoadWide';
 import { rangeText, spanText } from './timeline';
 
@@ -44,90 +46,6 @@ function Chip({ label, strong }: { label: string; strong?: boolean }) {
     <View style={{ paddingHorizontal: 10, paddingVertical: 2, borderRadius: 12, backgroundColor: strong ? c.ink : c.fill }}>
       <T size={13} lh={18} w={700} color={strong ? c.onink : 'ink'}>{label}</T>
     </View>
-  );
-}
-
-/** Two rings that swell and fade behind the traveler. Still when motion is reduced. */
-function Glow({ color }: { color: string }) {
-  const reduce = useReducedMotion();
-  const a = useSharedValue(0);
-  const b = useSharedValue(0);
-  const on = useFocused();
-  useEffect(() => {
-    if (reduce || !on) return;
-    a.value = withRepeat(withTiming(1, { duration: 1800 }), -1, false);
-    b.value = withDelay(900, withRepeat(withTiming(1, { duration: 1800 }), -1, false));
-    return () => { cancelAnimation(a); cancelAnimation(b); };
-  }, [reduce, on, a, b]);
-  const ra = useAnimatedStyle(() => ({ opacity: 0.55 * (1 - a.value), transform: [{ scale: 0.8 + a.value * 1.5 }] }));
-  const rb = useAnimatedStyle(() => ({ opacity: 0.55 * (1 - b.value), transform: [{ scale: 0.8 + b.value * 1.5 }] }));
-  const ring = { position: 'absolute' as const, left: 4, top: 4, width: 48, height: 48, borderRadius: 24, backgroundColor: color };
-  return (
-    <>
-      <Animated.View style={[ring, reduce ? { opacity: 0.35, transform: [{ scale: 1.3 }] } : ra]} />
-      {reduce ? null : <Animated.View style={[ring, rb]} />}
-    </>
-  );
-}
-
-/** The runner or the car, moving in place: the runner bobs and rocks, the car hums. */
-function Mover({ kind, deg }: { kind: Traveler; deg: number }) {
-  const { c } = useTheme();
-  const reduce = useReducedMotion();
-  const v = useSharedValue(0);
-  const on = useFocused();
-  useEffect(() => {
-    if (reduce || !on) return;
-    v.value = withRepeat(withSequence(withTiming(1, { duration: kind === 'runner' ? 260 : 90 }), withTiming(0, { duration: kind === 'runner' ? 260 : 90 })), -1, false);
-    return () => cancelAnimation(v);
-  }, [reduce, on, kind, v]);
-  const run = useAnimatedStyle(() => ({ transform: [{ translateY: -3 * v.value }, { rotate: `${-7 + 14 * v.value}deg` }] }));
-  const hum = useAnimatedStyle(() => ({ transform: [{ rotate: `${deg}deg` }, { translateX: (v.value - 0.5) * 1.2 }] }));
-  const above = FROM_ABOVE[kind];
-  if (above) {
-    return <Animated.View style={[{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }, reduce ? { transform: [{ rotate: `${deg}deg` }] } : hum]}><Art xml={above} w={28} h={42} viewBox="0 0 40 60" /></Animated.View>;
-  }
-  return (
-    <View style={{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: c.card, borderWidth: 2.5, borderColor: c.ink, alignItems: 'center', justifyContent: 'center' }}>
-        <Animated.View style={reduce ? undefined : run}><Art xml={RUNNER} w={24} h={28} viewBox="0 0 60 70" /></Animated.View>
-      </View>
-    </View>
-  );
-}
-
-/** The button on the road for one stop. It ticks the habit, and pops when it turns done. */
-function StopDot({ h, phase, mark, p, onTick }: { h: Habit; phase: Phase; mark: DoneMark; p: Pt; onTick: () => void }) {
-  const { c } = useTheme();
-  const done = phase === 'done';
-  const now = phase === 'now';
-  const reduce = useReducedMotion();
-  const pop = useSharedValue(1);
-  const burst = useSharedValue(1);
-  const [was, setWas] = useState(done);
-  useEffect(() => {
-    if (done === was) return;
-    setWas(done);
-    if (done && !reduce) {
-      pop.value = withSequence(withTiming(1.4, { duration: 130 }), withSpring(1, { damping: 9 }));
-      burst.value = 0;
-      burst.value = withTiming(1, { duration: 620 });
-    }
-  }, [done, was, pop, burst, reduce]);
-  const st = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
-  // A ring that flies out from the stop when it is ticked.
-  const ring = useAnimatedStyle(() => ({ opacity: 1 - burst.value, transform: [{ scale: 0.6 + burst.value * 2.2 }] }));
-  const size = now ? 36 : 32;
-  return (
-    <Pressable onPress={onTick} hitSlop={4} accessibilityRole="checkbox" accessibilityState={{ checked: done }} accessibilityLabel={`${done ? 'Untick' : 'Tick'} ${h.name}`}
-      style={{ position: 'absolute', left: p.x - 24, top: p.y - 24, width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', width: 34, height: 34, borderRadius: 17, borderWidth: 3, borderColor: '#ffd447' }, ring]} />
-      <Animated.View style={[{ width: size, height: size, borderRadius: size / 2, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center',
-        borderColor: phase === 'missed' ? c.sub : c.ink, borderStyle: phase === 'missed' ? 'dashed' : 'solid',
-        backgroundColor: done && mark === 'check' ? '#8fe0b0' : c.card }, st]}>
-        {done ? <MarkGlyph mark={mark} size={20} /> : null}
-      </Animated.View>
-    </Pressable>
   );
 }
 
@@ -203,13 +121,15 @@ export type RoadProps = {
   onTick: (id: string) => void; onOpen: (id: string) => void; onHold?: (id: string) => void; onTraveler: () => void;
 };
 
-/** Wide web in the Bento layout draws the road sideways. Phones and Classic keep the vertical road. */
+/** Wide web in the Bento layout draws the road sideways. Phones and Classic draw the one picked in Road style. */
 export function Road(props: RoadProps) {
   const wide = useBento();
   const { pro } = useTheme();
+  const kind = roadOf(useGrindLook((s) => s.road));
   // Professional themes show the day as a plain timeline, on every screen size.
   if (pro) return <RoadPlain {...props} />;
-  return wide ? <RoadWide {...props} /> : <RoadTall {...props} />;
+  if (wide) return <RoadWide {...props} />;
+  return kind === 'side' ? <RoadTall {...props} /> : kind === 'bands' ? <RoadBands {...props} /> : <RoadFull {...props} />;
 }
 
 function RoadTall({ stops, nowMin, traveler, mark, onTick, onOpen, onHold, onTraveler }: RoadProps) {

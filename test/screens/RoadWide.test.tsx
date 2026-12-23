@@ -96,7 +96,7 @@ describe('Road', () => {
   it('keeps the vertical road on phones and in Classic', async () => {
     (ui.useBento as jest.Mock).mockReturnValue(false);
     await renderScreen(<Road {...props()} />);
-    expect(screen.getByText('Start, 6:00 am')).toBeTruthy();
+    expect(screen.getByTestId('road-full')).toBeTruthy();
     expect(screen.getByText('Finish')).toBeTruthy();
     expect(screen.queryByText('Tick it')).toBeTruthy();
     expect(screen.getAllByLabelText(/^Tick /).length).toBeGreaterThan(0);

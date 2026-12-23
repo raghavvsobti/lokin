@@ -4,12 +4,11 @@ import { Image } from 'expo-image';
 import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 
 import { skipHabit, tickHabit, unskipHabit } from '@/features/habits/actions';
-import { useGrindLook } from '@/features/habits/look';
 import { Road } from '@/features/habits/Road';
 import { whereLine } from '@/features/habits/road';
 import { phases } from '@/features/habits/span';
 import { StopSheet } from '@/features/habits/StopSheet';
-import { stepCount, useStops } from '@/features/habits/stops';
+import { stopExtra, useStops } from '@/features/habits/stops';
 import { useHabits, type Habit } from '@/features/habits/store';
 import { dayState, habitStreak, isDone, isSkipped, mainStreak, scheduledOn } from '@/features/habits/streak';
 import { FirstContent } from '@/app/First';
@@ -50,6 +49,8 @@ import { useSettings } from '@/lib/settings';
 import { useStat } from '@/lib/stats';
 import { addDays, dayKey, minOf, parseDay, useDayKey, useNow } from '@/lib/time';
 import { HERO, ON_HERO, useTheme } from '@/theme';
+import { RoadStyle } from '@/features/spark/RoadStyle';
+import { useRoadLook } from '@/features/spark/worn';
 import { SparkBadge } from '@/features/spark/SparkBadge';
 import { tierLabel } from '@/features/spark/levels';
 import { DayCard, RecoveryTile, SparkTile, SquadTile, WaterTile, WordTile, goldenLine, type SquadLine } from '@/features/today/BentoTiles';
@@ -207,8 +208,8 @@ export default function Main() {
   const glowBody = useGlow((st) => st.body);
   const [menu, setMenu] = useState<Habit | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
-  const traveler = useGrindLook((st) => st.traveler);
-  const doneMark = useGrindLook((st) => st.mark);
+  const { traveler, mark: doneMark } = useRoadLook();
+  const [roadStyle, setRoadStyle] = useState(false);
   const stopSteps = useStops((st) => st.steps);
   const stopNotes = useStops((st) => st.notes);
   const stopChecks = useStops((st) => st.checks);
@@ -240,11 +241,7 @@ export default function Main() {
   const skipped = list.filter((h) => skippedIds.has(h.id));
   const doneSet = new Set(active.filter((h) => isDone(data, h.id, now)).map((h) => h.id));
   const phase = phases(active, doneSet, nowMin);
-  const extraOf = (id: string): string | undefined => {
-    const n = stepCount({ steps: stopSteps, notes: stopNotes, checks: stopChecks }, id, now);
-    const parts = [n.total ? `${n.done} of ${n.total} steps` : null, stopNotes[id]?.trim() ? 'Note' : null].filter(Boolean);
-    return parts.length ? parts.join('. ') : undefined;
-  };
+  const extraOf = (id: string) => stopExtra({ steps: stopSteps, notes: stopNotes, checks: stopChecks }, id, now, doneSet.has(id));
 
   // The flame confetti: once a day, from the ring.
   const ringRef = useRef<ElementRef<typeof Pressable>>(null);
@@ -458,13 +455,13 @@ export default function Main() {
             {showSpark && bp !== 'wide' ? <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}><View style={{ flexGrow: 1, flexBasis: 300 }}>{sparkTile}</View></View> : null}
             {active.length ? (
               <Rise i={1} style={{ gap: 12 }}>
-                <Section title={nextId ? 'Next up' : 'All ticked'} right="The grind" onRight={() => go('Routine')} />
+                <Section title={nextId ? 'Your day' : 'All ticked'} right="The grind" onRight={() => go('Routine')} />
                 <Road stops={active.map((h) => ({ h, phase: phase.get(h.id) ?? 'later', days: habitStreak(data, h, modeDays, now), extra: extraOf(h.id) }))}
                   nowMin={nowMin} traveler={traveler} mark={doneMark}
                   onTick={(id) => { const h = active.find((x) => x.id === id); if (h) press(h); }}
                   onOpen={setOpenId}
                   onHold={(id) => { const h = active.find((x) => x.id === id); if (h) { haptic.select(); setMenu(h); } }}
-                  onTraveler={() => toast(whereLine(active, nowMin))} />
+                  onTraveler={() => toast(whereLine(active, nowMin), { action: { label: 'Road style', onPress: () => setRoadStyle(true) } })} />
               </Rise>
             ) : null}</>}
             {small}
@@ -492,6 +489,7 @@ export default function Main() {
               {only.length ? <View style={{ gap: 12 }}><Section title="Only in Betterish" /><Group rows={only} /></View> : null}
             </View>
           </View>
+          <RoadStyle open={roadStyle} onClose={() => setRoadStyle(false)} />
           <StopSheet habit={active.find((h) => h.id === openId) ?? null} day={now} done={openId ? isDone(data, openId, now) : false}
             onClose={() => setOpenId(null)} onTick={(id) => { const h = active.find((x) => x.id === id); if (h) press(h); }} onDetails={(id) => go('Habit', { id })} />
           {sheets}
@@ -553,14 +551,14 @@ export default function Main() {
             <StoryOnThisDay />
             <PendingCard />
             <Rise i={1} style={{ gap: 12 }}>
-              <Section title={nextId ? 'Next up' : active.length ? 'All ticked' : list.length ? 'All skipped' : 'Today'} right={active.length ? 'The grind' : undefined} onRight={() => go('Routine')} />
+              <Section title={nextId ? 'Your day' : active.length ? 'All ticked' : list.length ? 'All skipped' : 'Today'} right={active.length ? 'The grind' : undefined} onRight={() => go('Routine')} />
               {active.length ? (
                 <Road stops={active.map((h) => ({ h, phase: phase.get(h.id) ?? 'later', days: habitStreak(data, h, modeDays, now), extra: extraOf(h.id) }))}
                   nowMin={nowMin} traveler={traveler} mark={doneMark}
                   onTick={(id) => { const h = active.find((x) => x.id === id); if (h) press(h); }}
                   onOpen={setOpenId}
                   onHold={(id) => { const h = active.find((x) => x.id === id); if (h) { haptic.select(); setMenu(h); } }}
-                  onTraveler={() => toast(whereLine(active, nowMin))} />
+                  onTraveler={() => toast(whereLine(active, nowMin), { action: { label: 'Road style', onPress: () => setRoadStyle(true) } })} />
               ) : list.length ? null : (
                 <Card><T color="sub">{mode === 'Normal' ? 'Rest day. Nothing planned.' : `${MODE_CHIP[mode]}. Habits are paused.`}</T></Card>
               )}

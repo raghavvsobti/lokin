@@ -134,6 +134,17 @@ describe('media', () => {
     expect((await request(app).get(key(path)).set(bearer(token))).status).toBe(404);
   });
 
+  it('MEDIA-S10 a bucket that refuses says why, by name only', async () => {
+    const token = await signedUp();
+    (store.upload as ReturnType<typeof vi.fn>).mockRejectedValueOnce(Object.assign(new Error('secret detail https://x?sig=abc'), { name: 'AccessDenied', $metadata: { httpStatusCode: 403 } }));
+    const res = await request(app).put(key('media/squad/p10.jpg')).set(bearer(token)).set('Content-Type', 'image/jpeg').send(Buffer.from('a jpeg'));
+    expect(res.status).toBe(502);
+    expect(res.body).toMatchObject({ error: 'storage_failed', reason: 'AccessDenied (403)' });
+    expect(res.body.message).toContain('Object Read and Write');
+    expect(JSON.stringify(res.body)).not.toContain('sig=');
+    expect((await request(app).get(key('media/squad/p10.jpg')).set(bearer(token))).status).toBe(404);
+  });
+
   it('MEDIA-S08 a GET asks the store for a fresh URL instead of reusing the one from upload', async () => {
     const token = await signedUp();
     const path = 'media/squad/p1.jpg';

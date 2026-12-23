@@ -1,3 +1,4 @@
+import { now } from '../time';
 import { create } from 'zustand';
 
 import { useSettings } from '../settings';
@@ -8,12 +9,17 @@ import { cloudConfigured } from './api';
 /** What this phone knows about its last sync of each store: the server revision and what was sent. */
 export type StoreMeta = { rev: number; hash: string };
 
+/** One line of the photo sync log. */
+export type MediaLine = { at: number; path: string; did: 'up' | 'down' | 'wait' | 'fail'; why?: string };
+
 export type CloudState = {
   user: CloudUser | null;
   meta: Record<string, StoreMeta>;
   /** Photo paths this phone has confirmed are on the server, so `media.ts` does not check them again. */
   media: Record<string, true>;
   lastSyncAt: number | null;
+  /** The last things photo sync did or failed at, newest first. Kept on this device only. */
+  mediaLog: MediaLine[];
   status: 'idle' | 'syncing' | 'error';
   error: string | null;
 };
@@ -21,7 +27,13 @@ export type CloudState = {
 const KEY = 'lokin.cloud.state';
 /** Bumped when photo storage moves. A phone on an older number sends every photo it holds once more. */
 export const MEDIA_EPOCH = 2;
-const blank = (): CloudState => ({ user: null, meta: {}, media: {}, lastSyncAt: null, status: 'idle', error: null });
+const blank = (): CloudState => ({ user: null, meta: {}, media: {}, lastSyncAt: null, mediaLog: [], status: 'idle', error: null });
+
+/** Add a line to the photo sync log. The same photo failing the same way again only moves its line up. */
+export function logMedia(line: Omit<MediaLine, 'at'>): void {
+  const rest = useCloud.getState().mediaLog.filter((l) => !(l.path === line.path && l.did === line.did));
+  useCloud.setState({ mediaLog: [{ ...line, at: now() }, ...rest].slice(0, 40) });
+}
 
 /**
  * Account and sync bookkeeping. Kept apart from the feature stores on purpose: it is about this

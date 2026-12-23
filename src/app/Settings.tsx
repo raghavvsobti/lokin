@@ -18,6 +18,7 @@ import { exportEverything } from '@/features/shell/export';
 import { nameError, cleanName } from '@/features/shell/name';
 import { applyUpdate, checkForUpdate, useUpdate } from '@/features/shell/ota';
 import { LockLookSheet } from '@/features/shell/LockLook';
+import { PhotoLogSheet, photoSyncLine } from '@/features/shell/PhotoLog';
 import { ThemePicker } from '@/features/shell/ThemePicker';
 import { applyDemo } from '@/lib/demo';
 import { eraseThisPhone } from '@/lib/erase';
@@ -54,7 +55,7 @@ type Week = (typeof WEEKS)[number];
 const toWeek = { system: 'Match phone', mon: 'Monday', sun: 'Sunday' } as const;
 const fromWeek: Record<Week, 'system' | 'mon' | 'sun'> = { 'Match phone': 'system', Monday: 'mon', Sunday: 'sun' };
 
-type Sheets = null | 'name' | 'quiet' | 'export' | 'signout' | 'delete' | 'sample-off' | 'looks' | 'theme' | 'clock' | 'week' | 'where' | 'drop' | 'lock-look';
+type Sheets = null | 'name' | 'quiet' | 'export' | 'signout' | 'delete' | 'sample-off' | 'looks' | 'theme' | 'clock' | 'week' | 'where' | 'drop' | 'lock-look' | 'photo-log';
 
 export default function Settings() {
   const { c, theme } = useTheme();
@@ -219,6 +220,7 @@ export default function Settings() {
       <Group rows={[
         ...(cloud.user ? [
           { lead: ic('people'), title: cloud.user.email, sub: cloud.status === 'syncing' ? 'Syncing…' : cloud.error ?? (cloud.lastSyncAt ? `Synced ${ago(cloud.lastSyncAt, now())}` : 'Not synced yet'), trail: 'Sync now', onPress: () => { void syncTap(); } },
+          { lead: ic('doc'), title: 'Photo sync', sub: photoSyncLine(cloud.media, cloud.mediaLog), onPress: () => setOpen('photo-log') },
         ] : cloudConfigured() ? [
           { lead: ic('people'), title: 'Sync and web', sub: 'Sign in to back up and use Betterish on the web', onPress: () => router.push({ pathname: '/SignIn', params: { from: 'Settings' } }) },
         ] : []),
@@ -278,6 +280,7 @@ export default function Settings() {
         <Btn label="Done" onPress={close} />
       </Sheet>
       <LockLookSheet open={open === 'lock-look'} onClose={close} />
+      <PhotoLogSheet open={open === 'photo-log'} onClose={close} onSync={() => { void syncTap(); }} />
       <Sheet open={open === 'clock'} onClose={close} title="Time format">
         <Pills options={CLOCKS} value={toClock[s.timeFormat]} onChange={(l) => setSettings({ timeFormat: fromClock[l] })} />
         <Btn label="Done" onPress={close} />

@@ -3,6 +3,8 @@ export interface MediaStore {
   upload(bytes: Buffer, publicId: string, mime: string): Promise<{ url: string }>;
   /** A fresh URL to read this photo right now. Called on every GET, since a signed URL expires. */
   urlFor(publicId: string): Promise<string>;
+  /** The photo's bytes, or null when nothing is stored under that name. */
+  read(publicId: string): Promise<Uint8Array | null>;
   destroy(publicId: string): Promise<void>;
 }
 

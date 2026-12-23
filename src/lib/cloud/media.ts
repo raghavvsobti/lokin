@@ -7,8 +7,8 @@
  */
 import type { StoreEntry } from '../registry';
 import { mediaExists, readMediaBytes, writeMediaBytes, type MediaRef } from '../media';
-import { api, apiPutBytes } from './api';
-import { canSync, saveCloud, useCloud } from './state';
+import { ApiError, api, apiGetBytes, apiPutBytes } from './api';
+import { canSync, logMedia, saveCloud, useCloud } from './state';
 
 type MediaFound = { url: string; mime: string };
 
@@ -24,19 +24,40 @@ async function syncOnePhoto(ref: MediaRef): Promise<void> {
     // something changes it later under the same path (which never happens today — a new photo is
     // always a new path), so one successful push is enough to call it done.
     const bytes = await readMediaBytes(ref.path);
-    if (!bytes) return;
+    if (!bytes) { logMedia({ path: ref.path, did: 'fail', why: 'The photo is on this device but could not be read.' }); return; }
     await apiPutBytes(keyOf(ref.path), bytes, ref.mime);
     markDone(ref.path);
+    logMedia({ path: ref.path, did: 'up' });
     return;
   }
   // No file here: a record for it arrived from another device. See whether that device has
   // already uploaded it; if not yet, leave it pending and check again next sync.
+  // The bytes come through the lokin server: a browser is not allowed to read the bucket's own link.
+  const direct = await apiGetBytes(`${keyOf(ref.path)}/bytes`);
+  if (direct) {
+    await writeMediaBytes(ref.path, direct.bytes, direct.mime || ref.mime);
+    markDone(ref.path);
+    logMedia({ path: ref.path, did: 'down' });
+    return;
+  }
+  // An older server only hands out the bucket's link.
   const found = await api<MediaFound>('GET', keyOf(ref.path));
   const res = await fetch(found.url);
   if (!res.ok) throw new Error('download failed');
   const bytes = new Uint8Array(await res.arrayBuffer());
   await writeMediaBytes(ref.path, bytes, found.mime || ref.mime);
   markDone(ref.path);
+  logMedia({ path: ref.path, did: 'down' });
+}
+
+/** Why one photo did not sync, in words for the log. */
+function whyOf(e: unknown): { did: 'wait' | 'fail'; why: string } {
+  if (e instanceof ApiError) {
+    if (e.status === 404) return { did: 'wait', why: 'Not on the server yet. The device that has this photo must sync first.' };
+    const reason = (e.body as { reason?: string } | undefined)?.reason;
+    return { did: 'fail', why: `${e.message}${reason ? ` (${reason})` : ''}${e.status ? ` [${e.status}]` : ''}` };
+  }
+  return { did: 'fail', why: e instanceof Error ? e.message : 'Unknown error' };
 }
 
 /** Push and pull every synced store's photos. Never throws: one photo's trouble does not stop the rest, or the store sync around it. */
@@ -52,6 +73,6 @@ export async function syncMedia(stores: readonly StoreEntry[]): Promise<void> {
   }
   for (const ref of refs) {
     if (useCloud.getState().media[ref.path]) continue;
-    await syncOnePhoto(ref).catch(() => undefined);
+    await syncOnePhoto(ref).catch((e: unknown) => { const w = whyOf(e); logMedia({ path: ref.path, ...w }); if (__DEV__) console.warn('photo sync:', ref.path, w.why); });
   }
 }

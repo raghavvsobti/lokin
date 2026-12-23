@@ -6,7 +6,7 @@ import { useToday } from '@/features/today/store';
 import { registry } from '@/lib/registry';
 import { storage } from '@/lib/storage';
 
-import { useSquad } from '../store';
+import { lostTrack, useSquad } from '../store';
 
 // Spelled out here, not taken from `empty()`: a key missing there is the bug this file watches for.
 const BLANK = { people: [], calls: [], track: undefined, texts: undefined, suggest: undefined, suggestSkips: undefined, contactSkips: undefined, exactNoteSeen: undefined };
@@ -51,6 +51,23 @@ it('SQUAD-Track-22 none of it goes to the account, and a sync from there leaves 
   for (const k of ['track', 'texts', 'suggest', 'suggestSkips', 'contactSkips', 'exactNoteSeen']) expect(snap).not.toHaveProperty(k);
   registry.get('squad')!.restore({ people: [], calls: [], ghost: true, span: '1 hour' });
   expect(useSquad.getState().track?.calls).toBe(true);
+});
+
+describe('SQUAD-Track-23 switches an old build forgot come back on their own', () => {
+  const all = { callLog: true, sms: true, listener: true };
+  const auto = [{ source: 'auto' }] as never;
+  it('what Android still allows is switched on again', () => {
+    expect(lostTrack({ track: undefined, calls: auto }, all)).toEqual({ calls: true, texts: true, apps: true });
+    expect(lostTrack({ track: undefined, calls: auto }, { ...all, sms: false })).toEqual({ calls: true, texts: false, apps: true });
+  });
+  it('a switch turned off by hand stays off', () => {
+    expect(lostTrack({ track: { calls: false, apps: false, texts: false, suggest: false }, calls: auto }, all)).toBeNull();
+  });
+  it('a fresh or erased phone, and one that allows nothing, is left alone', () => {
+    expect(lostTrack({ track: undefined, calls: [] }, all)).toBeNull();
+    expect(lostTrack({ track: undefined, calls: [{ source: 'manual' }] as never }, all)).toBeNull();
+    expect(lostTrack({ track: undefined, calls: auto }, { callLog: false, sms: false, listener: false })).toBeNull();
+  });
 });
 
 it('hidden holidays and today\'s celebration survive a restart', async () => {

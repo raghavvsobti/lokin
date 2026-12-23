@@ -373,6 +373,18 @@ export function mergeAuto(s: SquadData, b: AutoBatch, at: Ms = clockNow()): Part
   return { calls, texts, suggest, suggestSkips: skips, track };
 }
 
+/**
+ * The switches as they were before builds that forgot them on every launch, or null when there is
+ * nothing to bring back. Android grants these three only through the switches, and calls already
+ * read from this phone show that they were in use. Someone who has set a switch since is left
+ * alone, and so is a phone whose data was erased: it has no such calls.
+ */
+export function lostTrack(s: Pick<SquadData, 'track' | 'calls'>, granted: { callLog: boolean; sms: boolean; listener: boolean }): Partial<Track> | null {
+  if (s.track !== undefined || !s.calls.some((c) => c.source === 'auto')) return null;
+  if (!granted.callLog && !granted.sms && !granted.listener) return null;
+  return { calls: granted.callLog, texts: granted.sms, apps: granted.listener };
+}
+
 /** Live texts from one person, newest first. */
 export const textsOf = (s: Pick<SquadData, 'texts'>, personId: string): TextLog[] =>
   (s.texts ?? []).filter((t) => t.personId === personId && t.deletedAt === null).sort((a, b) => b.at - a.at);

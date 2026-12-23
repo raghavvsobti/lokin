@@ -7,7 +7,7 @@ import { useSettings } from '@/lib/settings';
 import { DAY_MS, now as clockNow } from '@/lib/time';
 
 import { contactNamesFor } from './contacts';
-import { livePeople, TRACK_OFF, useSquad, type AutoBatch, type CallApp, type Track } from './store';
+import { livePeople, lostTrack, TRACK_OFF, useSquad, type AutoBatch, type CallApp, type Track } from './store';
 import { buildRoster, match, suggestKey } from './talk-match';
 
 /** Android with the module in the build. Web, iOS and older APKs show nothing about tracking. */
@@ -32,10 +32,14 @@ async function run(): Promise<void> {
   if (!canTrack || !T) return;
   if ((await registry.whenHydrated(['squad', 'settings'] as never, 3000)) !== 'ok') return;
   const set = useSettings.getState();
-  const sq = useSquad.getState();
-  const track: Track = { ...TRACK_OFF, ...sq.track };
   // Sample data shows made-up people: real calls are never matched to them.
   const on = set.onboarded && !set.demo;
+  // Once only: after this the switches are always written down, so a later erase or sign-in never turns them on.
+  if (useSquad.getState().track === undefined && !set.demo) {
+    useSquad.getState().setTrack((on ? lostTrack(useSquad.getState(), T.status()) : null) ?? TRACK_OFF);
+  }
+  const sq = useSquad.getState();
+  const track: Track = { ...TRACK_OFF, ...sq.track };
   T.setOptions(JSON.stringify({ calls: on && track.calls, apps: on && track.apps, texts: on && track.texts, suggest: on && track.suggest }));
   if (!on || !(track.calls || track.apps || track.texts)) { T.drain(); return; }
 

@@ -82,7 +82,7 @@ export type CheckinPing = { at: Ms; day: Day; min: Min; body: string };
  * Pings for the rest of today and all of tomorrow. Each slot asks only what is still open
  * and makes sense by then, so answering a question drops it from every later ping.
  */
-export function planCheckin(cfg: CheckinCfg, days: readonly DayLog[], at: Ms, meds = false): CheckinPing[] {
+export function planCheckin(cfg: CheckinCfg, days: readonly DayLog[], at: Ms, meds = false, fasting: (day: Day) => boolean = () => false): CheckinPing[] {
   if (!cfg.on) return [];
   const today = dayKey(at);
   const out: CheckinPing[] = [];
@@ -91,7 +91,8 @@ export function planCheckin(cfg: CheckinCfg, days: readonly DayLog[], at: Ms, me
     for (const m of slots(cfg)) {
       const when = atMin(day, m);
       if (when <= at) continue;
-      const qs = open(d, cfg, m, meds);
+      // On a fast nobody asks about breakfast and lunch. Dinner may break it.
+      const qs = open(d, cfg, m, meds).filter((q) => !(fasting(day) && (q === 'breakfast' || q === 'lunch')));
       if (qs.length) out.push({ at: when, day, min: m, body: openLine(qs) });
     }
   }

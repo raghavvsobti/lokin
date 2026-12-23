@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { deleteAlarm, restoreAlarm, saveAlarmChecked, testAlarm } from '@/features/alarms/actions';
 import { quote, topicOf } from '@/features/alarms/lines';
 import { RingPreview } from '@/features/alarms/RingPreview';
+import { soundRow } from '@/features/alarms/SoundRows';
 import { newAlarm, snoozeFrom, snoozeLabel, SNOOZES, STYLES, useAlarms, type Alarm, type AlarmStyle, type NewAlarm } from '@/features/alarms/store';
 import { useHabit } from '@/features/habits/store';
 import { daysCount, type Days } from '@/features/today/dates';
@@ -140,7 +141,7 @@ export default function AlarmEdit() {
           </Card>
         </>
       )}
-      <Group rows={[{ title: 'Snooze', trail: snoozeLabel(a.snooze), onPress: () => setSnooze(true) }]} />
+      <Group rows={[...(a.style === 'Silent' ? [] : soundRow(a.style === 'Alarm' ? 'alarm' : 'notification', a.vibrate)), { title: 'Snooze', trail: snoozeLabel(a.snooze), onPress: () => setSnooze(true) }]} />
       {error ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>{error}</T> : null}
       <Btn kind="s" label="Test this alarm" onPress={() => { void test(); }} />
       {stored ? <Btn kind="s" label="Delete alarm" color="danger" onPress={() => setAsking('delete')} /> : null}

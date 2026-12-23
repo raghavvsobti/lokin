@@ -3,8 +3,9 @@ import { haptic } from '@/lib/haptics';
 import { go } from '@/lib/routes';
 import { addDays, dayKey, now, type Day } from '@/lib/time';
 import { modeDays } from '@/features/today/actions';
+import { suggestPlan } from './sense';
 import { useHabits } from './store';
-import { habitRun, isDone, isSkipped, mainStreak, replay, scheduledThen, shouldCelebrate } from './streak';
+import { habitRun, isDone, isSkipped, mainStreak, replay, optionalThen, scheduledThen, shouldCelebrate } from './streak';
 import type { Celebration, TickSource } from './types';
 
 /** @deprecated Use `haptic.tap` from `@/lib/haptics`. */
@@ -71,15 +72,15 @@ export function canFixYesterday(id: string, minutesNow: number): boolean {
   const h = s.habits.find((x) => x.id === id);
   if (!h || minutesNow >= FIX_UNTIL_MIN) return false;
   const y = addDays(dayKey(), -1);
-  return y >= h.activeFrom && scheduledThen(s, h, y, modeDays());
+  return y >= h.activeFrom && (scheduledThen(s, h, y, modeDays()) || optionalThen(s, h, y, modeDays()));
 }
 
 /** Cross-feature: make a habit (onboarding, First starters). Zero streak, no alarm. Returns its id. */
-export function addHabit(h: { name: string; short?: string; time: number; days?: boolean[]; pauseIn?: import('./types').Mode[]; counts?: boolean; icon?: import('./types').HabitIcon }): string {
+export function addHabit(h: { name: string; short?: string; time: number; days?: boolean[]; pauseIn?: import('./types').Mode[]; about?: string; counts?: boolean; icon?: import('./types').HabitIcon }): string {
   const name = h.name.trim();
   return useHabits.getState().add({
     name, short: h.short ?? name.split(/\s+/)[0] ?? name, time: Math.max(0, Math.min(1439, Math.round(h.time))),
-    days: h.days && h.days.length === 7 ? h.days : [true, true, true, true, true, true, true], pauseIn: h.pauseIn ?? ['Sick'], counts: h.counts ?? true, icon: h.icon ?? 'Leaf',
+    days: h.days && h.days.length === 7 ? h.days : [true, true, true, true, true, true, true], pauseIn: h.pauseIn ?? suggestPlan(name).off, ...(suggestPlan(name).easy.length ? { easyIn: suggestPlan(name).easy } : null), ...(h.about ? { about: h.about } : null), counts: h.counts ?? true, icon: h.icon ?? 'Leaf',
   });
 }
 

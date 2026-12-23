@@ -313,8 +313,14 @@ export default function Ai() {
           <Card style={{ gap: 10 }}>
             <T size={17} lh={24} w={600}>{question.question}</T>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Btn kind="s" label="Keep it" onPress={() => question.answer(false)} style={{ flex: 1 }} />
-              <Btn label="Yes" onPress={() => question.answer(true)} style={{ flex: 1 }} />
+              {question.options ? question.options.map((o) => (
+                <Btn key={o} kind="s" label={o} onPress={() => { haptic.tap(); question.pick?.(o); }} style={{ flex: 1 }} />
+              )) : (
+                <>
+                  <Btn kind="s" label="Keep it" onPress={() => question.answer(false)} style={{ flex: 1 }} />
+                  <Btn label="Yes" onPress={() => question.answer(true)} style={{ flex: 1 }} />
+                </>
+              )}
             </View>
           </Card>
         ) : null}

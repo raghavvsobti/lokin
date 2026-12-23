@@ -2,6 +2,7 @@ import { live } from '@/lib/record';
 import { defineStat, registerStats } from '@/lib/stats';
 import { activeTz, addDays, dayKey, minOf, parseDay, type Day, type Min } from '@/lib/time';
 import { fastDaysInMonth, placeFor } from './fasts';
+import { holidaysIn, type Holiday } from './holidays';
 import { occurrencesInRange } from './occur';
 import type { CalEvent, CalendarData, EventKind, Have } from './store';
 
@@ -15,10 +16,32 @@ declare module '@/lib/stats' {
     'calendar.nextEvent': { arg: void; value: EventOn };
     'calendar.eventsOn': { arg: Day; value: EventOn[] };
     'calendar.holidaysOn': { arg: Day; value: EventOn[] };
+    /** What makes a day special: a fast, a day off or a public holiday where you are. Null on a plain day. */
+    'calendar.dayKind': { arg: Day; value: DayKind };
+    /** Holidays and festivals on a day, by name. Hidden lists are left out. */
+    'calendar.festivalsOn': { arg: Day; value: string[] };
     'calendar.isDayOff': { arg: Day; value: boolean };
     /** The fast on a day, with what the user has. Water, Glow meals and Medicine read it. */
     'calendar.fastOn': { arg: Day; value: FastOn };
   }
+}
+
+export type DayKind = { mode: 'Fasting' | 'Holiday'; why: string; have?: Have };
+
+/** Indian festivals most offices close for. The others are named, and the day stays a normal one. */
+const INDIA_OFF = /^(Republic Day|Holi|Independence Day|Gandhi Jayanti|Dussehra|Diwali|Christmas)$/;
+
+/** Is this public holiday a day off for someone in this time zone? */
+const offHere = (h: Holiday, tz: string): boolean => (h.kind === 'uae' ? tz === 'Asia/Dubai' : /^Asia\/(Kolkata|Calcutta)$/.test(tz) && INDIA_OFF.test(h.name));
+
+/** A fast comes first: it changes what you eat and drink. Then your own day off, then a public holiday. */
+export function dayKindOn(s: CalendarData, day: Day, tz: string = activeTz()): DayKind | null {
+  const fast = fastOn(s, day, tz);
+  if (fast) return { mode: 'Fasting', why: fast.name, have: fast.have };
+  const off = eventsOn(s, day).find((e) => e.kind === 'Day off');
+  if (off) return { mode: 'Holiday', why: off.title };
+  const pub = holidaysIn(day, day, s.hideHolidays ?? []).find((h) => offHere(h, tz));
+  return pub ? { mode: 'Holiday', why: pub.name } : null;
 }
 
 const on = (e: CalEvent, day: Day): EventOn => ({ eventId: e.id, kind: e.kind, title: e.title, day, time: e.time, tz: e.tz, vaultDocId: e.vaultDocId });
@@ -56,6 +79,8 @@ registerStats([
   }),
   defineStat({ id: 'calendar.eventsOn', needs: ['calendar'], fn: (s, _at, d) => eventsOn(s.calendar, d) }),
   defineStat({ id: 'calendar.holidaysOn', needs: ['calendar'], fn: (s, _at, d) => eventsOn(s.calendar, d).filter((e) => e.kind === 'Day off') }),
+  defineStat({ id: 'calendar.dayKind', needs: ['calendar'], fn: (s, _at, d) => dayKindOn(s.calendar, d) }),
+  defineStat({ id: 'calendar.festivalsOn', needs: ['calendar'], fn: (s, _at, d) => [...new Set(holidaysIn(d, d, s.calendar.hideHolidays ?? []).map((h) => h.name))] }),
   defineStat({ id: 'calendar.isDayOff', needs: ['calendar'], fn: (s, _at, d) => eventsOn(s.calendar, d).some((e) => e.kind === 'Day off') }),
   defineStat({ id: 'calendar.fastOn', needs: ['calendar'], fn: (s, _at, d) => fastOn(s.calendar, d) }),
 ]);

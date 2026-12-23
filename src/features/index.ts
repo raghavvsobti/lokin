@@ -61,6 +61,7 @@ import './pixels/selectors';
 import './roulette/selectors';
 import './aftercare/selectors';
 import './habits/selectors';
+import './today/boot';
 import './habits/boot';
 import './tasks/selectors';
 import './alarms/selectors';

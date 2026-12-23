@@ -1,3 +1,4 @@
+import '@/features';
 import Modes from '@/app/Modes';
 import { useHabits, empty as habitsEmpty } from '@/features/habits/store';
 import { useToday, empty as todayEmpty } from '@/features/today/store';

@@ -11,7 +11,7 @@ import type { BoughtFreeze, Celebration, Habit, HabitIcon, HabitLink, HabitSkip,
 export type { Habit, HabitsData, HabitTick, Mode, Target } from './types';
 
 /** What a new habit needs. The store fills in the rest. */
-export type NewHabit = { name: string; short: string; time: number; /** Minutes after midnight. Missing: read it with `endOf`. */ end?: number; /** What can finish it. Missing: guessed from the name, see `linkOf`. */ link?: HabitLink | null; days: boolean[]; pauseIn: Mode[]; counts: boolean; icon: HabitIcon };
+export type NewHabit = { name: string; short: string; time: number; /** Minutes after midnight. Missing: read it with `endOf`. */ end?: number; /** What can finish it. Missing: guessed from the name, see `linkOf`. */ link?: HabitLink | null; days: boolean[]; pauseIn: Mode[]; /** Kinds of day on which it is optional. */ easyIn?: Mode[]; /** What it means, for Flick. */ about?: string; counts: boolean; icon: HabitIcon };
 
 /** When each sample habit ends: Wake 6:00 to 6:15, Pooja 6:15 to 6:45, Gym 7 to 8, Office 10 to 6 pm, Read 9:30 to 10 pm. */
 const SEED_END: Record<string, number> = { wake: 375, pooja: 405, gym: 480, office: 1080, read: 1320 };

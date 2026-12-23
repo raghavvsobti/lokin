@@ -47,6 +47,7 @@ export function dayLine(items: readonly Item[], phase: ReadonlyMap<string, Phase
   const next = of('next')[0];
   if (next) return `Next: ${next.name} at ${formatTime(next.time)}, in ${spanText(next.time - nowMin)}`;
   const n = of('missed').length;
+  if (n === 0) return 'Only optional ones left.';
   return `Nothing more today. ${n} missed.`;
 }
 

@@ -25,6 +25,15 @@ export function linkOf(h: Pick<Habit, 'name' | 'link'>): HabitLink | null {
   return null;
 }
 
+/** An optional stop whose time went by is not missed. It waits like any later one. */
+export function easePhases(p: Map<string, Phase>, optional: ReadonlySet<string>): Map<string, Phase> {
+  if (!optional.size) return p;
+  return new Map([...p].map(([id, x]) => [id, x === 'missed' && optional.has(id) ? 'later' : x]));
+}
+
+/** The small line under a stop, with "Optional today" in front when it is free to leave open. */
+export const withOptional = (free: boolean, extra?: string): string | undefined => (free ? ['Optional today', extra].filter(Boolean).join(', ') : extra);
+
 /** Where a habit stands on the day's line. */
 export type Phase = 'done' | 'missed' | 'now' | 'next' | 'later';
 

@@ -61,7 +61,7 @@ export function planExtras(snap: Snap, at: Ms, golden: (day: Day) => { from: Min
   const open = info.state === 'open';
   const blank = nothingTicked(snap, at);
   const firstOpen = data.habits
-    .filter((h) => info.planned.includes(h.id) && !info.done.includes(h.id))
+    .filter((h) => info.planned.includes(h.id) && !info.optional.includes(h.id) && !info.done.includes(h.id))
     .sort((a, b) => a.time - b.time || endOf(a) - endOf(b))[0]?.name ?? null;
   const picks: Pick[] = [];
   const base = { kind: 'habit' as const, to: 'Streak' };

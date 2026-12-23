@@ -6,11 +6,11 @@ import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { skipHabit, tickHabit, unskipHabit } from '@/features/habits/actions';
 import { Road } from '@/features/habits/Road';
 import { whereLine } from '@/features/habits/road';
-import { phases } from '@/features/habits/span';
+import { phases, easePhases, withOptional } from '@/features/habits/span';
 import { StopSheet } from '@/features/habits/StopSheet';
 import { stopExtra, useStops } from '@/features/habits/stops';
 import { useHabits, type Habit } from '@/features/habits/store';
-import { dayState, habitStreak, isDone, isSkipped, mainStreak, scheduledOn } from '@/features/habits/streak';
+import { dayState, habitStreak, isDone, isOptional, isSkipped, mainStreak, scheduledOn } from '@/features/habits/streak';
 import { FirstContent } from '@/app/First';
 import { candidates, pickOne, type OneThing } from '@/features/today/oneThing';
 import { OneThingSheet } from '@/features/today/OneThingSheet';
@@ -240,7 +240,8 @@ export default function Main() {
   const nextId = active.find((h) => !isDone(data, h.id, now))?.id ?? null;
   const skipped = list.filter((h) => skippedIds.has(h.id));
   const doneSet = new Set(active.filter((h) => isDone(data, h.id, now)).map((h) => h.id));
-  const phase = phases(active, doneSet, nowMin);
+  const free = new Set(active.filter((h) => isOptional(h, now, modeDays)).map((h) => h.id));
+  const phase = easePhases(phases(active, doneSet, nowMin), free);
   const extraOf = (id: string) => stopExtra({ steps: stopSteps, notes: stopNotes, checks: stopChecks }, id, now, doneSet.has(id));
 
   // The flame confetti: once a day, from the ring.
@@ -456,7 +457,7 @@ export default function Main() {
             {active.length ? (
               <Rise i={1} style={{ gap: 12 }}>
                 <Section title={nextId ? 'Your day' : 'All ticked'} right="The grind" onRight={() => go('Routine')} />
-                <Road stops={active.map((h) => ({ h, phase: phase.get(h.id) ?? 'later', days: habitStreak(data, h, modeDays, now), extra: extraOf(h.id) }))}
+                <Road stops={active.map((h) => ({ h, phase: phase.get(h.id) ?? 'later', days: habitStreak(data, h, modeDays, now), extra: withOptional(free.has(h.id) && !doneSet.has(h.id), extraOf(h.id)) }))}
                   nowMin={nowMin} traveler={traveler} mark={doneMark}
                   onTick={(id) => { const h = active.find((x) => x.id === id); if (h) press(h); }}
                   onOpen={setOpenId}
@@ -553,7 +554,7 @@ export default function Main() {
             <Rise i={1} style={{ gap: 12 }}>
               <Section title={nextId ? 'Your day' : active.length ? 'All ticked' : list.length ? 'All skipped' : 'Today'} right={active.length ? 'The grind' : undefined} onRight={() => go('Routine')} />
               {active.length ? (
-                <Road stops={active.map((h) => ({ h, phase: phase.get(h.id) ?? 'later', days: habitStreak(data, h, modeDays, now), extra: extraOf(h.id) }))}
+                <Road stops={active.map((h) => ({ h, phase: phase.get(h.id) ?? 'later', days: habitStreak(data, h, modeDays, now), extra: withOptional(free.has(h.id) && !doneSet.has(h.id), extraOf(h.id)) }))}
                   nowMin={nowMin} traveler={traveler} mark={doneMark}
                   onTick={(id) => { const h = active.find((x) => x.id === id); if (h) press(h); }}
                   onOpen={setOpenId}

@@ -29,6 +29,10 @@ export type Habit = BaseRecord & {
   days: boolean[];
   /** Day modes that pause this habit. */
   pauseIn: Mode[];
+  /** Kinds of day on which it is optional: shown, but an open one is never a miss and breaks no streak. */
+  easyIn?: Mode[];
+  /** What it means, in the person's words, so Flick talks about it properly. */
+  about?: string;
   /** Counts toward the main (day) flame. */
   counts: boolean;
   icon: HabitIcon;
@@ -70,6 +74,8 @@ export type DaySnapshot = BaseRecord & {
   planned: string[];
   /** The planned habits that counted toward the main flame. */
   counting: string[];
+  /** Planned habits that were optional that day. Missing on days closed before this existed. */
+  optional?: string[];
   /** Habits ticked that day. */
   done: string[];
   needed: number;

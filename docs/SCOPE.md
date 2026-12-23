@@ -159,6 +159,19 @@ All 15 approved on 8 December. The first five matter most.
 - Fever past 3 days, or symptoms getting worse, shows "See a doctor".
 - Fasting days flag medicines you take with food or water. Ask your doctor before you move or skip a dose.
 
+### Kinds of day
+
+- Each day is Normal, Fasting, Holiday, Sick or Travel. A fast in the Calendar makes a Fasting day. A Day off event or a public holiday where you are makes a Holiday. Fourteen days ahead are named, so their pings are right with the app closed.
+- Your own pick always wins, "Normal" included.
+- Day plans says what each habit is on each kind of day: Must do, Optional or Off. Off leaves the road. Optional stays on it, and leaving it open breaks no streak. A tick on an optional one still counts.
+- A day with nothing it must do rests, or lights when enough optional ones are done. Closed days remember what was optional.
+- A new habit gets a plan from its name (Office is off on a holiday, Gym is optional on a fast). You change it any time.
+- Flick follows the day: no lunch questions on a fast, no water nudges when the fast allows none, rest on a sick day, no telling off outside a normal day. It never chases optional or off habits.
+- Flick reads what a habit is from its name, or from your own words in "What it means". A moment such as "Back home" gets "Home yet?", and goes quiet two hours later.
+- In the evening Flick reads out what is left on the shopping list.
+- A reminder asked for in the chat makes Flick ask "Notification or Alarm?" unless you said which.
+- Alarm sound and Notification sound open Android's own sound page. One sound covers all alarms.
+
 ### Midnight wishes
 
 - 9:00 pm: you get a draft from your saved templates and edit it.
@@ -242,7 +255,7 @@ Follow the artifacts. They hold every screen, flow, word and state. When this do
 | Stack | Screens in canvas order |
 | --- | --- |
 | Start here | Login, Setup, Passphrase, First, Settings, Pings, Kids |
-| Today | Main, Inbox, Streak, Celebrate, Brief, Modes, Routine, Habit, HabitAdd, Todo, TodoEdit, Tasks, RemindEdit, Alarms, AlarmEdit, QuickAdd, Notes, NoteList, NoteEdit, NoteDraw, Calendar, EventAdd, Fast, Widget |
+| Today | Main, Inbox, Streak, Celebrate, Brief, Modes, DayPlans, Routine, Habit, HabitAdd, Todo, TodoEdit, Tasks, RemindEdit, Alarms, AlarmEdit, QuickAdd, Notes, NoteList, NoteEdit, NoteDraw, Calendar, EventAdd, Fast, Widget |
 | Squad | People, Person, PersonAdd, Midnight, Map |
 | Glow | Health, Water, GymPlan, GymDay, Exercise, ExercisePick, GymPlanEdit, Sips, SipAdd, Salon, SalonVisit, SalonAdd, Medicine, MedAdd, Sick, Body, Emergency |
 | Brain | Cards, CardAdd, Words, WordCheck, Dictionary, Journal, Mood, Goals, GoalAdd, Reading, Grow, Manifest, ManifestPing, ManifestSession, ManifestAdd, VisionBoard, Meditate, MeditatePlay, MeditateAdd, ScreenTime, RecapPing, Report |

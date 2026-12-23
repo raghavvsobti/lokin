@@ -90,14 +90,23 @@ export function scheduledOn(h: Habit, k: Day, modes: Modes): boolean {
   return h.archivedAt === null && k >= h.activeFrom && !!h.days[weekday(k)] && !isPaused(h, k, modes);
 }
 
-export type DayInfo = { planned: string[]; counting: string[]; done: string[]; needed: number; target: Hist['target']; mode: NonNullable<Modes[string]>; state: DayState };
+/** Planned, but free to leave open that day: the person said so for this kind of day. */
+export const isOptional = (h: Pick<Habit, 'easyIn'>, k: Day, modes: Modes): boolean => (h.easyIn ?? []).includes(modes[k] ?? 'Normal');
+
+export type DayInfo = { planned: string[]; /** Must be done to light the flame. */ counting: string[]; /** Planned and free to leave open. A tick still helps the flame. */ optional: string[]; done: string[]; needed: number; target: Hist['target']; mode: NonNullable<Modes[string]>; state: DayState };
 
 const needOf = (target: Hist['target'], counting: number): number => (target === 'all' ? counting : Math.min(target, counting));
 
-function stateOf(needed: number, counted: number): DayState {
-  if (needed === 0) return 'rest';
+/** `full` lights a day where everything is optional once that many are done anyway. */
+function stateOf(needed: number, counted: number, full = 0): DayState {
+  if (needed === 0) return full > 0 && counted >= full ? 'lit' : 'rest';
   return counted >= needed ? 'lit' : 'open';
 }
+
+/** Of some optional habits, the ones that count toward the main flame. */
+const flameOf = (d: Pick<Hist, 'habits'>, ids: readonly string[], k: Day): string[] => ids.filter((id) => d.habits.some((h) => h.id === id && h.counts && k >= h.flameFrom));
+/** What lights a day with nothing it must do. */
+const fullOf = (target: Hist['target'], must: number, extra: number): number => (must === 0 && extra > 0 ? needOf(target, extra) : 0);
 
 /** Did the person buy a rest day pass for this day? */
 export const isRestPass = (d: Pick<Hist, 'boughtFreezes'>, k: Day): boolean => (d.boughtFreezes ?? []).some((b) => b.deletedAt === null && b.kind === 'rest' && b.for === k);
@@ -105,31 +114,34 @@ export const isRestPass = (d: Pick<Hist, 'boughtFreezes'>, k: Day): boolean => (
 /** A day worked out from today's habits and ticks. */
 export function liveDay(d: Hist, k: Day, modes: Modes): DayInfo {
   const planned = d.habits.filter((h) => scheduledOn(h, k, modes) && !isSkipped(d, h.id, k));
-  const counting = planned.filter((h) => h.counts && k >= h.flameFrom);
+  const optional = planned.filter((h) => isOptional(h, k, modes)).map((h) => h.id);
+  const counting = planned.filter((h) => h.counts && k >= h.flameFrom && !optional.includes(h.id));
+  const extra = flameOf(d, optional, k);
   const done = doneOn(d, k);
   // A rest day pass makes the day a rest day: the streak holds and nothing is missed.
   const needed = isRestPass(d, k) ? 0 : needOf(d.target, counting.length);
-  const counted = counting.filter((h) => done.has(h.id)).length;
+  const counted = counting.filter((h) => done.has(h.id)).length + extra.filter((id) => done.has(id)).length;
   return {
     planned: planned.map((h) => h.id),
     counting: counting.map((h) => h.id),
+    optional,
     done: [...done],
     needed,
     target: d.target,
     mode: modes[k] ?? 'Normal',
-    state: stateOf(needed, counted),
+    state: stateOf(needed, counted, isRestPass(d, k) ? 0 : fullOf(d.target, counting.length, extra.length)),
   };
 }
 
 /** A closed day reads its snapshot. Today and unsettled days are worked out live. */
 export function dayInfo(d: Hist, k: Day, modes: Modes): DayInfo {
   const s = snapshotOf(d, k);
-  return s ? { planned: s.planned, counting: s.counting, done: s.done, needed: s.needed, target: s.target, mode: s.mode, state: s.state } : liveDay(d, k, modes);
+  return s ? { planned: s.planned, counting: s.counting, optional: s.optional ?? [], done: s.done, needed: s.needed, target: s.target, mode: s.mode, state: s.state } : liveDay(d, k, modes);
 }
 
 /** Habits planned for a day that count toward the main flame. */
 export function plannedFor(d: Hist, k: Day, modes: Modes): Habit[] {
-  return d.habits.filter((h) => scheduledOn(h, k, modes) && !isSkipped(d, h.id, k) && h.counts && k >= h.flameFrom);
+  return d.habits.filter((h) => scheduledOn(h, k, modes) && !isSkipped(d, h.id, k) && !isOptional(h, k, modes) && h.counts && k >= h.flameFrom);
 }
 
 export const needed = (d: Hist, k: Day, modes: Modes): number => dayInfo(d, k, modes).needed;
@@ -137,7 +149,7 @@ export const needed = (d: Hist, k: Day, modes: Modes): number => dayInfo(d, k, m
 export function doneCount(d: Hist, k: Day, modes: Modes): number {
   const i = dayInfo(d, k, modes);
   const done = new Set(i.done);
-  return i.counting.filter((id) => done.has(id)).length;
+  return [...i.counting, ...flameOf(d, i.optional, k)].filter((id) => done.has(id)).length;
 }
 
 /** One line on what today still needs, for the streak page. */
@@ -307,10 +319,16 @@ export function mainBest(d: Hist, modes: Modes, now: Day = todayKey()): number {
   return Math.max(replay(d.snapshots, d.boughtFreezes).best, mainStreak(d, modes, now).n);
 }
 
-/** Was the habit planned on that day? A closed day answers from its snapshot. */
+/** Was the habit planned that day, but free to leave open? */
+export const optionalThen = (d: Hist, h: Habit, k: Day, modes: Modes): boolean => {
+  const s = snapshotOf(d, k);
+  return s ? (s.optional ?? []).includes(h.id) : scheduledOn(h, k, modes) && !isSkipped(d, h.id, k) && isOptional(h, k, modes);
+};
+
+/** Did the habit have to be done that day? An optional one did not. A closed day answers from its snapshot. */
 export const scheduledThen = (d: Hist, h: Habit, k: Day, modes: Modes): boolean => {
   const s = snapshotOf(d, k);
-  return s ? s.planned.includes(h.id) : scheduledOn(h, k, modes) && !isSkipped(d, h.id, k);
+  return (s ? s.planned.includes(h.id) : scheduledOn(h, k, modes) && !isSkipped(d, h.id, k)) && !optionalThen(d, h, k, modes);
 };
 
 /** A habit's run and the day it started. A tick on a day it was not planned still adds 1. */
@@ -371,6 +389,7 @@ export function habitCell(d: Hist, h: Habit, k: Day, modes: Modes, now: Day = to
   if (isDone(d, h.id, k)) return { fill: true, missed: false, label: '' };
   if (k > now || k < h.activeFrom) return BLANK;
   if (isSkipped(d, h.id, k)) return { fill: false, missed: false, label: 'skipped' };
+  if (optionalThen(d, h, k, modes)) return k === now ? BLANK : { fill: false, missed: false, label: 'free' };
   if (!scheduledThen(d, h, k, modes)) {
     const mode = snapshotOf(d, k)?.mode ?? modes[k];
     return { fill: false, missed: false, label: mode && h.pauseIn.includes(mode) ? mode.toLowerCase() : 'rest' };
@@ -404,8 +423,9 @@ export function habitRate(d: Hist, range: { from: Day; to: Day }, modes: Modes, 
     if (k > now) break;
     const i = dayInfo(d, k, modes);
     const did = new Set(i.done);
-    planned += i.planned.length;
-    done += i.planned.filter((id) => did.has(id)).length;
+    const due = i.planned.filter((id) => did.has(id) || !i.optional.includes(id));
+    planned += due.length;
+    done += due.filter((id) => did.has(id)).length;
   }
   return planned ? done / planned : null;
 }
@@ -415,14 +435,15 @@ export function habitRate(d: Hist, range: { from: Day; to: Day }, modes: Modes, 
 /** A snapshot of one day, from the habits and ticks as they are now. */
 export function snapshotDay(d: Hist, k: Day, modes: Modes, at: number): DaySnapshot {
   const i = liveDay(d, k, modes);
-  return create<DaySnapshot>({ day: k, planned: i.planned, counting: i.counting, done: i.done, needed: i.needed, target: i.target, mode: i.mode, state: i.state }, at);
+  return create<DaySnapshot>({ day: k, planned: i.planned, counting: i.counting, ...(i.optional.length ? { optional: i.optional } : null), done: i.done, needed: i.needed, target: i.target, mode: i.mode, state: i.state }, at);
 }
 
 /** Recompute `done` and `state` of a closed day after a late tick. `needed` and `counting` stay as they were. */
 export function refreshSnapshot(d: Hist, s: DaySnapshot, at: number): DaySnapshot {
   const done = [...doneOn(d, s.day)];
-  const counted = s.counting.filter((id) => done.includes(id)).length;
-  return { ...s, done, state: stateOf(s.needed, counted), updatedAt: at };
+  const extra = flameOf(d, s.optional ?? [], s.day);
+  const counted = [...s.counting, ...extra].filter((id) => done.includes(id)).length;
+  return { ...s, done, state: stateOf(s.needed, counted, isRestPass(d, s.day) ? 0 : fullOf(s.target, s.counting.length, extra.length)), updatedAt: at };
 }
 
 const firstActive = (d: Hist): Day | null => d.habits.reduce<Day | null>((a, h) => (a === null || h.activeFrom < a ? h.activeFrom : a), null);

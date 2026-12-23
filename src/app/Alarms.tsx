@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { soundRow } from '@/features/alarms/SoundRows';
 import { setAlarmOn } from '@/features/alarms/actions';
 import { quote, roast, ROAST_LANGS, topicOf } from '@/features/alarms/lines';
 import { inWords, nextRing } from '@/features/alarms/next';
@@ -79,6 +80,7 @@ export default function Alarms() {
         <T size={15} lh={21} color="sub">{sample ? `Third snooze: “${sample}”` : 'Snooze in peace. No comments from Betterish.'}</T>
       </Card>
       <Group rows={[
+        ...[...soundRow('alarm'), ...soundRow('notification')].map((r) => ({ ...r, lead: <Lead name="bell" /> })),
         { lead: <Lead name="moon" />, title: 'Quiet hours', sub: `${quietOn ? formatTimeRange(from, to) : 'Off'}. Choose what still rings`, to: 'Pings' },
         { lead: <Lead name="chart" />, title: 'Weekly recap', sub: 'Sundays, and monthly on the 1st', onPress: () => setRecap(true) },
       ]} />

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Betterish, the life app for habits, people and stuff</title>
-<meta name="claude:search" content="A one-page website for Betterish, a personal life app with six tabs: Today, Squad, Glow, Brain, Stash and More. Bone paper, tomato and ink, with sticker cards, real app screens in phone frames, a pinned sideways tour of the tabs, a hover list of special features and a live theme switcher. Landing page, product site, app marketing page.">
-<meta name="description" content="Betterish keeps your habits, birthdays, water, meds, notes and stuff in six tabs. Works offline, no account needed, your data stays on your phone.">
+<meta name="claude:search" content="A one-page website for Betterish, a personal life app with six tabs: Today, Squad, Glow, Brain, Stash and More. Bone paper, tomato and ink, with a playable orbit of friends, a globe, sticker cards, real app screens in phone frames, a pinned sideways tour of the tabs, a hover list of special features and a live theme switcher. Landing page, product site, app marketing page.">
+<meta name="description" content="Betterish keeps your habits, birthdays, water, meds, notes and stuff in six tabs. See your day as a road and your people as an orbit. Works offline, no account needed, your data stays on your phone.">
 <meta property="og:title" content="Betterish, the life app for habits, people and stuff">
 <meta property="og:description" content="Your day, your people, your body, your brain and your drawers, with every screen one tap away. Works offline. No account needed.">
 <meta property="og:type" content="website">
@@ -25,7 +25,7 @@ html{overflow-x:clip}
 body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 var(--text);overflow-x:clip;transition:background .5s,color .5s;-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:var(--disp);font-weight:800;line-height:1.02;letter-spacing:-.03em;margin:0}
 a{color:inherit}
-img{display:block;max-width:100%}
+img{display:block;max-width:100%;height:auto}
 .wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--g)}
 .btn{--b:var(--fixed);display:inline-flex;align-items:center;gap:10px;min-height:56px;padding:0 26px;border-radius:999px;background:var(--b);color:var(--cream);font:700 17px/1 var(--text);text-decoration:none;border:2px solid var(--fixed);box-shadow:4px 4px 0 var(--pop);transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s;will-change:transform}
 .btn:hover{box-shadow:6px 6px 0 var(--pop)}
@@ -36,7 +36,7 @@ img{display:block;max-width:100%}
 :focus-visible{outline:3px solid var(--pop);outline-offset:3px;border-radius:8px}
 .skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--fixed);color:var(--cream);padding:12px 16px;border-radius:10px}
 .skip:focus{top:12px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.hero__lead,.hero__cta,.hero__facts,.hero .phone,.sticker{opacity:1!important}}
 </style>
 </head>
 <body>
@@ -83,6 +83,7 @@ body.has-cursor,body.has-cursor a,body.has-cursor button{cursor:none}
     <div class="nav__in">
       <a class="logo" href="#top" aria-label="Betterish, back to the top"><img src="img/icon-192.png" alt="" width="34" height="34"><svg class="wm" viewBox="2 -88 384 92" aria-hidden="true"><path d="M32.7 1.3Q26.4 1.3 21.7 -1.8Q16.9 -4.9 14.3 -10.7Q11.6 -16.5 11.6 -24.5Q11.6 -33 14.2 -38.8Q16.8 -44.5 21.5 -47.4Q26.2 -50.3 32.6 -50.3Q39.1 -50.3 44.2 -47Q49.4 -43.7 52.3 -37.9Q55.2 -32 55.2 -24.5Q55.2 -17.1 52.4 -11.2Q49.5 -5.3 44.5 -2Q39.4 1.3 32.7 1.3ZM4.8 0V-68.1H21V-34.5H20.1V-13.4H21L16.8 0ZM29.5 -14.3Q33.4 -14.3 36 -17.1Q38.7 -20 38.7 -24.5Q38.7 -28.9 36 -31.9Q33.4 -34.8 29.5 -34.8Q25.6 -34.8 22.9 -31.9Q20.2 -28.9 20.2 -24.5Q20.2 -20 22.9 -17.1Q25.6 -14.3 29.5 -14.3ZM79.3 0.9Q71.9 0.9 66.4 -2.2Q60.8 -5.3 57.7 -11Q54.6 -16.7 54.6 -24.5Q54.6 -32 57.7 -37.8Q60.8 -43.6 66.4 -47Q71.9 -50.3 79.3 -50.3Q87 -50.3 92.5 -46.8Q98 -43.3 101 -37.6Q104 -31.8 104 -24.7Q104 -23.1 103.9 -21.8Q103.8 -20.5 103.6 -19.7H66.7V-30.7H91.1L89.7 -27.1Q89.7 -31.8 87.2 -34.8Q84.7 -37.8 79.5 -37.8Q74.7 -37.8 71.9 -35Q69.1 -32.2 69.1 -27.5V-22Q69.1 -16.9 72.1 -14.2Q75.1 -11.4 80.5 -11.4Q84.8 -11.4 87.4 -13.1Q89.9 -14.7 91.6 -17.3L102.4 -11.5Q99.3 -5.8 93.3 -2.5Q87.3 0.9 79.3 0.9ZM129.8 0.8Q121.1 0.8 116.2 -3.3Q111.2 -7.4 111.2 -16.9V-48.4L111 -49L114.4 -60.9H127.4V-21.3Q127.4 -17.7 129.1 -16.2Q130.7 -14.7 133.4 -14.7Q134.9 -14.7 136.2 -15Q137.6 -15.3 138.5 -15.6V-0.4Q136.6 0.2 134.5 0.5Q132.4 0.8 129.8 0.8ZM103.6 -34V-49H138.5V-34ZM166.8 0.8Q158.1 0.8 153.2 -3.3Q148.2 -7.4 148.2 -16.9V-48.4L148 -49L151.4 -60.9H164.4V-21.3Q164.4 -17.7 166.1 -16.2Q167.7 -14.7 170.4 -14.7Q171.9 -14.7 173.2 -15Q174.6 -15.3 175.5 -15.6V-0.4Q173.6 0.2 171.5 0.5Q169.4 0.8 166.8 0.8ZM140.6 -34V-49H175.5V-34ZM201.8 0.9Q194.4 0.9 188.9 -2.2Q183.3 -5.3 180.2 -11Q177.1 -16.7 177.1 -24.5Q177.1 -32 180.2 -37.8Q183.3 -43.6 188.9 -47Q194.4 -50.3 201.8 -50.3Q209.5 -50.3 215 -46.8Q220.5 -43.3 223.5 -37.6Q226.5 -31.8 226.5 -24.7Q226.5 -23.1 226.4 -21.8Q226.3 -20.5 226.1 -19.7H189.2V-30.7H213.6L212.2 -27.1Q212.2 -31.8 209.7 -34.8Q207.2 -37.8 202 -37.8Q197.2 -37.8 194.4 -35Q191.6 -32.2 191.6 -27.5V-22Q191.6 -16.9 194.6 -14.2Q197.6 -11.4 203 -11.4Q207.3 -11.4 209.9 -13.1Q212.4 -14.7 214.1 -17.3L224.9 -11.5Q221.8 -5.8 215.8 -2.5Q209.8 0.9 201.8 0.9ZM241.2 -49 245.4 -35.3V0H229.2V-49ZM241.6 -25.8 239 -26.9V-39.7L240 -40.8Q241.2 -42.6 243.6 -44.8Q245.9 -47 249 -48.7Q252 -50.3 255.3 -50.3Q256.9 -50.3 258.2 -50.1Q259.5 -49.8 260.2 -49.3V-34.5H256.9Q250.7 -34.5 246.9 -32.5Q243 -30.4 241.6 -25.8ZM286.4 -2.6 270.3 -0.6 264.3 -49.2 280.5 -51.2ZM310.9 -4Q304.8 -3.2 299.3 -4.8Q293.8 -6.4 288.6 -11.4L296 -21.3Q299.9 -18.3 303.4 -17.3Q306.9 -16.2 310.5 -16.6Q312.3 -16.8 313.4 -17.7Q314.5 -18.6 314.4 -19.7Q314.2 -20.7 313.4 -21.3Q312.6 -21.9 310.3 -22.3Q307.9 -22.8 303.5 -23.3Q295.5 -24.3 291.3 -27.6Q287.2 -30.9 286.5 -36.9Q285.9 -41.4 287.8 -45.4Q289.8 -49.4 293.9 -52.2Q298.1 -55 304.2 -55.7Q311.4 -56.6 316.8 -54.6Q322.2 -52.5 326.1 -49.2L317.7 -39.6Q315 -41.4 311.6 -42.3Q308.3 -43.1 304.5 -42.7Q302.5 -42.4 301.3 -41.6Q300.1 -40.8 300.2 -39.6Q300.4 -38.5 302.2 -37.9Q304 -37.3 309.7 -36.7Q319 -35.6 323.5 -32.3Q328 -28.9 328.8 -22.5Q329.4 -17.7 327.3 -13.8Q325.2 -9.9 321 -7.3Q316.7 -4.7 310.9 -4ZM333.5 -8.4 325.2 -76 341.3 -77.9 349.6 -10.3ZM363.7 -12.1 360.2 -40.1Q359.8 -43.8 358.4 -44.9Q357.1 -45.9 354.8 -45.6Q353.1 -45.4 351.3 -44.6Q349.5 -43.7 347.8 -42.2Q346.1 -40.7 344.6 -38.8L337.9 -48.7Q340 -51.8 343.1 -54.6Q346.1 -57.5 349.8 -59.5Q353.6 -61.5 357.9 -62Q362.8 -62.6 366.1 -61.3Q369.4 -60 371.4 -57.4Q373.4 -54.8 374.5 -51.3Q375.6 -47.8 376.1 -43.9L379.7 -14Z" fill="currentColor"/><path d="M15.26 35.26C15.26 29.86 17.42 26.62 20.12 23.92C20.12 27.16 21.74 29.32 23.9 29.32C22.82 21.22 27.68 9.34 40.64 3.94C37.4 8.8 37.94 13.66 41.18 18.52C44.96 23.92 48.74 28.78 48.74 35.26A16.74 16.74 0 0 1 15.26 35.26Z" fill="var(--pop)" transform="translate(265.4 0) rotate(-7) translate(13.5 -55) scale(0.56) translate(-32 -52)"/></svg></a>
       <ul>
+        <li><a href="#new" data-scramble>New</a></li>
         <li><a href="#tabs" data-scramble>The six tabs</a></li>
         <li><a href="#only" data-scramble>Only in Betterish</a></li>
         <li><a href="#privacy" data-scramble>Privacy</a></li>
@@ -154,12 +155,12 @@ body.has-cursor,body.has-cursor a,body.has-cursor button{cursor:none}
       </ul>
     </div>
     <div class="stage" data-parallax>
-      <div class="phone phone--b" data-depth="18"><img src="img/People.webp" alt="The Squad tab: a birthday card for Rohan and who to ping today" width="390" height="844"></div>
-      <div class="phone phone--a" data-depth="32"><img src="img/Routine.webp" alt="The grind: 3 of 5 done, and the day drawn as a road under a morning sky" width="390" height="844" fetchpriority="high"></div>
-      <div class="phone phone--c" data-depth="12"><img src="img/Health.webp" alt="The Glow tab: water, snacks and medicine for today" width="390" height="844"></div>
-      <span class="sticker s1" data-drag>24 day streak</span>
+      <div class="phone phone--b" data-depth="18"><img src="img/Squad-orbit.webp" alt="The Squad tab: friends on three rings around you, and who to ping today" width="390" height="844"></div>
+      <div class="phone phone--a" data-depth="32"><img src="img/Today-sky.webp" alt="The Today tab: a morning sky, the sun on its arc over your habits, and Flick the flame" width="390" height="844" fetchpriority="high"></div>
+      <div class="phone phone--c" data-depth="12"><img src="img/Globe.webp" alt="The map: a globe with 14 friends on it and lines of light between their cities" width="390" height="844"></div>
+      <span class="sticker s1" data-drag>23 day streak</span>
       <span class="sticker s2" data-drag>1.25 of 2.5 L</span>
-      <span class="sticker s3" data-drag>Asha, 21 days</span>
+      <span class="sticker s3" data-drag>Nani, 30 days</span>
       <span class="sticker s4" data-drag>Vault locked</span>
       <p class="hint" aria-hidden="true">The stickers come off. Try it.</p>
     </div>
@@ -174,6 +175,87 @@ body.has-cursor,body.has-cursor a,body.has-cursor button{cursor:none}
 .marquee svg{width:.7em;height:.7em;flex:none}
 </style>
 <div class="marquee" aria-hidden="true"><div class="marquee__row" id="mq"></div></div>
+
+<!-- NEW: an orbit you can play with, the globe, the road -->
+<style>
+.new{padding:120px 0 0}
+.new__head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 40px;margin-bottom:40px}
+.new__head h2{font-size:clamp(40px,5.6vw,80px);max-width:13ch}
+.new__head p{max-width:36ch;color:var(--sub);margin:0}
+.new__grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:24px}
+.nc{position:relative;overflow:hidden;border-radius:36px;border:2px solid var(--fixed);color:var(--fixed);padding:clamp(24px,3.2vw,44px);box-shadow:8px 8px 0 var(--fixed)}
+.nc h3{font-size:clamp(34px,3.8vw,56px);letter-spacing:-.04em}
+.nc p{margin:12px 0 0;font-size:17px;font-weight:500;max-width:40ch}
+.nc--orbit{grid-column:span 7;background:var(--cream)}
+.nc--globe{grid-column:span 5;background:#04050c;color:var(--cream);display:flex;flex-direction:column}
+.nc--globe img{width:min(100%,460px);margin:auto auto -8%;-webkit-mask:radial-gradient(closest-side,#000 88%,transparent);mask:radial-gradient(closest-side,#000 88%,transparent)}
+.nc--road{grid-column:span 12;background:var(--sky);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;padding-bottom:0}
+.nc--road ul{list-style:none;margin:24px 0 clamp(24px,3.2vw,44px);padding:0;display:grid;gap:12px;font-weight:500}
+.nc--road li{display:flex;gap:12px}
+.nc--road li::before{content:"";flex:none;width:12px;height:12px;margin-top:7px;border-radius:4px;background:var(--fixed);rotate:45deg}
+.nc__phones{display:flex;gap:18px;justify-content:center;align-items:flex-start;height:440px;padding-top:18px;margin-top:-18px;overflow:hidden}
+.nc__phones span{width:min(46%,236px);border-radius:32px;padding:8px;background:var(--fixed);overflow:hidden;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.nc__phones span + span{margin-top:46px}
+.nc--road:hover .nc__phones span:first-child{transform:translateY(-8px)}
+.nc--road:hover .nc__phones span:last-child{transform:translateY(-16px)}
+.nc__phones img{width:100%;border-radius:25px}
+.nc--s{grid-column:span 4;box-shadow:5px 5px 0 var(--fixed);padding:28px}
+.nc--s h3{font-size:27px;letter-spacing:-.02em}
+.nc--s p{font-size:16px}
+/* the orbit */
+.orb{position:relative;height:clamp(300px,30vw,380px);margin:22px 0 10px}
+.orb svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.orb__you,.orb__f i{display:grid;place-items:center;border-radius:50%;font:800 17px/1 var(--disp);font-style:normal}
+.orb__you{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;background:var(--fixed);color:var(--cream)}
+.orb__f{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;padding:0;border:0;background:none;color:var(--fixed);cursor:pointer;display:grid;place-items:center;transition:left .9s cubic-bezier(.45,0,.15,1),top .9s cubic-bezier(.45,0,.15,1)}
+.orb__f i{width:46px;height:46px;border:3px solid var(--cream);outline:2.5px solid var(--z);transition:transform .25s,outline-color .4s}
+.orb__f.on i{transform:scale(1.18);outline-color:var(--fixed)}
+.orb__f span{position:absolute;top:58px;left:50%;translate:-50% 0;font:700 12px/16px var(--text);padding:0 6px;border-radius:8px;background:rgba(251,248,241,.85);white-space:nowrap}
+.orb__f::after{content:"";position:absolute;inset:6px;border-radius:50%;border:3px solid #3fbf7f;opacity:0}
+.orb__f.land::after{animation:land .9s .75s ease-out}
+@keyframes land{from{opacity:.9;transform:scale(.6)}to{opacity:0;transform:scale(2.4)}}
+.orb__bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+.orb__bar p{margin:0;font:700 19px/1.3 var(--disp);min-height:1.3em}
+.orb__bar .btn{min-height:50px;cursor:pointer}
+@media (max-width:980px){.nc--orbit,.nc--globe,.nc--s{grid-column:span 12}.nc--road{grid-template-columns:minmax(0,1fr)}.nc--road ul{margin-bottom:0}.nc__phones{height:420px;margin-top:0}}
+@media (max-width:520px){.nc__phones{height:270px}.nc__phones span{border-radius:24px;padding:6px}.nc__phones img{border-radius:18px}.nc__phones span + span{margin-top:26px}.nc{border-radius:28px;box-shadow:5px 5px 0 var(--fixed)}.orb{margin-inline:-14px;height:310px}.orb__f i{width:40px;height:40px;font-size:15px}.orb__f span{top:54px}.orb__bar .btn{width:100%;justify-content:center}}
+</style>
+<section class="new" id="new" aria-labelledby="new-h">
+  <div class="wrap">
+    <div class="new__head">
+      <h2 id="new-h">New in Betterish.</h2>
+      <p>Your people in orbit, your squad on a globe, and your day on a full-width road.</p>
+    </div>
+    <div class="new__grid">
+      <article class="nc nc--orbit">
+        <h3>Your people, in orbit.</h3>
+        <p>Just spoke? They sit close. Been too long? They drift out. Log a chat and they come back in.</p>
+        <div class="orb" id="orb"></div>
+        <div class="orb__bar"><p id="orb-line" aria-live="polite"></p><button class="btn" type="button" id="orb-btn">We spoke</button></div>
+      </article>
+      <article class="nc nc--globe">
+        <h3>Everyone on one globe.</h3>
+        <p>Friends sit in the city you saved for them, with lines of light from you to them. No city yet? They get a dashed ring and an honest guess.</p>
+        <img src="img/globe-lines.webp" alt="A night globe with lines of light from Mumbai to seven cities" width="1100" height="1100" loading="lazy">
+      </article>
+      <article class="nc nc--road">
+        <div>
+          <h3>Your day is a road.</h3>
+          <p>Every habit is a stop. The sky follows the clock, and you drive past what is done.</p>
+          <ul>
+            <li>Travel by car, or let Flick the flame walk it</li>
+            <li>Ticks earn Spark. Spend it on a rocket, a rickshaw or a city skyline</li>
+            <li>Miss a day? A streak freeze or a rest day pass has your back</li>
+          </ul>
+        </div>
+        <div class="nc__phones"><span><img src="img/Road.webp" alt="The grind in the morning: a yellow road winding past Wake up, Morning run and Breakfast" width="390" height="844" loading="lazy"></span><span><img src="img/Road-city.webp" alt="The same road in the evening with a city skyline and star marks from the Spark shop" width="390" height="844" loading="lazy"></span></div>
+      </article>
+      <article class="nc nc--s" style="background:var(--butter)"><h3>Ask Flick</h3><p>Flick is the flame, and the AI inside. Bring your own key and ask it to add, find or change things.</p></article>
+      <article class="nc nc--s" style="background:var(--mint)"><h3>Scroll lock</h3><p>Set a daily limit for Reels and Shorts on Android. Flick burns down as you scroll, then shuts the door.</p></article>
+      <article class="nc nc--s" style="background:var(--rose)"><h3>A calm unlock</h3><p>App lock opens on a Buddha under the tree. Choose the scene, and how fast it plays.</p></article>
+    </div>
+  </div>
+</section>
 
 <!-- TABS: pinned, moves sideways while you scroll -->
 <style>
@@ -256,7 +338,7 @@ body.has-cursor,body.has-cursor a,body.has-cursor button{cursor:none}
 </style>
 <section class="only" id="only" aria-labelledby="only-h">
   <div class="wrap">
-    <h2 id="only-h">Only in lokin.</h2>
+    <h2 id="only-h">Only in Betterish.</h2>
     <p class="only__lead">The features nobody else bothered to build. Hover a row to see it on the phone.</p>
     <div class="rows" id="rows"></div>
   </div>
@@ -319,8 +401,8 @@ body.has-cursor,body.has-cursor a,body.has-cursor button{cursor:none}
 <section class="themes" id="themes" aria-labelledby="themes-h">
   <div class="wrap themes__in">
     <div>
-      <h2 id="themes-h">Five themes. This page wears them too.</h2>
-      <p>Every theme has a light and a dark side. Tap one and watch this page change with it.</p>
+      <h2 id="themes-h">Eight themes. This page wears them too.</h2>
+      <p>All eight are free, each with a light and a dark side. Five more wait in the Spark shop. Tap one and watch this page change.</p>
       <div class="swatches" id="sw" role="group" aria-label="Pick a theme"></div>
       <p class="themes__blurb" id="blurb" aria-live="polite">Bone paper, tomato, corner shop energy</p>
     </div>
@@ -401,10 +483,56 @@ const splitNode = (n) => {
 };
 if (!reduce) { h1.setAttribute('aria-label', h1.textContent); [...h1.childNodes].forEach(splitNode); $$('.w', h1).forEach((w) => w.setAttribute('aria-hidden', 'true')); }
 
+/* the orbit: tap a face, log a chat, and they come back in */
+{
+  const RING = { near: [.28, .235, '#3fbf7f'], soon: [.37, .345, '#e0a800'], late: [.44, .42, '#ff5c39'] };
+  const PEOPLE = [['Nani', 'late', -62, 30, '#ffd447'], ['Rohan', 'late', 205, 41, '#ff8a6d'], ['Zoya', 'late', 12, 24, '#92c7ff'], ['Mumma', 'late', 122, 9, '#f6a9bd'], ['Kabir', 'soon', -112, 12, '#f0c892'], ['Priya', 'near', 168, 1, '#8fe0b0'], ['Asha', 'near', 80, 2, '#f6a9bd']].map(([name, z, a, days, bg]) => ({ name, z, a, days, bg }));
+  const orb = $('#orb'), line = $('#orb-line'), btn = $('#orb-btn');
+  const start = PEOPLE.map((p) => ({ ...p }));
+  let on = 0;
+  orb.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${['late', 'soon', 'near'].map((z) => `<ellipse cx="50" cy="50" rx="${RING[z][0] * 100}" ry="${RING[z][1] * 100}" fill="${RING[z][2]}" fill-opacity=".13" stroke="${RING[z][2]}" stroke-width="2" stroke-dasharray="2 8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`).join('')}</svg><div class="orb__you" aria-hidden="true">You</div>${PEOPLE.map((p, i) => `<button class="orb__f" type="button" data-i="${i}"><i style="background:${p.bg}" aria-hidden="true">${p.name[0]}</i><span>${p.name}</span></button>`).join('')}`;
+  const faces = $$('.orb__f', orb);
+  const draw = () => {
+    faces.forEach((f, i) => {
+      const p = PEOPLE[i], [rx, ry, tint] = RING[p.z], a = p.a * Math.PI / 180;
+      f.style.left = `${50 + Math.cos(a) * rx * 100}%`; f.style.top = `${50 + Math.sin(a) * ry * 100}%`;
+      f.style.setProperty('--z', tint); f.classList.toggle('on', i === on); f.setAttribute('aria-pressed', String(i === on));
+    });
+    const p = PEOPLE[on], left = PEOPLE.some((x) => x.z !== 'near');
+    line.textContent = !left ? 'Everyone is close. Look at you.' : p.days ? `${p.name}, ${p.days} ${p.days === 1 ? 'day' : 'days'} ago` : `${p.name}, today`;
+    btn.textContent = left ? 'We spoke' : 'Start again';
+  };
+  orb.addEventListener('click', (e) => { const f = e.target.closest('.orb__f'); if (f) { on = +f.dataset.i; draw(); } });
+  /* everyone close shares the inner ring evenly, turned to where they sit clear of the others */
+  const settle = () => {
+    const w = orb.clientWidth, h = orb.clientHeight, at = (z, a) => [Math.cos(a * Math.PI / 180) * RING[z][0] * w, Math.sin(a * Math.PI / 180) * RING[z][1] * h];
+    const near = PEOPLE.filter((p) => p.z === 'near').sort((a, b) => a.a - b.a), rest = PEOPLE.filter((p) => p.z !== 'near').map((p) => at(p.z, p.a));
+    const gap = 360 / near.length; let best = 0, far = -1;
+    for (let t = 0; t < gap; t += 3) {
+      const spots = near.map((_, i) => at('near', t + i * gap));
+      let d = 999; for (const a of spots) for (const b of [...rest, ...spots]) if (a !== b) d = Math.min(d, Math.hypot(a[0] - b[0], (a[1] - b[1]) * .8));
+      if (d > far) { far = d; best = t; }
+    }
+    /* turn as little as possible: line the ring up with whoever is already there */
+    const shift = near.map((_, k) => near.reduce((n, p, i) => n + Math.abs(((best + (i + k) * gap - p.a + 540) % 360) - 180), 0)), k = shift.indexOf(Math.min(...shift));
+    near.forEach((p, i) => { p.a = (best + (i + k) * gap) % 360; });
+  };
+  btn.addEventListener('click', () => {
+    if (PEOPLE.every((p) => p.z === 'near')) { PEOPLE.forEach((p, i) => Object.assign(p, start[i])); on = 0; draw(); return; }
+    const p = PEOPLE[on];
+    if (p.z !== 'near') { p.z = 'near'; settle(); const f = faces[on]; f.classList.remove('land'); void f.offsetWidth; f.classList.add('land'); }
+    p.days = 0;
+    const next = ['late', 'soon'].map((z) => PEOPLE.findIndex((x) => x.z === z)).find((i) => i >= 0);
+    if (next !== undefined) on = next;
+    draw();
+  });
+  draw();
+}
+
 /* tabs data */
 const TABS = [
-  { k: 'today', name: 'Today', bg: 'var(--butter)', img: 'Routine', line: 'Habits, streaks and what is due right now.', pts: ['The grind: your day drawn as a road, from wake up to lights out', 'A heads-up 10 minutes before each habit starts', 'Tasks, reminders, alarms, a calendar and a daily check-in'] },
-  { k: 'squad', name: 'Squad', bg: 'var(--rose)', img: 'People', line: 'The people you would actually text back.', pts: ['Birthdays with a warm wish ready, emoji and all', 'Who to call, and how long it has been', 'Add from contacts: swipe right to add, left to skip'] },
+  { k: 'today', name: 'Today', bg: 'var(--butter)', img: 'Today-sky', line: 'Habits, streaks and what is due right now.', pts: ['A sky that follows your day, with what is next one tap away', 'A heads-up 10 minutes before each habit starts', 'Tasks, reminders, alarms, a calendar and a daily check-in'] },
+  { k: 'squad', name: 'Squad', bg: 'var(--rose)', img: 'Squad-orbit', line: 'The people you would actually text back.', pts: ['Birthdays with a warm wish ready, emoji and all', 'An orbit that shows who is close and who is overdue', 'Add from contacts: swipe right to add, left to skip'] },
   { k: 'glow', name: 'Glow', bg: 'var(--mint)', img: 'Health', line: 'Water, meds, sleep and the gym.', pts: ['Water reminders that sound like a pour', 'Tap a pill when you take it, and it is logged', 'Finish a gym day and Betterish asks to tick your Gym habit'] },
   { k: 'brain', name: 'Brain', bg: 'var(--sky)', img: 'Cards', line: 'Flash cards, a journal, goals and the weekly recap.', pts: ['Zen mode turns on Do Not Disturb for the session, then turns it off', 'A journal page a day, with a 9 pm nudge if you forget', 'A recap every Sunday with one thing to fix first'] },
   { k: 'stash', name: 'Stash', bg: 'var(--sand)', img: 'Things', line: 'Your stuff, sorted, from rice to passports.', pts: ['A refill radar that knows the dal runs out Thursday', 'Your wardrobe, the wash and what to pack', 'Gadget warranties and an encrypted document vault'] },
@@ -418,7 +546,9 @@ $('#prog').innerHTML = TABS.map(() => '<span><b></b></span>').join('');
 
 /* only-in-betterish rows */
 const ONLY = [
-  ['The grind', 'Your day as a road under a sky that follows the clock. A runner or a car shows where you are right now.', 'Routine'],
+  ['The grind', 'Your day as a road under a sky that follows the clock. A car, a runner or Flick shows where you are right now.', 'Road'],
+  ['The globe', 'Your whole squad on one Earth. Pinch in and the bunch comes apart, city by city.', 'Globe'],
+  ['Spark shop', 'Habits earn Spark. Spend it on streak freezes, themes, skies and things to drive.', 'Spark-shop'],
   ['Past days', 'Every earlier day as a small road of dots. Open one to see what you did and what you skipped.', 'GrindPast'],
   ['Home screen widgets', 'Log water, a coffee or a mood from your home screen. Start Zen or a note in one tap.', 'Widget'],
   ['Quiet Zen', 'Zen mode asks to silence your phone before a session and to wake it after.', 'Meditate'],
@@ -430,7 +560,7 @@ const ONLY = [
 $('#rows').innerHTML = ONLY.map(([t, p, img]) => `<a class="row" href="#only" data-peek="${img}" data-cursor="Look"><span class="row__thumb"><img src="img/${img}.webp" alt="" loading="lazy" width="390" height="844"></span><h3>${t}</h3><p>${p}</p>${svg('arrow')}</a>`).join('');
 
 /* marquee words */
-const WORDS = ['Habits', 'Birthdays', 'Water', 'Meds', 'Gym', 'Zen', 'Journal', 'Widgets', 'Flash cards', 'Wardrobe', 'Vault', 'Check-in', 'Streaks', 'Recap'];
+const WORDS = ['Habits', 'Birthdays', 'Orbit', 'Globe', 'Spark', 'Water', 'Meds', 'Gym', 'Zen', 'Journal', 'Widgets', 'Flash cards', 'Wardrobe', 'Vault', 'Check-in', 'Streaks', 'Recap'];
 const chunk = WORDS.map((w) => `<span>${w}${svg('star', true)}</span>`).join('');
 $('#mq').innerHTML = chunk + chunk;
 
@@ -440,7 +570,10 @@ const THEMES = [
   { n: 'Matcha', b: 'Oat milk paper, deep green ink', paper: '#e9ecdd', card: '#f7f8ee', ink: '#14200f', pop: '#9bd45a', rose: '#f2b7a6', sky: '#a5d6c8', butter: '#e9de6b', mint: '#b9e3a1', sand: '#d9c9a0', tint: .55 },
   { n: 'Blueprint', b: 'Graph paper, ballpoint blue', paper: '#e6ebf2', card: '#f6f8fb', ink: '#0f1626', pop: '#6f9bff', rose: '#f3aeb6', sky: '#9fd8f2', butter: '#ffd866', mint: '#93e0c2', sand: '#d6cdb8', tint: .55 },
   { n: 'Bubblegum', b: 'Loud pink, zero apologies', paper: '#f6e4e9', card: '#fdf5f7', ink: '#22101a', pop: '#ff7bab', rose: '#ffb3c7', sky: '#a9c8ff', butter: '#ffe066', mint: '#9be7c4', sand: '#f3c9a8', tint: .55 },
-  { n: 'Newsprint', b: 'Black, white and one highlighter', paper: '#e9e9e6', card: '#f8f8f6', ink: '#111111', pop: '#ffe100', rose: '#e8e8e4', sky: '#cfd8dc', butter: '#fff27a', mint: '#d7e4d2', sand: '#dcd8cf', tint: .55 }
+  { n: 'Newsprint', b: 'Black, white and one highlighter', paper: '#e9e9e6', card: '#f8f8f6', ink: '#111111', pop: '#ffe100', rose: '#e8e8e4', sky: '#cfd8dc', butter: '#fff27a', mint: '#d7e4d2', sand: '#dcd8cf', tint: .55 },
+  { n: 'Slate', b: 'Clean and quiet. Cool grey, blue accent', paper: '#f3f4f7', card: '#ffffff', ink: '#111827', pop: '#6f9df0', rose: '#e6e9f0', sky: '#e0e5ee', butter: '#e9ecf2', mint: '#dce1ec', sand: '#e3e7ee', tint: .55 },
+  { n: 'Graphite', b: 'Neutral greys, one amber accent', paper: '#f2f2f1', card: '#ffffff', ink: '#18181b', pop: '#e0a030', rose: '#e6e6e4', sky: '#e0e0de', butter: '#e9e9e7', mint: '#dcdcda', sand: '#e3e3e1', tint: .55 },
+  { n: 'Linen', b: 'Warm white, deep green. Boardroom calm', paper: '#f4f1ea', card: '#fdfcf9', ink: '#1c1b18', pop: '#5fae90', rose: '#eae5d9', sky: '#e4dfd2', butter: '#ece8dc', mint: '#dfdacd', sand: '#e6e1d5', tint: .55 }
 ];
 const sw = $('#sw');
 sw.innerHTML = THEMES.map((t, i) => `<button class="sw" type="button" aria-pressed="${i === 0}" data-i="${i}"><i>${[t.paper, t.pop, t.butter, t.ink].map((c) => `<span style="background:${c}"></span>`).join('')}</i>${t.n}</button>`).join('');

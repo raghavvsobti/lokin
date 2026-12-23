@@ -23,6 +23,7 @@ const config: Config = {
 let db: Db;
 let uploads: { publicId: string; mime: string; bytes: number }[];
 let destroyed: string[];
+let lost = new Set<string>();
 let store: MediaStore;
 let app: ReturnType<typeof createApp>;
 
@@ -32,6 +33,7 @@ const signedUrl = (publicId: string) => `https://test.r2.cloudflarestorage.com/l
 beforeEach(async () => {
   db = createMemoryDb();
   uploads = [];
+  lost = new Set();
   destroyed = [];
   store = {
     upload: vi.fn(async (bytes: Buffer, publicId: string, mime: string) => {
@@ -39,6 +41,7 @@ beforeEach(async () => {
       return { url: signedUrl(publicId) };
     }),
     urlFor: vi.fn(async (publicId: string) => signedUrl(publicId)),
+    read: vi.fn(async (publicId: string) => (uploads.some((u) => u.publicId === publicId) && !lost.has(publicId) ? new Uint8Array([1, 2, 3]) : null)),
     destroy: vi.fn(async (publicId: string) => {
       destroyed.push(publicId);
     }),
@@ -113,6 +116,22 @@ describe('media', () => {
 
   it('MEDIA-S06 requires a session', async () => {
     expect((await request(app).get(key('media/squad/p1.jpg'))).status).toBe(401);
+  });
+
+  it('MEDIA-S09 the bytes come through the server, for the owner only, and a photo lost from storage is forgotten', async () => {
+    const token = await signedUp();
+    const path = 'media/squad/p9.jpg';
+    await request(app).put(key(path)).set(bearer(token)).set('Content-Type', 'image/jpeg').send(Buffer.from('a jpeg'));
+    const got = await request(app).get(`${key(path)}/bytes`).set(bearer(token)).buffer(true).parse((res, cb) => { const chunks: Buffer[] = []; res.on('data', (c: Buffer) => chunks.push(c)); res.on('end', () => cb(null, Buffer.concat(chunks))); });
+    expect(got.status).toBe(200);
+    expect(got.headers['content-type']).toContain('image/jpeg');
+    expect([...(got.body as Buffer)]).toEqual([1, 2, 3]);
+    const other = await signedUp('bo@example.com');
+    expect((await request(app).get(`${key(path)}/bytes`).set(bearer(other))).status).toBe(404);
+    expect((await request(app).get(`${key(path)}/bytes`)).status).toBe(401);
+    lost.add(uploads[0]!.publicId);
+    expect((await request(app).get(`${key(path)}/bytes`).set(bearer(token))).status).toBe(404);
+    expect((await request(app).get(key(path)).set(bearer(token))).status).toBe(404);
   });
 
   it('MEDIA-S08 a GET asks the store for a fresh URL instead of reusing the one from upload', async () => {

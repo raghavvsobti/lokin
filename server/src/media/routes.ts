@@ -28,6 +28,22 @@ export function mediaRouter(db: Db, store: MediaStore | null): Router {
     res.json({ url, mime: rec.mime, bytes: rec.bytes, updatedAt: rec.updatedAt });
   });
 
+  // The bytes themselves, through this server. A browser cannot read a signed bucket URL unless the
+  // bucket allows its origin, and nothing in the set-up asks for that. This way needs no bucket rules.
+  r.get('/media/:key/bytes', async (req, res) => {
+    if (!store) return fail(res, 503, 'not_configured', 'Photo sync is not set up on this server.');
+    const path = decodeURIComponent(req.params.key);
+    const { userId } = res.locals.auth as { userId: string };
+    const rec = await db.media.get(userId, path);
+    if (!rec) return fail(res, 404, 'not_found', 'Nobody has uploaded that photo yet.');
+    const bytes = await store.read(rec.publicId);
+    // The record is older than the bucket (photo storage moved): forget it, so the phone that has the photo sends it again.
+    if (!bytes) { await db.media.remove(userId, path); return fail(res, 404, 'not_found', 'That photo is not in storage. The phone that has it will send it again.'); }
+    res.setHeader('Content-Type', rec.mime);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.end(Buffer.from(bytes));
+  });
+
   r.put('/media/:key', raw, async (req, res) => {
     if (!store) return fail(res, 503, 'not_configured', 'Photo sync is not set up on this server.');
     const path = decodeURIComponent(req.params.key);

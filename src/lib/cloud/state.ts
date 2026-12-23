@@ -19,6 +19,8 @@ export type CloudState = {
 };
 
 const KEY = 'lokin.cloud.state';
+/** Bumped when photo storage moves. A phone on an older number sends every photo it holds once more. */
+export const MEDIA_EPOCH = 2;
 const blank = (): CloudState => ({ user: null, meta: {}, media: {}, lastSyncAt: null, status: 'idle', error: null });
 
 /**
@@ -32,8 +34,9 @@ export function loadCloud(): Promise<void> {
   loaded ??= storage.get(KEY).then((raw) => {
     if (!raw) return;
     try {
-      const s = JSON.parse(raw) as Partial<CloudState>;
-      useCloud.setState({ user: s.user ?? null, meta: s.meta ?? {}, media: s.media ?? {}, lastSyncAt: s.lastSyncAt ?? null });
+      const s = JSON.parse(raw) as Partial<CloudState> & { mediaEpoch?: number };
+      // Photos ticked off under the old storage are not in the new one: untick them all, once.
+      useCloud.setState({ user: s.user ?? null, meta: s.meta ?? {}, media: s.mediaEpoch === MEDIA_EPOCH ? s.media ?? {} : {}, lastSyncAt: s.lastSyncAt ?? null });
     } catch { /* a broken file means a fresh sync */ }
   }, () => undefined);
   return loaded;
@@ -42,7 +45,7 @@ export function loadCloud(): Promise<void> {
 export function saveCloud(p: Partial<CloudState>): void {
   useCloud.setState(p);
   const { user, meta, media, lastSyncAt } = useCloud.getState();
-  void storage.set(KEY, JSON.stringify({ user, meta, media, lastSyncAt }));
+  void storage.set(KEY, JSON.stringify({ user, meta, media, lastSyncAt, mediaEpoch: MEDIA_EPOCH }));
 }
 
 export function resetCloud(): void {

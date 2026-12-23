@@ -65,6 +65,25 @@ describe('MEDIA-SYNC photo sync', () => {
     await syncMedia([entryOf([ref])]);
     expect(writeBytes).toHaveBeenCalledWith(ref.path, new Uint8Array([9, 9]), expect.any(String));
     expect(useCloud.getState().media[ref.path]).toBe(true);
+    // The bytes came through the lokin server. A browser may not read the bucket's own link.
+    expect(server.fetchFn.mock.calls.some((c) => String(c[0]).startsWith('https://cdn.test/'))).toBe(false);
+  });
+
+  it('MEDIA-SYNC-06 photos ticked off under the old storage are sent again, once', async () => {
+    const { MEDIA_EPOCH } = jest.requireActual('../state') as typeof import('../state');
+    const load = async (saved: object) => {
+      let got = {};
+      await jest.isolateModulesAsync(async () => {
+        const { storage } = require('@/lib/storage') as typeof import('@/lib/storage');
+        await storage.set('lokin.cloud.state', JSON.stringify(saved));
+        const st = require('../state') as typeof import('../state');
+        await st.loadCloud();
+        got = st.useCloud.getState().media;
+      });
+      return got;
+    };
+    expect(await load({ user: null, meta: {}, media: { 'media/squad/p1.jpg': true } })).toEqual({});
+    expect(await load({ user: null, meta: {}, media: { 'media/squad/p1.jpg': true }, mediaEpoch: MEDIA_EPOCH })).toEqual({ 'media/squad/p1.jpg': true });
   });
 
   it('MEDIA-SYNC-03 a photo nobody has yet stays pending, not marked done', async () => {

@@ -41,6 +41,25 @@ export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: st
 }
 
 /** A PUT of raw bytes (a photo), not JSON. Used for media sync, which has its own larger timeout. */
+/** A photo's bytes through the server. Null when the server has none (or is too old to serve them this way). */
+export async function apiGetBytes(path: string): Promise<{ bytes: Uint8Array; mime: string } | null> {
+  if (!cloudConfigured()) throw new ApiError(0, 'not_configured', 'Sync is not set up in this build.');
+  const t = await readToken();
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), UPLOAD_TIMEOUT_MS);
+  try {
+    const res = await fetch(`${apiUrl()}${path}`, { headers: t ? { Authorization: `Bearer ${t}` } : {}, signal: ctl.signal });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new ApiError(res.status, 'error', 'The photo could not be fetched.');
+    return { bytes: new Uint8Array(await res.arrayBuffer()), mime: res.headers.get('content-type') ?? '' };
+  } catch (e) {
+    if (e instanceof ApiError) throw e;
+    throw new ApiError(0, 'offline', 'Could not reach the lokin server. Check your connection.');
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function apiPutBytes<T>(path: string, bytes: Uint8Array, mime: string): Promise<T> {
   if (!cloudConfigured()) throw new ApiError(0, 'not_configured', 'Sync is not set up in this build.');
   const t = await readToken();

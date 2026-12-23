@@ -12,7 +12,7 @@ export function fakeServer() {
   let n = 0;
   const json = (status: number, body?: unknown) => ({ ok: status < 400, status, json: async () => body ?? {} }) as unknown as Response;
   const binary = (bytes: Uint8Array) =>
-    ({ ok: true, status: 200, arrayBuffer: async () => bytes.slice().buffer, json: async () => ({}) }) as unknown as Response;
+    ({ ok: true, status: 200, headers: { get: () => 'image/jpeg' }, arrayBuffer: async () => bytes.slice().buffer, json: async () => ({}) }) as unknown as Response;
   const session = (u: User) => { const t = `tok${++n}`; sessions.set(t, u.id); return { token: t, user: { id: u.id, email: u.email, name: u.name, google: u.google, createdAt: u.createdAt } }; };
   const CDN = 'https://cdn.test/';
   const cdnUrl = (uid: string, path: string) => `${CDN}${uid}/${encodeURIComponent(path)}`;
@@ -51,6 +51,11 @@ export function fakeServer() {
       const next = { rev: (cur?.rev ?? 0) + 1, data: JSON.parse(JSON.stringify(body.data)), updatedAt: Date.now() };
       docs.set(key, next);
       return json(200, { rev: next.rev, updatedAt: next.updatedAt });
+    }
+    const direct = path.match(/^\/media\/([^/]+)\/bytes$/);
+    if (direct) {
+      const rec = media.get(`${uid}:${decodeURIComponent(direct[1]!)}`);
+      return rec ? binary(rec.bytes) : json(404, { error: 'not_found', message: 'none' });
     }
     const mm = path.match(/^\/media\/(.+)$/);
     if (mm) {

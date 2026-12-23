@@ -7,7 +7,7 @@
  */
 import type { StoreEntry } from '../registry';
 import { mediaExists, readMediaBytes, writeMediaBytes, type MediaRef } from '../media';
-import { api, apiPutBytes } from './api';
+import { api, apiGetBytes, apiPutBytes } from './api';
 import { canSync, saveCloud, useCloud } from './state';
 
 type MediaFound = { url: string; mime: string };
@@ -31,6 +31,14 @@ async function syncOnePhoto(ref: MediaRef): Promise<void> {
   }
   // No file here: a record for it arrived from another device. See whether that device has
   // already uploaded it; if not yet, leave it pending and check again next sync.
+  // The bytes come through the lokin server: a browser is not allowed to read the bucket's own link.
+  const direct = await apiGetBytes(`${keyOf(ref.path)}/bytes`).catch(() => null);
+  if (direct) {
+    await writeMediaBytes(ref.path, direct.bytes, direct.mime || ref.mime);
+    markDone(ref.path);
+    return;
+  }
+  // An older server only hands out the bucket's link.
   const found = await api<MediaFound>('GET', keyOf(ref.path));
   const res = await fetch(found.url);
   if (!res.ok) throw new Error('download failed');

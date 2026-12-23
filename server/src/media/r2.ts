@@ -27,6 +27,16 @@ export function createR2Store(accountId: string, accessKeyId: string, secretAcce
       return { url: await urlFor(publicId) };
     },
     urlFor,
+    async read(publicId) {
+      try {
+        const out = await client.send(new GetObjectCommand({ Bucket: bucket, Key: publicId }));
+        return out.Body ? await out.Body.transformToByteArray() : null;
+      } catch (e) {
+        const name = (e as { name?: string }).name;
+        if (name === 'NoSuchKey' || name === 'NotFound') return null;
+        throw e;
+      }
+    },
     async destroy(publicId) {
       await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: publicId }));
     },

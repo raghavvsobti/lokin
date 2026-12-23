@@ -9,6 +9,9 @@ import { now, parseClock, setZoneSource, type Min, type Ms, type Weekday } from 
 /** The scenes on the App lock cover. `auto` follows the time of day. */
 export const LOCK_LOOKS = ['bodhi', 'auto', 'night', 'sunrise', 'gold', 'classic'] as const;
 export type LockLook = (typeof LOCK_LOOKS)[number];
+/** How fast the unlock animation plays. */
+export const LOCK_SPEEDS = ['fast', 'normal', 'slow'] as const;
+export type LockSpeed = (typeof LOCK_SPEEDS)[number];
 /** How Betterish looks: follow the phone or force a theme. */
 export type Appearance = 'system' | 'light' | 'dark';
 /** The colour themes. The palettes live in `@/theme/themes`, in the same order. */
@@ -40,6 +43,7 @@ export type SettingsData = {
   lockAfterSec: 0 | 60 | 300;
   /** The scene on the App lock cover. `auto` follows the time of day. */
   lockLook: LockLook;
+  lockSpeed: LockSpeed;
   hidePreviews: boolean;
   appearance: Appearance;
   /** Web layout on wide windows: the Bento icon rail, or the Classic text side menu. Phones ignore it. */
@@ -95,6 +99,7 @@ export const empty = (): SettingsData => ({
   appLock: false,
   lockAfterSec: 0,
   lockLook: 'bodhi',
+  lockSpeed: 'normal',
   hidePreviews: false,
   appearance: 'system',
   webLayout: 'bento',
@@ -155,7 +160,7 @@ function fromV1(old: Raw, now: Ms): Raw {
 export const useSettings = persisted('settings', {
   version: 2,
   empty,
-  local: ['mode', 'demo', 'demoLoadedAt', 'appLock', 'lockAfterSec', 'lockLook', 'hidePreviews', 'onboarding', 'lastExportAt', 'tourSeen'],
+  local: ['mode', 'demo', 'demoLoadedAt', 'appLock', 'lockAfterSec', 'lockLook', 'lockSpeed', 'hidePreviews', 'onboarding', 'lastExportAt', 'tourSeen'],
   sync: 'doc',
   migrations: { 2: (old, ctx) => fromV1(old, ctx.now) },
   actions: (): SettingsActions => ({
@@ -198,6 +203,7 @@ const CHECKS: { [K in keyof SettingsData]: Check<SettingsData[K]> } = {
   appLock: bool,
   lockAfterSec: oneOf<0 | 60 | 300>(0, 60, 300),
   lockLook: oneOf<LockLook>(...LOCK_LOOKS),
+  lockSpeed: oneOf<LockSpeed>(...LOCK_SPEEDS),
   hidePreviews: bool,
   appearance: oneOf('system', 'light', 'dark'),
   webLayout: oneOf('bento', 'classic'),

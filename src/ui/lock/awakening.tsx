@@ -30,6 +30,8 @@ type Props = {
   extra?: ReactNode;
   opening?: boolean;
   onOpened?: () => void;
+  /** Stretches or shortens the awakening: 1 is its normal length. */
+  pace?: number;
   /** The picture. The phone's is a Skia canvas, the web's a still. */
   art?: ComponentType<ArtProps>;
 };
@@ -67,7 +69,7 @@ export const FIGURE_LABEL = 'The Buddha seated on a lotus, one hand touching the
  * The App lock cover, the first one grown up: the Buddha on a lotus throne under the bodhi tree at
  * night, his right hand on the earth, a thin moon, mist on the hills, a halo turning slowly behind
  * the head, the whole scene breathing. The eyes never open and the figure never moves. Unlocking
- * plays the awakening in two seconds, in the order the old account gives it: a spark where his
+ * plays the awakening in two seconds (one or three, if the person picks Fast or Slow), in the order the old account gives it: a spark where his
  * fingers touch the earth, the earth trembles and light rolls out over the ground, the light rises
  * in him from the heart as gold, the dot between the brows flares, the flame stands on the crown,
  * the halo draws itself ring after ring, the five colours of his light roll out, the tree catches
@@ -78,7 +80,7 @@ export const FIGURE_LABEL = 'The Buddha seated on a lotus, one hand touching the
  * that did not open says so and the button shakes its head once, and the two beats of the story
  * that matter (the touch, the flame) can be felt.
  */
-export function AwakeningLock({ name, bio, asking, onBio, onPin, extra, opening = false, onOpened, art: Art = AwakenArt }: Props) {
+export function AwakeningLock({ name, bio, asking, onBio, onPin, extra, opening = false, onOpened, pace = 1, art: Art = AwakenArt }: Props) {
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
   const reduce = useReducedMotion();
@@ -128,12 +130,13 @@ export function AwakeningLock({ name, bio, asking, onBio, onPin, extra, opening 
     haptic.tap();
     // With motion turned down there is no story: the cover lets go in one soft fade.
     if (reduce) { fade.value = withTiming(0, { duration: FADE_MS }, (fin) => { if (fin) runOnJS(finish)(); }); return; }
-    wake.value = withDelay(HUSH_MS, withTiming(1, { duration: STORY_MS, easing: Easing.linear }));
-    fade.value = withDelay(HUSH_MS + STORY_MS, withTiming(0, { duration: FADE_MS, easing: Easing.out(Easing.quad) }, (fin) => { if (fin) runOnJS(finish)(); }));
+    const story = STORY_MS * pace;
+    wake.value = withDelay(HUSH_MS, withTiming(1, { duration: story, easing: Easing.linear }));
+    fade.value = withDelay(HUSH_MS + story, withTiming(0, { duration: FADE_MS * pace, easing: Easing.out(Easing.quad) }, (fin) => { if (fin) runOnJS(finish)(); }));
     // The second: the flame standing up on the crown.
-    beats.current = [setTimeout(() => haptic.success(), HUSH_MS + STORY_MS * BEAT.flame[0])];
+    beats.current = [setTimeout(() => haptic.success(), HUSH_MS + story * BEAT.flame[0])];
     return () => beats.current.forEach(clearTimeout);
-  }, [opening, reduce, wake, fade, finish]);
+  }, [opening, reduce, pace, wake, fade, finish]);
 
   /** A tap during the story: the light lets go at once. */
   const skip = () => {

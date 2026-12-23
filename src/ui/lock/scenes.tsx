@@ -2,9 +2,12 @@ import { View } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
-import { LOCK_LOOKS, type LockLook } from '@/lib/settings';
+import { LOCK_LOOKS, LOCK_SPEEDS, type LockLook, type LockSpeed } from '@/lib/settings';
 
-export { LOCK_LOOKS, type LockLook };
+export { LOCK_LOOKS, LOCK_SPEEDS, type LockLook, type LockSpeed };
+export const SPEED_NAMES: Record<LockSpeed, string> = { fast: 'Fast', normal: 'Normal', slow: 'Slow' };
+/** What each speed does to the length of the unlock animation, whatever the look. Awakening: about 1, 2 and 3 seconds. */
+export const PACE: Record<LockSpeed, number> = { fast: 0.5, normal: 1, slow: 1.6 };
 export const LOOK_NAMES: Record<LockLook, string> = { bodhi: 'Awakening', auto: 'Time of day', night: 'Night temple', sunrise: 'Sunrise', gold: 'Gold in the dark', classic: 'Old one' };
 export type Scene = 'night' | 'dawn' | 'dusk' | 'gold';
 

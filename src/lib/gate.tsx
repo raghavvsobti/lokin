@@ -6,6 +6,7 @@ import { AppState, Linking, Platform, Pressable, View } from 'react-native';
 
 import { HERO, useTheme } from '@/theme';
 import { LockScreen } from '@/ui/lock-screen';
+import { PACE } from '@/ui/lock/scenes';
 import { Wordmark } from '@/ui/brand';
 import { T } from '@/ui/text';
 import { setLockCover, setLockedState } from './lock';
@@ -186,7 +187,7 @@ export function Gate({ children, lockExtra }: { children: ReactNode; /** Shown u
         </View>
       ) : showLock || (lockOn && peek) || opening ? (
         <LockScreen name={firstName(settings.name)} bio={bio} asking={asking} onBio={() => void unlock('bio')} onPin={() => void unlock('any')}
-          extra={showLock ? lockExtra : null} look={settings.lockLook} opening={opening && !showLock} onOpened={() => setOpening(false)} />
+          extra={showLock ? lockExtra : null} look={settings.lockLook} pace={PACE[settings.lockSpeed] ?? 1} opening={opening && !showLock} onOpened={() => setOpening(false)} />
       ) : null}
     </View>
   );

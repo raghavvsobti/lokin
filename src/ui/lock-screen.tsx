@@ -38,6 +38,8 @@ export type LockScreenProps = {
   onOpened?: () => void;
   /** The scene the person picked. `auto` follows the clock. */
   look?: LockLook;
+  /** Stretches or shortens the unlock animation: 1 is its normal length. */
+  pace?: number;
 };
 
 // One calm line under the greeting. Nothing personal: the lock screen shows no data. It changes daily.
@@ -93,7 +95,7 @@ export function LockScreen(p: LockScreenProps) {
   return p.look === 'classic' ? <ClassicLock {...p} /> : p.look === 'bodhi' ? <AwakeningLock {...p} /> : <StatueLock {...p} />;
 }
 
-function StatueLock({ name, bio, asking, onBio, onPin, extra, opening = false, onOpened, look = 'auto' }: LockScreenProps) {
+function StatueLock({ name, bio, asking, onBio, onPin, extra, opening = false, onOpened, look = 'auto', pace = 1 }: LockScreenProps) {
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
   const reduce = useReducedMotion();
@@ -125,13 +127,14 @@ function StatueLock({ name, bio, asking, onBio, onPin, extra, opening = false, o
     ended.current = false;
     haptic.tap();
     if (reduce) { finish(); return; }
+    const story = STORY_MS * pace;
     // A short hush first: the phone's own unlock sheet is still sliding away, and frames drop while it does.
-    wake.value = withDelay(HUSH_MS, withTiming(1, { duration: STORY_MS, easing: Easing.linear }));
-    fade.value = withDelay(HUSH_MS + STORY_MS, withTiming(0, { duration: FADE_MS, easing: Easing.out(Easing.quad) }, (fin) => { if (fin) runOnJS(finish)(); }));
+    wake.value = withDelay(HUSH_MS, withTiming(1, { duration: story, easing: Easing.linear }));
+    fade.value = withDelay(HUSH_MS + story, withTiming(0, { duration: FADE_MS * pace, easing: Easing.out(Easing.quad) }, (fin) => { if (fin) runOnJS(finish)(); }));
     // The hand meets the ground, then the light arrives: two beats the fingers can feel.
-    beats.current = [setTimeout(() => haptic.success(), HUSH_MS + STORY_MS * BEAT.wave[0]), setTimeout(() => haptic.tap(), HUSH_MS + STORY_MS * BEAT.swell[0])];
+    beats.current = [setTimeout(() => haptic.success(), HUSH_MS + story * BEAT.wave[0]), setTimeout(() => haptic.tap(), HUSH_MS + story * BEAT.swell[0])];
     return () => beats.current.forEach(clearTimeout);
-  }, [opening, reduce, wake, fade, finish]);
+  }, [opening, reduce, pace, wake, fade, finish]);
 
   /** A tap during the story: the light lets go at once. */
   const skip = () => {

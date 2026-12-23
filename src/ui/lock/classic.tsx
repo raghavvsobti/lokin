@@ -29,6 +29,7 @@ type LockScreenProps = {
   extra?: ReactNode;
   /** Unlocked: play the awakening, then call `onOpened`. */
   opening?: boolean;
+  pace?: number;
   onOpened?: () => void;
 };
 
@@ -71,7 +72,7 @@ const ROBE = 'M78 74 Q92 96 86 126 Q84 142 100 152';
  * sky and the light washes into the app. Fixed colours, the same in every theme.
  */
 /** The first lock cover, kept as a look to compare with: a plain figure on a lotus under a night sky. */
-export function ClassicLock({ name, bio, asking, onBio, onPin, extra, opening = false, onOpened }: LockScreenProps) {
+export function ClassicLock({ name, bio, asking, onBio, onPin, extra, opening = false, onOpened, pace = 1 }: LockScreenProps) {
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
   const reduce = useReducedMotion();
@@ -94,9 +95,9 @@ export function ClassicLock({ name, bio, asking, onBio, onPin, extra, opening = 
     haptic.success();
     const done = () => onOpened?.();
     if (reduce) { done(); return; }
-    wake.value = withTiming(1, { duration: OPEN_MS - 450, easing: Easing.bezier(0.45, 0, 0.2, 1) });
-    fade.value = withDelay(OPEN_MS - 450, withTiming(0, { duration: 450, easing: Easing.in(Easing.quad) }, (fin) => { if (fin) runOnJS(done)(); }));
-  }, [opening, reduce, wake, fade, onOpened]);
+    wake.value = withTiming(1, { duration: (OPEN_MS - 450) * pace, easing: Easing.bezier(0.45, 0, 0.2, 1) });
+    fade.value = withDelay((OPEN_MS - 450) * pace, withTiming(0, { duration: 450 * pace, easing: Easing.in(Easing.quad) }, (fin) => { if (fin) runOnJS(done)(); }));
+  }, [opening, reduce, pace, wake, fade, onOpened]);
 
   const size = Math.min(W * 0.64, 270, H * 0.34);
   const k = size / 200;

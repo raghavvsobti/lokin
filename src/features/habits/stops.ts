@@ -1,3 +1,4 @@
+import { plural } from '@/lib/format';
 import { newId, seedId } from '@/lib/id';
 import { persisted } from '@/lib/store';
 import { addDays, dayKey, type Day, type Ms } from '@/lib/time';
@@ -42,6 +43,13 @@ export function stepCount(d: StopsData, habitId: string, day: Day): { done: numb
   const steps = d.steps[habitId] ?? [];
   const ticked = new Set(d.checks[day]?.[habitId] ?? []);
   return { done: steps.filter((s) => ticked.has(s.id)).length, total: steps.length };
+}
+
+/** The short line under a stop: steps and a note. A done stop drops the count, so it never reads "0 of 12 steps" beside its tick. */
+export function stopExtra(d: StopsData, habitId: string, day: Day, done: boolean): string | undefined {
+  const n = stepCount(d, habitId, day);
+  const parts = [n.total && (!done || n.done === n.total) ? `${n.done} of ${plural(n.total, 'step')}` : null, d.notes[habitId]?.trim() ? 'Note' : null].filter(Boolean);
+  return parts.length ? parts.join('. ') : undefined;
 }
 
 export const useStops = persisted('stops', {

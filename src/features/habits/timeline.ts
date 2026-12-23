@@ -27,6 +27,13 @@ export function rangeText(h: Pick<Habit, 'time' | 'end'>): string {
 /** The range and the length: `7:00 to 8:00 am, 1 h`. */
 export const rangeWithLength = (h: Pick<Habit, 'time' | 'end'>): string => `${rangeText(h)}, ${spanText(spanOf(h))}`;
 
+/** Where a stop stands, in words: under way, coming up or missed. Null when there is nothing to say. */
+export function statusText(h: Pick<Habit, 'time' | 'end'>, phase: Phase, nowMin: number): string | null {
+  if (phase === 'missed') return 'Missed. Still counts if you tick it.';
+  if (phase === 'now') return `Ends in ${spanText(endOf(h) - nowMin)}`;
+  return phase === 'next' ? `In ${spanText(h.time - nowMin)}` : null;
+}
+
 type Item = Pick<Habit, 'id' | 'name' | 'time' | 'end'>;
 
 /** The one line under the count: where the day stands. */

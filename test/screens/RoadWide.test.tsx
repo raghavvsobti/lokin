@@ -9,7 +9,7 @@ import { fireEvent, renderScreen, screen } from '../render';
 
 jest.mock('react-native-reanimated', () => {
   const { View, Text } = require('react-native');
-  const Animated = { View, Text, createAnimatedComponent: <C,>(c: C): C => c };
+  const Animated = { ScrollView: require('react-native').ScrollView, View, Text, createAnimatedComponent: <C,>(c: C): C => c };
   return {
     ...require('../reanimated-stub'),
     __esModule: true, default: Animated, Easing: { inOut: () => 0, quad: 0 }, useReducedMotion: () => false,
@@ -96,7 +96,7 @@ describe('Road', () => {
   it('keeps the vertical road on phones and in Classic', async () => {
     (ui.useBento as jest.Mock).mockReturnValue(false);
     await renderScreen(<Road {...props()} />);
-    expect(screen.getByText('Start, 6:00 am')).toBeTruthy();
+    expect(screen.getByTestId('road-full')).toBeTruthy();
     expect(screen.getByText('Finish')).toBeTruthy();
     expect(screen.queryByText('Tick it')).toBeTruthy();
     expect(screen.getAllByLabelText(/^Tick /).length).toBeGreaterThan(0);

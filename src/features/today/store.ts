@@ -1,5 +1,5 @@
 import { create } from '@/lib/record';
-import { dropSeedStep, persisted, type Migration } from '@/lib/store';
+import { dropSeedStep, persisted, type Migration, type Full } from '@/lib/store';
 import { dayKey, type Day } from '@/lib/time';
 import type { BaseRecord } from '@/lib/record';
 import type { Mode } from '@/features/habits/types';
@@ -39,7 +39,7 @@ function spread(mode: Mode, end: ModeEnd, prev: Record<string, Mode>, until?: st
 }
 
 /** A fresh install: a normal day, no mode set. */
-export const empty = (): TodayData => ({ mode: 'Normal', modeEnd: 'Tonight', modeUntil: '', modeDays: {}, briefLogs: [] });
+export const empty = (): Full<TodayData> => ({ mode: 'Normal', modeEnd: 'Tonight', modeUntil: '', modeDays: {}, briefLogs: [], burstDay: undefined });
 
 /** The Main artboard: a normal day that ends tonight. */
 export const seed = (): TodayData => ({ mode: 'Normal', modeEnd: 'Tonight', modeUntil: todayKey(), modeDays: {}, briefLogs: [] });
@@ -62,6 +62,8 @@ export const migrateTodayV1: Migration = (old, ctx) => {
 
 export const useToday = persisted('today', {
   version: 2,
+  // One full-screen celebration a day on each phone.
+  local: ['burstDay'],
   empty,
   seed,
   migrations: { 2: migrateTodayV1 },

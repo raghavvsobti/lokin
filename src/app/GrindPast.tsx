@@ -9,7 +9,7 @@ import { pastDays, type PastDay } from '@/features/habits/past';
 import { stepCount, useStops } from '@/features/habits/stops';
 import { useHabits } from '@/features/habits/store';
 import { useToday } from '@/features/today/store';
-import { formatDay } from '@/lib/format';
+import { formatDay, plural } from '@/lib/format';
 import { useDayKey } from '@/lib/time';
 import { useTheme } from '@/theme';
 import { Btn, Card, EmptyState, Flame, Header, Icon, Note, Screen, T, Track } from '@/ui';
@@ -59,7 +59,7 @@ function DayCard({ d, open, onToggle }: { d: PastDay; open: boolean; onToggle: (
                 <View style={{ width: 22, alignItems: 'center' }}>{s.done ? <Icon name="check" size={18} color={c.ink} sw={2.4} /> : <View style={{ width: 10, height: 2, backgroundColor: c.sub }} />}</View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <T color={s.done ? 'ink' : 'sub'}>{s.name}</T>
-                  {n.total ? <T size={14} lh={19} color="sub">{`${n.done} of ${n.total} steps`}</T> : null}
+                  {n.total ? <T size={14} lh={19} color="sub">{`${n.done} of ${plural(n.total, 'step')}`}</T> : null}
                 </View>
                 <T size={14} lh={19} color="sub">{s.done ? 'Done' : 'Missed'}</T>
               </View>

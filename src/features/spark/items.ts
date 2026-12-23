@@ -32,9 +32,9 @@ export const ITEMS: readonly Item[] = [
   { id: 'rest', kind: 'rest', shelf: 'helpers', name: 'Rest day pass', a: 'a rest day pass', cost: 250, line: 'Plan a day off. No guilt and no freeze used.' },
   { id: 'boost', kind: 'boost', shelf: 'helpers', name: 'Double Spark day', a: 'a double Spark day', cost: 150, line: 'Everything you earn tomorrow counts twice.' },
   { id: 'mystery', kind: 'mystery', shelf: 'looks', name: 'Mystery box', a: 'a mystery box', cost: 150, line: 'One look you do not own, picked for you.' },
-  look('traveler', 'bike', 'Bike', 'the bike', 400, 'A new rider for The grind road.'),
-  look('traveler', 'auto', 'Auto rickshaw', 'the auto rickshaw', 600, 'Putt putt along The grind road.'),
-  look('traveler', 'rocket', 'Rocket', 'the rocket', 800, 'The fastest way down The grind road.'),
+  look('traveler', 'bike', 'Bike', 'the bike', 400, 'Two wheels, no traffic.'),
+  look('traveler', 'auto', 'Auto rickshaw', 'the auto rickshaw', 600, 'Putt putt, all the way home.'),
+  look('traveler', 'rocket', 'Rocket', 'the rocket', 800, 'The fastest way through a day.'),
   look('mark', 'star', 'Star mark', 'the star mark', 200, 'A star on every finished stop.'),
   look('mark', 'heart', 'Heart mark', 'the heart mark', 200, 'A heart on every finished stop.'),
   look('theme', 'monsoon', 'Monsoon theme', 'the Monsoon theme', 500, 'Rain grey paper and a deep teal.'),
@@ -67,7 +67,7 @@ export const helpers = (): Item[] => ITEMS.filter((i) => i.shelf === 'helpers');
 export const looks = (): Item[] => ITEMS.filter((i) => i.shelf === 'looks' && i.kind !== 'mystery' && !i.season);
 export const MYSTERY = ITEMS.find((i) => i.kind === 'mystery')!;
 
-/** Travelers and marks that cost Spark. The runner, the car, the flame and the check are free. */
+/** Travelers and marks that cost Spark. The car, Flick, the runner, the flame and the check are free. */
 export const LOCKED_TRAVELERS = ['bike', 'auto', 'rocket'] as const;
 export const LOCKED_MARKS = ['star', 'heart'] as const;
 

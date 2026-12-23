@@ -17,11 +17,6 @@ function Cloud({ c, i, t }: { c: { x: number; y: number; w: number }; i: number;
   return <Oval x={x} y={c.y - 6} width={c.w} height={12} color="#ffffff" opacity={0.78} />;
 }
 
-/**
- * The sky strip and the road, drawn with Skia and alive: stars breathe, clouds drift, the lane
- * marks ahead march forward, the travelled road glows, and a light runs along it to where the
- * traveler is. Everything holds still when the phone asks for less motion.
- */
 /** A bought sky. Aurora ribbons breathe, rain falls and the city windows stay lit. Still when motion is reduced. */
 function SkyLook({ layers, slow, fall }: { layers: SkyLayer[]; slow: SharedValue<number>; fall: SharedValue<number> }) {
   const breathe = useDerivedValue(() => 0.75 + 0.25 * Math.sin(slow.value * Math.PI * 2 * 14));
@@ -41,6 +36,11 @@ function SkyLook({ layers, slow, fall }: { layers: SkyLayer[]; slow: SharedValue
   );
 }
 
+/**
+ * The sky strip and the road, drawn with Skia and alive: stars breathe, clouds drift, the lane
+ * marks ahead march forward, the travelled road glows, and a light runs along it to where the
+ * traveler is. Everything holds still when the phone asks for less motion.
+ */
 export function RoadArt({ width, height, all, done, scene, line, look }: RoadArtProps) {
   const reduce = useReducedMotion();
   /** Slow clock, one turn a minute: stars, clouds, the glow. */
@@ -85,7 +85,7 @@ export function RoadArt({ width, height, all, done, scene, line, look }: RoadArt
         <Group>
           <Circle cx={scene.moon.x} cy={scene.moon.y} r={scene.moon.r + 5} color="#fff8dc" opacity={0.25}><BlurMask blur={6} style="normal" /></Circle>
           <Circle cx={scene.moon.x} cy={scene.moon.y} r={scene.moon.r} color="#fff8dc" />
-          <Circle cx={scene.moon.x + 4} cy={scene.moon.y - 3} r={scene.moon.r - 1} color="#141833" />
+          <Circle cx={scene.moon.x + scene.moon.r / 2} cy={scene.moon.y - scene.moon.r * 0.375} r={scene.moon.r - 1} color="#141833" />
         </Group>
       ) : null}
 

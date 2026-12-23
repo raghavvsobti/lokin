@@ -50,7 +50,7 @@ const SCATTER = [0.13, 0.71, 0.38, 0.92, 0.27, 0.58, 0.84, 0.06, 0.47, 0.66, 0.1
  * stars where it is night, clouds where it is day, a sun near the top of a morning and a moon near
  * the foot of a night.
  */
-export function scene(anchors: readonly Anchor[], width: number, height: number): Scene {
+export function scene(anchors: readonly Anchor[], width: number, height: number, full = false): Scene {
   const steps = Math.max(2, Math.min(48, Math.round(height / 16)));
   const sky: SkyStop[] = [];
   for (let i = 0; i <= steps; i++) sky.push({ offset: i / steps, color: skyAt(minAt(anchors, (height * i) / steps)) });
@@ -66,7 +66,8 @@ export function scene(anchors: readonly Anchor[], width: number, height: number)
     if (isNight(y)) {
       stars.push({ x: 12 + fx * (width - 24), y, r: 0.9 + SCATTER[(i * 5) % 16]! * 1.1 });
       stars.push({ x: 12 + SCATTER[(i * 11 + 5) % 16]! * (width - 24), y: y + 11, r: 0.7 + fx * 0.8 });
-    } else if (isDay(y) && i % 4 === 1) {
+    } else if (!full && isDay(y) && i % 4 === 1) {
+      // The full road places its own clouds, clear of the road and the words. See `cloudsFor`.
       clouds.push({ x: fx < 0.5 ? 10 : width - 38, y, w: 26 + SCATTER[i % 16]! * 8 });
     }
   }
@@ -74,9 +75,25 @@ export function scene(anchors: readonly Anchor[], width: number, height: number)
   const foot = minAt(anchors, height);
   return {
     sky, stars, clouds,
-    sun: top >= 330 && top <= 900 ? { x: width - 22, y: 20, r: 9 } : null,
-    moon: foot >= 1200 || foot <= 300 ? { x: 20, y: height - 22, r: 8 } : null,
+    sun: top >= 330 && top <= 900 ? full ? { x: width - 40, y: 40, r: 20 } : { x: width - 22, y: 20, r: 9 } : null,
+    moon: foot >= 1200 || foot <= 300 ? full ? { x: 44, y: height - 48, r: 18 } : { x: 20, y: height - 22, r: 8 } : null,
   };
+}
+
+/** A small flat-bottomed cloud, `w` wide, with its left end at `x` and its foot at `y`. */
+export function cloudPath(x: number, y: number, w: number): string {
+  const r = w / 5;
+  return `M${x} ${y} a${r} ${r} 0 0 1 ${r * 1.4} ${-r * 0.9} a${r * 1.3} ${r * 1.3} 0 0 1 ${r * 2.3} ${-r * 0.2} a${r} ${r} 0 0 1 ${r * 1.3} ${r * 1.1} Z`;
+}
+
+/** A crescent moon as one shape, so it needs no disc in the sky's colour to cut it out. */
+export function crescentPath(x: number, y: number, r: number): string {
+  const d = 0.625 * r, r2 = r - 1;
+  const a = (r * r - r2 * r2 + d * d) / (2 * d);
+  const h = Math.sqrt(r * r - a * a);
+  // The bite sits up and to the right.
+  const at = (s: number) => `${(x + 0.8 * a + s * 0.6 * h).toFixed(2)} ${(y - 0.6 * a + s * 0.8 * h).toFixed(2)}`;
+  return `M${at(1)} A${r} ${r} 0 1 1 ${at(-1)} A${r2} ${r2} 0 0 0 ${at(1)} Z`;
 }
 
 export type RoadArtProps = {
@@ -91,6 +108,8 @@ export type RoadArtProps = {
 };
 
 export const ROAD_W = 20;
+/** The lane of the full road. */
+export const FULL_W = 24;
 export const ASPHALT = '#2e2c36';
 export const EDGE = '#fbf8f1';
 export const LIT = '#ffd447';
@@ -103,6 +122,20 @@ export function lum(color: string): number {
 
 /** The text colour that reads on a sky colour: ink by day, cream by night. */
 export const onSky = (color: string): string => (lum(color) > 0.5 ? '#17140f' : '#fbf8f1');
+
+/** The WCAG light of a colour, 0 to 1. */
+function light(color: string): number {
+  const p = (i: number) => { const v = parseInt(color.slice(1 + i * 2, 3 + i * 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * p(0) + 0.7152 * p(1) + 0.0722 * p(2);
+}
+/** How well two colours read on each other, 1 to 21. */
+export const contrast = (a: string, b: string): number => { const x = light(a), y = light(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+/** Ink or cream, whichever reads better on this sky, or black or white in the middle of a sunset where neither is enough. For small words laid right on the sky. */
+export function inkOn(sky: string): string {
+  const best = (a: string, b: string) => (contrast(sky, a) >= contrast(sky, b) ? a : b);
+  const soft = best('#17140f', '#fbf8f1');
+  return contrast(sky, soft) >= 4.5 ? soft : best('#000000', '#ffffff');
+}
 
 /** A picture is one of the app's icons by name, or a drawing of its own (24 by 24, line style). */
 export type Picture = { name: string } | { d: string };
@@ -189,6 +222,9 @@ export type SkyLayer =
   | { t: 'rect'; x: number; y: number; w: number; h: number; color: string; opacity: number }
   | { t: 'line'; x1: number; y1: number; x2: number; y2: number; color: string; opacity: number; width: number; /** Falls with the fast clock. */ fall?: boolean };
 
+/** Rain on the full road repeats exactly after this many px: the scatter has 16 rows. */
+export const RAIN_LAP = 22 * 16;
+
 /** Rain streaks fall this far, then start over. The streaks repeat every `RAIN_GAP`. */
 export const RAIN_GAP = 22;
 
@@ -208,10 +244,27 @@ export function skyLayers(look: SkyLook, width: number, height: number): SkyLaye
     }
   } else if (look === 'rain') {
     for (let row = -1; row * RAIN_GAP < height + RAIN_GAP; row++) {
-      for (let k = 0; k < 4; k++) {
+      for (let k = 0; k < Math.max(4, Math.round(width / 34)); k++) {
         const x = 8 + ((k * 0.27 + SCATTER[(row + 5 + k * 3) & 15]! * 0.2) % 1) * (width - 16);
         const y = row * RAIN_GAP + (k % 2) * 9;
         out.push({ t: 'line', x1: x, y1: y, x2: x - 3, y2: y + 11, color: '#d6e8ff', opacity: 0.55, width: 1.4, fall: true });
+      }
+    }
+  } else if (width > 200) {
+    // Across a whole screen the city lines both sides, wall to wall, like a street seen from the road.
+    for (const left of [true, false]) {
+      let y = left ? 0 : -18;
+      for (let i = 0; y < height; i++) {
+        const w = 20 + Math.round(SCATTER[(i * 5 + (left ? 0 : 7)) % 16]! * 22);
+        const h = 44 + Math.round(SCATTER[(i * 3 + (left ? 2 : 9)) % 16]! * 46);
+        const x = left ? 0 : width - w;
+        out.push({ t: 'rect', x, y, w, h, color: i % 2 ? '#2c3466' : '#1b2140', opacity: 0.92 });
+        for (let r = 0; r < Math.floor((h - 8) / 12); r++) {
+          for (let cx = 0; cx < Math.floor((w - 5) / 9); cx++) {
+            if (SCATTER[(i + r * 3 + cx * 5 + (left ? 1 : 4)) % 16]! > 0.4) out.push({ t: 'rect', x: x + 5 + cx * 9, y: y + 7 + r * 12, w: 4, h: 6, color: '#ffd978', opacity: 0.95 });
+          }
+        }
+        y += h;
       }
     }
   } else {

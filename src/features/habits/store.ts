@@ -1,6 +1,6 @@
 import { seedId } from '@/lib/id';
 import { create, remove, touch } from '@/lib/record';
-import { persisted } from '@/lib/store';
+import { persisted, type Full } from '@/lib/store';
 import { addDays, dayKey, minOf, now, weekday, type Day, type Ms } from '@/lib/time';
 import { modeDays } from '@/features/today/actions';
 import { migrateHabitsSkips, migrateHabitsV1, v1Seed } from './legacy';
@@ -17,7 +17,7 @@ export type NewHabit = { name: string; short: string; time: number; /** Minutes 
 const SEED_END: Record<string, number> = { wake: 375, pooja: 405, gym: 480, office: 1080, read: 1320 };
 
 /** A fresh install: no habits, no history. */
-export const empty = (): HabitsData => ({ habits: [], archived: [], ticks: [], snapshots: [], skips: [], celebrations: [], boughtFreezes: [], target: 3, settledThrough: '' });
+export const empty = (): Full<HabitsData> => ({ habits: [], archived: [], ticks: [], snapshots: [], skips: [], celebrations: [], boughtFreezes: [], target: 3, settledThrough: '' });
 
 /** The Main and Streak artboards: five habits with history. A new install shows Wake 24, Pooja 41, Gym 12, Office 9, Read 6 and 3 ticked today. */
 export function seed(at: Ms): HabitsData {

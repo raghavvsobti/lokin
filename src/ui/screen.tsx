@@ -1,8 +1,8 @@
-import { createContext, isValidElement, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { isValidElement, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { keyboardBehavior } from './keyboard';
 import * as Router from 'expo-router';
-import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle, useWindowDimensions } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle, useWindowDimensions } from 'react-native';
+import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { back as goBack, go, goTabRoot, TABS, type TabKey } from '@/lib/routes';
@@ -21,6 +21,7 @@ import { Icon } from './icon';
 import { rootFab } from './root-fab';
 import { BrandMark, Wordmark } from './brand';
 import { useWhileFocused } from './focus';
+import { ScrollCtx, type ScrollFeel } from './scroll';
 import { T } from './text';
 
 /* ---------- wide web ---------- */
@@ -237,9 +238,6 @@ function ClassicNav({ active }: { active?: TabKey }) {
 
 /* ---------- scroll feel ---------- */
 
-/** What a `Screen` shares with its header and dock: how far the body scrolled, and how hard it is being pushed (0..1). */
-type ScrollFeel = { y: SharedValue<number>; pull: SharedValue<number> };
-const ScrollCtx = createContext<ScrollFeel | null>(null);
 const SCROLL_SPRING = { damping: 14, stiffness: 220, mass: 0.7 } as const;
 
 /* ---------- headers ---------- */
@@ -591,17 +589,20 @@ export function Screen({ header, top, children, gap = 16, tab, scroll = true, bg
   const pad = { paddingTop: 4, paddingHorizontal: 16, paddingBottom: (tab ? (Fab ? 180 : 112) : 12) + insets.bottom, gap };
   const y = useSharedValue(0);
   const pull = useSharedValue(0);
-  const last = useRef(0);
+  const last = useSharedValue(0);
   const feel = useRef<ScrollFeel>({ y, pull }).current;
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
-    const at = contentOffset.y;
-    const over = Math.max(-at, at - (contentSize.height - layoutMeasurement.height), 0);
-    y.value = at;
-    pull.value = Math.min(1, Math.max(over / 60, Math.abs(at - last.current) / 60));
-    last.current = at;
-  };
-  const rest = () => { pull.value = withSpring(0, SCROLL_SPRING); };
+  // Runs on the UI thread, so scrolling never waits for React and React never hears about it.
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (e) => {
+      const at = e.contentOffset.y;
+      const over = Math.max(-at, at - (e.contentSize.height - e.layoutMeasurement.height), 0);
+      y.value = at;
+      pull.value = Math.min(1, Math.max(over / 60, Math.abs(at - last.value) / 60));
+      last.value = at;
+    },
+    onEndDrag: () => { pull.value = withSpring(0, SCROLL_SPRING); },
+    onMomentumEnd: () => { pull.value = withSpring(0, SCROLL_SPRING); },
+  });
   const wide = useBento();
   const classic = useWide();
   const mid = { width: '100%' as const, maxWidth: 720, alignSelf: 'center' as const };
@@ -619,10 +620,10 @@ export function Screen({ header, top, children, gap = 16, tab, scroll = true, bg
           {bg ? null : <WebLife />}
           {top ? null : <View testID="page-head" style={[col, { paddingHorizontal: 12 }]}>{header}</View>}
           {scroll ? (
-            <ScrollView testID="page-scroll" style={{ flex: 1 }} contentContainerStyle={top ? undefined : [pad, { paddingHorizontal: 28, paddingBottom: Fab ? 108 : 48 }, col, style]} keyboardShouldPersistTaps="handled"
+            <Animated.ScrollView testID="page-scroll" style={{ flex: 1 }} contentContainerStyle={top ? undefined : [pad, { paddingHorizontal: 28, paddingBottom: Fab ? 108 : 48 }, col, style]} keyboardShouldPersistTaps="handled"
               scrollEventThrottle={16} onScroll={onScroll}>
               {top ? <>{top.node}<View style={[pad, { paddingTop: 18, paddingHorizontal: 28, paddingBottom: Fab ? 108 : 48 }, col, style]}>{children}</View></> : children}
-            </ScrollView>
+            </Animated.ScrollView>
           ) : (
             <View style={[{ flex: 1 }, pad, { paddingHorizontal: 28 }, col, style]}>{children}</View>
           )}
@@ -645,10 +646,10 @@ export function Screen({ header, top, children, gap = 16, tab, scroll = true, bg
           {bg ? null : <WebLife />}
           {top ? null : <View testID="page-head" style={[col, side, { paddingTop: 28 }]}>{header}</View>}
           {scroll ? (
-            <ScrollView testID="page-scroll" style={{ flex: 1 }} contentContainerStyle={top ? undefined : [pad, side, { paddingTop: 0, paddingBottom: Fab ? 108 : 48 }, col, style]} keyboardShouldPersistTaps="handled"
+            <Animated.ScrollView testID="page-scroll" style={{ flex: 1 }} contentContainerStyle={top ? undefined : [pad, side, { paddingTop: 0, paddingBottom: Fab ? 108 : 48 }, col, style]} keyboardShouldPersistTaps="handled"
               scrollEventThrottle={16} onScroll={onScroll}>
               {top ? <>{top.node}<View style={[pad, side, { paddingTop: 18, paddingBottom: Fab ? 108 : 48 }, col, style]}>{children}</View></> : children}
-            </ScrollView>
+            </Animated.ScrollView>
           ) : (
             <View style={[{ flex: 1 }, pad, side, { paddingTop: 0 }, col, style]}>{children}</View>
           )}
@@ -665,10 +666,10 @@ export function Screen({ header, top, children, gap = 16, tab, scroll = true, bg
       {bg ? null : <Backdrop />}
       {top ? null : tablet ? <View style={mid}>{header}</View> : header}
       {scroll ? (
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={top ? undefined : [pad, tablet && mid, style]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
-          scrollEventThrottle={16} onScroll={onScroll} onScrollEndDrag={rest} onMomentumScrollEnd={rest}>
+        <Animated.ScrollView style={{ flex: 1 }} contentContainerStyle={top ? undefined : [pad, tablet && mid, style]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+          scrollEventThrottle={16} onScroll={onScroll}>
           {top ? <>{top.node}<View style={[pad, { paddingTop: 18 }, tablet && mid, style]}>{children}</View></> : children}
-        </ScrollView>
+        </Animated.ScrollView>
       ) : (
         <View style={[{ flex: 1 }, pad, tablet && mid, style]}>{children}</View>
       )}

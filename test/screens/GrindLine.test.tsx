@@ -11,7 +11,7 @@ import { fireEvent, renderScreen, screen } from '../render';
 
 jest.mock('react-native-reanimated', () => {
   const { View, Text } = require('react-native');
-  const Animated = { View, Text, createAnimatedComponent: <C,>(c: C): C => c };
+  const Animated = { ScrollView: require('react-native').ScrollView, View, Text, createAnimatedComponent: <C,>(c: C): C => c };
   return {
     ...require('../reanimated-stub'),
     __esModule: true, default: Animated, Easing: { inOut: () => 0, quad: 0 }, useReducedMotion: () => false,
@@ -54,10 +54,10 @@ describe('Routine timeline', () => {
     setup();
     await renderScreen(<Routine />);
     expect(screen.getByText('Now')).toBeTruthy();
-    expect(screen.getByText('ends in 7 h 40 min')).toBeTruthy();
+    expect(screen.getByText('Ends in 7 h 40 min')).toBeTruthy();
     expect(screen.getByText('Missed. Still counts if you tick it.')).toBeTruthy();
     expect(screen.getByText('Next')).toBeTruthy();
-    expect(screen.getByText('in 11 h 10 min')).toBeTruthy();
+    expect(screen.getByText('In 11 h 10 min')).toBeTruthy();
     expect(screen.getByText('Now: Office until 6:00 pm')).toBeTruthy();
     expect(screen.getByText('Now 10:20 am')).toBeTruthy();
   });
@@ -152,7 +152,7 @@ describe('Stop sheet and past days', () => {
     await fireEvent.press(screen.getByLabelText('Pick the book'));
     expect(screen.getByText('1 of 1')).toBeTruthy();
     expect(screen.getByLabelText('Untick Read')).toBeTruthy();
-    expect(screen.getAllByText('1 of 1 steps').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('1 of 1 step').length).toBeGreaterThan(0);
   });
 
   it('GRIND-Sheet-02 Mark as done ticks the stop and then reads Done. Tap to undo', async () => {

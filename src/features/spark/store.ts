@@ -1,5 +1,5 @@
 import { newId, seedId } from '@/lib/id';
-import { persisted } from '@/lib/store';
+import { persisted, type Full } from '@/lib/store';
 import { addDays, dayKey, now, startOfWeek, type Day, type Ms } from '@/lib/time';
 
 import { itemOf } from './items';
@@ -46,7 +46,7 @@ declare module '@/lib/store' {
   }
 }
 
-export const empty = (): SparkData => ({ spent: [], owned: [], before: 0, rolled: '', boostDay: null, seenLevel: null, rewards: [], badges: {}, bets: [], shardsUsed: 0, quiet: false });
+export const empty = (): Full<SparkData> => ({ spent: [], owned: [], before: 0, rolled: '', boostDay: null, seenLevel: null, rewards: [], badges: {}, bets: [], shardsUsed: 0, quiet: false });
 
 /**
  * Sample: a few places already visited, a double Spark day yesterday, a running bet on Gym, one badge, and a

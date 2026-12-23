@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
 
+import { useCloud } from '@/lib/cloud';
 import { haptic } from '@/lib/haptics';
 import { go } from '@/lib/routes';
 import { dayKey, useDayKey } from '@/lib/time';
@@ -41,6 +42,7 @@ export function useTrackRow(open: () => void) {
 export function TrackSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const track: Track = useSquad((s) => s.track) ?? TRACK_OFF;
   const [st, refresh] = useTalkStatus();
+  const synced = useCloud((s) => !!s.user);
   useEffect(() => { if (open) refresh(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (patch: Partial<Track>) => { useSquad.getState().setTrack(patch); haptic.select(); void syncTalk(); };
 
@@ -57,7 +59,7 @@ export function TrackSheet({ open, onClose }: { open: boolean; onClose: () => vo
 
   return (
     <Sheet open={open} onClose={onClose} title="Call and text log">
-      <T size={15} lh={21} color="sub">Betterish logs calls and texts with people in your Squad, with how long each call ran. It reads them on this phone. Nothing leaves your phone, and message text is never read.</T>
+      <T size={15} lh={21} color="sub">Betterish logs calls and texts with people in your Squad, with how long each call ran. It reads them on this phone, and message text is never read. {synced ? 'Your account syncs the calls, so the web shows when you last spoke. Texts stay on this phone.' : 'Nothing leaves your phone.'}</T>
       <Toggles rows={[
         { title: 'Phone calls', sub: st.callLog || !track.calls ? 'From your call log' : 'Call log access is off', on: track.calls && st.callLog, onChange: (v) => void turn('calls', v) },
         { title: 'WhatsApp and Botim', sub: !track.apps || st.listener ? 'Calls and messages, from their notifications' : 'Notification access is off', on: track.apps, onChange: (v) => void turn('apps', v) },

@@ -32,10 +32,10 @@ describe('Today voice', () => {
     expect(screen.getByText('Tick 1 and the flame lights.')).toBeTruthy();
     expect(screen.getByTestId('sky-arc')).toBeTruthy();
   });
-  it('lists the habits under Next up and the tools under The rest', async () => {
+  it('lists the habits under Your day and the tools under The rest', async () => {
     addHabit('Gym', 420);
     await renderScreen(<Main />);
-    expect(screen.getByText('Next up')).toBeTruthy();
+    expect(screen.getByText('Your day')).toBeTruthy();
     expect(screen.getByText('The rest')).toBeTruthy();
   });
   it('lights the flame once a day and remembers it', async () => {

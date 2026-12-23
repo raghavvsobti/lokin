@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
+import { plural } from '@/lib/format';
 import type { Day } from '@/lib/time';
 import { useTheme } from '@/theme';
 import { Field, Icon, Sheet, T, toast } from '@/ui';
@@ -79,7 +80,7 @@ export function StopSheet({ habit, day, done, onClose, onTick, onDetails }: {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ flex: 1 }}><T color="sub">{rangeWithLength(habit)}</T></View>
           {steps.length ? (
-            <View accessible accessibilityLabel={`${count.done} of ${count.total} steps`} style={{ minHeight: 28, paddingHorizontal: 12, borderRadius: 14, backgroundColor: c.fill, justifyContent: 'center' }}>
+            <View accessible accessibilityLabel={`${count.done} of ${plural(count.total, 'step')}`} style={{ minHeight: 28, paddingHorizontal: 12, borderRadius: 14, backgroundColor: c.fill, justifyContent: 'center' }}>
               <T size={13} lh={18} w={700}>{`${count.done} of ${count.total}`}</T>
             </View>
           ) : null}

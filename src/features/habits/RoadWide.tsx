@@ -6,14 +6,14 @@ import { endOf } from '@/features/habits/span';
 import { formatTime, plural } from '@/lib/format';
 import { useStat } from '@/lib/stats';
 import { useTheme } from '@/theme';
-import { Art, Flame, Icon, T } from '@/ui';
+import { Art, BrandMark, Flame, Icon, T } from '@/ui';
 import type { IconName } from '@/ui/icon';
 
 import { BLUE_FLAME, FLAG, FROM_ABOVE, MarkGlyph, RUNNER } from './glyphs';
 import type { RoadProps, RoadStop } from './Road';
 import { ASPHALT, EDGE, LIT, lum, onSky, pictureFor, skyAt } from './road-art';
 import { ABOVE_END, arc, BELOW_TOP, CARD_W, curveDeg, curvePath, curveY, HORIZON, isNight, layoutWide, minX, ROAD_W, roomFor, skyX, WIDE_H, type WideGeo } from './road-wide';
-import { rangeText, spanText } from './timeline';
+import { rangeText, spanText, statusText } from './timeline';
 
 const INK = '#17140f';
 const BUTTER = '#ffe58a';
@@ -286,7 +286,7 @@ function Card({ s, x, y, above, off, height, hot, nowMin, onOpen, onHold, onTick
   const h = s.h;
   const done = s.phase === 'done';
   const range = rangeText(h);
-  const status = s.phase === 'missed' ? 'Missed. Still counts if you tick it.' : s.phase === 'now' ? `ends in ${spanText(endOf(h) - nowMin)}` : s.phase === 'next' ? `in ${spanText(h.time - nowMin)}` : null;
+  const status = statusText(h, s.phase, nowMin);
   const label = `${h.name}, ${range}, ${spanText(endOf(h) - h.time)}${s.extra ? `, ${s.extra}` : ''}, ${plural(s.days, 'day')} streak${done ? ', done' : s.phase === 'missed' ? ', missed' : s.phase === 'now' ? ', now' : s.phase === 'next' ? ', next' : ''}`;
   const fg = hot ? INK : c.ink;
   const sub = hot ? '#4a4338' : c.sub;
@@ -443,7 +443,7 @@ export function RoadWide({ stops, nowMin, traveler, mark, onTick, onOpen, onHold
             ) : null}
             <div style={{ position: 'absolute', left: -30, top: -30, width: 60, height: 60, pointerEvents: 'auto' }}>
               <Pressable onPress={onTraveler} accessibilityRole="button" accessibilityLabel={`Now ${formatTime(nowMin)}`} accessibilityHint="Says where your day stands." style={{ width: 60, height: 60, alignItems: 'center', justifyContent: 'center' }}>
-                <div className={traveler === 'runner' ? 'rw-hop' : 'rw-hum'} style={{ width: 56, height: 56, display: 'flex', alignItems: 'center', justifyContent: 'center', filter: 'drop-shadow(0 3px 2px rgba(0,0,0,.35))' }}>
+                <div className={traveler === 'runner' || traveler === 'flick' ? 'rw-hop' : 'rw-hum'} style={{ width: 56, height: 56, display: 'flex', alignItems: 'center', justifyContent: 'center', filter: 'drop-shadow(0 3px 2px rgba(0,0,0,.35))' }}>
                   <Rider kind={traveler} deg={curveDeg(travelerX)} />
                 </div>
               </Pressable>
@@ -459,6 +459,7 @@ export function RoadWide({ stops, nowMin, traveler, mark, onTick, onOpen, onHold
 function Rider({ kind, deg }: { kind: RoadProps['traveler']; deg: number }) {
   const { c } = useTheme();
   const above = FROM_ABOVE[kind];
+  if (kind === 'flick') return <BrandMark size={48} />;
   if (above) return <div style={{ transform: `rotate(${deg - 90}deg)`, display: 'flex' }}><Art xml={above} w={28} h={42} viewBox="0 0 40 60" /></div>;
   return (
     <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.card, borderWidth: 2.5, borderColor: INK, alignItems: 'center', justifyContent: 'center' }}>

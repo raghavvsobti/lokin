@@ -109,13 +109,16 @@ describe('Spark screen', () => {
     expect(screen.queryByText('Buy a streak freeze for 400 Spark?')).toBeNull();
   });
 
-  it('SPARK-96 an owned ride reads Owned, and 3 bought freezes read 3 in hand', async () => {
+  it('SPARK-96 an owned ride can be put on from the shop, and 3 bought freezes read 3 in hand', async () => {
     useSparkStore.setState({ before: 5000, owned: ['bike'] });
     habits([-3, -2, -1]);
     for (let i = 0; i < 3; i++) useHabits.getState().addBoughtFreeze();
     await renderScreen(<SparkShop />);
-    expect(screen.getByText('Owned')).toBeTruthy();
     expect(screen.getByText('3 in hand')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Wear'));
+    expect(useGrindLook.getState().traveler).toBe('bike');
+    await fireEvent.press(screen.getByText('Wearing'));
+    expect(useGrindLook.getState().traveler).toBe('car');
   });
 });
 
@@ -146,12 +149,40 @@ describe('Road style', () => {
     expect(screen.getByLabelText('Rocket, locked')).toBeTruthy();
   });
 
-  it('SPARK-102 a ride that is not bought falls back to the runner on the road', async () => {
+  it('SPARK-103 a locked ride is bought in the sheet: it asks, takes the Spark and puts it on', async () => {
+    habits();
+    useSparkStore.setState({ before: 1000 });
+    await renderScreen(<Routine />);
+    await fireEvent.press(screen.getByText('Road style'));
+    await fireEvent.press(screen.getByLabelText('Bike, locked'));
+    expect(screen.getByText('Buy the bike for 400 Spark?')).toBeTruthy();
+    expect(useSparkStore.getState().spent).toEqual([]);
+    await fireEvent.press(screen.getByText('Buy'));
+    expect(useSparkStore.getState().spent).toHaveLength(1);
+    expect(useGrindLook.getState().traveler).toBe('bike');
+    expect(screen.getByLabelText('Bike').props.accessibilityState.selected).toBe(true);
+  });
+
+  it('SPARK-104 Not now takes nothing, and too little Spark offers no Buy', async () => {
+    habits();
+    useSparkStore.setState({ before: 500 });
+    await renderScreen(<Routine />);
+    await fireEvent.press(screen.getByText('Road style'));
+    await fireEvent.press(screen.getByLabelText('Star, locked'));
+    await fireEvent.press(screen.getByText('Not now'));
+    expect(screen.queryByText('Buy the star mark for 200 Spark?')).toBeNull();
+    await fireEvent.press(screen.getByLabelText('Rocket, locked'));
+    expect(screen.getByText('Rocket costs 800 Spark.')).toBeTruthy();
+    expect(screen.queryByText('Buy')).toBeNull();
+    expect(useSparkStore.getState().spent).toEqual([]);
+  });
+
+  it('SPARK-102 a ride that is not bought falls back to the car on the road', async () => {
     habits();
     useGrindLook.setState({ traveler: 'rocket', mark: 'star' });
     await renderScreen(<Routine />);
     await fireEvent.press(screen.getByText('Road style'));
-    expect(screen.getByLabelText('Runner').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByLabelText('Car').props.accessibilityState.selected).toBe(true);
     expect(screen.getByLabelText('Flame').props.accessibilityState.selected).toBe(true);
   });
 });

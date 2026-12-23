@@ -6,7 +6,7 @@ jest.mock('react-native-reanimated', () => {
   return {
     ...require('../reanimated-stub'),
     __esModule: true,
-    default: { View: RN.View, Text: RN.Text, createAnimatedComponent: <C,>(c: C): C => c },
+    default: { ScrollView: RN.ScrollView, View: RN.View, Text: RN.Text, createAnimatedComponent: <C,>(c: C): C => c },
     Easing: { linear: 0, ease: 0, inOut: () => 0, out: () => 0, in: () => 0, quad: 0, sin: 0 },
     useReducedMotion: () => true, useSharedValue: <T,>(value: T) => ({ value }), useAnimatedStyle: () => ({}), useAnimatedProps: () => ({}),
     cancelAnimation: () => undefined, withTiming: id, withSpring: id, withRepeat: id, withSequence: id, withDelay: (_d: number, v: unknown) => v,

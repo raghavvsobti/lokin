@@ -3,7 +3,7 @@ import { memo, useMemo, type ComponentProps } from 'react';
 import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
 
 import { BEAT, ease, seg, swell, type ArtProps } from './beats';
-import { BODY, BOLD, CROWN, FINE, FLAME, FLAME_CORE, GAPS, HEART, JEWEL, LEAF, LOTUS, OUTLINE, PETAL, SAGE, SHADE, SHEEN, TINY, TOUCH, URNA, flames, glint, land, mandala, moon, pearls, place, rays, ringOf, ripples, stars, tree } from './shapes';
+import { BODY, BOLD, CROWN, FINE, FLAME, FLAME_CORE, GAPS, GLINTS, HAIR, HEART, JEWEL, LEAF, LOTUS, OUTLINE, PETAL, SAGE, SHADE, SHEEN, TINY, TOUCH, URNA, flames, glint, land, mandala, moon, pearls, place, rays, ringOf, ripples, stars, tree } from './shapes';
 
 const TAU = Math.PI * 2;
 const GOLD = '#ffcf6b';
@@ -21,7 +21,7 @@ type SV = SharedValue<number>;
 const P = (d: string): SkPath => Skia.Path.MakeFromSVGString(d) ?? Skia.Path.Make();
 let fixed: ReturnType<typeof makeFixed> | null = null;
 const makeFixed = () => ({
-  body: P(BODY), edges: P(`${OUTLINE} ${GAPS}`), fine: P(FINE), bold: P(BOLD), tiny: P(TINY), flame: P(FLAME), core: P(FLAME_CORE),
+  body: P(BODY), edges: P(`${OUTLINE} ${GAPS}`), hair: P(HAIR), fine: P(FINE), bold: P(BOLD), tiny: P(TINY), flame: P(FLAME), core: P(FLAME_CORE),
   top: P(LOTUS.top), back: P(LOTUS.back.d), up2: P(LOTUS.up2.d), up: P(LOTUS.up.d), down: P(LOTUS.down.d), beads: P(LOTUS.pearls), stamens: P(LOTUS.stamens), veins: P(LOTUS.veins),
   petal: P(PETAL), leaf: P(place(LEAF, { x: 0, y: -9, s: 0.5 })), glint: P(glint(17)), spark: P(glint(9)), moon: P(moon(15)),
   touchRing: P('M34 0 A34 7 0 1 1 -34 0 A34 7 0 1 1 34 0 Z'),
@@ -52,6 +52,15 @@ function Fall({ x, sway, at, spin, s, pink, leaf, from, drop, wake }: { x: numbe
     return [{ translateX: x + Math.sin(q * 7 + at * 9) * sway }, { translateY: from + q * drop }, { rotate: q * spin }, { scaleX: (0.45 + 0.55 * Math.cos(q * 11 + at * 5)) * s * show }, { scaleY: s * show }];
   });
   return <Group transform={t}><Path path={leaf ? shapes().leaf : shapes().petal} color={leaf ? '#ffd15c' : pink ? '#ffc2d4' : '#fff3c0'} /></Group>;
+}
+
+/** A glint on the polished gold: it comes with the gold and twinkles after. */
+function Glint({ x, y, s, p, wake, clock }: { x: number; y: number; s: number; p: number; wake: SV; clock: SV }) {
+  const t = useDerivedValue(() => {
+    const on = ease(wake.value, BEAT.gold[1] - 0.14, BEAT.gold[1] + 0.12);
+    return [{ translateX: x }, { translateY: y }, { scale: s * on * (0.55 + 0.45 * Math.sin(clock.value * 5200 + p)) }, { rotate: clock.value * 60 + p }];
+  });
+  return <Group transform={t}><Path path={shapes().spark} color="#ffffff" /></Group>;
 }
 
 /**
@@ -171,8 +180,11 @@ export const AwakenArt = memo(function AwakenArt({ W, H, left, top, size, breath
   const urnaO = useDerivedValue(() => Math.min(1, seg(wake.value, BEAT.urna[0], BEAT.urna[1]) * 5));
   const flameT = useDerivedValue(() => { const t = ease(wake.value, BEAT.flame[0], BEAT.flame[1]); return [{ translateX: JEWEL.x }, { translateY: JEWEL.y }, { scaleX: t * (1 + 0.07 * Math.sin(clock.value * 9000 + 1)) }, { scaleY: t * (1.05 + 0.12 * Math.sin(clock.value * 7000)) }]; });
   const flameO = useDerivedValue(() => Math.min(1, ease(wake.value, BEAT.flame[0], BEAT.flame[1]) * 4));
+  // The pearls of the throne catch the light with each breath.
+  const pearlO = useDerivedValue(() => 0.7 * swell(breath.value));
+  const urnaIdleO = useDerivedValue(() => 0.35 + 0.65 * swell(breath.value));
   const sheenO = useDerivedValue(() => ease(wake.value, BEAT.gold[0] + 0.14, BEAT.gold[1] + 0.1));
-  const fringeO = useDerivedValue(() => 0.2 + 0.08 * swell(breath.value) + 0.7 * ease(wake.value, BEAT.heart[1], BEAT.gold[1]));
+  const fringeO = useDerivedValue(() => 0.9 * ease(wake.value, BEAT.heart[1], BEAT.gold[1]) * (0.85 + 0.15 * Math.sin(clock.value * 6000)));
   const nimbusO = useDerivedValue(() => 0.55 + 0.15 * swell(breath.value) + 0.3 * ease(wake.value, BEAT.heart[0], BEAT.gold[1]));
 
   const bloomT = useDerivedValue(() => [{ translateX: cx }, { translateY: headY }, { scale: 0.08 + 1.1 * ease(wake.value, BEAT.swell[0], BEAT.swell[1]) }]);
@@ -258,7 +270,10 @@ export const AwakenArt = memo(function AwakenArt({ W, H, left, top, size, breath
         </Group>
         {ring(2, r2T, r2O, r2E)}
         {ring(1, r1T, r1O)}
-        <Group transform={r1T} opacity={fringeO}><Path path={g.fringe} color="#ffd98a" /></Group>
+        <Group transform={r1T}>
+          <Path path={g.fringe} style="stroke" strokeWidth={0.9} strokeJoin="round" color="#ffdf9a" opacity={0.42} />
+          <Path path={g.fringe} opacity={fringeO}><RadialGradient c={vec(0, 0)} r={size * 0.58} colors={['#fff3c4', '#fff3c4', '#ffb84d']} positions={[0, 0.88, 1]} /></Path>
+        </Group>
         {ring(0, r0T, r0O)}
         <Group transform={haloT} opacity={haloO}>
           <Circle cx={0} cy={0} r={size * 0.5}><RadialGradient c={vec(0, 0)} r={size * 0.5} colors={['#fff6d6', '#ffe08ad9', '#ffb85c4d', '#ff9a4d00']} positions={[0, 0.28, 0.6, 1]} /></Circle>
@@ -298,12 +313,16 @@ export const AwakenArt = memo(function AwakenArt({ W, H, left, top, size, breath
             <Path path={f.tiny} style="stroke" strokeWidth={0.8} strokeCap="round" color={GOLD} opacity={0.4} />
             <Path path={f.fine} style="stroke" strokeWidth={1.2} strokeCap="round" color={GOLD} opacity={0.55} />
             <Path path={f.bold} style="stroke" strokeWidth={1.7} strokeCap="round" strokeJoin="round" color={GOLD} opacity={0.85} />
+            {/* The thin moon is up on his left: its light runs along that side of him. */}
+            <Path path={f.edges} style="stroke" strokeWidth={1.4} strokeJoin="round"><LinearGradient start={vec(150, 0)} end={vec(390, 0)} colors={['#e6ebff00', '#e6ebffb3']} /></Path>
+            <Circle cx={URNA.x} cy={URNA.y} r={9} opacity={urnaIdleO}><RadialGradient c={vec(URNA.x, URNA.y)} r={9} colors={['#ffe9a8b3', '#ffe9a800']} /></Circle>
             <Circle cx={URNA.x} cy={URNA.y} r={URNA.r} color="#ffe9a8" />
 
             <Group opacity={goldO}>
               <Path path={f.body}><RadialGradient c={vec(HEART.x, HEART.y)} r={goldR} colors={['#ffedb0', '#fbc75a', '#eda637', '#d98a24', '#d98a2400']} positions={[0, 0.24, 0.56, 0.8, 1]} /></Path>
               {/* The edge of the spreading gold is a line of light. */}
               <Path path={f.body} opacity={goldEdgeO}><RadialGradient c={vec(HEART.x, HEART.y)} r={goldR} colors={['#fff8d800', '#fff8d800', '#fff8d8e6', '#fff8d800']} positions={[0, 0.62, 0.79, 0.81]} /></Path>
+              <Path path={f.hair}><RadialGradient c={vec(HEART.x, HEART.y)} r={goldR} colors={['#a8600e66', '#a8600e66', '#a8600e00']} positions={[0, 0.8, 1]} /></Path>
               {/* The gold has form: it darkens where the body turns away and shines where it faces the light. */}
               <Group clip={f.body} opacity={sheenO}>
                 {SHADE.map((h, i) => <Circle key={`d${i}`} cx={h.x} cy={h.y} r={h.r} opacity={h.a}><RadialGradient c={vec(h.x, h.y)} r={h.r} colors={['#a3560c', '#a3560c00']} /></Circle>)}
@@ -315,6 +334,7 @@ export const AwakenArt = memo(function AwakenArt({ W, H, left, top, size, breath
               <Path path={f.fine} style="stroke" strokeWidth={1.2} strokeCap="round"><RadialGradient c={vec(HEART.x, HEART.y)} r={goldR} colors={['#8a4a08b3', '#8a4a08b3', '#8a4a0800']} positions={[0, 0.8, 1]} /></Path>
               <Path path={f.bold} style="stroke" strokeWidth={1.7} strokeCap="round" strokeJoin="round"><RadialGradient c={vec(HEART.x, HEART.y)} r={goldR} colors={['#8a4a08e6', '#8a4a08e6', '#8a4a0800']} positions={[0, 0.8, 1]} /></Path>
             </Group>
+            {GLINTS.map((h, i) => <Glint key={i} {...h} wake={wake} clock={clock} />)}
             <Group transform={heartT} opacity={heartO}>
               <Circle cx={0} cy={0} r={70}><RadialGradient c={vec(0, 0)} r={70} colors={['#ffffff', '#fff6d6d9', '#ffcf6b4d', '#ffcf6b00']} positions={[0, 0.25, 0.6, 1]} /></Circle>
             </Group>
@@ -347,6 +367,7 @@ export const AwakenArt = memo(function AwakenArt({ W, H, left, top, size, breath
             <Path path={f.up} style="stroke" strokeWidth={1} color="#ffffff" opacity={0.8} />
             <Path path={f.veins} style="stroke" strokeWidth={0.7} strokeCap="round" color="#c2487a" opacity={0.4} />
             <Path path={f.beads} color="#fff3c0" />
+            <Path path={f.beads} color="#ffffff" opacity={pearlO} />
           </Group>
         </Group>
 

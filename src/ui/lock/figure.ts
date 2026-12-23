@@ -84,6 +84,9 @@ export const GAPS = `${GAP_L} ${GAP_R}`;
 /** The outline with its gaps cut out. */
 export const BODY = `${OUTLINE} ${GAPS}`;
 
+/** The hair as its own shape: the skull and the dome above the hairline. Awake, it is a shade deeper than the skin. */
+export const HAIR = 'M200 36 C210 36 219 42 220 53 C232 56 240 67 241 81 L237 89 C234 75 218 68 200 70 C182 68 166 75 163 89 L159 81 C160 67 168 56 180 53 C181 42 190 36 200 36 Z';
+
 /** The flame of wisdom on the crown, about its root at (0, 0). It stands only once he wakes. */
 export const FLAME = 'M0 0 C-7 -2 -9 -10 -6 -17 C-4 -22 -1 -25 0 -33 C1 -25 4 -22 6 -17 C9 -10 7 -2 0 0 Z';
 /** The flame's inner tongue. */
@@ -145,7 +148,20 @@ export const FINE = [
   'M36 352 C44 344 56 340 66 340', 'M44 364 C52 358 60 356 66 356', 'M330 330 C342 338 352 348 358 360', 'M318 344 C330 350 340 358 346 368', 'M68 334 C76 337 88 337 96 334',
   // The robe's hem at the right ankle.
   'M232 344 C236 350 237 356 235 362',
+  // The crease of the bare elbow, and the line of the upper arm.
+  'M90 264 C95 268 102 268 107 265', 'M104 206 C100 222 98 240 98 256',
+  // The robe falling in soft folds over the lap and between the knees.
+  'M112 356 C140 364 180 366 224 360', 'M70 382 C110 388 160 390 210 388', 'M250 380 C290 378 322 372 346 362', 'M286 306 C306 312 326 322 342 336',
 ].join(' ');
+
+/** `n` points along one cubic curve, ends left out. */
+function along(p: readonly number[], n: number): [number, number][] {
+  return Array.from({ length: n }, (_, i) => {
+    const t = (i + 1) / (n + 1);
+    const u = 1 - t;
+    return [u * u * u * p[0]! + 3 * u * u * t * p[2]! + 3 * u * t * t * p[4]! + t * t * t * p[6]!, u * u * u * p[1]! + 3 * u * u * t * p[3]! + 3 * u * t * t * p[5]! + t * t * t * p[7]!];
+  });
+}
 
 // Snail-shell curls: staggered rows over the skull and the dome, kept inside the hair.
 const CURLS = (() => {
@@ -176,6 +192,13 @@ export const TINY = [
   'M168 392 C176 380 190 376 200 376 C210 376 224 380 232 392', 'M184 392 L190 379', 'M200 393 L200 376', 'M216 392 L210 379',
   // Nostrils and the dip under the nose.
   'M196 124 C198 126 202 126 204 124',
+  // A row of seed pearls sewn along the robe's hem, between its two lines, and down the sash.
+  ...along([242, 162.5, 220, 189, 177, 217.5, 128.5, 237], 20).map(([x, y]) => circle(x, y, 0.9)),
+  ...along([255.5, 166, 248, 204, 234.5, 251, 219.5, 289], 14).map(([x, y]) => circle(x, y, 0.8)),
+  // Nails of the hand on the seat.
+  'M67.5 384 C68.5 386.5 71 386.5 72 384', 'M75 386 C76 388.5 79 388.5 80 386', 'M83 386 C84 388.5 87 388.5 88 386', 'M91.5 384 C92.5 386.5 95.5 386.5 96.5 384',
+  // The corners of the smile.
+  'M187 132.5 C186.5 131.5 186.5 130.5 187.5 130', 'M213 132.5 C213.5 131.5 213.5 130.5 212.5 130',
 ].join(' ');
 
 /** Where the gold catches the light once he wakes: soft round lights on the brow, cheeks, shoulders, chest, hands and knees. */
@@ -183,6 +206,10 @@ export const SHEEN: readonly { x: number; y: number; r: number; a: number }[] = 
   { x: 200, y: 80, r: 22, a: 0.42 }, { x: 180, y: 118, r: 10, a: 0.34 }, { x: 220, y: 118, r: 10, a: 0.34 }, { x: 200, y: 112, r: 6, a: 0.45 }, { x: 200, y: 47, r: 12, a: 0.4 },
   { x: 124, y: 186, r: 28, a: 0.42 }, { x: 276, y: 186, r: 26, a: 0.34 }, { x: 166, y: 204, r: 30, a: 0.3 }, { x: 92, y: 250, r: 15, a: 0.32 },
   { x: 56, y: 350, r: 24, a: 0.4 }, { x: 344, y: 346, r: 26, a: 0.36 }, { x: 200, y: 320, r: 28, a: 0.26 }, { x: 270, y: 346, r: 15, a: 0.34 }, { x: 81, y: 366, r: 13, a: 0.34 },
+];
+/** Where the polished gold throws a glint once he wakes: shoulder, dome, knee, palm. */
+export const GLINTS: readonly { x: number; y: number; s: number; p: number }[] = [
+  { x: 118, y: 181, s: 0.9, p: 0 }, { x: 213, y: 49, s: 0.6, p: 2.1 }, { x: 50, y: 346, s: 0.75, p: 4.2 }, { x: 342, y: 342, s: 0.7, p: 1.2 }, { x: 214, y: 322, s: 0.5, p: 3.3 },
 ];
 /** Where the form turns away from the light: under the chin, inside the arms, the lap. Soft round shadows. */
 export const SHADE: readonly { x: number; y: number; r: number; a: number }[] = [

@@ -2,7 +2,7 @@ import * as Router from 'expo-router';
 import { useLocalSearchParams } from 'expo-router';
 import '@/features/squad/selectors';
 import '@/features/kids/selectors';
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { birthdayWhen, firstName, heroPeople, lastSpokeLabel, openWhatsApp, rewrite, wishOf, wishYear } from '@/features/squad/logic';
@@ -28,6 +28,7 @@ import { StatTile, Tile } from '@/features/bento/Tile';
 import { Bento, Cell, useBp, colsOf } from '@/features/bento/Grid';
 import { upcomingBirthdays } from '@/features/squad/NextBirthday';
 import { BirthdayRail, FaceWall, GhostRail, Shortcuts, type Shortcut } from '@/features/squad/board';
+import { ActionKey, type MarkKind } from '@/features/squad/keys';
 import { canTrack } from '@/features/squad/talk';
 import { Suggestions, TrackSheet, useTrackRow } from '@/features/squad/TalkParts';
 import { Btn, Card, EmptyState, Field, Group, Hero, Icon, IconBtn, Screen, Section, Sheet, T, TabHeader, toast } from '@/ui';
@@ -104,7 +105,6 @@ function ExactNote() {
   );
 }
 
-const BUBBLE = '<path d="M20 11.500a8 8 0 01-11.800 7L4 20l1.500-4.200A8 8 0 1120 11.500z"/>';
 const DICE = '<rect x="4" y="4" width="16" height="16" rx="4.500"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01" stroke-width="2.600"/>';
 
 /**
@@ -123,12 +123,8 @@ function WhoToPing({ pick }: { pick: PingPick }) {
     const r = await openBotim(p.phone ?? '');
     toast(r === 'opened' ? 'Number copied. Paste it in Botim.' : 'Botim is not on this phone.');
   };
-  const act = (title: string, says: string, hint: string, icon: ReactNode, run: () => void) => (
-    <Springy key={title} onPress={run} accessibilityRole="button" accessibilityLabel={says} accessibilityHint={hint}
-      style={{ flexGrow: 1, flexBasis: 64, minHeight: 68, borderRadius: 20, backgroundColor: hi.chip, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 8, paddingHorizontal: 4 }}>
-      {icon}
-      <T size={12} lh={16} w={700} center>{title}</T>
-    </Springy>
+  const key = (kind: MarkKind, title: string, says: string, hint: string, run: () => void) => (
+    <ActionKey key={kind} kind={kind} title={title} says={says} hint={hint} onPress={run} ink={hi.ink} on={hi.on} />
   );
   return (
     <Rise>
@@ -151,14 +147,14 @@ function WhoToPing({ pick }: { pick: PingPick }) {
             <T size={15} lh={20}>{pingLine(p.name, since)}</T>
           </View>
         </Pressable>
-        {/* Four equal keys. At big font sizes they wrap to a second line, words whole. */}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
+        {/* Four equal keys, each the mark of its app. At big font sizes they wrap to a second line, words whole. */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4, marginTop: 14 }}>
           {ways.length ? [
-            act('WhatsApp', `WhatsApp ${n}`, 'Opens your chat', <Icon d={BUBBLE} size={24} color={hi.ink} sw={1.9} />, () => void openWhatsApp('', p.phone)),
-            act('Call', `Call ${n}`, 'Uses your SIM', <Icon name="call" size={24} color={hi.ink} sw={1.9} />, () => void openUrl(ways[0]!.url!).catch(() => toast('Could not open the dialer.'))),
-            act('Botim', `Botim ${n}`, 'Opens Botim, number copied', <T size={20} lh={24} w={800} title>B</T>, () => void botim()),
+            key('whatsapp', 'WhatsApp', `WhatsApp ${n}`, 'Opens your chat', () => void openWhatsApp('', p.phone)),
+            key('call', 'Call', `Call ${n}`, 'Uses your SIM', () => void openUrl(ways[0]!.url!).catch(() => toast('Could not open the dialer.'))),
+            key('botim', 'Botim', `Botim ${n}`, 'Opens Botim, number copied', () => void botim()),
           ] : <Btn label="Add their number" onPress={() => go('PersonAdd', { id: p.id, open: 'phone' })} style={{ flexGrow: 3, flexBasis: 180 }} />}
-          {act('We spoke', `We spoke, ${n}`, 'Logs a chat today', <Icon name="check" size={24} color={hi.ink} sw={2.2} />, spoke)}
+          {key('spoke', 'We spoke', `We spoke, ${n}`, 'Logs a chat today', spoke)}
         </View>
       </Hero>
     </Rise>
@@ -202,14 +198,17 @@ function QuickSheet({ p, since, onClose }: { p: Person | null; since: number | n
       {p ? (
         <>
           <T size={15} lh={20} color="sub">{lastSpokeLabel(since)}</T>
-          {has ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              <Btn label="WhatsApp" onPress={run(() => void openWhatsApp('', p.phone))} style={{ flexGrow: 1 }} />
-              <Btn label="Call" kind="s" onPress={run(() => { const u = callWays(p.phone)[0]?.url; if (u) void openUrl(u).catch(() => toast('Could not open the dialer.')); })} style={{ flexGrow: 1 }} />
-              <Btn label="Botim" kind="s" onPress={run(() => void openBotim(p.phone ?? '').then((r) => toast(r === 'opened' ? 'Number copied. Paste it in Botim.' : 'Botim is not on this phone.')))} style={{ flexGrow: 1 }} />
-            </View>
-          ) : <Btn label="Add their number" onPress={run(() => go('PersonAdd', { id: p.id, open: 'phone' }))} />}
-          <Btn label="We spoke" kind="s" onPress={run(() => weSpoke(p))} />
+          {/* The same marks as Who to ping, so one action looks the same everywhere. */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
+            {has ? (
+              <>
+                <ActionKey kind="whatsapp" title="WhatsApp" says="WhatsApp" hint="Opens your chat" onPress={run(() => void openWhatsApp('', p.phone))} />
+                <ActionKey kind="call" title="Call" says="Call" hint="Uses your SIM" onPress={run(() => { const u = callWays(p.phone)[0]?.url; if (u) void openUrl(u).catch(() => toast('Could not open the dialer.')); })} />
+                <ActionKey kind="botim" title="Botim" says="Botim" hint="Opens Botim, number copied" onPress={run(() => void openBotim(p.phone ?? '').then((r) => toast(r === 'opened' ? 'Number copied. Paste it in Botim.' : 'Botim is not on this phone.')))} />
+              </>
+            ) : <Btn label="Add their number" onPress={run(() => go('PersonAdd', { id: p.id, open: 'phone' }))} style={{ flexGrow: 3, flexBasis: 180 }} />}
+            <ActionKey kind="spoke" title="We spoke" says="We spoke" hint="Logs a chat today" onPress={run(() => weSpoke(p))} />
+          </View>
           <Btn label="Open profile" kind="s" onPress={run(() => go('Person', { id: p.id }))} />
         </>
       ) : null}

@@ -1497,10 +1497,11 @@ The Squad root shows people as faces and cards, not as lists of text. Top to bot
 
 - **Birthday card.** The wish sits in a speech bubble you edit in place. "When" is a pill beside the name.
 - **Who to ping.** Face, name, one line why, then a bar of equal keys: WhatsApp, Call, Botim, We spoke. No number shows one "Add their number" button and We spoke. The late count is a pill in the corner.
+- **Action keys.** Each key is a round mark with its name under it: WhatsApp in its green with its real mark, a blue phone for Call, Botim, and a ticked speech bubble on butter for We spoke. The quick sheet (hold a face) shows the same four keys, then Open profile. Marks of other companies are copied as is from the Simple Icons set into `src/features/squad/brand-marks.ts`, never drawn by hand. Botim is not in that set, so it shows its initial until its own logo file is added.
 - **Shortcuts.** Round icon keys with one word under each: Map (with the count of friends on the map), Contacts, Log (only where the call log reads), Roulette (only while Roulette is on). The screen reader hears the full line the old row had, e.g. "Squad roulette, Let fate pick who to call".
 - **Next birthday.** A sideways rail of calendar leaves: month, day, face, first name, days to go. Tap opens the person. Read out as "Zoya, 20 December, in 10 days".
 - **Don’t ghost them.** One sideways rail of cards, most late first: ringed face, name, a due pill (tomato late, butter today or tomorrow) and a tick that logs a chat in one tap. One line tall however many people are late, so Everyone is always close. Past 12 cards the rail mounts only the ones near the screen. There is no "Show more".
-- **Everyone.** A wall of faces, A to Z, as many across as fit (3 on a phone). A gift badge marks a birthday chip. Tap opens the person, hold opens quick actions. Past 30 people the wall is drawn line by line in a virtualised list. There are no letter headings: search and tabs are how you find someone.
+- **Everyone.** A wall of faces, A to Z, as many across as fit and never fewer than three: on a narrow phone the faces get smaller instead. The wall's width is floored before the tiles are sized, since a phone's width is rarely whole (a Fold cover is 368.76) and a tile a hair too wide drops the third face to the next line. A gift badge marks a birthday chip. Tap opens the person, hold opens quick actions. Past 30 people the wall is drawn line by line in a virtualised list. There are no letter headings: search and tabs are how you find someone.
 - **Search results** stay rows, since a result needs its details.
 - Wide screens keep the bento on top, then the rail and the wall at full width.
 
@@ -1512,3 +1513,9 @@ The Squad root shows people as faces and cards, not as lists of text. Top to bot
 | SQUAD-People-53 | P1 | component | A card on the Don’t ghost them rail | Tap its tick | Call logged, no navigation |
 | SQUAD-People-54 | P1 | component | One person with a city | Render | Map key says "Where y’all at, 1 friend on the map" and shows 1 |
 | FIND-Hide-04 | P1 | component | Roulette off | Squad | No Roulette key, Contacts stays |
+| SQUAD-Board-01 | P1 | component | A wall 336.76 wide (Fold cover) | Layout | Three faces on a line |
+| SQUAD-Board-02 | P1 | component | A wall 288, 264 or 248 wide | Layout | Still three faces on a line |
+| SQUAD-Board-03 | P1 | component | A wall 700 wide | Layout | Six on a line, all tiles one width |
+| SQUAD-Board-04 | P1 | unit | Widths with a fraction | colsFor | Width floored; least and most kept; a line never overflows |
+| SQUAD-Board-05 | P1 | component | An action key | Tap | One button with the mark, its name and its spoken label |
+| SQUAD-Board-06 | P1 | unit | The WhatsApp mark | Read | The Simple Icons path in #25D366 |

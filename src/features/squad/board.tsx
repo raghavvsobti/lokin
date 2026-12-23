@@ -19,19 +19,25 @@ import type { Birthday, Person } from './store';
 
 const INK = '#17140f';
 
-/** How many tiles fit across `width`, each at least `min` wide, and how wide each then is. */
-export function colsFor(width: number, min: number, gap: number, most = 12): { cols: number; cell: number } {
-  const cols = Math.max(1, Math.min(most, Math.floor((width + gap) / (min + gap))));
-  return { cols, cell: Math.floor((width - gap * (cols - 1)) / cols) };
+/**
+ * How many tiles fit across `width`, each at least `min` wide, and how wide each then is. Never
+ * fewer than `least`: below that the tiles get narrower instead. The width is floored first. A
+ * phone's width is rarely whole (a Fold cover is 368.76), and a tile sized from a width rounded
+ * up is a hair too wide, which pushes the last tile of every line onto the next one.
+ */
+export function colsFor(width: number, min: number, gap: number, most = 12, least = 1): { cols: number; cell: number } {
+  const w = Math.max(0, Math.floor(width));
+  const cols = Math.max(least, Math.min(most, Math.floor((w + gap) / (min + gap))));
+  return { cols, cell: Math.max(0, Math.floor((w - gap * (cols - 1)) / cols)) };
 }
 
-/** A wrapping wall of equal tiles. It measures itself, so the same wall is 2 across on a phone and 6 across on a desk. */
-export function Wall<T>({ items, min, gap = 10, most, keyOf, render, testID }: { items: readonly T[]; min: number; gap?: number; most?: number; keyOf: (x: T) => string; render: (x: T, width: number, i: number) => ReactNode; testID?: string }) {
+/** A wrapping wall of equal tiles. It measures itself, so the same wall is 3 across on a phone and 6 across on a desk. */
+export function Wall<T>({ items, min, gap = 10, most, least, keyOf, render, testID }: { items: readonly T[]; min: number; gap?: number; most?: number; least?: number; keyOf: (x: T) => string; render: (x: T, width: number, i: number) => ReactNode; testID?: string }) {
   const win = useWindowDimensions().width;
   const [w, setW] = useState(0);
-  const { cell } = colsFor(w || Math.min(win, 1100) - 32, min, gap, most);
+  const { cell } = colsFor(w || Math.min(win, 1100) - 32, min, gap, most, least);
   return (
-    <View testID={testID} onLayout={(e) => { const next = Math.round(e.nativeEvent.layout.width); if (next && next !== w) setW(next); }} style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
+    <View testID={testID} onLayout={(e) => { const next = Math.floor(e.nativeEvent.layout.width); if (next && next !== w) setW(next); }} style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
       {items.map((x, i) => <View key={keyOf(x)} style={{ width: cell }}>{render(x, cell, i)}</View>)}
     </View>
   );
@@ -50,6 +56,11 @@ function DuePill({ due }: { due: number }) {
     </View>
   );
 }
+
+/** A face tile in the Everyone wall: how wide it likes to be, the gap between two, and the fewest across. */
+export const FACE_MIN = 96;
+export const FACE_GAP = 8;
+export const FACE_LEAST = 3;
 
 /**
  * One person you keep in touch with, as a card: the face in its ring, the name, when the call is
@@ -80,15 +91,16 @@ export const GhostCard = memo(function GhostCard({ e, actions, index = 0, rise =
 });
 
 /** One person as a face with the name under it. A gift on the face means a birthday inside a month. */
-export const FaceTile = memo(function FaceTile({ e, actions, index = 0, rise = true }: { e: Entry; actions: RowActions; index?: number; rise?: boolean }) {
+export const FaceTile = memo(function FaceTile({ e, actions, cell = FACE_MIN, index = 0, rise = true }: { e: Entry; actions: RowActions; /** How wide the tile is. The face shrinks to fit a narrow one. */ cell?: number; index?: number; rise?: boolean }) {
   const { c } = useTheme();
   const { p } = e;
+  const size = Math.max(48, Math.min(72, cell - 10));
   const body = (
     <Springy onPress={() => go('Person', { id: p.id })} onLongPress={() => actions.onHold(p)} delayLongPress={320} accessibilityRole="button" accessibilityLabel={`${p.name}, ${p.rel}`} accessibilityHint="Hold for quick actions"
       style={{ alignItems: 'center', gap: 6, paddingVertical: 6, minHeight: 104 }}>
       <View>
         {/* Everyone gets the same circle. The ring is coloured only when there is a call gap to show. */}
-        <RingFace p={p} size={72} frac={e.frac ?? 0} font={24} />
+        <RingFace p={p} size={size} frac={e.frac ?? 0} font={Math.round(size / 3)} />
         {e.chip ? (
           <View testID={`tile-bday-${p.id}`} accessible accessibilityLabel={e.chip.label} style={{ position: 'absolute', top: -2, right: -2, width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: c.paper, backgroundColor: e.chip.hot ? HERO.pop : HERO.butter, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="gift" size={12} color={INK} sw={2.2} />
@@ -130,9 +142,9 @@ export function GhostRail({ list, actions, edge = 16, bleed = true }: { list: re
   );
 }
 
-/** Everyone, as a wall of faces. */
+/** Everyone, as a wall of faces: at least three across on any phone. */
 export function FaceWall({ list, actions }: { list: readonly Entry[]; actions: RowActions }) {
-  return <Wall testID="face-wall" items={list} min={96} gap={8} keyOf={(e) => e.p.id} render={(e, _w, i) => <FaceTile e={e} actions={actions} index={i} />} />;
+  return <Wall testID="face-wall" items={list} min={FACE_MIN} gap={FACE_GAP} least={FACE_LEAST} keyOf={(e) => e.p.id} render={(e, w, i) => <FaceTile e={e} actions={actions} cell={w} index={i} />} />;
 }
 
 export type Shortcut = { key: string; icon: IconName | { d: string }; label: string; /** What a screen reader says, and the hint under the old row. */ says: string; badge?: string; tint: string; to?: string; onPress?: () => void };

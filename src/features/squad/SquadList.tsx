@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { plural } from '@/lib/format';
 import { F, useTheme } from '@/theme';
 import { Icon, Screen, T } from '@/ui';
-import { colsFor, FaceTile, FaceWall, GhostRail } from './board';
+import { colsFor, FACE_GAP, FACE_LEAST, FACE_MIN, FaceTile, FaceWall, GhostRail } from './board';
 import { PersonRow, PersonRows } from './parts';
 import type { Entry, Section } from './roster';
 import { rowSpec, type RowActions } from './rowspec';
@@ -96,7 +96,7 @@ const chunk = (s: Section, per: number): Line[] => {
 const TileLine = memo(function TileLine({ line, cell, gap, actions }: { line: Line; cell: number; gap: number; actions: RowActions }) {
   return (
     <View style={{ flexDirection: 'row', gap, paddingHorizontal: 16, paddingBottom: line.last ? 0 : gap }}>
-      {line.items.map((e) => <View key={e.p.id} style={{ width: cell }}><FaceTile e={e} actions={actions} rise={false} /></View>)}
+      {line.items.map((e) => <View key={e.p.id} style={{ width: cell }}><FaceTile e={e} actions={actions} cell={cell} rise={false} /></View>)}
     </View>
   );
 });
@@ -109,14 +109,14 @@ export function BigSquad({ header, top, sections, actions, footer }: {
   const win = useWindowDimensions().width;
   const [w, setW] = useState(0);
   const inner = (w || win) - 32;
-  const faces = colsFor(inner, 96, 8);
+  const faces = colsFor(inner, FACE_MIN, FACE_GAP, 12, FACE_LEAST);
   // Don’t ghost them is one line, the rail. Everyone is as many faces as fit across. Results are a row each.
   const lines = useMemo(() => sections.map((s) => ({ ...s, n: s.data.length, data: chunk(s, s.kind === 'ghost' ? Math.max(1, s.data.length) : s.kind === 'all' ? faces.cols : 1) })), [sections, faces.cols]);
   return (
     <Screen tab="people" header={header} scroll={false} gap={0} style={{ paddingHorizontal: 0, paddingBottom: 0 }}>
       <SectionList
         testID="squad-list"
-        onLayout={(e) => { const next = Math.round(e.nativeEvent.layout.width); if (next && next !== w) setW(next); }}
+        onLayout={(e) => { const next = Math.floor(e.nativeEvent.layout.width); if (next && next !== w) setW(next); }}
         sections={lines}
         keyExtractor={(l) => l.key}
         initialNumToRender={6}
@@ -132,7 +132,7 @@ export function BigSquad({ header, top, sections, actions, footer }: {
         renderItem={({ item }) => (item.kind === 'hit'
           ? <ListRow e={item.items[0]!} kind="hit" first={item.first} last={item.last} actions={actions} />
           : item.kind === 'ghost' ? <GhostRail list={item.items} actions={actions} bleed={false} />
-            : <TileLine line={item} cell={faces.cell} gap={8} actions={actions} />)}
+            : <TileLine line={item} cell={faces.cell} gap={FACE_GAP} actions={actions} />)}
         ListFooterComponent={footer ? <View style={{ paddingHorizontal: 16 }}>{footer}</View> : undefined}
         contentContainerStyle={{ paddingTop: 4, paddingBottom: 112 + insets.bottom }}
         style={{ flex: 1 }}

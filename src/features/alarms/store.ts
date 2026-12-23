@@ -32,7 +32,10 @@ export type Alarm = BaseRecord & {
   /** Monday first. */
   days: boolean[];
   style: AlarmStyle;
+  /** 'default', or the address of one of the phone's sounds. */
   sound: string;
+  /** The name of that sound. */
+  soundName?: string;
   snooze: Snooze;
   vibrate: boolean;
   ringUntilTicked: boolean;
@@ -175,5 +178,5 @@ export function alarmSub(a: Alarm, fmt?: (m: number) => string): string {
   const label = alarmTitle(a);
   if (a.kind === 'interval') return `${label}. ${fmt ? `${fmt(a.timeMin)} to ${fmt(a.endMin ?? 1200)}. ` : ''}${a.style}`;
   if (a.kind === 'saver') return `${label}. Only if today is not lit`;
-  return `${label}. ${dayNames(a.days)}. ${a.style}`;
+  return `${label}. ${dayNames(a.days)}. ${a.style}${a.style !== 'Silent' && a.soundName ? `. ${a.soundName}` : ''}`;
 }

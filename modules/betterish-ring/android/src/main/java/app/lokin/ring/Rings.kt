@@ -106,6 +106,7 @@ object Rings {
     .putExtra("url", o.optString("url")).putExtra("vibrate", o.optBoolean("vibrate", true))
     .putExtra("snoozeMin", o.optInt("snoozeMin", 5)).putExtra("snoozeLeft", o.optInt("snoozeLeft", 0))
     .putExtra("topic", o.optString("topic")).putExtra("line", o.optString("line")).putExtra("used", o.optInt("used", 0))
+    .putExtra("sound", o.optString("sound")).putExtra("soundName", o.optString("soundName"))
 
   /** One line under the title: the roast after a snooze, else the alarm's own line, else one for what it is for. */
   private fun said(ctx: Context, o: JSONObject): String {
@@ -124,7 +125,8 @@ object Rings {
     val stop = PendingIntent.getBroadcast(ctx, 4, extras(Intent(ctx, RingAction::class.java).setAction("stop"), o), flags)
     val snooze = PendingIntent.getBroadcast(ctx, 5, extras(Intent(ctx, RingAction::class.java).setAction("snooze"), o), flags)
     val icon = ctx.resources.getIdentifier("notification_icon", "drawable", ctx.packageName).takeIf { it != 0 } ?: ctx.applicationInfo.icon
-    val ch = if (o.optBoolean("vibrate", true)) CH else CH_NOVIB
+    val vib = o.optBoolean("vibrate", true)
+    val ch = Sounds.channel(ctx, o.optString("sound"), o.optString("soundName"), true, vib) ?: if (vib) CH else CH_NOVIB
     val b = (if (Build.VERSION.SDK_INT >= 26) Notification.Builder(ctx, ch) else @Suppress("DEPRECATION") Notification.Builder(ctx))
       .setSmallIcon(icon)
       .setContentTitle(o.optString("title").ifBlank { "Alarm" })
@@ -158,6 +160,7 @@ object Rings {
       .put("id", "${i.getStringExtra("id")}+snooze").put("at", System.currentTimeMillis() + gap * 60_000L)
       .put("title", i.getStringExtra("title")).put("body", i.getStringExtra("body")).put("url", i.getStringExtra("url"))
       .put("vibrate", i.getBooleanExtra("vibrate", true)).put("snoozeMin", gap).put("snoozeLeft", left - 1).put("snoozed", true)
-      .put("topic", i.getStringExtra("topic") ?: "").put("line", i.getStringExtra("line") ?: "").put("used", i.getIntExtra("used", 0) + 1))
+      .put("topic", i.getStringExtra("topic") ?: "").put("line", i.getStringExtra("line") ?: "").put("used", i.getIntExtra("used", 0) + 1)
+      .put("sound", i.getStringExtra("sound") ?: "").put("soundName", i.getStringExtra("soundName") ?: ""))
   }
 }

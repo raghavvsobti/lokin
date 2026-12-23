@@ -37,6 +37,10 @@ function talk(topic: Topic, lang: RoastLang, times: number, day: Day, line?: str
   return { topic, ...(line?.trim() ? { line: line.trim() } : {}), ...(again.length ? { followBodies: again } : {}) };
 }
 
+/** The sound a ring carries when the person picked one. A silent one has none. */
+export const soundOf = (a: { style: string; sound?: string; soundName?: string }): Pick<PingRequest, 'sound' | 'soundName'> =>
+  (a.style === 'Silent' || !a.sound || a.sound === 'default' ? {} : { sound: a.sound, soundName: a.soundName ?? '' });
+
 type Ctx = { habits?: HabitsData; today?: TodayData; at: Ms; day: Day; reads: AlarmReads };
 
 /**
@@ -72,7 +76,7 @@ export function planAlarms(snap: Snap, at: Ms, reads: AlarmReads = NO_READS): Pi
     const base = {
       ownerId: a.id, title: a.label || 'Alarm', to: a.to || 'Main', channel: channelOf(a), kind: 'alarm' as const,
       // Medicine always rings (Q-N5): its kind says bypass, so an alarm of that kind must not override it.
-      quiet: a.quietHours || a.ping === 'medicine' ? ('bypass' as const) : ('respect' as const), exact: a.style === 'Alarm', skip: skipFor(a, c),
+      quiet: a.quietHours || a.ping === 'medicine' ? ('bypass' as const) : ('respect' as const), exact: a.style === 'Alarm', skip: skipFor(a, c), ...soundOf(a),
     };
     if (a.kind === 'saver') {
       // Rings only on an evening when the day is still not lit.
@@ -122,7 +126,7 @@ export function planReminders(snap: Snap, at: Ms): PingRequest[] {
     if (!repeating && isDoneNow(r, today)) continue;
     const linked = r.todoId ? t.todos.find((x) => x.id === r.todoId) : undefined;
     if (linked && (linked.deletedAt !== null || linked.doneAt !== null)) continue;
-    const base = { ownerId: r.id, kind: 'task' as const, title: r.title, to: 'Tasks', channel: r.style === 'Silent' ? ('silent' as const) : r.style === 'Alarm' ? ('alarm' as const) : ('reminder' as const), exact: r.style === 'Alarm', category: 'reminder' as const, ...(r.style === 'Alarm' ? talk(topicOf(r.title), (snap.alarms as AlarmsData | undefined)?.roast ?? 'Hinglish', 3, today) : {}) };
+    const base = { ownerId: r.id, kind: 'task' as const, title: r.title, to: 'Tasks', channel: r.style === 'Silent' ? ('silent' as const) : r.style === 'Alarm' ? ('alarm' as const) : ('reminder' as const), exact: r.style === 'Alarm', category: 'reminder' as const, ...soundOf(r), ...(r.style === 'Alarm' ? talk(topicOf(r.title), (snap.alarms as AlarmsData | undefined)?.roast ?? 'Hinglish', 3, today) : {}) };
     const gap = SNOOZE_MIN[r.snooze];
     const followUps = r.style === 'Alarm' ? { gapMin: gap, times: 3 } : undefined;
     const nudge = NUDGE_MIN[r.nudge];

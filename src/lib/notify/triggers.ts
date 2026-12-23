@@ -64,7 +64,8 @@ export const fingerprint = (t: OsTrigger): string => fingerprintOf(t.identifier,
 
 function build(r: PingRequest, identifier: string, trigger: Record<string, unknown>, at: Ms, ctx: TriggerCtx): OsTrigger {
   const wantsExact = exactOf(r);
-  const full = { ...trigger, channelId: channelIdOf(channelOf(r)), ...(wantsExact && ctx.exact ? { delivery: 'alarmClock' } : {}) };
+  const own = r.sound && channelOf(r) !== 'silent' ? ctx.soundChannel?.(r.sound, r.soundName ?? '') : null;
+  const full = { ...trigger, channelId: own ?? channelIdOf(channelOf(r)), ...(wantsExact && ctx.exact ? { delivery: 'alarmClock' } : {}) };
   return { identifier: `lokin:${identifier}`, trigger: full, content: contentOf(r, at, ctx), key: r.key, kind: r.kind, priority: priorityOf(r), at, title: r.title, body: r.body, wantsExact };
 }
 

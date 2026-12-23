@@ -39,6 +39,12 @@ class BetterishRingModule : Module() {
       true
     }
 
+    // The phone's own sounds, and a channel for the one an alarm or reminder picked.
+    AsyncFunction("sounds") { Sounds.list(ctx) }
+    Function("noteChannel") { uri: String, name: String -> Sounds.channel(ctx, uri, name, false, true) }
+    Function("preview") { uri: String, alarm: Boolean -> Sounds.preview(ctx, uri, alarm); Unit }
+    Function("stopPreview") { Sounds.stop(); Unit }
+
     Function("test") { title: String ->
       Rings.ring(ctx, JSONObject().put("id", "test").put("title", title).put("body", "This is how your alarms ring").put("url", "betterish://Alarms").put("vibrate", true).put("snoozeMin", 5).put("snoozeLeft", 1))
     }

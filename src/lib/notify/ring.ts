@@ -36,7 +36,7 @@ export function toRings(reqs: readonly PingRequest[], at: Ms, tz?: string): Ring
       out.push({
         id: o.key, at: o.at, title: r.title, body: r.body, url: urlOf(r.to, r.params), vibrate: r.channel !== 'alarm_novib',
         snoozeMin: r.followUps?.gapMin ?? 5, snoozeLeft: r.followUps?.times ?? 0,
-        ...(r.topic ? { topic: r.topic } : {}), ...(r.line ? { line: r.line } : {}),
+        ...(r.topic ? { topic: r.topic } : {}), ...(r.line ? { line: r.line } : {}), ...(r.sound ? { sound: r.sound, soundName: r.soundName ?? '' } : {}),
       });
     }
   }

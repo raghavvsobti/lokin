@@ -5,10 +5,12 @@ import '@/features/kids/selectors';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { birthdayWhen, firstName, heroPeople, lastSpokeLabel, openWhatsApp, rewrite, wishOf, wishYear } from '@/features/squad/logic';
+import { birthdayWhen, daysUntil, dueLabel, firstName, heroPeople, lastSpokeLabel, openWhatsApp, rewrite, wishOf, wishYear } from '@/features/squad/logic';
 import { openBotim } from '@/features/squad/apps';
 import { callWays } from '@/features/squad/links';
-import { Rise, Springy, useCountUp } from '@/features/squad/motion';
+import { Rise, Springy } from '@/features/squad/motion';
+import { pickOrbit, zoneOf, type Zone } from '@/features/squad/orbit';
+import { OrbitStage, zoneTint } from '@/features/squad/OrbitStage';
 import { Face, FaceStrip } from '@/features/squad/parts';
 import { buildEntries, ghostOrder, holdOrder, nameOrder, relOf, search, type Entry, type Section as ListSection } from '@/features/squad/roster';
 import { BigSquad, NoHits, PlainSections, SquadSearch, type RowActions } from '@/features/squad/SquadList';
@@ -22,9 +24,10 @@ import { go } from '@/lib/routes';
 import { addDays, diffDays, now, useDayKey } from '@/lib/time';
 import { isOn } from '@/features/discover/catalog';
 import { useDiscover } from '@/features/discover/store';
+import { useSettings } from '@/lib/settings';
 import { useStat } from '@/lib/stats';
 import { HERO, useTheme, useHeroInk } from '@/theme';
-import { StatTile, Tile } from '@/features/bento/Tile';
+import { Tile } from '@/features/bento/Tile';
 import { Bento, Cell, useBp, colsOf } from '@/features/bento/Grid';
 import { upcomingBirthdays } from '@/features/squad/NextBirthday';
 import { BirthdayRail, FaceWall, GhostRail, Shortcuts, type Shortcut } from '@/features/squad/board';
@@ -67,15 +70,16 @@ function WishCard({ p, today }: { p: Person & { birthday: Birthday }; today: str
   );
 }
 
-function BirthdayHero({ p, today }: { p: Person & { birthday: Birthday }; today: string }) {
+/** A birthday tonight or today, with the wish ready to send. `onOpen` makes it one line: only one wish is open at a time. */
+function BirthdayHero({ p, today, onOpen }: { p: Person & { birthday: Birthday }; today: string; onOpen?: () => void }) {
   const hi = useHeroInk();
   const title = `${firstName(p.name)}’s birthday`;
   const when = birthdayWhen(p.birthday, today);
   return (
     <Hero bg={HERO.rose}>
-      <Pressable onPress={() => go('Person', { id: p.id })} accessibilityRole="link" accessibilityLabel={`${title}, ${when}`} style={{ flexDirection: 'row', gap: 14, alignItems: 'center', minHeight: 60 }}>
+      <Pressable onPress={onOpen ?? (() => go('Person', { id: p.id }))} accessibilityRole={onOpen ? 'button' : 'link'} accessibilityLabel={`${title}, ${when}`} accessibilityHint={onOpen ? 'Opens the wish' : undefined} style={{ flexDirection: 'row', gap: 14, alignItems: 'center', minHeight: onOpen ? 48 : 60 }}>
         <View>
-          <Face p={p} size={56} font={22} />
+          <Face p={p} size={onOpen ? 44 : 56} font={onOpen ? 18 : 22} />
           <View style={{ position: 'absolute', right: -4, bottom: -4, width: 26, height: 26, borderRadius: 13, backgroundColor: hi.ink, borderWidth: 2, borderColor: HERO.rose, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="gift" size={13} color={hi.on} sw={2.1} />
           </View>
@@ -87,8 +91,9 @@ function BirthdayHero({ p, today }: { p: Person & { birthday: Birthday }; today:
             <T size={13} lh={18} w={700}>{when}</T>
           </View>
         </View>
+        {onOpen ? <Icon name="go" size={18} color={hi.ink} /> : null}
       </Pressable>
-      <WishCard key={p.id} p={p} today={today} />
+      {onOpen ? null : <WishCard key={p.id} p={p} today={today} />}
     </Hero>
   );
 }
@@ -108,17 +113,19 @@ function ExactNote() {
 const DICE = '<rect x="4" y="4" width="16" height="16" rx="4.500"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01" stroke-width="2.600"/>';
 
 /**
- * The friend you owe a message. One face, one name, one line, and the four things you can do
- * about it as a bar of icons: WhatsApp, Call, Botim, or say you already spoke.
+ * One person and the four things you can do about them, as a bar of icons: WhatsApp, Call, Botim, or
+ * say you already spoke. It opens on the friend you owe a message. The colour is their ring on the orbit.
  */
-function WhoToPing({ pick }: { pick: PingPick }) {
+function WhoToPing({ pick, zone = 'late', due = null, onNext, onSpoke }: { pick: PingPick; zone?: Zone; due?: number | null; /** Steps to the next face on the orbit. */ onNext?: () => void; onSpoke?: () => void }) {
   const hi = useHeroInk();
   const { person: p, daysLate, since } = pick;
-  const late = useCountUp(daysLate);
   const n = firstName(p.name);
   const ways = callWays(p.phone);
-  const label = `Who to ping: ${p.name}. ${pingLine(p.name, since)}`;
-  const spoke = () => weSpoke(p);
+  const late = zone === 'late';
+  const line = late ? pingLine(p.name, since) : `${lastSpokeLabel(since)}.`;
+  const label = late ? `Who to ping: ${p.name}. ${line}` : `${p.name}. ${line}`;
+  const tag = daysLate > 0 ? `${plural(daysLate, 'day')} late` : due === 0 ? 'Today' : due !== null ? `Call ${dueLabel(due).toLowerCase()}` : null;
+  const spoke = () => { weSpoke(p); onSpoke?.(); };
   const botim = async () => {
     const r = await openBotim(p.phone ?? '');
     toast(r === 'opened' ? 'Number copied. Paste it in Botim.' : 'Botim is not on this phone.');
@@ -127,28 +134,32 @@ function WhoToPing({ pick }: { pick: PingPick }) {
     <ActionKey key={kind} kind={kind} title={title} says={says} hint={hint} onPress={run} ink={hi.ink} on={hi.on} />
   );
   return (
-    <Rise>
-      <Hero bg={HERO.pop}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: hi.ink }} />
-          <T size={13} lh={18} w={800} style={{ flex: 1, letterSpacing: 0.6, textTransform: 'uppercase' }}>Who to ping</T>
-          {daysLate > 0 ? (
-            <View accessible accessibilityLabel={`${plural(daysLate, 'day')} late`} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5, backgroundColor: hi.ink, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 4 }}>
-              <T size={17} lh={22} w={800} title color={hi.on}>{late}</T>
-              <T size={12} lh={16} w={700} color={hi.on}>days late</T>
-            </View>
-          ) : null}
-        </View>
-        <Pressable onPress={() => go('Person', { id: p.id })} accessibilityRole="link" accessibilityLabel={label} style={{ flexDirection: 'row', gap: 14, alignItems: 'center', minHeight: 76, marginTop: 12 }}>
+    <Hero bg={zoneTint(zone)}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36 }}>
+        <T size={13} lh={18} w={800} style={{ flex: 1, letterSpacing: 0.6, textTransform: 'uppercase' }}>{late ? 'Who to ping' : zone === 'soon' ? 'Coming up' : 'You two are good'}</T>
+        {tag ? (
+          <View style={{ backgroundColor: hi.ink, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 5 }}>
+            <T size={13} lh={18} w={700} color={hi.on}>{tag}</T>
+          </View>
+        ) : null}
+        {onNext ? (
+          <Springy onPress={onNext} hitSlop={6} accessibilityRole="button" accessibilityLabel="Next person" style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: hi.soft, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="go" size={17} color={hi.ink} sw={2.2} />
+          </Springy>
+        ) : null}
+      </View>
+      <Rise key={p.id}>
+        <Pressable onPress={() => go('Person', { id: p.id })} accessibilityRole="link" accessibilityLabel={label} style={{ flexDirection: 'row', gap: 14, alignItems: 'center', minHeight: 68, marginTop: 8 }}>
           {/* Cream with an ink edge: a sticker colour can match the hero and vanish into it. */}
-          <View style={{ borderRadius: 42, borderWidth: 2.5, borderColor: hi.ink, padding: 2 }}><Face p={p} size={72} font={28} bg="#fbf8f1" /></View>
+          <View style={{ borderRadius: 42, borderWidth: 2.5, borderColor: hi.ink, padding: 2 }}><Face p={p} size={60} font={24} bg="#fbf8f1" /></View>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <T size={28} lh={32} w={700} title em={-0.02}>{p.name}</T>
-            <T size={15} lh={20}>{pingLine(p.name, since)}</T>
+            <T size={26} lh={30} w={700} title em={-0.02}>{p.name}</T>
+            <T size={15} lh={20}>{line}</T>
           </View>
         </Pressable>
+      </Rise>
         {/* Four equal keys, each the mark of its app. At big font sizes they wrap to a second line, words whole. */}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4, marginTop: 14 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4, marginTop: 10 }}>
           {ways.length ? [
             key('whatsapp', 'WhatsApp', `WhatsApp ${n}`, 'Opens your chat', () => void openWhatsApp('', p.phone)),
             key('call', 'Call', `Call ${n}`, 'Uses your SIM', () => void openUrl(ways[0]!.url!).catch(() => toast('Could not open the dialer.'))),
@@ -156,8 +167,7 @@ function WhoToPing({ pick }: { pick: PingPick }) {
           ] : <Btn label="Add their number" onPress={() => go('PersonAdd', { id: p.id, open: 'phone' })} style={{ flexGrow: 3, flexBasis: 180 }} />}
           {key('spoke', 'We spoke', `We spoke, ${n}`, 'Logs a chat today', spoke)}
         </View>
-      </Hero>
-    </Rise>
+    </Hero>
   );
 }
 
@@ -278,6 +288,13 @@ export default function People() {
     })} />
   ) : null;
   const [held, setHeld] = useState<Person | null>(null);
+  // The orbit needs someone with a call gap or a logged call. Before that the row of faces says more.
+  const wantOrbit = useSettings((s) => s.squadTop !== 'faces');
+  const orbit = useMemo(() => pickOrbit(entries.values()), [entries]);
+  const orbiting = wantOrbit && orbit.list.length > 0;
+  const [picked, setPicked] = useState<string | null>(null);
+  const bdays = useMemo(() => new Set(all.filter((p) => p.birthday && daysUntil(p.birthday, today) <= 7).map((p) => p.id)), [all, today]);
+  const [wish, setWish] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   // Typing stays smooth: the list filters a beat behind the keys when the phone is busy.
   const q = useDeferredValue(query);
@@ -285,6 +302,7 @@ export default function People() {
   useWhileFocused(useCallback(() => { setEpoch((n) => n + 1); }, []));
   // Stable, so memoised rows never redraw for a new callback.
   const actions = useMemo<RowActions>(() => ({ onHold: setHeld, onSpoke: weSpoke }), []);
+  const pickFace = useCallback((id: string) => { haptic.tap(); setPicked(id); }, []);
   const [trackOpen, setTrackOpen] = useState(false);
   const trackRow = useTrackRow(() => setTrackOpen(true));
   const { suggest: suggestKey } = useLocalSearchParams<{ suggest?: string }>();
@@ -326,24 +344,35 @@ export default function People() {
 
   const showExact = exact === 'denied' && !exactNoteSeen && people.some((p) => p.birthday);
   const searchBar = searchable ? <SquadSearch value={query} onChange={setQuery} n={all.length} /> : null;
+  // On the orbit: the face you tapped, or the person you owe the most. Once they are called the next one steps up.
+  const at = orbit.list.findIndex((o) => o.e.p.id === picked);
+  const cur = orbiting ? orbit.list[Math.max(0, at)]! : null;
+  const next = orbit.list.length > 1 ? () => { haptic.tap(); setPicked(orbit.list[(Math.max(0, at) + 1) % orbit.list.length]!.e.p.id); } : undefined;
+  const stage = orbiting ? <OrbitStage list={orbit.list} more={orbit.more} sel={cur!.e.p.id} bdays={bdays} onPick={pickFace} onHold={setHeld} height={wide && !big ? 348 : undefined} /> : null;
+  const card = cur ? <WhoToPing pick={{ person: cur.e.p, daysLate: Math.max(0, -(cur.e.due ?? 0)), since: cur.e.since }} zone={cur.zone} due={cur.e.due} onNext={next} onSpoke={() => setPicked(null)} />
+    : ping ? <WhoToPing pick={ping} due={ping.daysLate ? null : 0} /> : null;
+  // One wish is open. Tap another to swap.
+  const openWish = heroes.some((p) => p.id === wish) ? wish : heroes[0]?.id;
+  const birthdays = heroes.slice(0, MAX_HEROES).map((p) => <BirthdayHero key={p.id} p={p} today={today} onOpen={p.id === openWish ? undefined : () => { haptic.tap(); setWish(p.id); }} />);
+  const relBar = tabs.length ? <RelTabs tabs={tabs} value={on} onChange={setTab} /> : null;
   const top = (
     <>
-      {/* While searching, the cards above step aside so the results sit right under the bar. */}
+      {searchBar}
+      {/* While searching, the cards step aside so the results sit right under the bar. */}
       {searching ? null : (
         <>
-          <FaceStrip faces={faces} onHold={setHeld} />
+          {stage ?? <FaceStrip faces={faces} onHold={setHeld} />}
+          {orbiting ? card : null}
           {showExact ? <ExactNote /> : null}
-          {heroes.slice(0, MAX_HEROES).map((p) => <BirthdayHero key={p.id} p={p} today={today} />)}
+          {birthdays}
           {heroes.length > MAX_HEROES ? <T size={15} lh={20} color="sub">{`and ${heroes.length - MAX_HEROES} more`}</T> : null}
-          {ping ? <WhoToPing pick={ping} /> : null}
+          {orbiting ? null : card}
           {talk}
           <Shortcuts items={doors} />
           {kidRows}
           <BirthdayRail people={all} today={today} skip={heroes.slice(0, MAX_HEROES).map((h) => h.id)} />
         </>
       )}
-      {searchBar}
-      {tabs.length ? <RelTabs tabs={tabs} value={on} onChange={setTab} /> : null}
     </>
   );
 
@@ -361,22 +390,23 @@ export default function People() {
   const noHits = searching && !hits.length ? <NoHits query={q} /> : null;
 
   if (wide && !big) {
-    const due = ghost.filter((x) => x.due! <= 0).length;
-    const stats = [{ n: String(all.length), of: all.length === 1 ? 'person' : 'people' }, ...(ghost.length ? [{ n: String(due), of: 'to call now' }] : []), ...(onMap && mapOn ? [{ n: String(onMap), of: 'on the map' }] : [])];
-    const extras = [doors.length ? <Shortcuts items={doors} /> : null, kidRows, upcoming ? <BirthdayRail bleed={false} people={all} today={today} skip={heroes.slice(0, MAX_HEROES).map((h) => h.id)} /> : null].filter(Boolean);
+    const rail = upcoming ? <BirthdayRail bleed={false} people={all} today={today} skip={heroes.slice(0, MAX_HEROES).map((h) => h.id)} /> : null;
     return (
       <Screen tab="people" header={header}>
         <Bento>
-          <Cell span={3}><Tile pad={0} style={{ paddingHorizontal: 16, paddingVertical: 12 }}><FaceStrip faces={faces} onHold={setHeld} /></Tile></Cell>
-          {showExact ? <Cell span={3}><ExactNote /></Cell> : null}
-          {heroes.slice(0, MAX_HEROES).map((p, i) => <Cell key={p.id} span={i === 0 ? 2 : 1}><BirthdayHero p={p} today={today} /></Cell>)}
-          {heroes.length > MAX_HEROES ? <Cell span={3}><T size={15} lh={20} color="sub">{`and ${heroes.length - MAX_HEROES} more`}</T></Cell> : null}
-          {ping ? <Cell span={heroes.length ? 1 : 2}><WhoToPing pick={ping} /></Cell> : null}
-          {canTrack ? <Cell span={3}><View style={{ gap: 12 }}>{talk}</View></Cell> : null}
-          <Cell span={1}><StatTile label="Your squad" bg={HERO.sky} stats={stats} /></Cell>
-          {extras.map((e, i) => <Cell key={i} span={1}>{e}</Cell>)}
           {searchBar ? <Cell span={3}>{searchBar}</Cell> : null}
-          {tabs.length ? <Cell span={3}><RelTabs tabs={tabs} value={on} onChange={setTab} /></Cell> : null}
+          {searching ? null : (
+            <>
+              {stage ? <Cell span={2}>{stage}</Cell> : <Cell span={3}><Tile pad={0} style={{ paddingHorizontal: 16, paddingVertical: 12 }}><FaceStrip faces={faces} onHold={setHeld} /></Tile></Cell>}
+              {stage ? <Cell span={1}><View style={{ gap: 18 }}>{card}<Shortcuts items={doors} />{kidRows}</View></Cell> : card ? <Cell span={heroes.length ? 1 : 3}>{card}</Cell> : null}
+              {showExact ? <Cell span={3}><ExactNote /></Cell> : null}
+              {birthdays.length ? <Cell span={2}><View style={{ gap: 12 }}>{birthdays}{heroes.length > MAX_HEROES ? <T size={15} lh={20} color="sub">{`and ${heroes.length - MAX_HEROES} more`}</T> : null}</View></Cell> : null}
+              {canTrack ? <Cell span={3}><View style={{ gap: 12 }}>{talk}</View></Cell> : null}
+              {!stage && (doors.length || kidRows) ? <Cell span={1}><View style={{ gap: 12 }}><Shortcuts items={doors} />{kidRows}</View></Cell> : null}
+              {rail ? <Cell span={stage ? (birthdays.length ? 1 : 3) : birthdays.length ? 3 : 2}>{rail}</Cell> : null}
+            </>
+          )}
+          {relBar ? <Cell span={3}>{relBar}</Cell> : null}
           {searching ? (
             <Cell span={3}><View style={{ gap: 12 }}>{noHits ?? <PlainSections sections={sections} actions={actions} />}</View></Cell>
           ) : (
@@ -405,11 +435,12 @@ export default function People() {
 
   // Past 30 people the lists are virtualised (SQUAD-People-17): only the rows on screen mount.
   if (big) {
-    return <><BigSquad header={header} top={top} sections={sections} actions={actions} footer={noHits} />{quick}</>;
+    return <><BigSquad header={header} top={top} bar={relBar} sections={sections} actions={actions} footer={noHits} />{quick}</>;
   }
   return (
     <Screen tab="people" header={header}>
       {top}
+      {relBar}
       <PlainSections sections={sections} actions={actions} />
       {noHits}
       {quick}

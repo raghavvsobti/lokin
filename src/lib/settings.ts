@@ -50,6 +50,8 @@ export type SettingsData = {
   webLayout: 'bento' | 'classic';
   /** The top of Today: the full-width Sky, or the Card with the ring. */
   homeTop: 'sky' | 'card';
+  /** The top of Squad: the orbit with you in the middle, or the row of faces. */
+  squadTop: 'orbit' | 'faces';
   theme: ThemeId;
   timeFormat: 'system' | '12h' | '24h';
   weekStart: 'system' | 'mon' | 'sun';
@@ -104,6 +106,7 @@ export const empty = (): SettingsData => ({
   appearance: 'system',
   webLayout: 'bento',
   homeTop: 'sky',
+  squadTop: 'orbit',
   theme: 'bodega',
   timeFormat: 'system',
   weekStart: 'system',
@@ -208,6 +211,7 @@ const CHECKS: { [K in keyof SettingsData]: Check<SettingsData[K]> } = {
   appearance: oneOf('system', 'light', 'dark'),
   webLayout: oneOf('bento', 'classic'),
   homeTop: oneOf('sky', 'card'),
+  squadTop: oneOf('orbit', 'faces'),
   theme: oneOf<ThemeId>(...THEME_IDS),
   timeFormat: oneOf('system', '12h', '24h'),
   weekStart: oneOf('system', 'mon', 'sun'),

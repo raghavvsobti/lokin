@@ -77,6 +77,15 @@ export function lastSpokeLabel(since: number | null): string {
   return `Last spoke ${since} days ago`;
 }
 
+/** The few words under a face: when you last spoke. */
+export function agoShort(since: number): string {
+  if (since <= 0) return 'Today';
+  if (since === 1) return 'Yesterday';
+  if (since < 14) return `${since} days ago`;
+  if (since < 60) return `${Math.floor(since / 7)} weeks ago`;
+  return `${Math.floor(since / 30)} months ago`;
+}
+
 /** The Person hero sub line: the gap, and how late the call is. */
 export function heroSub(p: Pick<Person, 'id' | 'everyDays'>, calls: readonly CallLog[], today: Day): string {
   if (!p.everyDays) return 'No call gap set';

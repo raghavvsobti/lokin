@@ -578,7 +578,10 @@ describe('Squad filter tabs', () => {
 });
 
 describe('Squad, faster to use', () => {
+  afterEach(() => useSettings.setState({ squadTop: 'orbit' }));
+
   it('SQUAD-People-50 the face strip puts the late caller first with a badge, and the header counts calls owed', async () => {
+    useSettings.setState({ squadTop: 'faces' });
     one({ name: 'Zoya', rel: 'Friend' });
     const late = one({ name: 'Asha', everyDays: 7 });
     state().logCall(late, Date.parse(NOW) - 20 * 864e5);
@@ -588,6 +591,46 @@ describe('Squad, faster to use', () => {
     expect(faces).toEqual(['Add someone', 'Asha, call due', 'Zoya']);
     expect(screen.getByTestId(`strip-late-${late}`)).toBeTruthy();
     expect(screen.getByText('2 people. 1 to call.')).toBeTruthy();
+  });
+
+  it('SQUAD-Orbit-10 the orbit opens on the most late friend, a tap brings up someone else, and Next steps on', async () => {
+    const fresh = one({ name: 'Kit', everyDays: 14 });
+    state().logCall(fresh, Date.parse(NOW) - 2 * 864e5);
+    const late = one({ name: 'Asha', everyDays: 7 });
+    state().logCall(late, Date.parse(NOW) - 20 * 864e5);
+    await renderScreen(<People />);
+    expect(screen.queryByTestId('face-strip')).toBeNull();
+    const orbit = within(screen.getByTestId('orbit'));
+    expect(screen.getByTestId(`orbit-late-${late}`).props.accessibilityState).toMatchObject({ selected: true });
+    await act(async () => { fireEvent.press(orbit.getByLabelText('Kit')); });
+    expect(screen.queryByText('Who to ping')).toBeNull();
+    expect(screen.getByText('You two are good')).toBeTruthy();
+    expect(screen.getByText('Last spoke 2 days ago.')).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByLabelText('Next person')); });
+    expect(screen.getByText('Who to ping')).toBeTruthy();
+    expect(screen.getByLabelText(/^Who to ping: Asha\./)).toBeTruthy();
+  });
+
+  it('SQUAD-Orbit-11 logging the chat moves them to the inner ring, and holding a face opens quick actions', async () => {
+    const id = one({ name: 'Asha', everyDays: 7 });
+    state().logCall(id, Date.parse(NOW) - 20 * 864e5);
+    await renderScreen(<People />);
+    expect(screen.getByTestId(`orbit-late-${id}`)).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByLabelText('We spoke, Asha')); });
+    expect(screen.getByTestId(`orbit-fresh-${id}`)).toBeTruthy();
+    await act(async () => { fireEvent(screen.getByTestId(`orbit-fresh-${id}`), 'longPress'); });
+    expect(screen.getByText('Open profile')).toBeTruthy();
+  });
+
+  it('SQUAD-People-55 two birthdays tonight: one wish is open, a tap on the other swaps them', async () => {
+    one({ name: 'Asha', birthday: { d: 11, m: 11 } });
+    one({ name: 'Bela', birthday: { d: 11, m: 11 } });
+    await renderScreen(<People />);
+    expect(screen.getAllByLabelText('Message')).toHaveLength(1);
+    expect(screen.getByLabelText('Message').props.value).toContain('Asha');
+    await act(async () => { fireEvent.press(screen.getByLabelText(/^Bela’s birthday/)); });
+    expect(screen.getAllByLabelText('Message')).toHaveLength(1);
+    expect(screen.getByLabelText('Message').props.value).toContain('Bela');
   });
 
   it('SQUAD-People-51 holding a face opens quick actions; We spoke logs a call and closes', async () => {

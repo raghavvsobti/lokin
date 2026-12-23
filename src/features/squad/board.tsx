@@ -5,7 +5,7 @@ import { plural } from '@/lib/format';
 import { go } from '@/lib/routes';
 import { HERO, useTheme } from '@/theme';
 import { Card, Icon, T, type IconName } from '@/ui';
-import { daysUntil, dueLabel, firstName, MONTHS, turnsLabel, fmtDM } from './logic';
+import { agoShort, daysUntil, dueLabel, firstName, MONTHS, turnsLabel, fmtDM } from './logic';
 import { Rise, Springy } from './motion';
 import { Face, RingFace } from './parts';
 import type { Entry } from './roster';
@@ -97,7 +97,7 @@ export const FaceTile = memo(function FaceTile({ e, actions, cell = FACE_MIN, in
   const size = Math.max(48, Math.min(72, cell - 10));
   const body = (
     <Springy onPress={() => go('Person', { id: p.id })} onLongPress={() => actions.onHold(p)} delayLongPress={320} accessibilityRole="button" accessibilityLabel={`${p.name}, ${p.rel}`} accessibilityHint="Hold for quick actions"
-      style={{ alignItems: 'center', gap: 6, paddingVertical: 6, minHeight: 104 }}>
+      style={{ alignItems: 'center', gap: 6, paddingVertical: 6, minHeight: 120 }}>
       <View>
         {/* Everyone gets the same circle. The ring is coloured only when there is a call gap to show. */}
         <RingFace p={p} size={size} frac={e.frac ?? 0} font={Math.round(size / 3)} />
@@ -107,7 +107,11 @@ export const FaceTile = memo(function FaceTile({ e, actions, cell = FACE_MIN, in
           </View>
         ) : null}
       </View>
-      <T size={14} lh={18} w={600} center accessibilityElementsHidden importantForAccessibility="no">{p.name}</T>
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <T size={14} lh={18} w={600} center>{p.name}</T>
+        {/* What the ring means, in words. Someone with nothing logged says who they are to you. */}
+        <T size={12} lh={16} color="sub" center>{e.since === null ? p.rel : agoShort(e.since)}</T>
+      </View>
     </Springy>
   );
   return rise ? <Rise index={index}>{body}</Rise> : body;
@@ -149,29 +153,31 @@ export function FaceWall({ list, actions }: { list: readonly Entry[]; actions: R
 
 export type Shortcut = { key: string; icon: IconName | { d: string }; label: string; /** What a screen reader says, and the hint under the old row. */ says: string; badge?: string; tint: string; to?: string; onPress?: () => void };
 
-/** The side doors of Squad (map, contacts, the log, roulette) as a row of round icons, not a list of sentences. */
+/** The side doors of Squad (map, contacts, the log, roulette): one quiet card of round icons, each with a word. */
 export function Shortcuts({ items }: { items: Shortcut[] }) {
   const { c } = useTheme();
   if (!items.length) return null;
   return (
-    <View testID="squad-shortcuts" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      {items.map((s) => (
-        <Springy key={s.key} onPress={() => (s.onPress ? s.onPress() : s.to ? go(s.to) : undefined)} accessibilityRole="button" accessibilityLabel={s.says}
-          style={{ flexGrow: 1, flexBasis: 72, minHeight: 92, borderRadius: 22, backgroundColor: c.card, borderWidth: 1.5, borderColor: c.line, alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 4 }}>
-          <View>
-            <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: s.tint, alignItems: 'center', justifyContent: 'center' }}>
-              {typeof s.icon === 'string' ? <Icon name={s.icon} size={23} color={INK} sw={1.9} /> : <Icon d={s.icon.d} size={23} color={INK} sw={1.9} />}
-            </View>
-            {s.badge ? (
-              <View style={{ position: 'absolute', top: -5, right: -9, minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: c.ink, borderWidth: 2, borderColor: c.card, alignItems: 'center', justifyContent: 'center' }}>
-                <T size={11} lh={14} w={800} color={c.onink}>{s.badge}</T>
+    <Card pad={0}>
+      <View testID="squad-shortcuts" style={{ flexDirection: 'row', flexWrap: 'wrap', padding: 6 }}>
+        {items.map((s) => (
+          <Springy key={s.key} onPress={() => (s.onPress ? s.onPress() : s.to ? go(s.to) : undefined)} accessibilityRole="button" accessibilityLabel={s.says}
+            style={{ flexGrow: 1, flexBasis: 72, minHeight: 76, alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 6, paddingHorizontal: 4 }}>
+            <View>
+              <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: s.tint, alignItems: 'center', justifyContent: 'center' }}>
+                {typeof s.icon === 'string' ? <Icon name={s.icon} size={21} color={INK} sw={1.9} /> : <Icon d={s.icon.d} size={21} color={INK} sw={1.9} />}
               </View>
-            ) : null}
-          </View>
-          <T size={13} lh={17} w={600} center>{s.label}</T>
-        </Springy>
-      ))}
-    </View>
+              {s.badge ? (
+                <View style={{ position: 'absolute', top: -5, right: -9, minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: c.ink, borderWidth: 2, borderColor: c.card, alignItems: 'center', justifyContent: 'center' }}>
+                  <T size={11} lh={14} w={800} color={c.onink}>{s.badge}</T>
+                </View>
+              ) : null}
+            </View>
+            <T size={13} lh={17} w={600} center>{s.label}</T>
+          </Springy>
+        ))}
+      </View>
+    </Card>
   );
 }
 

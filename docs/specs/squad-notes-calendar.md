@@ -1519,3 +1519,24 @@ The Squad root shows people as faces and cards, not as lists of text. Top to bot
 | SQUAD-Board-04 | P1 | unit | Widths with a fraction | colsFor | Width floored; least and most kept; a line never overflows |
 | SQUAD-Board-05 | P1 | component | An action key | Tap | One button with the mark, its name and its spoken label |
 | SQUAD-Board-06 | P1 | unit | The WhatsApp mark | Read | The Simple Icons path in #25D366 |
+
+## Squad orbit (23 Dec 2026)
+
+The top of Squad is an orbit: you in the middle, up to 14 people on three rings. Just spoke is close, Late is far out. Tap a face and the card below shows them, with the same four keys. Log a chat and their face glides to the inner ring while the next late friend steps up. "Top of Squad" in Settings brings back the row of faces (Orbit, Faces). With no call gap and no logged call for anyone, the row of faces shows.
+
+- Order on a phone: search, orbit, the card, birthdays, shortcuts, next birthday, tabs, Don’t ghost them, Everyone. Past 30 people the tabs stay on top while you scroll.
+- Only one birthday wish is open. The others are one line each and swap in with a tap.
+- The ring round a face fills as the gap runs out, and the words under it say when you last spoke.
+- Smooth scrolling: rings are plain SVG or a border, never a canvas per face. Entrances and presses are style animations with no per-frame code. The big list draws several screens ahead, and a photo already checked shows on its first frame.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| SQUAD-Orbit-01 | P1 | unit | People with and without a gap | zoneOf | Late, soon or fresh; no gap is never late |
+| SQUAD-Orbit-02 | P1 | unit | 9 late, 6 soon, 6 fresh | pickOrbit | 6, 4 and 4 people, most late first, 3 more counted |
+| SQUAD-Orbit-03 | P1 | unit | 14 people, four widths | placeOrbit | All inside, no face on another |
+| SQUAD-Orbit-04 | P1 | unit | One chat logged | placeOrbit again | One face moves, the rest stay |
+| SQUAD-Orbit-05 | P3 | unit | Any size | rings | Late is the widest |
+| SQUAD-Orbit-06 | P2 | unit | A gap a quarter gone | arcOf, agoShort | A quarter ring; the words match |
+| SQUAD-Orbit-10 | P1 | component | One late, one fresh | Tap the fresh face, then Next | The card follows |
+| SQUAD-Orbit-11 | P1 | component | One late friend | We spoke, then hold the face | Inner ring; quick actions open |
+| SQUAD-People-55 | P1 | component | Two birthdays tonight | Tap the closed one | The open wish swaps |

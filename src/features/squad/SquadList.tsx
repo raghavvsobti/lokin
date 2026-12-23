@@ -1,5 +1,5 @@
-import { memo, useMemo, useState, type ReactElement } from 'react';
-import { Pressable, SectionList, TextInput, useWindowDimensions, View } from 'react-native';
+import { memo, useCallback, useMemo, useState, type ReactElement } from 'react';
+import { FlatList, Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { plural } from '@/lib/format';
@@ -12,7 +12,7 @@ import { rowSpec, type RowActions } from './rowspec';
 
 /**
  * The Squad lists, built to hold hundreds of people: a search bar, then sections of rows. Past
- * `VIRTUAL_FROM` people the sections live in a `SectionList`, so only the rows on screen mount.
+ * `VIRTUAL_FROM` people the sections live in a virtualised list, so only the rows on and near the screen mount.
  */
 
 export { rowSpec, type RowActions };
@@ -101,40 +101,62 @@ const TileLine = memo(function TileLine({ line, cell, gap, actions }: { line: Li
   );
 });
 
-/** The big squad: everything above the lists rides in the list header, the lines are virtualised. */
-export function BigSquad({ header, top, sections, actions, footer }: {
-  header: ReactElement; top: ReactElement; sections: Section[]; actions: RowActions; footer?: ReactElement | null;
+type Item = { t: 'top' } | { t: 'bar' } | { t: 'title'; key: string; title: string; kind: Section['kind']; n: number } | { t: 'line'; line: Line; end: boolean };
+const keyOf = (x: Item) => (x.t === 'line' ? x.line.key : x.t === 'title' ? `title:${x.key}` : x.t);
+/** The tabs sit second in the list, always, so they are what sticks. */
+const STICK = [1];
+
+/**
+ * The big squad: one virtualised list. The cards come first and scroll away, then `bar` (the tabs), which
+ * stays at the top while you go through the people. Lines a few screens ahead are drawn before you get there.
+ */
+export function BigSquad({ header, top, bar, sections, actions, footer }: {
+  header: ReactElement; top: ReactElement; bar: ReactElement | null; sections: Section[]; actions: RowActions; footer?: ReactElement | null;
 }) {
+  const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions().width;
   const [w, setW] = useState(0);
   const inner = (w || win) - 32;
   const faces = colsFor(inner, FACE_MIN, FACE_GAP, 12, FACE_LEAST);
   // Don’t ghost them is one line, the rail. Everyone is as many faces as fit across. Results are a row each.
-  const lines = useMemo(() => sections.map((s) => ({ ...s, n: s.data.length, data: chunk(s, s.kind === 'ghost' ? Math.max(1, s.data.length) : s.kind === 'all' ? faces.cols : 1) })), [sections, faces.cols]);
+  const items = useMemo(() => sections.reduce<Item[]>((out, s) => {
+    if (s.title) out.push({ t: 'title', key: s.key, title: s.title, kind: s.kind, n: s.data.length });
+    const lines = chunk(s, s.kind === 'ghost' ? Math.max(1, s.data.length) : s.kind === 'all' ? faces.cols : 1);
+    lines.forEach((line, i) => out.push({ t: 'line', line, end: i === lines.length - 1 }));
+    return out;
+  }, [{ t: 'top' }, { t: 'bar' }]), [sections, faces.cols]);
+  const draw = useCallback(({ item }: { item: Item }) => {
+    if (item.t === 'top') return <View style={{ gap: 16, paddingHorizontal: 16, paddingBottom: 8 }}>{top}</View>;
+    if (item.t === 'bar') return <View style={{ paddingHorizontal: 16, paddingVertical: bar ? 8 : 0, backgroundColor: c.paper }}>{bar}</View>;
+    if (item.t === 'title') return <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 }}><Title title={item.title} kind={item.kind} n={item.n} /></View>;
+    const { line } = item;
+    return (
+      <View style={item.end ? { paddingBottom: 16 } : undefined}>
+        {line.kind === 'hit' ? <ListRow e={line.items[0]!} kind="hit" first={line.first} last={line.last} actions={actions} />
+          : line.kind === 'ghost' ? <GhostRail list={line.items} actions={actions} bleed={false} />
+            : <TileLine line={line} cell={faces.cell} gap={FACE_GAP} actions={actions} />}
+      </View>
+    );
+  }, [top, bar, actions, faces.cell, c.paper]);
   return (
     <Screen tab="people" header={header} scroll={false} gap={0} style={{ paddingHorizontal: 0, paddingBottom: 0 }}>
-      <SectionList
+      <FlatList
         testID="squad-list"
         onLayout={(e) => { const next = Math.floor(e.nativeEvent.layout.width); if (next && next !== w) setW(next); }}
-        sections={lines}
-        keyExtractor={(l) => l.key}
-        initialNumToRender={6}
-        maxToRenderPerBatch={6}
-        windowSize={7}
-        stickySectionHeadersEnabled={false}
+        data={items}
+        keyExtractor={keyOf}
+        renderItem={draw}
+        stickyHeaderIndices={bar ? STICK : undefined}
+        initialNumToRender={8}
+        maxToRenderPerBatch={8}
+        updateCellsBatchingPeriod={16}
+        windowSize={11}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
-        ListHeaderComponent={<View style={{ gap: 16, paddingHorizontal: 16, paddingBottom: 16 }}>{top}</View>}
-        renderSectionHeader={({ section }) => (section.title ? <View style={{ paddingHorizontal: 16, paddingBottom: 12 }}><Title title={section.title} kind={section.kind} n={section.n} /></View> : null)}
-        renderSectionFooter={() => <View style={{ height: 16 }} />}
-        renderItem={({ item }) => (item.kind === 'hit'
-          ? <ListRow e={item.items[0]!} kind="hit" first={item.first} last={item.last} actions={actions} />
-          : item.kind === 'ghost' ? <GhostRail list={item.items} actions={actions} bleed={false} />
-            : <TileLine line={item} cell={faces.cell} gap={FACE_GAP} actions={actions} />)}
         ListFooterComponent={footer ? <View style={{ paddingHorizontal: 16 }}>{footer}</View> : undefined}
-        contentContainerStyle={{ paddingTop: 4, paddingBottom: 112 + insets.bottom }}
+        contentContainerStyle={{ paddingTop: 4, paddingBottom: 180 + insets.bottom }}
         style={{ flex: 1 }}
       />
     </Screen>

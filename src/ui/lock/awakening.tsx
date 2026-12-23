@@ -55,14 +55,14 @@ class ArtGuard extends Component<{ still: ReactNode; children: ReactNode }, { fa
 }
 
 export const AWAKEN_MS = STORY_MS + FADE_MS;
-const SKIP_MS = 180;
-const HUSH_MS = 160;
+const SKIP_MS = 120;
+const HUSH_MS = 0;
 
 /**
  * The App lock cover, the first one grown up: a figure in meditation on a lotus under the bodhi
  * tree at night, a thin moon, mist on the hills, a mandala turning slowly behind the head, the
  * whole scene breathing. The eyes never open and the figure never moves. Unlocking plays the
- * awakening in under three seconds: the morning star comes out, a light starts at the heart and
+ * awakening in one second: the morning star comes out, a light starts at the heart and
  * spreads through the body as gold, the mandala draws itself ring after ring, light rolls out over
  * the ground, the lotus opens, the tree catches light leaf by leaf, petals fall, the night turns to
  * dawn, and the light grows into the app. A tap anywhere skips it. Fixed colours, the same in every theme.
@@ -102,8 +102,8 @@ export function AwakeningLock({ name, bio, asking, onBio, onPin, extra, opening 
     // A short hush first: the phone's own unlock sheet is still sliding away, and frames drop while it does.
     wake.value = withDelay(HUSH_MS, withTiming(1, { duration: STORY_MS, easing: Easing.linear }));
     fade.value = withDelay(HUSH_MS + STORY_MS, withTiming(0, { duration: FADE_MS, easing: Easing.out(Easing.quad) }, (fin) => { if (fin) runOnJS(finish)(); }));
-    // The hand meets the ground, then the light arrives: two beats the fingers can feel.
-    beats.current = [setTimeout(() => haptic.success(), HUSH_MS + STORY_MS * BEAT.wave[0]), setTimeout(() => haptic.tap(), HUSH_MS + STORY_MS * BEAT.swell[0])];
+    // One beat the fingers can feel, as the light rolls out.
+    beats.current = [setTimeout(() => haptic.success(), HUSH_MS + STORY_MS * BEAT.wave[0])];
     return () => beats.current.forEach(clearTimeout);
   }, [opening, reduce, wake, fade, finish]);
 

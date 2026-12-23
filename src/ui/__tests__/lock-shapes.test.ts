@@ -53,9 +53,8 @@ describe('the lock cover shapes', () => {
 describe('the awakening beats', () => {
   it('LOCK-Beat-01 every beat starts before it ends, inside the story', () => {
     for (const [a, b] of Object.values(BEAT)) { expect(a).toBeGreaterThanOrEqual(0); expect(b).toBeLessThanOrEqual(1); expect(a).toBeLessThan(b); }
-    expect(STORY_MS + FADE_MS).toBeGreaterThan(2500);
-    expect(STORY_MS + FADE_MS).toBeLessThan(3500);
-    expect(STORY_MS + FADE_MS).toBeLessThanOrEqual(5000);
+    expect(STORY_MS + FADE_MS).toBeGreaterThanOrEqual(800);
+    expect(STORY_MS + FADE_MS).toBeLessThanOrEqual(1000);
   });
 
   it('LOCK-Beat-02 the curves start still, end still and never go back', () => {

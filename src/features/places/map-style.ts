@@ -145,3 +145,7 @@ export const HEAT_PAINT = {
   'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 2, 0.8, 11, 0.6, 14.5, 0],
   'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(26,217,184,0)', 0.15, 'rgba(26,217,184,0.55)', 0.4, 'rgba(140,235,64,0.8)', 0.65, 'rgba(255,219,31,0.9)', 1, 'rgba(255,56,26,0.95)'],
 } as const;
+
+/** The lines from you to your people: a soft glow with a bright thread in it. Gone once you are down among streets. */
+export const ARC_GLOW = { 'line-color': '#ff8fc0', 'line-width': 7, 'line-blur': 6, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 5, 0.5, 8, 0] };
+export const ARC_LINE = { 'line-color': '#ffe9f3', 'line-width': 1.6, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 5, 0.95, 8, 0] };

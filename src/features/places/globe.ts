@@ -272,3 +272,59 @@ half4 main(vec2 xy) {
   return half4(half3(col), 1.0);
 }
 `;
+
+/* ---------- light lines from you to your people ---------- */
+
+/** Closer than this a line would only be a smudge. In metres. */
+export const ARC_MIN_M = 400_000;
+export const ARCS_MAX = 12;
+
+/** One arc: both ends as unit vectors, the angle between them, and how high it flies over the ground. */
+export type Arc = { a: [number, number, number]; b: [number, number, number]; angle: number; lift: number };
+
+export function arcBetween(from: Spot, to: Spot): Arc {
+  const a = unitOf(from);
+  const b = unitOf(to);
+  const angle = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
+  return { a, b, angle, lift: Math.min(0.32, 0.05 + angle * 0.13) };
+}
+
+/** A point `t` (0..1) of the way along an arc: x, y, z where 1 is the ground. */
+export function arcAt(arc: Arc, t: number, flat = false): [number, number, number] {
+  'worklet';
+  const s = Math.sin(arc.angle);
+  const ka = s < 1e-5 ? 1 - t : Math.sin((1 - t) * arc.angle) / s;
+  const kb = s < 1e-5 ? t : Math.sin(t * arc.angle) / s;
+  const up = flat ? 1 : 1 + arc.lift * Math.sin(Math.PI * t);
+  return [(arc.a[0] * ka + arc.b[0] * kb) * up, (arc.a[1] * ka + arc.b[1] * kb) * up, (arc.a[2] * ka + arc.b[2] * kb) * up];
+}
+
+/** That point on the drawn globe, from its middle, in px. `seen` is false behind the planet. */
+export function projectAt(p: [number, number, number], lookLat: number, lookLng: number, r: number): { x: number; y: number; seen: boolean } {
+  'worklet';
+  const k = Math.PI / 180;
+  const sl = Math.sin(lookLat * k), cl = Math.cos(lookLat * k), sg = Math.sin(lookLng * k), cg = Math.cos(lookLng * k);
+  const x = p[0] * cg - p[2] * sg;
+  const fwd = p[0] * sg + p[2] * cg;
+  const y = p[1] * cl - fwd * sl;
+  const z = p[1] * sl + fwd * cl;
+  return { x: x * r, y: -y * r, seen: z > 0 || x * x + y * y > 1 };
+}
+
+/** The arcs as map lines on the ground, for the street map and the web globe. */
+export function arcLines(arcs: readonly Arc[]): GeoJSON.FeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: arcs.map((arc) => {
+      let last: number | null = null;
+      const coordinates = Array.from({ length: 41 }, (_, i) => {
+        const [x, y, z] = arcAt(arc, i / 40, true);
+        const lng = Math.atan2(x, z) / RAD;
+        // Past the date line the numbers keep going, so the line does not jump back round the world.
+        last = last === null ? lng : last + lngDelta(last, lng);
+        return [last, Math.asin(Math.max(-1, Math.min(1, y))) / RAD];
+      });
+      return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } };
+    }),
+  };
+}

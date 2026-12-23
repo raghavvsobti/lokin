@@ -7,11 +7,12 @@ import { Easing, useSharedValue, withDelay, withTiming } from 'react-native-rean
 import { T } from '@/ui';
 
 import { Globe } from './Globe';
-import { DIVE_AT, EARTH_UNDER, fitGlobe, FLAT_MIN, flatZoomFor, GLOBE_MIN, globeZoomFor, homeZoom, LAT_MAX, lngDelta, pitchFor, RISE_AT, wantsGlobe, wrapLng } from './globe';
+import { arcLines, DIVE_AT, EARTH_UNDER, fitGlobe, FLAT_MIN, flatZoomFor, GLOBE_MIN, globeZoomFor, homeZoom, LAT_MAX, lngDelta, pitchFor, RISE_AT, wantsGlobe, wrapLng } from './globe';
 import type { LiveMapProps, MapMode } from './LiveMap';
 import { stepToward, type Spot } from './logic';
-import { FIRST_LABEL, HEAT_PAINT, mapStyle } from './map-style';
-import { FriendBubble, MeBubble, TIP_LIFT } from './Pin';
+import { ARC_GLOW, ARC_LINE, FIRST_LABEL, HEAT_PAINT, mapStyle } from './map-style';
+import { FriendBubble, MeBubble, tipLift } from './Pin';
+import { sureIn } from './where';
 
 export type { LiveMapProps, LiveMapRef, MapMode } from './LiveMap';
 
@@ -49,7 +50,7 @@ function useGlide(target: Spot | null): Spot | null {
  * camera leaning back so the buildings stand up. Pinch the streets all the way out and the
  * planet comes back. Both carry the same bubbles and the same warm glow under your people.
  */
-export function LiveMap({ ref, start, me, saved, friends, selectedId, onPickFriend, meInitial, dark, onMoveStart, onSettle, onMode }: LiveMapProps) {
+export function LiveMap({ ref, start, me, saved, friends, selectedId, onPickFriend, onPickPerson, arcs, meInitial, dark, onMoveStart, onSettle, onMode }: LiveMapProps) {
   const cam = useRef<CameraRef>(null);
   const first = useRef(start).current;
   const dot = useGlide(me);
@@ -194,8 +195,9 @@ export function LiveMap({ ref, start, me, saved, friends, selectedId, onPickFrie
   const style = useMemo(() => mapStyle(dark ? 'night' : 'day'), [dark]);
   const heat = useMemo<GeoJSON.FeatureCollection>(() => ({
     type: 'FeatureCollection',
-    features: [...friends.map((f) => ({ lat: f.lat, lng: f.lng, w: Math.min(4, f.ids.length) })), ...(me ? [{ lat: me.lat, lng: me.lng, w: 1 }] : [])].map((s) => ({ type: 'Feature', properties: { w: s.w }, geometry: { type: 'Point', coordinates: [s.lng, s.lat] } })),
+    features: [...friends.filter(sureIn).map((f) => ({ lat: f.lat, lng: f.lng, w: Math.min(4, sureIn(f)) })), ...(me ? [{ lat: me.lat, lng: me.lng, w: 1 }] : [])].map((s) => ({ type: 'Feature', properties: { w: s.w }, geometry: { type: 'Point', coordinates: [s.lng, s.lat] } })),
   }), [friends, me]);
+  const lines = useMemo(() => arcLines(arcs), [arcs]);
 
   return (
     <View style={{ flex: 1 }} onLayout={(e) => {
@@ -212,6 +214,10 @@ export function LiveMap({ ref, start, me, saved, friends, selectedId, onPickFrie
         <GeoJSONSource id="betterish-heat" data={heat}>
           <Layer id="betterish-heat-glow" type="heatmap" beforeId={FIRST_LABEL} paint={HEAT_PAINT as never} />
         </GeoJSONSource>
+        <GeoJSONSource id="betterish-arcs" data={lines}>
+          <Layer id="betterish-arcs-glow" type="line" maxzoom={8} paint={ARC_GLOW as never} />
+          <Layer id="betterish-arcs-line" type="line" maxzoom={8} paint={ARC_LINE as never} />
+        </GeoJSONSource>
         {(near ? saved : []).map((p) => (
           <Marker key={p.id} id={p.id} lngLat={[p.lng, p.lat]} anchor="bottom">
             <View style={{ alignItems: 'center' }}>
@@ -223,14 +229,14 @@ export function LiveMap({ ref, start, me, saved, friends, selectedId, onPickFrie
           </Marker>
         ))}
         {friends.map((f) => (
-          <Marker key={f.id} id={`friend-${f.id}`} lngLat={[f.lng, f.lat]} anchor="center" offset={[f.offset[0], f.offset[1] + TIP_LIFT]} selected={!!selectedId && f.ids.includes(selectedId)}>
-            <FriendBubble f={f} selected={!!selectedId && f.ids.includes(selectedId)} onPress={() => onPickFriend(f.id)} />
+          <Marker key={f.id} id={`friend-${f.id}`} lngLat={[f.lng, f.lat]} anchor="center" offset={[f.offset[0], f.offset[1] + tipLift(f.folk.length)]} selected={!!selectedId && f.ids.includes(selectedId)}>
+            <FriendBubble f={f} selectedId={selectedId} onPick={onPickFriend} onPickPerson={onPickPerson} />
           </Marker>
         ))}
         {dot ? <Marker id="me" lngLat={[dot.lng, dot.lat]} anchor="center"><MeBubble initial={meInitial} /></Marker> : null}
       </Map>
       <Globe lat={lat} lng={lng} zoom={zoom} show={show} active={mode === 'earth'} width={size.w} height={size.h} lift={LIFT} dark={dark}
-        friends={friends} me={dot} meInitial={meInitial} selectedId={selectedId} onPickFriend={onPickFriend}
+        friends={friends} me={dot} meInitial={meInitial} selectedId={selectedId} onPickFriend={onPickFriend} onPickPerson={onPickPerson} arcs={arcs}
         onGrab={hands.grab} onRest={hands.rest} onDive={hands.dive} />
     </View>
   );

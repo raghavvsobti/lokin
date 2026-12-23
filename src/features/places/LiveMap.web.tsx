@@ -9,17 +9,19 @@ import { View } from 'react-native';
 import { useTheme } from '@/theme';
 import { Icon, T } from '@/ui';
 
-import { pitchFor } from './globe';
+import { arcLines, pitchFor } from './globe';
 import type { FriendPin, LiveMapProps, MapMode } from './LiveMap';
 import type { Spot } from './logic';
-import { FIRST_LABEL, HEAT_PAINT, mapStyle } from './map-style';
-import { FriendBubble, MeBubble, TIP_LIFT } from './Pin';
+import { ARC_GLOW, ARC_LINE, FIRST_LABEL, HEAT_PAINT, mapStyle } from './map-style';
+import { FriendBubble, MeBubble, tipLift } from './Pin';
+import { sureIn } from './where';
 
 export type { FriendPin, LiveMapProps, LiveMapRef, MapMode } from './LiveMap';
 
 /** Under this zoom the web map is a globe you can see the edge of. */
 const EARTH_BELOW = 4.2;
 const HEAT = 'betterish-heat';
+const ARCS = 'betterish-arcs';
 /** Saved place chips only show once you are close enough for them to mean something. */
 const PLACES_FROM = 8;
 /** On the globe the planet sits in the part of the box the sheet and search bar leave free. */
@@ -37,7 +39,7 @@ const SPACE = [
 
 const heatData = (friends: readonly FriendPin[], me: Spot | null): GeoJSON.FeatureCollection => ({
   type: 'FeatureCollection',
-  features: [...friends.map((f) => ({ lat: f.lat, lng: f.lng, w: Math.min(4, f.ids.length) })), ...(me ? [{ lat: me.lat, lng: me.lng, w: 1 }] : [])].map((s) => ({ type: 'Feature', properties: { w: s.w }, geometry: { type: 'Point', coordinates: [s.lng, s.lat] } })),
+  features: [...friends.filter(sureIn).map((f) => ({ lat: f.lat, lng: f.lng, w: Math.min(4, sureIn(f)) })), ...(me ? [{ lat: me.lat, lng: me.lng, w: 1 }] : [])].map((s) => ({ type: 'Feature', properties: { w: s.w }, geometry: { type: 'Point', coordinates: [s.lng, s.lat] } })),
 });
 
 type Pinned = { el: HTMLDivElement; marker: GlMarker };
@@ -47,7 +49,7 @@ type Pinned = { el: HTMLDivElement; marker: GlMarker };
  * space, zoomed in it leans back and the buildings stand up. Friends, places and you are
  * ordinary Betterish bubbles, held in place by map markers.
  */
-export function LiveMap({ ref, start, me, saved, friends, selectedId, onPickFriend, meInitial, dark, onMoveStart, onSettle, onMode }: LiveMapProps) {
+export function LiveMap({ ref, start, me, saved, friends, selectedId, onPickFriend, onPickPerson, arcs, meInitial, dark, onMoveStart, onSettle, onMode }: LiveMapProps) {
   const box = useRef<ComponentRef<typeof View>>(null);
   const map = useRef<GlMap | null>(null);
   const gl = useRef<typeof import('maplibre-gl') | null>(null);
@@ -58,8 +60,8 @@ export function LiveMap({ ref, start, me, saved, friends, selectedId, onPickFrie
   const { c } = useTheme();
   const [, redraw] = useState(0);
   const first = useRef({ start, dark }).current;
-  const live = useRef({ onMoveStart, onSettle, onMode, friends, me });
-  live.current = { onMoveStart, onSettle, onMode, friends, me };
+  const live = useRef({ onMoveStart, onSettle, onMode, friends, me, arcs });
+  live.current = { onMoveStart, onSettle, onMode, friends, me, arcs };
   const mode = useRef<MapMode | null>(null);
   /** You leaned the map yourself, so it stops leaning for you until you zoom back out. */
   const leaned = useRef(false);
@@ -85,6 +87,9 @@ export function LiveMap({ ref, start, me, saved, friends, selectedId, onPickFrie
         if (m.getSource(HEAT)) return;
         m.addSource(HEAT, { type: 'geojson', data: heatData(live.current.friends, live.current.me) });
         m.addLayer({ id: HEAT, type: 'heatmap', source: HEAT, paint: HEAT_PAINT as never }, FIRST_LABEL);
+        m.addSource(ARCS, { type: 'geojson', data: arcLines(live.current.arcs) });
+        m.addLayer({ id: `${ARCS}-glow`, type: 'line', source: ARCS, maxzoom: 8, layout: { 'line-cap': 'round' }, paint: ARC_GLOW as never });
+        m.addLayer({ id: ARCS, type: 'line', source: ARCS, maxzoom: 8, layout: { 'line-cap': 'round' }, paint: ARC_LINE as never });
       };
       const tell = () => {
         const zoom = m.getZoom();
@@ -144,6 +149,11 @@ export function LiveMap({ ref, start, me, saved, friends, selectedId, onPickFrie
     (map.current?.getSource(HEAT) as GeoJSONSource | undefined)?.setData(heatData(friends, me));
   }, [friends, me, ready]);
 
+  useEffect(() => {
+    if (!ready) return;
+    (map.current?.getSource(ARCS) as GeoJSONSource | undefined)?.setData(arcLines(arcs));
+  }, [arcs, ready]);
+
   useImperativeHandle(ref, () => ({
     flyTo: (s, zoom) => {
       const m = map.current;
@@ -152,7 +162,14 @@ export function LiveMap({ ref, start, me, saved, friends, selectedId, onPickFrie
       leaned.current = false;
       m.flyTo({ center: [s.lng, s.lat], zoom: to, pitch: pitchFor(to), duration: 1600, essential: true });
     },
-    fit: (b, padding) => map.current?.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding, duration: 1300, pitch: 0, maxZoom: 14, essential: true }),
+    fit: (b, want) => {
+      const m = map.current;
+      if (!m) return;
+      // The map adds the padding it already has to this one, and gives up when nothing is left.
+      const has = m.getPadding();
+      const padding = { top: Math.max(0, want.top - (has.top ?? 0)), bottom: Math.max(0, want.bottom - (has.bottom ?? 0)), left: want.left, right: want.right };
+      m.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding, duration: 1300, pitch: 0, maxZoom: 14, essential: true });
+    },
     earth: () => {
       const m = map.current;
       if (m) m.flyTo({ center: m.getCenter(), zoom: 1.15, pitch: 0, bearing: 0, duration: 1800, essential: true });
@@ -175,7 +192,7 @@ export function LiveMap({ ref, start, me, saved, friends, selectedId, onPickFrie
     });
   }
   for (const f of friends) {
-    want.set(`friend-${f.id}`, { at: f, offset: [f.offset[0], f.offset[1] + TIP_LIFT], anchor: 'center', node: <FriendBubble f={f} selected={!!selectedId && f.ids.includes(selectedId)} onPress={() => onPickFriend(f.id)} /> });
+    want.set(`friend-${f.id}`, { at: f, offset: [f.offset[0], f.offset[1] + tipLift(f.folk.length)], anchor: 'center', node: <FriendBubble f={f} selectedId={selectedId} onPick={onPickFriend} onPickPerson={onPickPerson} /> });
   }
   if (me) want.set('me', { at: me, offset: [0, 0], anchor: 'center', node: <MeBubble initial={meInitial} /> });
 

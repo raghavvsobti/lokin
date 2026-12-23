@@ -351,6 +351,9 @@ jest.mock('@maplibre/maplibre-react-native', () => {
   return { Map: box('map'), Camera: () => null, Marker: box('marker'), GeoJSONSource: box('geojson-source'), Layer: () => null };
 });
 
+// The light behind the orbit is a shader on the phone. Tests get the version made of plain views.
+jest.mock('@/features/squad/Aura', () => jest.requireActual('../src/features/squad/Aura.tsx'));
+
 // The drawn planet is a GPU shader with touch gestures. Tests get an empty stand-in.
 jest.mock('@/features/places/Globe', () => ({ Globe: () => null }));
 

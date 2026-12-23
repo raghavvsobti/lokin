@@ -2,6 +2,7 @@ import type { Entry } from '../roster';
 import { FACE, NAME_H, pickOrbit, placeOrbit, rings, zoneOf, type Zone } from '../orbit';
 import { arcOf } from '../spokering';
 import { agoShort } from '../logic';
+import { AURA_S, SPECKS, speckAt, strength } from '../light';
 
 const e = (id: string, due: number | null, frac: number | undefined, phone?: string) => ({ p: { id, name: id, phone }, since: 1, due, frac, chip: null, key: id }) as unknown as Entry;
 const DAY = [
@@ -63,5 +64,22 @@ describe('Squad orbit', () => {
     expect(arcOf(40, 4, 0.25)).toBe('M20 2A18 18 0 0 1 38.00 20.00');
     expect(arcOf(40, 4, 0.75)).toContain(' 0 1 1 2.00 20.00');
     expect([0, 1, 13, 14, 59, 60].map(agoShort)).toEqual(['Today', 'Yesterday', '13 days ago', '2 weeks ago', '8 weeks ago', '2 months ago']);
+  });
+});
+
+describe('The light behind the orbit', () => {
+  it('SQUAD-Orbit-07 the ripples rise, then settle on a faint glow and stay there', () => {
+    expect(strength(0)).toBeCloseTo(0.3);
+    expect(strength(2)).toBeCloseTo(1);
+    expect(strength(AURA_S)).toBeCloseTo(0.3);
+  });
+
+  it('SQUAD-Orbit-08 the specks fly out from the face and are gone at the end', () => {
+    for (const s of SPECKS) {
+      const early = speckAt(s, 0.3), later = speckAt(s, 0.6);
+      expect(Math.hypot(later.x, later.y)).toBeGreaterThan(Math.hypot(early.x, early.y) - 1);
+      expect(speckAt(s, 0).r).toBe(0);
+      expect(speckAt(s, 1).r).toBe(0);
+    }
   });
 });

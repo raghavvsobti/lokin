@@ -8,6 +8,8 @@ import { useSettings } from '@/lib/settings';
 import { HERO, useTheme } from '@/theme';
 import { Icon, T } from '@/ui';
 import { EASE_ARRIVE, EASE_DRIVE } from '@/ui/ease';
+import { Aura } from './Aura';
+import type { Landing } from './light';
 import { firstName } from './logic';
 import { FACE, NAME_H, placeOrbit, rings, YOU, ZONES, type Orbiter, type Spot, type Zone } from './orbit';
 import { Face } from './parts';
@@ -104,9 +106,27 @@ export function OrbitStage({ list, more, sel, height = 284, bdays, onPick, onHol
     held.current = { w: wide, h: height, spots: next };
     return next;
   }, [list, wide, height]);
+  // Someone moved to the inner ring: light opens where they land, once the glide is over.
+  const reduce = useReducedMotion();
+  const [landing, setLanding] = useState<Landing | null>(null);
+  const zones = useRef(new Map<string, Zone>());
+  useEffect(() => {
+    const was = zones.current;
+    zones.current = new Map(list.map((o) => [o.e.p.id, o.zone]));
+    const back = list.find((o) => o.zone === 'fresh' && was.has(o.e.p.id) && was.get(o.e.p.id) !== 'fresh');
+    const spot = back ? spots.get(back.e.p.id) : undefined;
+    if (!spot || reduce) return undefined;
+    const t = setTimeout(() => setLanding((l) => ({ x: spot.x, y: spot.y, tint: ringTint('fresh', pro), key: (l?.key ?? 0) + 1 })), 760);
+    return () => clearTimeout(t);
+  }, [list, spots, reduce, pro]);
+  const late = ringTint('late', pro);
+  const soon = ringTint('soon', pro);
+  const tints = useMemo(() => ({ fresh: GREEN, soon, late }), [soon, late]);
+  const outer = useMemo(() => rings(wide, height).late, [wide, height]);
   return (
     <View testID="orbit" onLayout={(e) => { const n = Math.floor(e.nativeEvent.layout.width); if (n && n !== w) setW(n); }} style={{ height }}>
       <Rings w={wide} h={height} />
+      <Aura w={wide} h={height} ring={outer} tints={tints} landing={landing} />
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: wide / 2 - YOU / 2, top: height / 2 - YOU / 2, width: YOU, height: YOU, borderRadius: YOU / 2, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}>
         <T size={me ? 22 : 15} lh={26} w={800} title color={c.onink}>{me ? initialOf(me) : 'You'}</T>
       </View>

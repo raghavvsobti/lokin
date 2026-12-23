@@ -1540,3 +1540,30 @@ The top of Squad is an orbit: you in the middle, up to 14 people on three rings.
 | SQUAD-Orbit-10 | P1 | component | One late, one fresh | Tap the fresh face, then Next | The card follows |
 | SQUAD-Orbit-11 | P1 | component | One late friend | We spoke, then hold the face | Inner ring; quick actions open |
 | SQUAD-People-55 | P1 | component | Two birthdays tonight | Tap the closed one | The open wish swaps |
+
+### Light on the orbit
+
+Three Skia effects, each on one canvas, each stops by itself, none with reduced motion: ripples behind the orbit for 7 seconds after the page opens, a ring of light and specks where someone lands after a logged chat, and lines of light with sparks on the globe from you to your people. The web draws the first two with plain views and the third as map lines.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| SQUAD-Orbit-07 | P2 | unit | The ripples | 0, 2 and 7 seconds | Faint, full, faint again |
+| SQUAD-Orbit-08 | P2 | unit | The specks | A landing plays | They fly out and are gone at the end |
+
+## Everyone on the map (23 Dec 2026)
+
+Every live person is on the map. A saved city is certain. Without one the spot is a guess, in this order: their time zone, the country of their phone number, your own time zone. A guess has a dashed ring, says it is a guess on its card, offers "Set their city", adds no glow and gets no line. This replaces the rule in SQUAD-Map-78 and SQUAD-Map-85 where people without a city were left out.
+
+People too close to draw apart share a bunch: faces packed like honeycomb, up to 37, then a count. Up to 7 faces are big enough to tap one by one. A tap on a bigger bunch or on its name opens the list, and the camera goes close enough for the bunch to come apart.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| SQUAD-Where-01 | P1 | unit | City, zone, phone, nothing | placeOf | Used in that order, never null |
+| SQUAD-Where-02 | P1 | unit | Phone numbers | countryOfPhone | Longest code wins, no code is null |
+| SQUAD-Where-03 | P1 | unit | 2 to 37 faces | honeycomb | No face on another |
+| SQUAD-Where-04 | P1 | unit | 60 people, four zooms | bunches | Everyone once, no bunch on another |
+| SQUAD-Where-05 | P2 | unit | Two cities | arcAt, projectAt | Ends on the ground, hidden behind the planet |
+| SQUAD-Where-06 | P2 | unit | Tokyo to San Francisco | arcLines | No jump at the date line |
+| SQUAD-Map-87 | P1 | component | Four people, one city | Open Map | All four on it, three are guesses |
+| SQUAD-Map-88 | P1 | component | Dubai and Abu Dhabi | Tap the bunch, zoom in | Fits both, then two bubbles |
+| SQUAD-Map-89 | P2 | component | A saved city and a guess | Open Map | One line of light |

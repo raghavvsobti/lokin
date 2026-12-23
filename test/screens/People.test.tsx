@@ -618,6 +618,10 @@ describe('Squad, faster to use', () => {
     expect(screen.getByTestId(`orbit-late-${id}`)).toBeTruthy();
     await act(async () => { fireEvent.press(screen.getByLabelText('We spoke, Asha')); });
     expect(screen.getByTestId(`orbit-fresh-${id}`)).toBeTruthy();
+    // Light opens where they land, after the glide.
+    expect(screen.queryByTestId('landing')).toBeNull();
+    await act(async () => { jest.advanceTimersByTime(800); });
+    expect(screen.getByTestId('landing')).toBeTruthy();
     await act(async () => { fireEvent(screen.getByTestId(`orbit-fresh-${id}`), 'longPress'); });
     expect(screen.getByText('Open profile')).toBeTruthy();
   });

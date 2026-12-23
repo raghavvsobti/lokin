@@ -146,9 +146,11 @@ export const AwakenArt = memo(function AwakenArt({ W, H, left, top, size, breath
 
   // The mandala: two rings always turning, three more that draw themselves as he wakes.
   const r0T = useDerivedValue(() => [{ translateX: cx }, { translateY: headY }, { rotate: -clock.value * TAU * 2 }, { scale: 1 + 0.02 * swell(breath.value) }]);
-  const r0O = useDerivedValue(() => 0.5 + 0.2 * swell(breath.value) + 0.3 * ease(wake.value, BEAT.heart[0], BEAT.gold[1]));
+  const r0O = useDerivedValue(() => 0.38 + 0.16 * swell(breath.value) + 0.4 * ease(wake.value, BEAT.heart[0], BEAT.gold[1]));
   const r1T = useDerivedValue(() => [{ translateX: cx }, { translateY: headY }, { rotate: clock.value * TAU * 3 }]);
-  const r1O = useDerivedValue(() => 0.34 + 0.12 * swell(breath.value) + 0.5 * ease(wake.value, BEAT.heart[1], BEAT.gold[1]));
+  // While he sits the wheel is quiet, so the face stays the centre. It brightens as he wakes.
+  const r1O = useDerivedValue(() => 0.2 + 0.1 * swell(breath.value) + 0.6 * ease(wake.value, BEAT.heart[1], BEAT.gold[1]));
+  const fringeLineO = useDerivedValue(() => 0.16 + 0.06 * swell(breath.value) + 0.3 * ease(wake.value, BEAT.heart[1], BEAT.gold[1]));
   const r2T = useDerivedValue(() => { const t = ease(wake.value, BEAT.ring2[0], BEAT.ring2[1]); return [{ translateX: cx }, { translateY: headY }, { rotate: -clock.value * TAU * 2.5 - (1 - t) * 0.9 }, { scale: 0.7 + 0.3 * t }]; });
   const r2E = useDerivedValue(() => (wake.value <= BEAT.ring2[0] ? 1 : ease(wake.value, BEAT.ring2[0], BEAT.ring2[1])));
   const r2O = useDerivedValue(() => 0.85 * Math.min(1, ease(wake.value, BEAT.ring2[0], BEAT.ring2[1]) * 6));
@@ -271,7 +273,7 @@ export const AwakenArt = memo(function AwakenArt({ W, H, left, top, size, breath
         {ring(2, r2T, r2O, r2E)}
         {ring(1, r1T, r1O)}
         <Group transform={r1T}>
-          <Path path={g.fringe} style="stroke" strokeWidth={0.9} strokeJoin="round" color="#ffdf9a" opacity={0.42} />
+          <Path path={g.fringe} style="stroke" strokeWidth={0.9} strokeJoin="round" color="#ffdf9a" opacity={fringeLineO} />
           <Path path={g.fringe} opacity={fringeO}><RadialGradient c={vec(0, 0)} r={size * 0.58} colors={['#fff3c4', '#fff3c4', '#ffb84d']} positions={[0, 0.88, 1]} /></Path>
         </Group>
         {ring(0, r0T, r0O)}

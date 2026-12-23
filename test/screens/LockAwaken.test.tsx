@@ -1,6 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
-import { AwakeningLock } from '@/ui/lock/awakening';
+import { AwakeningLock, FIGURE_LABEL } from '@/ui/lock/awakening';
 import { LOCK_LOOKS, sceneAt } from '@/ui/lock/scenes';
 import { LockScreen, OPEN_MS } from '@/ui/lock-screen';
 
@@ -35,10 +35,45 @@ describe('the meditation lock', () => {
     const Broken = () => { throw new Error('no canvas'); };
     const onPin = jest.fn();
     await renderScreen(<AwakeningLock name="" bio={false} asking={false} onBio={() => {}} onPin={onPin} art={Broken} />);
-    expect(screen.getByLabelText('A figure meditating on a lotus')).toBeTruthy();
+    expect(screen.getByLabelText(FIGURE_LABEL)).toBeTruthy();
     await act(async () => { fireEvent.press(screen.getByLabelText('Unlock')); });
     expect(onPin).toHaveBeenCalled();
     quiet.mockRestore();
+  });
+
+  it('LOCK-28 the picture is a button: touching him asks for the finger, or the PIN where there is no finger', async () => {
+    const onBio = jest.fn();
+    const onPin = jest.fn();
+    const view = await renderScreen(<AwakeningLock name="" bio asking={false} onBio={onBio} onPin={onPin} />);
+    await act(async () => { fireEvent.press(screen.getByTestId('lock-figure')); });
+    expect(onBio).toHaveBeenCalledTimes(1);
+    expect(onPin).not.toHaveBeenCalled();
+    await act(async () => { view.rerender(<AwakeningLock name="" bio={false} asking={false} onBio={onBio} onPin={onPin} />); });
+    await act(async () => { fireEvent.press(screen.getByTestId('lock-figure')); });
+    expect(onPin).toHaveBeenCalledTimes(1);
+  });
+
+  it('LOCK-29 a try that comes back without opening says so, then lets the line go', async () => {
+    jest.useFakeTimers();
+    try {
+      const props = { name: '', bio: true, onBio: () => {}, onPin: () => {} };
+      const view = await renderScreen(<AwakeningLock {...props} asking />);
+      expect(screen.getByText(/^(Touch the sensor|Look at your iPhone)$/)).toBeTruthy();
+      expect(screen.queryByText('Still locked. Tap to try again.')).toBeNull();
+      await act(async () => { view.rerender(<AwakeningLock {...props} asking={false} />); });
+      expect(screen.getByText('Still locked. Tap to try again.')).toBeTruthy();
+      await act(async () => { jest.advanceTimersByTime(4000); });
+      expect(screen.queryByText('Still locked. Tap to try again.')).toBeNull();
+      expect(screen.getByText(/^Tap to use (your fingerprint|Face ID)$/)).toBeTruthy();
+    } finally { jest.useRealTimers(); }
+  });
+
+  it('LOCK-30 a try that opens never says Still locked, and tells a screen reader it is open', async () => {
+    const props = { name: '', bio: true, onBio: () => {}, onPin: () => {} };
+    const view = await renderScreen(<AwakeningLock {...props} asking />);
+    await act(async () => { view.rerender(<AwakeningLock {...props} asking={false} opening onOpened={() => {}} />); });
+    expect(screen.queryByText('Still locked. Tap to try again.')).toBeNull();
+    expect(screen.getByText('Unlocked')).toBeTruthy();
   });
 
   it('LOCK-25 locked: nothing to skip, so no tap can open it', async () => {
@@ -59,7 +94,7 @@ describe('the meditation lock', () => {
 
   it.each(LOCK_LOOKS)('LOCK-24 the %s look draws the statue and the unlock button', async (look) => {
     await renderScreen(<LockScreen name="" bio={false} asking={false} onBio={() => {}} onPin={() => {}} look={look} />);
-    expect(screen.getByLabelText('A figure meditating on a lotus')).toBeTruthy();
+    expect(screen.getByLabelText(look === 'bodhi' ? FIGURE_LABEL : 'A figure meditating on a lotus')).toBeTruthy();
     expect(screen.getByLabelText('Unlock')).toBeTruthy();
   });
 });

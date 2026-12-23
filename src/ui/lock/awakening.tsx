@@ -1,6 +1,6 @@
-import { Component, useCallback, useEffect, useRef, type ComponentType, type ReactNode } from 'react';
+import { Component, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
-import Animated, { cancelAnimation, Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '../icon';
@@ -57,15 +57,25 @@ class ArtGuard extends Component<{ still: ReactNode; children: ReactNode }, { fa
 export const AWAKEN_MS = STORY_MS + FADE_MS;
 const SKIP_MS = 120;
 const HUSH_MS = 0;
+/** How long "Still locked" stays after a try that did not open it. */
+const MISS_MS = 3200;
+/** What a screen reader hears for the picture. */
+export const FIGURE_LABEL = 'The Buddha seated on a lotus, one hand touching the earth';
 
 /**
- * The App lock cover, the first one grown up: a figure in meditation on a lotus under the bodhi
- * tree at night, a thin moon, mist on the hills, a mandala turning slowly behind the head, the
- * whole scene breathing. The eyes never open and the figure never moves. Unlocking plays the
- * awakening in one second: the morning star comes out, a light starts at the heart and
- * spreads through the body as gold, the mandala draws itself ring after ring, light rolls out over
- * the ground, the lotus opens, the tree catches light leaf by leaf, petals fall, the night turns to
- * dawn, and the light grows into the app. A tap anywhere skips it. Fixed colours, the same in every theme.
+ * The App lock cover, the first one grown up: the Buddha on a lotus throne under the bodhi tree at
+ * night, his right hand on the earth, a thin moon, mist on the hills, a halo turning slowly behind
+ * the head, the whole scene breathing. The eyes never open and the figure never moves. Unlocking
+ * plays the awakening in one second, in the order the old account gives it: a spark where his
+ * fingers touch the earth, the earth trembles and light rolls out over the ground, the light rises
+ * in him from the heart as gold, the dot between the brows flares, the flame stands on the crown,
+ * the halo draws itself ring after ring, the five colours of his light roll out, the tree catches
+ * light leaf by leaf and lets its leaves go, the night turns to dawn, and the light grows into the
+ * app. A tap anywhere skips it. Fixed colours, the same in every theme.
+ *
+ * For the hand that holds the phone: the picture itself is a button (touch him to unlock), a try
+ * that did not open says so and the button shakes its head once, and the two beats of the story
+ * that matter (the touch, the flame) can be felt.
  */
 export function AwakeningLock({ name, bio, asking, onBio, onPin, extra, opening = false, onOpened, art: Art = AwakenArt }: Props) {
   const insets = useSafeAreaInsets();
@@ -76,8 +86,23 @@ export function AwakeningLock({ name, bio, asking, onBio, onPin, extra, opening 
   const wake = useSharedValue(0);
   const fade = useSharedValue(1);
   const ring = useSharedValue(0);
+  const nudge = useSharedValue(0);
   const ended = useRef(false);
   const beats = useRef<ReturnType<typeof setTimeout>[]>([]);
+  // A try that came back without opening: say so for a moment, and shake the button once.
+  const [missed, setMissed] = useState(false);
+  const wasAsking = useRef(asking);
+  const missT = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (missT.current) clearTimeout(missT.current); }, []);
+  useEffect(() => {
+    const before = wasAsking.current;
+    wasAsking.current = asking;
+    if (!before || asking || opening) return;
+    setMissed(true);
+    if (!reduce) nudge.value = withSequence(withTiming(-7, { duration: 60 }), withTiming(7, { duration: 90 }), withTiming(-5, { duration: 80 }), withTiming(4, { duration: 70 }), withTiming(0, { duration: 60 }));
+    if (missT.current) clearTimeout(missT.current);
+    missT.current = setTimeout(() => setMissed(false), MISS_MS);
+  }, [asking, opening, reduce, nudge]);
 
   useEffect(() => {
     if (reduce) return;
@@ -97,13 +122,15 @@ export function AwakeningLock({ name, bio, asking, onBio, onPin, extra, opening 
   useEffect(() => {
     if (!opening) return;
     ended.current = false;
+    setMissed(false);
+    // The first beat the fingers can feel: his hand on the earth.
     haptic.tap();
-    if (reduce) { finish(); return; }
-    // A short hush first: the phone's own unlock sheet is still sliding away, and frames drop while it does.
+    // With motion turned down there is no story: the cover lets go in one soft fade.
+    if (reduce) { fade.value = withTiming(0, { duration: FADE_MS }, (fin) => { if (fin) runOnJS(finish)(); }); return; }
     wake.value = withDelay(HUSH_MS, withTiming(1, { duration: STORY_MS, easing: Easing.linear }));
     fade.value = withDelay(HUSH_MS + STORY_MS, withTiming(0, { duration: FADE_MS, easing: Easing.out(Easing.quad) }, (fin) => { if (fin) runOnJS(finish)(); }));
-    // One beat the fingers can feel, as the light rolls out.
-    beats.current = [setTimeout(() => haptic.success(), HUSH_MS + STORY_MS * BEAT.wave[0])];
+    // The second: the flame standing up on the crown.
+    beats.current = [setTimeout(() => haptic.success(), HUSH_MS + STORY_MS * BEAT.flame[0])];
     return () => beats.current.forEach(clearTimeout);
   }, [opening, reduce, wake, fade, finish]);
 
@@ -132,6 +159,10 @@ export function AwakeningLock({ name, bio, asking, onBio, onPin, extra, opening 
   const inhale = useAnimatedStyle(() => ({ opacity: (1 - Math.min(1, wake.value * 14)) * Math.max(0, Math.sin(breath.value * Math.PI * 2)) }));
   const exhale = useAnimatedStyle(() => ({ opacity: (1 - Math.min(1, wake.value * 14)) * Math.max(0, -Math.sin(breath.value * Math.PI * 2)) }));
   const ringA = useAnimatedStyle(() => ({ opacity: 0.5 * (1 - ring.value), transform: [{ scale: 1 + 0.45 * ring.value }] }));
+  const shake = useAnimatedStyle(() => ({ transform: [{ translateX: nudge.value }] }));
+  /** What touching the picture does: the same as the main button under it. */
+  const primary = bio ? onBio : onPin;
+  const hint = asking ? (Platform.OS === 'ios' ? 'Look at your iPhone' : 'Touch the sensor') : missed ? 'Still locked. Tap to try again.' : `Tap to use ${Platform.OS === 'ios' ? 'Face ID' : 'your fingerprint'}`;
 
   const hello = name ? `${greet(Math.floor(min / 60))}, ${name}.` : 'Welcome back.';
   const line = LINES[Number(day.slice(8, 10)) % LINES.length]!;
@@ -141,7 +172,10 @@ export function AwakeningLock({ name, bio, asking, onBio, onPin, extra, opening 
       <ArtGuard still={<View pointerEvents="none" style={{ position: 'absolute', left, top }}><SageStill size={size} /></View>}>
         <Art W={W} H={H} left={left} top={top} size={size} breath={breath} clock={clock} wake={wake} />
       </ArtGuard>
-      <View style={{ position: 'absolute', left, top, width: size, height: tall }} accessible accessibilityRole="image" accessibilityLabel="A figure meditating on a lotus" />
+      {/* The picture is a button too: touch him and the phone asks for your finger. */}
+      <Pressable testID="lock-figure" onPress={primary} disabled={asking || opening} accessible accessibilityRole="image" accessibilityLabel={FIGURE_LABEL} accessibilityHint={opening ? undefined : 'Double tap to unlock'}
+        style={{ position: 'absolute', left, top, width: size, height: tall }} />
+      {opening ? <T accessibilityLiveRegion="assertive" style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }}>Unlocked</T> : null}
 
       <View style={{ flex: 1, paddingTop: insets.top + 20, paddingBottom: insets.bottom + 20, paddingHorizontal: 28, alignItems: 'center' }}>
         <Animated.View style={[{ alignItems: 'center' }, ui]} accessible accessibilityLabel={`${formatTime(min)}, ${formatDay(day, 'long')}`}>
@@ -164,23 +198,29 @@ export function AwakeningLock({ name, bio, asking, onBio, onPin, extra, opening 
         <Animated.View style={[{ alignItems: 'center', gap: 12, alignSelf: 'stretch', minHeight: 150 }, ui]}>
           {opening ? null : bio ? (
             <>
-              <View style={{ width: 96, height: 96, alignItems: 'center', justifyContent: 'center' }}>
-                <Animated.View pointerEvents="none" style={[{ position: 'absolute', width: 96, height: 96, borderRadius: 48, borderWidth: 2.5, borderColor: GOLD }, ringA]} />
-                <Pressable onPress={onBio} disabled={asking || opening} accessibilityRole="button" accessibilityLabel={`Unlock with ${bioName()}`}
-                  style={({ pressed }) => ({ width: 82, height: 82, borderRadius: 41, backgroundColor: 'rgba(255,207,107,0.16)', borderWidth: 2, borderColor: GOLD, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+              <Animated.View style={[{ width: 96, height: 96, alignItems: 'center', justifyContent: 'center' }, shake]}>
+                {/* The ring calls for a touch. It rests while the phone is already asking. */}
+                {asking ? null : <Animated.View pointerEvents="none" style={[{ position: 'absolute', width: 96, height: 96, borderRadius: 48, borderWidth: 2.5, borderColor: GOLD }, ringA]} />}
+                <Pressable onPress={onBio} disabled={asking || opening} accessibilityRole="button" accessibilityLabel={`Unlock with ${bioName()}`} accessibilityState={{ busy: asking }}
+                  style={({ pressed }) => ({ width: 82, height: 82, borderRadius: 41, backgroundColor: 'rgba(255,207,107,0.16)', borderWidth: 2, borderColor: GOLD, alignItems: 'center', justifyContent: 'center', opacity: asking ? 0.55 : 1, transform: [{ scale: pressed ? 0.94 : 1 }] })}>
                   <Icon name="finger" size={38} color={GOLD} />
                 </Pressable>
-              </View>
-              <T size={15} lh={20} w={600} color={SOFT} accessibilityLiveRegion="polite">{asking ? (Platform.OS === 'ios' ? 'Look at your iPhone' : 'Touch the sensor') : `Tap to use ${Platform.OS === 'ios' ? 'Face ID' : 'your fingerprint'}`}</T>
+              </Animated.View>
+              <T size={15} lh={20} w={600} color={missed && !asking ? GOLD : SOFT} center accessibilityLiveRegion="polite">{hint}</T>
               <Pressable onPress={onPin} disabled={opening} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' }}>
                 <T size={15} lh={20} w={600} color={CREAM} style={{ textDecorationLine: 'underline' }}>Use phone PIN instead</T>
               </Pressable>
             </>
           ) : (
-            <Pressable onPress={onPin} disabled={asking || opening} accessibilityRole="button" accessibilityLabel="Unlock"
-              style={({ pressed }) => ({ minHeight: 56, alignSelf: 'stretch', borderRadius: 28, backgroundColor: GOLD, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-              <T size={17} w={700} color={INK}>Unlock with phone PIN</T>
-            </Pressable>
+            <>
+              <Animated.View style={[{ alignSelf: 'stretch' }, shake]}>
+                <Pressable onPress={onPin} disabled={asking || opening} accessibilityRole="button" accessibilityLabel="Unlock" accessibilityState={{ busy: asking }}
+                  style={({ pressed }) => ({ minHeight: 56, borderRadius: 28, backgroundColor: GOLD, alignItems: 'center', justifyContent: 'center', opacity: asking ? 0.55 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+                  <T size={17} w={700} color={INK}>Unlock with phone PIN</T>
+                </Pressable>
+              </Animated.View>
+              {missed && !asking ? <T size={15} lh={20} w={600} color={GOLD} center accessibilityLiveRegion="polite">Still locked. Tap to try again.</T> : null}
+            </>
           )}
           {opening ? null : extra}
         </Animated.View>

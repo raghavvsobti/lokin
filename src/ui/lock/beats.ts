@@ -10,7 +10,7 @@ export const FADE_MS = 180;
  * the halo draws itself, the five colours of the aura roll out, and the morning comes.
  */
 export const BEAT = {
-  touch: [0, 0.16], quake: [0.02, 0.24], wave: [0.03, 0.72], star: [0, 0.2],
+  touch: [0.02, 0.28], quake: [0.04, 0.26], wave: [0.05, 0.74], star: [0, 0.2],
   heart: [0.04, 0.26], gold: [0.08, 0.5], urna: [0.24, 0.44], flame: [0.3, 0.54],
   ring2: [0.14, 0.48], ring3: [0.2, 0.56], ring4: [0.26, 0.64], aura: [0.18, 0.8], bands: [0.34, 0.9],
   lotus: [0.2, 0.6], tree: [0.24, 0.76], dawn: [0.28, 0.86], sun: [0.32, 0.9],

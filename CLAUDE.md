@@ -40,6 +40,7 @@ Text: `T size lh w color title`. `title` switches to Gabarito (titles, big numbe
 - Tab roots: `Main` -> `src/app/index.tsx`, `People` -> `squad.tsx`, `Health` -> `glow.tsx`, `Cards` -> `brain.tsx`, `Things` -> `stash.tsx`.
 - Today has two tops, picked in Settings (`homeTop`): Sky (default, `src/features/today/SkyTop.tsx`, artboards `design/today-sky`) and Card (the ring, artboards `Main` and `MainDark`). A change to Today must work in both.
 - The day has three roads on phones, picked in Road style (`road` in `src/features/habits/look.ts`): Full road (default, `RoadFull.tsx`), Side road (`RoadTall` in `Road.tsx`) and Sky bands (`RoadBands.tsx`). Wide web runs it sideways (`RoadWide.tsx`) and professional themes use `RoadPlain.tsx`. A new ride, mark or sky from the Spark shop must draw in all of them.
+- The full road draws its picture once (`FullArt.tsx`, plain SVG in tiles). Motion over it is small views that slide or fade, they rest off screen (`useZone`), and springs end (`POP`). Never repaint a page-size canvas per frame. `Screen` scrolls on the UI thread: read it with `usePageScroll`, never with a state update.
 - Navigate by artboard name: `go('SupplyItem')`, `to: 'SupplyItem'` on rows and buttons, `back={{ label: 'Glow', to: 'Health' }}` on headers.
 - Pass an id with `go('Person', { id })` and read it with `useLocalSearchParams`.
 

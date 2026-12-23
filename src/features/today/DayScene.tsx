@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import { useTheme } from '@/theme';
-import { skyAt } from '@/features/habits/road-art';
+import { cloudPath, skyAt } from '@/features/habits/road-art';
 
 import { arcPoint, type SkyBody } from './sky';
 
@@ -61,19 +61,13 @@ function Scene({ body, t, nowMin, width, height, ground }: SceneProps) {
         <Circle cx={x} cy={y} r={BODY} fill={sun ? '#fff6c9' : '#fff8dc'} stroke="#17140f" strokeWidth={2} />
         {sun ? null : <Circle cx={x + 6} cy={y - 4} r={BODY - 3} fill={skyAt(nowMin - 10)} />}
         {dark ? null : CLOUDS.map(([cx, cy, cw], i) => (
-          <Path key={i} d={cloud(cx * w, cy * h, cw)} fill="#ffffff" opacity={0.75} />
+          <Path key={i} d={cloudPath(cx * w, cy * h, cw)} fill="#ffffff" opacity={0.75} />
         ))}
         <Path d={back} fill="#17140f" opacity={dark ? 0.45 : 0.16} />
         <Path d={front} fill={ground} />
       </Svg>
     </View>
   );
-}
-
-/** A small flat-bottomed cloud, w wide, with its left end at x. */
-function cloud(x: number, y: number, w: number): string {
-  const r = w / 5;
-  return `M${x} ${y} a${r} ${r} 0 0 1 ${r * 1.4} ${-r * 0.9} a${r * 1.3} ${r * 1.3} 0 0 1 ${r * 2.3} ${-r * 0.2} a${r} ${r} 0 0 1 ${r * 1.3} ${r * 1.1} Z`;
 }
 
 function lumOf(hex: string): number {

@@ -97,7 +97,7 @@ export function RoadStyle({ open, onClose }: { open: boolean; onClose: () => voi
   const askBox = item ? (
     <View accessibilityLiveRegion="polite" style={{ gap: 12, padding: 14, borderRadius: 22, backgroundColor: c.fill }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <ShopArt id={item.id} size={56} />
+        <ShopArt id={item.id} size={48} />
         <View style={{ flex: 1 }}>
           <T w={700}>{no ? `${item.name} costs ${count(item.cost)} Spark.` : confirmLine(item)}</T>
           <T size={14} lh={19} color="sub">{no ?? item.line}</T>
@@ -116,7 +116,10 @@ export function RoadStyle({ open, onClose }: { open: boolean; onClose: () => voi
     <Sheet open={open} onClose={close} title="Road style">
       <View style={{ gap: 18 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <T w={700} style={{ flex: 1 }}>{`${count(have)} Spark to spend`}</T>
+          <View accessible accessibilityLabel={`${count(have)} Spark to spend`} style={{ flex: 1 }}>
+            <T size={22} lh={26} w={800} title>{`${count(have)} Spark`}</T>
+            <T size={14} lh={18} color="sub">to spend</T>
+          </View>
           <Btn kind="s" label="Spark shop" onPress={() => { close(); go('SparkShop'); }} />
         </View>
         {pro ? <Note>Professional themes show the day as a plain timeline. Pick another theme to see the road.</Note> : null}

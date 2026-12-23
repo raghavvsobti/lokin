@@ -13,7 +13,7 @@ import { BLUE_FLAME, FLAG, FROM_ABOVE, MarkGlyph, RUNNER } from './glyphs';
 import type { RoadProps, RoadStop } from './Road';
 import { ASPHALT, EDGE, LIT, lum, onSky, pictureFor, skyAt } from './road-art';
 import { ABOVE_END, arc, BELOW_TOP, CARD_W, curveDeg, curvePath, curveY, HORIZON, isNight, layoutWide, minX, ROAD_W, roomFor, skyX, WIDE_H, type WideGeo } from './road-wide';
-import { rangeText, spanText } from './timeline';
+import { rangeText, spanText, statusText } from './timeline';
 
 const INK = '#17140f';
 const BUTTER = '#ffe58a';
@@ -286,7 +286,7 @@ function Card({ s, x, y, above, off, height, hot, nowMin, onOpen, onHold, onTick
   const h = s.h;
   const done = s.phase === 'done';
   const range = rangeText(h);
-  const status = s.phase === 'missed' ? 'Missed. Still counts if you tick it.' : s.phase === 'now' ? `ends in ${spanText(endOf(h) - nowMin)}` : s.phase === 'next' ? `in ${spanText(h.time - nowMin)}` : null;
+  const status = statusText(h, s.phase, nowMin);
   const label = `${h.name}, ${range}, ${spanText(endOf(h) - h.time)}${s.extra ? `, ${s.extra}` : ''}, ${plural(s.days, 'day')} streak${done ? ', done' : s.phase === 'missed' ? ', missed' : s.phase === 'now' ? ', now' : s.phase === 'next' ? ', next' : ''}`;
   const fg = hot ? INK : c.ink;
   const sub = hot ? '#4a4338' : c.sub;

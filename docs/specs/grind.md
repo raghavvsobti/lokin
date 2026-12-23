@@ -44,6 +44,9 @@ Phones and Classic draw the day as one of three roads, picked in Road style: Ful
 | GRIND-Full-03 | P1 | unit | The traveler anywhere on a bend | Lay out | It and its clock stay clear of the words |
 | GRIND-Full-04 | P1 | unit | Every hour of the sky | Pick the text colour | Contrast is above 4.5 |
 | GRIND-Full-05 | P1 | unit | An older save with no road | Read it | Full road |
+| GRIND-Full-06 | P2 | unit | Four widths, the traveler on four bends | Plan the picture | No star or cloud touches the road |
+| GRIND-Full-07 | P1 | unit | The traveler on a bend | Drive in | It starts at the stop before and ends where the clock is |
+| GRIND-Full-08 | P3 | unit | The rain sky | One lap falls | The next lap looks the same |
 | GRIND-Kind-01 | P1 | component | Each road | Tick, open, hold, tap the traveler | Each works the same |
 | GRIND-Kind-02 | P1 | component | Each road | Every ride and every bought sky | It draws |
 | GRIND-Kind-03 | P2 | unit | A done stop with unticked steps | Read its line | It never says "0 of 12 steps" |

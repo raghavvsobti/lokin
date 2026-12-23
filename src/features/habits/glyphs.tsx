@@ -27,4 +27,7 @@ export function MarkGlyph({ mark, size }: { mark: DoneMark; size: number }) {
   return <Icon name="check" size={size - 2} color="#17140f" sw={2.6} />;
 }
 
+/** The flag in two parts, so the cloth moves and the pole does not. Both 34 by 40. */
+export const POLE = '<path d="M8 4v32" stroke="#fbf8f1" stroke-width="6.5" stroke-linecap="round"/><path d="M8 4v32" stroke="#17140f" stroke-width="3.5" stroke-linecap="round"/>';
+export const CLOTH = '<path d="M8 5h22l-5 7 5 7H8z" fill="#ff5c39" stroke="#17140f" stroke-width="3" stroke-linejoin="round"/>';
 export const FLAG = '<path d="M8 4v32" stroke="#17140f" stroke-width="3.5" stroke-linecap="round"/><path d="M8 5h22l-5 7 5 7H8z" fill="#ff5c39" stroke="#17140f" stroke-width="3" stroke-linejoin="round"/>';

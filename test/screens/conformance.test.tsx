@@ -26,7 +26,7 @@ jest.mock('react-native-reanimated', () => {
     mockMotion.started += 1;
     return to;
   };
-  const Animated = { View, Text: require('react-native').Text, createAnimatedComponent: <C,>(c: C): C => c };
+  const Animated = { ScrollView: require('react-native').ScrollView, View, Text: require('react-native').Text, createAnimatedComponent: <C,>(c: C): C => c };
   return {
     ...require('../reanimated-stub'),
     __esModule: true,

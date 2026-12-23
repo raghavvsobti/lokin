@@ -23,8 +23,8 @@ describe.each([['full', 'road-full'], ['side', null], ['bands', 'road-bands']] a
     await renderScreen(<Road {...p} />);
     for (const t of ['road-full', 'road-bands']) expect(!!screen.queryByTestId(t)).toBe(t === id);
     for (const s of stops) expect(screen.getByText(s.h.name)).toBeTruthy();
-    expect(screen.getByText('ends in 5 min')).toBeTruthy();
-    expect(screen.getByText('in 8 h 25 min')).toBeTruthy();
+    expect(screen.getByText('Ends in 5 min')).toBeTruthy();
+    expect(screen.getByText(/^In 8 h 25 min/)).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Tick Back home'));
     await fireEvent.press(screen.getByLabelText('Untick Car inside & Feed birds'));
     expect(p.onTick.mock.calls).toEqual([['c'], ['a']]);

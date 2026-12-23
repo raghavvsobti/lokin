@@ -66,9 +66,9 @@ export function scene(anchors: readonly Anchor[], width: number, height: number,
     if (isNight(y)) {
       stars.push({ x: 12 + fx * (width - 24), y, r: 0.9 + SCATTER[(i * 5) % 16]! * 1.1 });
       stars.push({ x: 12 + SCATTER[(i * 11 + 5) % 16]! * (width - 24), y: y + 11, r: 0.7 + fx * 0.8 });
-    } else if (isDay(y) && i % 4 === 1) {
-      if (full) clouds.push({ x: fx < 0.5 ? -14 : width - 48, y, w: 52 + SCATTER[i % 16]! * 16 });
-      else clouds.push({ x: fx < 0.5 ? 10 : width - 38, y, w: 26 + SCATTER[i % 16]! * 8 });
+    } else if (!full && isDay(y) && i % 4 === 1) {
+      // The full road places its own clouds, clear of the road and the words. See `cloudsFor`.
+      clouds.push({ x: fx < 0.5 ? 10 : width - 38, y, w: 26 + SCATTER[i % 16]! * 8 });
     }
   }
   const top = minAt(anchors, 0);
@@ -80,6 +80,22 @@ export function scene(anchors: readonly Anchor[], width: number, height: number,
   };
 }
 
+/** A small flat-bottomed cloud, `w` wide, with its left end at `x` and its foot at `y`. */
+export function cloudPath(x: number, y: number, w: number): string {
+  const r = w / 5;
+  return `M${x} ${y} a${r} ${r} 0 0 1 ${r * 1.4} ${-r * 0.9} a${r * 1.3} ${r * 1.3} 0 0 1 ${r * 2.3} ${-r * 0.2} a${r} ${r} 0 0 1 ${r * 1.3} ${r * 1.1} Z`;
+}
+
+/** A crescent moon as one shape, so it needs no disc in the sky's colour to cut it out. */
+export function crescentPath(x: number, y: number, r: number): string {
+  const d = 0.625 * r, r2 = r - 1;
+  const a = (r * r - r2 * r2 + d * d) / (2 * d);
+  const h = Math.sqrt(r * r - a * a);
+  // The bite sits up and to the right.
+  const at = (s: number) => `${(x + 0.8 * a + s * 0.6 * h).toFixed(2)} ${(y - 0.6 * a + s * 0.8 * h).toFixed(2)}`;
+  return `M${at(1)} A${r} ${r} 0 1 1 ${at(-1)} A${r2} ${r2} 0 0 0 ${at(1)} Z`;
+}
+
 export type RoadArtProps = {
   width: number; height: number;
   /** The whole road and the part already travelled, as SVG path data. */
@@ -89,8 +105,6 @@ export type RoadArtProps = {
   line: string;
   /** A sky bought in the Spark shop, drawn over the plain sky. */
   look?: SkyLook | null;
-  /** The road across the whole screen: a wider lane, and the parent cuts the corners. */
-  full?: boolean;
 };
 
 export const ROAD_W = 20;
@@ -207,6 +221,9 @@ export type SkyLayer =
   | { t: 'path'; d: string; color: string; opacity: number; width: number; /** Moves with the slow clock. */ sway?: boolean }
   | { t: 'rect'; x: number; y: number; w: number; h: number; color: string; opacity: number }
   | { t: 'line'; x1: number; y1: number; x2: number; y2: number; color: string; opacity: number; width: number; /** Falls with the fast clock. */ fall?: boolean };
+
+/** Rain on the full road repeats exactly after this many px: the scatter has 16 rows. */
+export const RAIN_LAP = 22 * 16;
 
 /** Rain streaks fall this far, then start over. The streaks repeat every `RAIN_GAP`. */
 export const RAIN_GAP = 22;

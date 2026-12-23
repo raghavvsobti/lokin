@@ -15,6 +15,7 @@
  */
 export * from './kit';
 export * from './screen';
+export { usePageScroll } from './scroll';
 export { Icon, Art, type IconName } from './icon';
 export { T } from './text';
 export * from './pickers';

@@ -21,7 +21,7 @@ import { pictureFor, LIT, onSky, scene as sceneOf, skyAt, skyLookOf, type Anchor
 import { RoadArt } from './RoadArt';
 import { Glow, Mover, StopDot } from './roadParts';
 import { RoadWide } from './RoadWide';
-import { rangeText, spanText } from './timeline';
+import { rangeText, spanText, statusText } from './timeline';
 
 
 export { BLUE_FLAME, FLAG, FROM_ABOVE, MARK_ART, MarkGlyph, RUNNER } from './glyphs';
@@ -56,7 +56,7 @@ function StopCard({ h, i, phase, nowMin, days, extra, onOpen, onHold, onTick, on
   const now = phase === 'now';
   const range = rangeText(h);
   const len = spanText(spanOf(h));
-  const status = phase === 'missed' ? 'Missed. Still counts if you tick it.' : now ? `ends in ${spanText(endOf(h) - nowMin)}` : phase === 'next' ? `in ${spanText(h.time - nowMin)}` : null;
+  const status = statusText(h, phase, nowMin);
   const pct = Math.min(100, Math.max(0, ((nowMin - h.time) / Math.max(1, spanOf(h))) * 100));
   // The tile wears the sky of the stop's own hour, so the cards read like the strip beside them.
   const sky = skyAt(h.time);

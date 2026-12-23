@@ -10,11 +10,13 @@ export const FADE_MS = 180;
  * the halo draws itself, the five colours of the aura roll out, and the morning comes.
  */
 export const BEAT = {
-  touch: [0.02, 0.28], quake: [0.04, 0.26], wave: [0.05, 0.74], star: [0, 0.2],
-  heart: [0.04, 0.26], gold: [0.08, 0.5], urna: [0.24, 0.44], flame: [0.3, 0.54],
-  ring2: [0.14, 0.48], ring3: [0.2, 0.56], ring4: [0.26, 0.64], aura: [0.18, 0.8], bands: [0.34, 0.9],
-  lotus: [0.2, 0.6], tree: [0.24, 0.76], dawn: [0.28, 0.86], sun: [0.32, 0.9],
-  petals: [0.3, 1], swell: [0.74, 1],
+  // The first third is the touch and the rising light. The middle is the blaze, which gets the most
+  // time on screen. The last fifth is the light taking over.
+  touch: [0.02, 0.26], quake: [0.04, 0.24], wave: [0.05, 0.7], star: [0, 0.18],
+  heart: [0.03, 0.22], gold: [0.06, 0.42], urna: [0.2, 0.38], flame: [0.26, 0.46],
+  ring2: [0.12, 0.42], ring3: [0.18, 0.5], ring4: [0.24, 0.58], aura: [0.16, 0.7], bands: [0.3, 0.84],
+  lotus: [0.18, 0.54], tree: [0.2, 0.66], dawn: [0.24, 0.76], sun: [0.28, 0.82],
+  petals: [0.26, 1], swell: [0.8, 1],
 } as const;
 
 /** Where the figure sits on the screen, and the three clocks the picture moves to. */

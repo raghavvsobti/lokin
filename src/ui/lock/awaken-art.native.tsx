@@ -229,7 +229,7 @@ export const AwakenArt = memo(function AwakenArt({ W, H, left, top, size, breath
         <Group transform={mistA} opacity={0.5}><Circle cx={0} cy={0} r={size * 0.3}><RadialGradient c={vec(0, 0)} r={size * 0.3} colors={['#cdb8ff59', '#cdb8ff00']} /></Circle></Group>
         <Group transform={mistB} opacity={0.5}><Circle cx={0} cy={0} r={size * 0.3}><RadialGradient c={vec(0, 0)} r={size * 0.3} colors={['#ffc9e04d', '#ffc9e000']} /></Circle></Group>
         <Path path={g.land.rise}><LinearGradient start={vec(0, groundY)} end={vec(0, H)} colors={['#2a1d5e', '#120c2e']} /></Path>
-        <Path path={g.land.rise} opacity={dawn}><LinearGradient start={vec(0, groundY)} end={vec(0, H)} colors={['#e2a06a', '#b06a52', '#7a4038']} positions={[0, 0.4, 1]} /></Path>
+        <Path path={g.land.rise} opacity={dawn}><LinearGradient start={vec(0, groundY)} end={vec(0, H)} colors={['#f2b87e', '#cf8a64', '#a2604c']} positions={[0, 0.4, 1]} /></Path>
         <Path path={g.land.crest} style="stroke" strokeWidth={1.2} color="#ffe9a8" opacity={crestO} />
         <Path path={g.land.grass} style="stroke" strokeWidth={1} strokeCap="round" color="#5a48a8" />
         <Path path={g.land.grass} style="stroke" strokeWidth={1} strokeCap="round" color="#7a4a3a" opacity={dawn} />

@@ -6,7 +6,7 @@ import { nothingTicked, toneOf } from '@/features/nudges/read';
 import { addDays, atMin, dayKey, type Day, type Min, type Ms, type Weekday } from '@/lib/time';
 import type { TodayData } from '@/features/today/types';
 import { rangeText } from './timeline';
-import { isDone, isSkipped, scheduledOn } from './streak';
+import { isDone, isOptional, isSkipped, scheduledOn } from './streak';
 import type { Habit, HabitsData } from './types';
 
 /** The part of an alarm this planner reads. */
@@ -38,7 +38,8 @@ export function planHabitLeads(snap: Snap, at: Ms): PingRequest[] {
     const skip: Day[] = [];
     for (let i = 0; i < FORT; i++) {
       const k = addDays(today, i);
-      if (!scheduledOn(h, k, modes) || isSkipped(data, h.id, k)) skip.push(k);
+      // Optional because of the kind of day (a fast, a holiday): no heads-up then.
+      if (!scheduledOn(h, k, modes) || isSkipped(data, h.id, k) || (modes[k] && isOptional(h, k, modes))) skip.push(k);
     }
     if (isDone(data, h.id, today) && !skip.includes(today)) skip.push(today);
     // Savage speaks only today, and only while nothing is ticked: that ring is its own one-off request.

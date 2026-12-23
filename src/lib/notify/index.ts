@@ -15,6 +15,7 @@ export { launchedFromNotification, openFromNotification, resetOpenState, runPend
 export { openExactAlarmSettings, openNotifySettings, requestNotifyPermission, useNotifyStatus } from './permissions';
 export { usePings, type PingsData } from './pings';
 export { sendTestPing, type TestPing } from './testping';
+export { canPickSound, pickSound } from './sound';
 export { applyQuiet, summaryContent } from './quiet';
 export { toTriggers } from './triggers';
 export { isRingRequest, nativeRing, openFullScreenSettings, pushRingStyle, ringStatus, testRing, toRings } from './ring';

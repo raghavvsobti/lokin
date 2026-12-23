@@ -1,6 +1,7 @@
 import { defineStat, registerStats } from '@/lib/stats';
 import { addDays, dayKey, monthRange } from '@/lib/time';
 import { flameDays, onTimeDay, stepsDoneByDay, tickCounts, ticksByDay, tickTimes, type FlameDays, type TickCount, type TickTime } from './earnData';
+import { planRows, type PlanRow } from './dayPlan';
 import { dayInfo, habitRate, replay, habitStreak, isDone, litDays, mainBest, mainStreak, monthScore } from './streak';
 
 declare module '@/lib/stats' {
@@ -31,6 +32,8 @@ declare module '@/lib/stats' {
     'habits.freezes': { arg: void; value: { earned: number; bought: number } };
     /** Freezes made from freeze shards. */
     'habits.shardFreezes': { arg: void; value: number };
+    /** Every habit as a day sees it: must, optional or off, and why. Flick reads it. */
+    'habits.dayPlan': { arg: import('@/lib/time').Day; value: PlanRow[] };
     'habits.count': { arg: void; value: number };
     'habits.onDate': { arg: { day: import('@/lib/time').Day; habit: string }; value: boolean };
   }
@@ -69,6 +72,7 @@ registerStats([
   defineStat({ id: 'habits.stepsDoneByDay', needs: ['stops'], daily: false, fn: (s, _at, r) => stepsDoneByDay(s.stops, r) }),
   defineStat({ id: 'habits.shardFreezes', needs: ['habits'], daily: false, fn: (s) => (s.habits.boughtFreezes ?? []).filter((b) => b.deletedAt === null && b.kind === 'shard').length }),
   defineStat({ id: 'habits.freezes', needs: ['habits'], daily: false, fn: (s) => { const r = replay(s.habits.snapshots, s.habits.boughtFreezes); return { earned: r.earned, bought: r.bought }; } }),
+  defineStat({ id: 'habits.dayPlan', needs: NEEDS, fn: (s, _at, k) => planRows(s.habits, k, modes(s as never)) }),
   defineStat({ id: 'habits.count', needs: ['habits'], fn: (s) => s.habits.habits.length }),
   defineStat({ id: 'habits.onDate', needs: ['habits'], fn: (s, _at, a) => isDone(s.habits, a.habit, a.day) }),
 ]);

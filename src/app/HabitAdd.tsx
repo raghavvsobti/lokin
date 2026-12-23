@@ -4,10 +4,13 @@ import { View } from 'react-native';
 
 import { pauseAlarmsOfHabit, saveAlarm } from '@/features/alarms/actions';
 import { newAlarm, useAlarms } from '@/features/alarms/store';
+import { needIn, NEEDS as DAY_NEEDS, withNeed } from '@/features/habits/dayPlan';
+import { suggestPlan } from '@/features/habits/sense';
 import { endOf, linkOf } from '@/features/habits/span';
 import { useHabit, useHabits } from '@/features/habits/store';
 import { ICONS, type HabitIcon, type HabitLink, type Mode } from '@/features/habits/types';
 import { daysCount, EVERY_DAY, type Days } from '@/features/today/dates';
+import { MODE_CHIP } from '@/features/today/modeText';
 import { Lead, TimeCard } from '@/features/today/parts';
 import { SaveBar } from '@/features/today/SaveBar';
 import { formatTime, plural } from '@/lib/format';
@@ -15,11 +18,16 @@ import { useNotifyStatus } from '@/lib/notify';
 import { back, go } from '@/lib/routes';
 import type { Min } from '@/lib/time';
 import { HERO } from '@/theme';
-import { Btn, Checks, Chips, ConfirmSheet, Field, Group, Header, NameCard, NavBtn, Note, Pills, Screen, Sheet, T, TimeField, toast, Nudge, refuse, type NudgeRef } from '@/ui';
+import { Btn, Card, Checks, ConfirmSheet, Field, Group, Header, NameCard, NavBtn, Note, Pills, Screen, Sheet, T, TimeField, toast, Nudge, refuse, type NudgeRef } from '@/ui';
 
 /** Artboard: design/screens/HabitAdd.dc.html. Add and edit. */
 
-const PAUSE: readonly Exclude<Mode, 'Normal'>[] = ['Sick', 'Travel', 'Fasting', 'Holiday'];
+const KINDS: readonly Mode[] = ['Normal', 'Fasting', 'Holiday', 'Sick', 'Travel'];
+const NO_OFF = DAY_NEEDS.filter((n) => n !== 'Off');
+const planText = (p: { pauseIn: Mode[]; easyIn: Mode[] }): string => {
+  const of = (n: 'Off' | 'Optional') => KINDS.filter((m) => needIn(p, m) === n).map((m) => m.toLowerCase()).join(', ');
+  return [of('Off') && `Off: ${of('Off')}`, of('Optional') && `Optional: ${of('Optional')}`].filter(Boolean).join('. ') || 'A must every day';
+};
 const ALARM_CHOICES = ['No alarm', 'At start', '5 min before', '10 min before', '30 min before'] as const;
 type AlarmChoice = (typeof ALARM_CHOICES)[number];
 const OFFSET: Record<AlarmChoice, number | null> = { 'No alarm': null, 'At start': 0, '5 min before': 5, '10 min before': 10, '30 min before': 30 };
@@ -51,7 +59,9 @@ export default function HabitAdd() {
   const [end, setEnd] = useState<number>(h ? endOf(h) : 420 + NEW_SPAN);
   const [linkPick, setLinkPick] = useState<LinkChoice | null>(null);
   const [days, setDays] = useState<Days>(h?.days ?? [...EVERY_DAY]);
-  const [pauseIn, setPauseIn] = useState<Mode[]>(h?.pauseIn ?? ['Sick', 'Travel']);
+  // Until the person sets it, a new habit's day plan follows its name: Office is off on a holiday, Gym is optional.
+  const [planPick, setPlan] = useState<{ pauseIn: Mode[]; easyIn: Mode[] } | null>(h ? { pauseIn: h.pauseIn, easyIn: h.easyIn ?? [] } : null);
+  const [about, setAbout] = useState(h?.about ?? '');
   const [counts, setCounts] = useState(h?.counts ?? true);
   const [icon, setIcon] = useState<HabitIcon>(h?.icon ?? 'Dumbbell');
   const [choice, setChoice] = useState<AlarmChoice>('No alarm');
@@ -73,6 +83,8 @@ export default function HabitAdd() {
   }
 
   const trimmed = name.trim();
+  const guess = suggestPlan(trimmed, about);
+  const plan = planPick ?? { pauseIn: guess.off, easyIn: guess.easy };
   const endBad = end <= time;
   const ok = trimmed.length > 0 && days.some(Boolean) && !endBad;
   // Until the person picks, the link follows the name: an existing habit shows what it is, a new one what its name suggests.
@@ -81,8 +93,8 @@ export default function HabitAdd() {
   const duplicate = trimmed.length > 0 && habits.some((x) => x.id !== id && x.name.trim().toLowerCase() === trimmed.toLowerCase());
   const noneCount = !counts && habits.every((x) => x.id === id || !x.counts);
   const dirty = h
-    ? name !== h.name || short !== h.short || time !== h.time || end !== endOf(h) || linkChoice !== CHOICE_OF(linkOf(h)) || days.join() !== h.days.join() || pauseIn.join() !== h.pauseIn.join() || counts !== h.counts || icon !== h.icon
-    : name !== '' || time !== 420 || end !== 420 + NEW_SPAN || linkPick !== null || choice !== 'No alarm' || days.some((d) => !d);
+    ? name !== h.name || short !== h.short || time !== h.time || end !== endOf(h) || linkChoice !== CHOICE_OF(linkOf(h)) || days.join() !== h.days.join() || plan.pauseIn.join() !== h.pauseIn.join() || plan.easyIn.join() !== (h.easyIn ?? []).join() || about !== (h.about ?? '') || counts !== h.counts || icon !== h.icon
+    : name !== '' || time !== 420 || end !== 420 + NEW_SPAN || linkPick !== null || planPick !== null || about !== '' || choice !== 'No alarm' || days.some((d) => !d);
   const history = h ? new Set(ticks.filter((t) => t.habitId === h.id && t.deletedAt === null).map((t) => t.day)).size : 0;
 
   const onName = (v: string) => {
@@ -96,7 +108,7 @@ export default function HabitAdd() {
   };
   const save = async () => {
     if (!ok) return;
-    const p = { name: trimmed, short: short.trim() || shortOf(trimmed), time, days, pauseIn, counts, icon, end, link: LINK_OF[linkChoice] };
+    const p = { name: trimmed, short: short.trim() || shortOf(trimmed), time, days, ...plan, about: about.trim() || undefined, counts, icon, end, link: LINK_OF[linkChoice] };
     let hid = id;
     if (h) update(h.id, p);
     else hid = add(p);
@@ -148,18 +160,27 @@ export default function HabitAdd() {
         { lead: <Lead name="bell" />, title: 'Alarm', trail: h ? (alarm ? 'Edit' : 'Add') : choice, chevron: true,
           onPress: h ? () => go('AlarmEdit', alarm ? { id: alarm.id } : { habit: h.id }) : () => setPicking(true) },
         { title: 'Short name', trail: <Field value={short} onChangeText={(v) => { setShortTouched(true); setShort(v); }} accessibilityLabel="Short name" placeholder="Gym" style={{ minWidth: 80, minHeight: 44, textAlign: 'right' }} /> },
-        { title: 'Pause in', trail: pauseIn.length ? PAUSE.filter((m) => pauseIn.includes(m)).join(', ') : 'Never', onPress: () => setShowPause((v) => !v) },
+        { title: 'Day plan', sub: planText(plan), trail: showPause ? 'Close' : 'Change', onPress: () => setShowPause((v) => !v) },
         { title: 'Counts toward day streak', trail: counts ? 'Yes' : 'No', onPress: () => setCounts((v) => !v) },
         { title: 'Icon', trail: icon, onPress: () => setIcon(ICONS[(ICONS.indexOf(icon) + 1) % ICONS.length]) },
       ]} />
       {noneCount ? <T size={14} lh={19} color="sub" style={{ marginHorizontal: 4 }}>No habit counts. Your flame stays gray.</T> : null}
       {!h && choice !== 'No alarm' && notify.permission !== 'granted' ? <T size={14} lh={19} color="sub" style={{ marginHorizontal: 4 }}>Alarm needs notification access.</T> : null}
       {showPause ? (
-        <View style={{ gap: 8 }}>
-          <Chips options={PAUSE} values={pauseIn.filter((m): m is Exclude<Mode, 'Normal'> => m !== 'Normal')} onToggle={(m) => setPauseIn((v) => (v.includes(m) ? v.filter((x) => x !== m) : [...v, m]))} />
-          <T size={13} lh={18} color="sub" style={{ marginHorizontal: 4 }}>Days in these modes skip this habit. The streak waits for you.</T>
-        </View>
+        <Card style={{ gap: 12 }}>
+          {KINDS.map((m) => (
+            <View key={m} style={{ gap: 6 }}>
+              <T size={15} w={600}>{`${MODE_CHIP[m]}`}</T>
+              <Pills options={m === 'Normal' ? NO_OFF : DAY_NEEDS} value={needIn(plan, m)} onChange={(n) => setPlan(withNeed(plan, m, n))} />
+            </View>
+          ))}
+          <T size={14} lh={19} color="sub">Optional: leave it open and no streak breaks. Off: gone from the road that day.</T>
+        </Card>
       ) : null}
+      <Card>
+        <T size={14} lh={19} color="sub">What it means, for Flick</T>
+        <Field value={about} onChangeText={setAbout} placeholder="Reaching home from the office" accessibilityLabel="What it means" multiline />
+      </Card>
       {h ? <Btn kind="s" label="Delete habit" color="danger" onPress={() => setAsking('delete')} /> : null}
 
       <Sheet open={picking} onClose={() => setPicking(false)} title="Alarm">

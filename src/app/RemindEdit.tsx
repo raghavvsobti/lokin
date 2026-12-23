@@ -1,8 +1,10 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
+import { View } from 'react-native';
 import { useRef, useState } from 'react';
 
 import { useTasks, useReminder, useTodo } from '@/features/tasks/store';
+import { soundRow } from '@/features/alarms/SoundRows';
 import { LISTS, NUDGES, REPEATS, SNOOZES, STYLES, TRIGGERS, type Reminder, type Trigger } from '@/features/tasks/types';
 import { useSquad } from '@/features/squad/store';
 import { Lead } from '@/features/today/parts';
@@ -21,7 +23,8 @@ import { Btn, Card, Checks, ConfirmSheet, DateField, EmptyState, Field, Group, H
 
 const SHOWN: readonly Trigger[] = TRIGGERS.filter((t) => t !== 'Place');
 type Draft = Omit<Reminder, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>;
-type Pick = 'repeat' | 'nudge' | 'style' | 'snooze' | 'list' | 'person';
+const STYLE_SAY: Record<Reminder['style'], string> = { Silent: 'Shows up with no sound.', Notification: 'One ping with a sound.', Alarm: 'Rings like a call until you stop it.' };
+type Pick = 'repeat' | 'nudge' | 'snooze' | 'list' | 'person';
 
 function blank(today: Day): Draft {
   const later = Math.min(23 * 60 + 45, Math.ceil((minOf(now()) + 60) / 15) * 15);
@@ -101,7 +104,7 @@ export default function RemindEdit() {
   };
   const cancel = () => (dirty && !stored ? setAsking('discard') : back('Tasks'));
 
-  const OPTIONS: Record<Exclude<Pick, 'person'>, readonly string[]> = { repeat: REPEATS, nudge: NUDGES, style: STYLES, snooze: SNOOZES, list: LISTS };
+  const OPTIONS: Record<Exclude<Pick, 'person'>, readonly string[]> = { repeat: REPEATS, nudge: NUDGES, snooze: SNOOZES, list: LISTS };
   const value = (k: Exclude<Pick, 'person'>) => r[k] as string;
   const names = live(people).map((p) => p.name);
 
@@ -122,10 +125,17 @@ export default function RemindEdit() {
           {tried && noPerson ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>Pick a person first.</T> : null}
         </>
       )}
+      {r.trigger === 'Time' ? (
+        <View style={{ gap: 6 }}>
+          <T size={15} w={600} style={{ marginHorizontal: 4 }}>How should it remind you?</T>
+          <Seg options={STYLES} value={r.style} onChange={(v) => set({ style: v })} />
+          <T size={14} lh={19} color="sub" style={{ marginHorizontal: 4 }}>{STYLE_SAY[r.style]}</T>
+        </View>
+      ) : null}
       <Group rows={[
         { title: 'Repeat', trail: r.repeat, onPress: () => setPick('repeat') },
         { title: 'Early nudge', trail: r.nudge, onPress: () => setPick('nudge') },
-        { title: 'Style', trail: r.style, onPress: () => setPick('style') },
+        ...(r.style === 'Silent' || r.trigger !== 'Time' ? [] : soundRow(r.style === 'Alarm' ? 'alarm' : 'notification')),
         { title: 'Snooze', trail: r.snooze, onPress: () => setPick('snooze') },
         { title: 'List', trail: r.list, onPress: () => setPick('list') },
         { title: 'Note or photo', trail: r.note || r.photo || r.photoUri ? [r.note ? 'Note' : '', r.photo || r.photoUri ? 'Photo' : ''].filter(Boolean).join(' and ') : 'Add', onPress: () => setExtra((v) => !v) },

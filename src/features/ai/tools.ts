@@ -16,7 +16,9 @@ import { useGlow } from '@/features/glow/store';
 import { addSkill } from '@/features/grow/actions';
 import { addHabit, archiveHabit, tickHabit } from '@/features/habits/actions';
 import { useHabits } from '@/features/habits/store';
+import { isDone } from '@/features/habits/streak';
 import { useJournal } from '@/features/journal/store';
+import { NEEDS as DAY_NEEDS, withNeed } from '@/features/habits/dayPlan';
 import { MODES } from '@/features/habits/types';
 import { addShop } from '@/features/lists/actions';
 import { AISLES, useLists } from '@/features/lists/store';
@@ -52,6 +54,8 @@ export type ToolCtx = {
   hide: readonly string[];
   /** Ask the person on screen. True is yes. */
   confirm: (question: string) => Promise<boolean>;
+  /** Ask the person to pick one, on screen. Null when they stopped the chat. */
+  choose?: (question: string, options: readonly string[]) => Promise<string | null>;
 };
 /** `out` goes to the model. `did` is the line shown under the answer, only when something changed. */
 export type ToolResult = { out: string; did?: string };
@@ -224,17 +228,21 @@ const TOOLS: readonly Tool[] = [
   },
   {
     name: 'add_reminder', writes: ['tasks'],
-    description: 'Ping them at a time. Use style Alarm only when they ask for something loud.',
+    description: 'Remind them at a time. Give style only when they said it themselves: Notification is a quiet ping, Alarm rings like a call. Leave it out and the app asks them.',
     schema: O({ title: S('What to remind'), date: DATE('First day'), time: TIME('When'), repeat: E(REPEATS), style: E(STYLES), note: S('Extra text') }, ['title', 'date', 'time']),
-    run: (i) => {
+    run: async (i, c) => {
       const title = need(i, 'title', 200);
       const date = day(i, 'date');
       const at = time(i, 'time');
+      const told = STYLES.find((x) => x.toLowerCase() === text(i, 'style').toLowerCase());
+      if (!told && !c.choose) throw new Refuse('Ask them first: a notification, or an alarm that rings?');
+      const style = told ?? (await c.choose!(`“${title}” at ${formatTime(at)}. How should I remind you?`, ['Notification', 'Alarm']));
+      if (!style) throw new Refuse('They stopped before choosing.');
       const repeat = oneOf(text(i, 'repeat'), REPEATS, 'Never');
       const id = useTasks.getState().saveReminder({
-        title, from: 'Flick', trigger: 'Time', date, time: at, place: '', person: '', repeat, nudge: 'None', style: oneOf(text(i, 'style'), STYLES, 'Notification'), snooze: '10 min', list: 'Personal', note: text(i, 'note', 500), source: 'user',
+        title, from: 'Flick', trigger: 'Time', date, time: at, place: '', person: '', repeat, nudge: 'None', style: oneOf(style, STYLES, 'Notification'), snooze: '10 min', list: 'Personal', note: text(i, 'note', 500), source: 'user',
       });
-      return { out: `Added. id ${id}`, did: `Reminder: ${title}, ${date} ${formatTime(at)}${repeat === 'Never' ? '' : `, ${repeat.toLowerCase()}`}` };
+      return { out: `Added. id ${id}`, did: `${style === 'Alarm' ? 'Alarm reminder' : 'Reminder'}: ${title}, ${date} ${formatTime(at)}${repeat === 'Never' ? '' : `, ${repeat.toLowerCase()}`}` };
     },
   },
   {
@@ -252,12 +260,12 @@ const TOOLS: readonly Tool[] = [
   {
     name: 'add_habit', writes: ['habits'],
     description: 'Add a habit to the grind.',
-    schema: O({ name: S('Habit'), time: TIME('Start time'), days: WEEKDAYS }, ['name', 'time']),
+    schema: O({ name: S('Habit'), time: TIME('Start time'), days: WEEKDAYS, means: S('What it is, when the name alone does not say') }, ['name', 'time']),
     run: (i) => {
       const name = need(i, 'name', 80);
       const at = time(i, 'time');
       if (useHabits.getState().habits.some((h) => h.deletedAt === null && h.archivedAt === null && h.name.toLowerCase() === name.toLowerCase())) throw new Refuse(`${name} is already a habit.`);
-      const id = addHabit({ name, time: at, days: days(i) });
+      const id = addHabit({ name, time: at, days: days(i), ...(text(i, 'means') ? { about: text(i, 'means', 300) } : {}) });
       return { out: `Added. id ${id}`, did: `Habit: ${name}, ${formatTime(at)}` };
     },
   },
@@ -274,6 +282,36 @@ const TOOLS: readonly Tool[] = [
       if (was === want) return { out: `${h.name} was already ${want ? 'ticked' : 'open'}.` };
       tickHabit(h.id, d, false);
       return { out: 'Done.', did: `${want ? 'Ticked' : 'Unticked'}: ${h.name}${d === dayKey() ? '' : `, ${d}`}` };
+    },
+  },
+  {
+    name: 'plan_habit', writes: ['habits'],
+    description: 'Say what a kind of day asks of a habit, or save what the habit means. Must: a miss counts. Optional: fine to leave open, the streak holds. Off: not planned on those days.',
+    schema: O({ habit: S('Habit name'), day_kinds: L({ type: 'string', enum: [...MODES] }, 'Kinds of day this is about'), need: E(DAY_NEEDS), means: S('What it is, in their words') }, ['habit']),
+    run: (i) => {
+      const h = habitBy(need(i, 'habit'));
+      const kinds = MODES.filter((m) => listOf(i.day_kinds).some((x) => typeof x === 'string' && x.toLowerCase() === m.toLowerCase()));
+      const want = DAY_NEEDS.find((x) => x.toLowerCase() === text(i, 'need').toLowerCase());
+      const about = text(i, 'means', 300);
+      if (!about && !(want && kinds.length)) throw new Refuse('Give need with day_kinds, or means.');
+      if (want === 'Off' && kinds.includes('Normal')) throw new Refuse('A normal day has no Off. Use Optional, or change its weekdays.');
+      const plan = want ? kinds.reduce((p, m) => withNeed(p, m, want), { pauseIn: h.pauseIn, easyIn: h.easyIn ?? [] }) : {};
+      useHabits.getState().update(h.id, { ...plan, ...(about ? { about } : {}) });
+      return { out: 'Saved.', did: [want && kinds.length ? `${h.name}: ${want.toLowerCase()} on ${kinds.map((k) => k.toLowerCase()).join(', ')} days` : '', about ? `${h.name} means: ${about}` : ''].filter(Boolean).join('. ') };
+    },
+  },
+  {
+    name: 'skip_habit', writes: ['habits'],
+    description: 'Leave a habit out of today only. It is not a miss and the streak holds. `undo` true puts it back.',
+    schema: O({ habit: S('Habit name'), undo: { type: 'boolean' } }, ['habit']),
+    run: (i) => {
+      const h = habitBy(need(i, 'habit'));
+      const today = dayKey();
+      const s = useHabits.getState();
+      if (i.undo === true) s.unskip(h.id, today);
+      else if (isDone(s, h.id, today)) throw new Refuse(`${h.name} is already ticked today.`);
+      else s.skip(h.id, today);
+      return { out: 'Done.', did: `${i.undo === true ? 'Back on today' : 'Skipped today'}: ${h.name}` };
     },
   },
   {

@@ -5,8 +5,10 @@
  */
 import { registry } from '@/lib/registry';
 import type { StoreName } from '@/lib/store';
-import { stat, type StatArg, type StatId, type StatValue } from '@/lib/stats';
 import { addDays, dayKey, minOf, weekday, type Day, type Ms } from '@/lib/time';
+
+import { dayNow, planOf } from './dayNow';
+import { read } from './stat';
 
 const NAMES = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'];
 
@@ -15,6 +17,8 @@ type TickRow = { habitId: string; day: Day; deletedAt: number | null };
 
 export type HabitReport = {
   id: string; name: string; time: number; plannedToday: boolean; doneToday: boolean;
+  /** Free to leave open today. */
+  optional?: boolean;
   /** Last 14 days before today. */
   done: number; planned: number;
   /** A weekday it was missed at least three of the last four times, while other days go fine. */
@@ -45,13 +49,15 @@ export function habitReports(habits: readonly HabitRow[], ticks: readonly TickRo
 
 export function reports(at: Ms): HabitReport[] {
   const h = snapOf<{ habits?: HabitRow[]; ticks?: TickRow[] }>('habits');
-  return habitReports(h?.habits ?? [], h?.ticks ?? [], dayKey(at));
+  const plan = new Map(planOf(at).map((p) => [p.id, p]));
+  // Today follows the day plan: a paused, skipped or optional habit is not something to chase.
+  return habitReports(h?.habits ?? [], h?.ticks ?? [], dayKey(at)).map((r) => {
+    const p = plan.get(r.id);
+    return p ? { ...r, plannedToday: p.need !== 'Off', ...(p.need === 'Optional' ? { optional: true } : null) } : r;
+  });
 }
 
-/** A stat, or null when its feature has no data or throws. */
-export function read<K extends StatId>(id: K, arg: StatArg<K>, at: Ms): StatValue<K> | null {
-  try { return (stat as (i: K, a: StatArg<K>, t: Ms) => StatValue<K> | null)(id, arg, at); } catch { return null; }
-}
+export { read };
 
 export type Insight = { id: string; area: StoreName; /** English, then Hinglish. */ en: string; hi: string; /** What tapping it asks Flick. */ ask: string };
 
@@ -60,7 +66,8 @@ export function insights(at: Ms, hide: readonly string[] = []): Insight[] {
   const out: Insight[] = [];
   const min = minOf(at);
   const list = reports(at);
-  const open = list.filter((h) => h.plannedToday && !h.doneToday && h.time <= min);
+  const day = dayNow(dayKey(at), at);
+  const open = list.filter((h) => h.plannedToday && !h.optional && !h.doneToday && h.time <= min);
   if (open.length === 1) out.push({ id: 'open', area: 'habits', en: `${open[0]!.name} is still open today.`, hi: `${open[0]!.name} abhi bhi baaki hai.`, ask: `${open[0]!.name} is still open today. Help me get it done.` });
   if (open.length > 1) out.push({ id: 'open', area: 'habits', en: `${open.length} habits are past their time: ${open.slice(0, 3).map((h) => h.name).join(', ')}.`, hi: `${open.length} cheezein baaki hain: ${open.slice(0, 3).map((h) => h.name).join(', ')}.`, ask: 'Which of my open habits should I do first, and what is the smallest version of each?' });
   const late = read('tasks.late', undefined as never, at) ?? 0;
@@ -72,7 +79,7 @@ export function insights(at: Ms, hide: readonly string[] = []): Insight[] {
   const goal = read('water.goalMl', undefined as never, at);
   const drunk = read('water.todayMl', undefined as never, at) ?? 0;
   const share = Math.min(1, Math.max(0, (min - 480) / 780));
-  if (goal && min > 720 && drunk < goal * share * 0.6) out.push({ id: 'water', area: 'water', en: `Water: ${drunk} of ${goal} ml. You are behind.`, hi: `Paani: ${drunk} of ${goal} ml. Kishmish banega kya?`, ask: 'I am behind on water. Remind me through the rest of today.' });
+  if (goal && day.have !== 'No water' && min > 720 && drunk < goal * share * 0.6) out.push({ id: 'water', area: 'water', en: `Water: ${drunk} of ${goal} ml. You are behind.`, hi: `Paani: ${drunk} of ${goal} ml. Kishmish banega kya?`, ask: 'I am behind on water. Remind me through the rest of today.' });
   const call = (read('squad.overdueCalls', undefined as never, at) ?? [])[0] as { name?: string; daysLate: number } | undefined;
   if (call?.name) out.push({ id: 'call', area: 'squad', en: `${call.name} has not heard from you in a while.`, hi: `${call.name} soch raha hoga tu zinda hai ya nahi.`, ask: `I should talk to ${call.name}. Give me three things to say, from what you know about them.` });
   const sleep = read('glow.sleepAvg', 7 as never, at) as number | null;

@@ -4,6 +4,7 @@ import type { StoreName } from '@/lib/store';
 import { formatTime } from '@/lib/format';
 import { activeTz, addDays, dayKey, minOf, weekday, type Day, type Ms } from '@/lib/time';
 
+import { dayLineFor, dayNow, planOf } from './dayNow';
 import { momDay } from './mom';
 import { SEALED, visible } from './areas';
 import { insights, read, reports } from './patterns';
@@ -18,8 +19,18 @@ export function digest(at: Ms, hide: readonly string[]): string {
   const lines: string[] = [];
   const say = (area: string, line: string | null | undefined | false | 0) => { if (line && on(area)) lines.push(line); };
   const snap = <T,>(k: string) => (on(k) ? (registry.get(k as StoreName)?.snapshot() as T | undefined) : undefined);
+  const kind = dayNow(today, at);
+  if (on('today')) lines.push(dayLineFor(on('calendar') ? kind : { ...kind, why: null, have: null, festivals: [] }));
   if (on('habits')) {
     const list = reports(at);
+    const plan = planOf(at);
+    const names = (l: typeof plan) => l.map((p) => p.name).join(', ');
+    const easy = plan.filter((p) => p.need === 'Optional');
+    const rest = plan.filter((p) => p.why === 'paused' || p.why === 'skipped');
+    const means = plan.filter((p) => p.about);
+    if (easy.length) lines.push(`Optional today, fine to leave open: ${names(easy)}.`);
+    if (rest.length) lines.push(`Off today, do not ask about them: ${names(rest)}.`);
+    if (means.length) lines.push(`What their habits mean, in their words: ${means.map((p) => `${p.name}: ${p.about!.slice(0, 160)}`).join('; ')}.`);
     if (list.length) lines.push(`Habits (last 14 days): ${list.map((h) => `${h.name} at ${formatTime(h.time)}, ${h.done}/${h.planned}${h.plannedToday ? (h.doneToday ? ', done today' : ', open today') : ', not planned today'}${h.weakDay !== null ? `, usually missed on ${DAYS[h.weakDay]}` : ''}`).join('; ')}.`);
     lines.push(`Main streak: ${read('habits.mainStreak', undefined as never, at) ?? 0} days.`);
   }
@@ -34,6 +45,14 @@ export function digest(at: Ms, hide: readonly string[]): string {
     const e = on('calendar') ? events(d) : [];
     if (e.length) lines.push(`${word}: ${e.map((x) => `${x.title}${x.time === null ? '' : ` at ${formatTime(x.time)}`}`).join('; ')}.`);
   }
+  const buy = snap<{ shop: (BaseRecord & { name: string; qty?: number; done: boolean })[] }>('lists');
+  const open = buy ? live(buy.shop).filter((x) => !x.done) : [];
+  say('lists', open.length && `Still to buy (${open.length}): ${open.slice(0, 25).map((x) => `${x.name}${x.qty && x.qty > 1 ? ` x${x.qty}` : ''}`).join(', ')}.`);
+  const low = (read('supplies.low', undefined as never, at) as { name?: string }[] | null) ?? [];
+  say('supplies', low.length && `Running low at home: ${low.slice(0, 12).map((x) => x.name).filter(Boolean).join(', ')}.`);
+  const rem = t as unknown as { reminders?: (BaseRecord & { title: string; date: Day; time: number | null; repeat: string })[] } | undefined;
+  const soonest = live(rem?.reminders ?? []).filter((r) => r.time !== null && r.date >= today && r.date <= addDays(today, 2)).slice(0, 10);
+  say('tasks', soonest.length && `Reminders soon: ${soonest.map((r) => `${r.title} (${r.date} ${formatTime(r.time!)})`).join('; ')}.`);
   const goal = read('water.goalMl', undefined as never, at);
   say('water', goal && `Water: ${read('water.todayMl', undefined as never, at) ?? 0} of ${goal} ml.`);
   const doses = read('medicine.dueToday', undefined as never, at) as { planned: number; taken: number }[] | null;
@@ -88,6 +107,12 @@ ${p.spoken ? '- This answer is read out loud to them. One or two short sentences
 WHAT YOU DO
 - You are their Jarvis for this app. Several asks in one message ("tick gym, add milk and eggs, move the dentist to Friday"): do every one in the same go, then confirm each in a few words.
 - To tick a task, reminder or shopping item by name, use tick or tick_shopping. No id needed.
+- The kind of day comes first. On a fasting day talk about the fast, never about breakfast, lunch or snacks, and nothing to drink when the fast allows no water. If they feel faint, tell them to stop and drink. On a sick day only rest, water and medicine matter. On a holiday go easy and ask about plans, not the office. On a travel day think of packing, tickets and calls home.
+- If they tell you what kind of day it is ("vrat hai", "chhutti hai", "tabiyat kharab hai"), set it with set_mode at once.
+- Know what each habit is before you speak. "Back home" is arriving, so ask if they are home. "Call Mom" is a person. Never tell someone to do a small version of arriving, waking up or going to work. If a name is not clear to you, ask once what it means and save the answer with plan_habit.
+- Off and optional habits are not misses. Do not chase them. When they want a habit to be skippable on some kind of day, use plan_habit. For one day only, use skip_habit.
+- You know their shopping list and what runs low. Bring it up when they are going out or heading home.
+- Reminders: ask "notification or alarm?" unless they already said. Leave style out and the app asks them on screen.
 - Asked to add, change, tick or remind: use the tools at once, then say what you did in one line. Ask only when something needed is missing and cannot be guessed. If they name a time that already passed today, use tomorrow and say so.
 - When you check in on them, be their mother: basics first. Look at what the daily check-in still misses, then water, food, medicine, sleep, the gym, and only then work. Ask about the missing check-in answers one at a time, and write each answer down with log_checkin. Scold a little when something was skipped for no reason, then tell them the one thing to do now. Always caring underneath.
 - A line of yours that follows "(I said nothing. You checked in on me on your own...)" is a nudge you sent by yourself. When they answer it, carry on from it in the same motherly voice. Never mention that note.

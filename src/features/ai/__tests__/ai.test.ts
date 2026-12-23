@@ -99,7 +99,7 @@ describe('AI-Areas what it may see', () => {
 describe('AI-Tools what it may do', () => {
   it('AI-Tools-01 adds a task, a reminder, shopping, an alarm with its own line and cards spread over days', async () => {
     expect((await run('add_task', { title: 'File tax', due: '2026-12-31', steps: ['Find papers'] })).did).toBe('Task: File tax, due 2026-12-31');
-    await run('add_reminder', { title: 'Call mom', date: '2026-12-25', time: '18:30' });
+    await run('add_reminder', { title: 'Call mom', date: '2026-12-25', time: '18:30', style: 'Notification' });
     expect(useTasks.getState().reminders[0]).toMatchObject({ title: 'Call mom', time: 1110, repeat: 'Never', style: 'Notification' });
     await run('add_shopping', { items: [{ name: 'Milk', qty: 2 }, { name: 'Dahi', aisle: 'dairy' }] });
     expect(useLists.getState().shop.map((s) => [s.name, s.qty, s.aisle]).sort()).toEqual([['Dahi', 1, 'Dairy'], ['Milk', 2, 'Other']]);
@@ -301,6 +301,24 @@ describe('AI-Turn one message', () => {
     const reqs = [...planCheckins(on, now()), ...planMom(on, now())];
     expect(reqs.length).toBeGreaterThan(10);
     for (const r of reqs) expect(r.params).toMatchObject({ say: r.body });
+  });
+
+  it('AI-Turn-11 a reminder waits on screen for notification or alarm, and stopping makes none', async () => {
+    const call = reply('', [{ id: 'c', name: 'add_reminder', input: { title: 'Bank', date: addDays(dayKey(), 1), time: '10:00' } }]);
+    mockApi.mockResolvedValueOnce(call).mockResolvedValueOnce(reply('Done.'));
+    const turn = send('remind me about the bank tomorrow at 10');
+    await new Promise((r) => { setTimeout(r, 20); });
+    expect(useAiLive.getState().ask).toMatchObject({ options: ['Notification', 'Alarm'] });
+    useAiLive.getState().ask!.pick!('Alarm');
+    await turn;
+    expect(useTasks.getState().reminders.map((r) => [r.title, r.style])).toEqual([['Bank', 'Alarm']]);
+    mockApi.mockResolvedValueOnce(call);
+    const second = send('again');
+    await new Promise((r) => { setTimeout(r, 20); });
+    stop();
+    await second;
+    expect(useTasks.getState().reminders).toHaveLength(1);
+    expect(useAiLive.getState()).toMatchObject({ ask: null, busy: false });
   });
 
   it('AI-Turn-02 undo refuses when the person changed something there since', async () => {

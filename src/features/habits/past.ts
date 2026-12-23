@@ -19,7 +19,8 @@ export function pastDays(d: Hist, everyHabit: readonly Habit[], modes: Modes, to
     if (day < first) break;
     const info = dayInfo(d, day, modes);
     const done = new Set(info.done);
-    const stops = info.planned
+    // An optional stop left open is not a miss, so it is not listed.
+    const stops = info.planned.filter((id) => done.has(id) || !info.optional.includes(id))
       .map((id) => ({ id, name: byId.get(id)?.name ?? 'Removed stop', time: byId.get(id)?.time ?? 0, done: done.has(id) }))
       .sort((a, b) => a.time - b.time);
     out.push({ day, state: info.state, mode: info.mode, done: stops.filter((s) => s.done).length, total: stops.length, stops });

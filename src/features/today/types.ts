@@ -13,6 +13,10 @@ export type TodayData = {
   modeUntil: string;
   /** Day -> mode, so streaks know which days were paused. */
   modeDays: Record<string, Mode>;
+  /** Days Betterish named by itself, from a fast, a day off or a public holiday. The same day in `modeDays` still reads that name until the person changes it. */
+  autoDays?: Record<string, Mode>;
+  /** Days the person named themselves. Betterish leaves them alone. */
+  ownDays?: Day[];
   briefLogs: BriefLog[];
   /** The last day the flame confetti went off. It goes off once a day. */
   burstDay?: Day;

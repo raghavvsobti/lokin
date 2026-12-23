@@ -3,9 +3,9 @@ import { AccessibilityInfo, View } from 'react-native';
 
 import { tickHabit } from '@/features/habits/actions';
 import { DragRows } from '@/features/habits/DragRows';
-import { phases } from '@/features/habits/span';
+import { phases, easePhases, withOptional } from '@/features/habits/span';
 import { useHabits } from '@/features/habits/store';
-import { dayState, habitStreak, isDone, mainStreak, isPaused, isSkipped, scheduledOn } from '@/features/habits/streak';
+import { dayState, habitStreak, isDone, mainStreak, isPaused, isOptional, isSkipped, scheduledOn } from '@/features/habits/streak';
 import { DaySky } from '@/features/habits/DaySky';
 import { Road } from '@/features/habits/Road';
 import { whereLine } from '@/features/habits/road';
@@ -69,7 +69,8 @@ export default function Routine() {
     };
   }, [habits, hist, day, modes]);
   const doneIds = useMemo(() => new Set(today.filter((h) => isDone(hist, h.id, day)).map((h) => h.id)), [today, hist, day]);
-  const phase = useMemo(() => phases(today, doneIds, nowMin), [today, doneIds, nowMin]);
+  const free = useMemo(() => new Set(today.filter((h) => isOptional(h, day, modes)).map((h) => h.id)), [today, day, modes]);
+  const phase = useMemo(() => easePhases(phases(today, doneIds, nowMin), free), [today, doneIds, nowMin, free]);
   const lit = dayState(hist, day, modes) === 'lit';
 
   const reason = (h: (typeof habits)[number]) => {
@@ -143,7 +144,7 @@ export default function Routine() {
       {pro ? null : <DaySky done={doneIds.size} total={today.length} line={dayLine(today, phase, nowMin, lit)} nowMin={nowMin} phases={today.map((h) => phase.get(h.id) ?? 'later')} />}
 
       {today.length ? (
-        <Road stops={today.map((h) => ({ h, phase: phase.get(h.id) ?? 'later', days: habitStreak(hist, h, modes, day), extra: extraOf(h.id) }))} nowMin={nowMin} traveler={traveler} mark={mark}
+        <Road stops={today.map((h) => ({ h, phase: phase.get(h.id) ?? 'later', days: habitStreak(hist, h, modes, day), extra: withOptional(free.has(h.id) && !doneIds.has(h.id), extraOf(h.id)) }))} nowMin={nowMin} traveler={traveler} mark={mark}
           onTick={tick} onOpen={setOpenId} onTraveler={() => toast(whereLine(today, nowMin))} />
       ) : null}
 

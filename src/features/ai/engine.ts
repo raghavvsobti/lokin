@@ -28,7 +28,7 @@ type Live = {
   /** What it is doing now, in words. */
   doing: string;
   /** A question waiting for a tap. */
-  ask: { question: string; answer: (yes: boolean) => void } | null;
+  ask: { question: string; answer: (yes: boolean) => void; /** Set when it is a choice, not a yes or no. */ options?: readonly string[]; pick?: (v: string) => void } | null;
   undo: Undo | null;
 };
 /** What the chat screen shows while a turn runs. Not saved. */
@@ -97,6 +97,13 @@ const askPerson = (question: string): Promise<boolean> =>
     useAiLive.setState({ ask: { question, answer: (yes) => { useAiLive.setState({ ask: null }); resolve(yes); } } });
   });
 
+/** A choice on screen. Null when the turn was stopped first. */
+const askChoice = (question: string, options: readonly string[]): Promise<string | null> =>
+  new Promise((resolve) => {
+    const end = (v: string | null) => { useAiLive.setState({ ask: null }); resolve(v); };
+    useAiLive.setState({ ask: { question, options, pick: end, answer: () => end(null) } });
+  });
+
 /** Stop waiting for this turn. What was already changed stays, and can be undone. */
 export function stop(): void {
   turn += 1;
@@ -152,7 +159,7 @@ export async function send(text: string, photos: readonly MediaRef[] = [], opts:
           const store = name as StoreName;
           if (!copies.has(store)) copies.set(store, registry.get(store)?.snapshot());
         }
-        const r = await runTool(c.name, c.input, { photos: names, hide: s.hide, confirm: askPerson });
+        const r = await runTool(c.name, c.input, { photos: names, hide: s.hide, confirm: askPerson, choose: askChoice });
         if (r.did) did.push(r.did);
         results.push({ id: c.id, name: c.name, output: r.out });
       }

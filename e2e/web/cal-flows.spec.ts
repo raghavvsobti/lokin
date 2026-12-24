@@ -26,8 +26,9 @@ test('SQUAD-Calendar-26 an event added for tomorrow shows in the month with a do
   await addDentist(app);
   await app.goto('/Calendar');
   await expect(app.getByText('Dentist').first()).toBeVisible();
+  // The day may also be a holiday, which counts as an item of its own.
   const day = Number(tomorrow().slice(8));
-  await expect(app.getByLabel(new RegExp(`\\b${day} \\w+.*1 item`)).first()).toBeVisible();
+  await expect(app.getByLabel(new RegExp(`\\b${day} \\w+.*\\b[1-9]\\d* items?`)).first()).toBeVisible();
 });
 
 test('SQUAD-Fast-23 adding a Fast from EventAdd opens the Fast screen with its next dates', async ({ app }) => {

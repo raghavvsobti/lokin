@@ -13,8 +13,9 @@ services:
         value: "22"
       - key: NODE_ENV
         value: production
+      # The name of the live database. Every account is in it: a new name starts an empty one.
       - key: MONGODB_DB
-        value: Betterish
+        value: lokin
       - key: MONGODB_URI
         sync: false
       - key: GOOGLE_CLIENT_IDS

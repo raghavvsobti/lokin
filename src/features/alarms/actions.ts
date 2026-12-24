@@ -47,12 +47,13 @@ export async function pauseAlarmsOfHabit(habitId: string) {
 
 /** The test ring: a one-off about ten seconds from now, under its own key. */
 export const TEST_AFTER_MS = 10_000;
-type Tested = Pick<Alarm, 'label' | 'style' | 'vibrate' | 'to'> & Partial<Pick<Alarm, 'line' | 'ping' | 'timeMin'>>;
+type Tested = Pick<Alarm, 'label' | 'style' | 'vibrate' | 'to'> & Partial<Pick<Alarm, 'line' | 'ping' | 'timeMin' | 'sound' | 'soundName'>>;
 export function testRequest(a: Tested, at = now()) {
   return {
     key: 'alarm:test:once', kind: 'alarm' as const, ownerId: 'test', when: { type: 'once' as const, at: at + TEST_AFTER_MS }, title: a.label || 'Alarm', body: 'Test alarm',
     to: a.to || 'Main', channel: a.style === 'Silent' ? ('silent' as const) : a.style === 'Alarm' ? (a.vibrate ? ('alarm' as const) : ('alarm_novib' as const)) : ('reminder' as const), exact: a.style === 'Alarm',
     topic: topicOf(a.label, a.ping, a.timeMin), ...(a.line?.trim() ? { line: a.line.trim() } : {}),
+    ...(a.sound && a.sound !== 'default' && a.style !== 'Silent' ? { sound: a.sound, soundName: a.soundName ?? '' } : {}),
   };
 }
 export { newAlarm };

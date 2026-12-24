@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { useRef, useState } from 'react';
 
 import { useTasks, useReminder, useTodo } from '@/features/tasks/store';
-import { soundRow } from '@/features/alarms/SoundRows';
+import { ownSoundRow, SoundSheet } from '@/features/alarms/SoundRows';
 import { LISTS, NUDGES, REPEATS, SNOOZES, STYLES, TRIGGERS, type Reminder, type Trigger } from '@/features/tasks/types';
 import { useSquad } from '@/features/squad/store';
 import { Lead } from '@/features/today/parts';
@@ -46,6 +46,7 @@ export default function RemindEdit() {
   });
   const [pick, setPick] = useState<Pick | null>(null);
   const [extra, setExtra] = useState(false);
+  const [sound, setSound] = useState(false);
   const [asking, setAsking] = useState<'delete' | 'discard' | null>(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -135,7 +136,7 @@ export default function RemindEdit() {
       <Group rows={[
         { title: 'Repeat', trail: r.repeat, onPress: () => setPick('repeat') },
         { title: 'Early nudge', trail: r.nudge, onPress: () => setPick('nudge') },
-        ...(r.style === 'Silent' || r.trigger !== 'Time' ? [] : soundRow(r.style === 'Alarm' ? 'alarm' : 'notification')),
+        ...(r.style === 'Silent' || r.trigger !== 'Time' ? [] : ownSoundRow(r.style === 'Alarm' ? 'alarm' : 'notification', r, () => setSound(true))),
         { title: 'Snooze', trail: r.snooze, onPress: () => setPick('snooze') },
         { title: 'List', trail: r.list, onPress: () => setPick('list') },
         { title: 'Note or photo', trail: r.note || r.photo || r.photoUri ? [r.note ? 'Note' : '', r.photo || r.photoUri ? 'Photo' : ''].filter(Boolean).join(' and ') : 'Add', onPress: () => setExtra((v) => !v) },
@@ -150,6 +151,7 @@ export default function RemindEdit() {
       {wontRing ? <T size={14} lh={19} color="sub" style={{ marginHorizontal: 4 }}>Notifications are off, so this will be saved but will not ring.</T> : null}
       {stored ? <Btn kind="s" label="Delete reminder" color="danger" onPress={() => setAsking('delete')} /> : null}
 
+      <SoundSheet open={sound} what={r.style === 'Alarm' ? 'alarm' : 'notification'} value={r} onPick={set} onClose={() => setSound(false)} />
       {(Object.keys(OPTIONS) as Exclude<Pick, 'person'>[]).map((k) => (
         <Sheet key={k} open={pick === k} onClose={() => setPick(null)} title={k === 'nudge' ? 'Early nudge' : k.charAt(0).toUpperCase() + k.slice(1)}>
           <Checks rows={OPTIONS[k].map((o) => ({ title: o, on: o === value(k), onChange: () => { set({ [k]: o } as Partial<Draft>); setPick(null); } }))} />

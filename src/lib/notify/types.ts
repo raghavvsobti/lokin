@@ -46,6 +46,9 @@ export type PingRequest = {
   topic?: string;
   /** The person's own line for the ring screen. */
   line?: string;
+  /** A sound of its own on Android: its address and name. Without one it plays the channel's sound. */
+  sound?: string;
+  soundName?: string;
   /** Text for each follow up in turn, in place of `body`. */
   followBodies?: readonly string[];
 };
@@ -85,6 +88,8 @@ export type TriggerCtx = {
   quiet: QuietCfg;
   briefOn: boolean;
   exact: boolean;
+  /** The channel that plays a sound, or null when the phone does not have it. */
+  soundChannel?: (uri: string, name: string) => string | null;
   /** Show medicine and wish text on the lock screen. Default false. */
   showOnLock?: boolean;
 };

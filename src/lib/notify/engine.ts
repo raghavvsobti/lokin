@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import { soundChannel } from './sound';
 import { isRingRequest, nativeRing, pushRings, toRings } from './ring';
 import { ensureActions, runAction } from './actions';
 import { AppState, Platform } from 'react-native';
@@ -155,7 +156,7 @@ async function run(reason: string): Promise<ReconcileResult> {
   // Alarms ring through Betterish's own ringer where the build has it. They leave the notification plan.
   const requests = nativeRing ? collected.requests.filter((r) => !isRingRequest(r)) : collected.requests;
   if (nativeRing) pushRings(toRings(collected.requests.filter(isRingRequest), at, env.tz()));
-  const triggers = toTriggers(requests, { at, tz: env.tz(), deviceTz: env.deviceTz(), quiet: env.quiet(), briefOn: pings.briefOn, exact: exact === 'granted', showOnLock: pings.showOnLock });
+  const triggers = toTriggers(requests, { at, tz: env.tz(), deviceTz: env.deviceTz(), quiet: env.quiet(), briefOn: pings.briefOn, exact: exact === 'granted', showOnLock: pings.showOnLock, soundChannel });
   const os = await scheduledIds();
   const problems = new Set<Problem>();
   // Orphans from older builds go. One that cannot be cancelled still uses up room: Android refuses an app's 501st alarm.

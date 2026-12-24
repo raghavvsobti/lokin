@@ -170,7 +170,7 @@ All 15 approved on 8 December. The first five matter most.
 - Flick reads what a habit is from its name, or from your own words in "What it means". A moment such as "Back home" gets "Home yet?", and goes quiet two hours later.
 - In the evening Flick reads out what is left on the shopping list.
 - A reminder asked for in the chat makes Flick ask "Notification or Alarm?" unless you said which.
-- Alarm sound and Notification sound open Android's own sound page. One sound covers all alarms.
+- Each alarm and reminder has its own Sound on Android, picked by ear from the phone's own list. With none picked it plays the shared sound, set on Alarms through Android's sound page. A sound missing on this phone is looked up by name, then falls back to the default, so an alarm is never silent.
 
 ### Midnight wishes
 

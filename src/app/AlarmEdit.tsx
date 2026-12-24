@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { deleteAlarm, restoreAlarm, saveAlarmChecked, testAlarm } from '@/features/alarms/actions';
 import { quote, topicOf } from '@/features/alarms/lines';
 import { RingPreview } from '@/features/alarms/RingPreview';
-import { soundRow } from '@/features/alarms/SoundRows';
+import { ownSoundRow, SoundSheet } from '@/features/alarms/SoundRows';
 import { newAlarm, snoozeFrom, snoozeLabel, SNOOZES, STYLES, useAlarms, type Alarm, type AlarmStyle, type NewAlarm } from '@/features/alarms/store';
 import { useHabit } from '@/features/habits/store';
 import { daysCount, type Days } from '@/features/today/dates';
@@ -37,6 +37,7 @@ export default function AlarmEdit() {
   const [error, setError] = useState<string | null>(null);
   const [madeId, setMadeId] = useState<string | undefined>(undefined);
   const [snooze, setSnooze] = useState(false);
+  const [sound, setSound] = useState(false);
   const [asking, setAsking] = useState<'delete' | 'discard' | null>(null);
   const [dirty, setDirty] = useState(false);
   const timeBox = useRef<NudgeRef>(null);
@@ -141,11 +142,12 @@ export default function AlarmEdit() {
           </Card>
         </>
       )}
-      <Group rows={[...(a.style === 'Silent' ? [] : soundRow(a.style === 'Alarm' ? 'alarm' : 'notification', a.vibrate)), { title: 'Snooze', trail: snoozeLabel(a.snooze), onPress: () => setSnooze(true) }]} />
+      <Group rows={[...(a.style === 'Silent' ? [] : ownSoundRow(a.style === 'Alarm' ? 'alarm' : 'notification', a, () => setSound(true), a.vibrate)), { title: 'Snooze', trail: snoozeLabel(a.snooze), onPress: () => setSnooze(true) }]} />
       {error ? <T size={14} lh={19} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>{error}</T> : null}
       <Btn kind="s" label="Test this alarm" onPress={() => { void test(); }} />
       {stored ? <Btn kind="s" label="Delete alarm" color="danger" onPress={() => setAsking('delete')} /> : null}
 
+      <SoundSheet open={sound} what={a.style === 'Alarm' ? 'alarm' : 'notification'} value={a} onPick={set} onClose={() => setSound(false)} />
       <Sheet open={snooze} onClose={() => setSnooze(false)} title="Snooze">
         <Checks rows={SNOOZES.map((o) => ({ title: o, on: o === snoozeLabel(a.snooze), onChange: () => { set({ snooze: snoozeFrom(o) }); setSnooze(false); } }))} />
       </Sheet>

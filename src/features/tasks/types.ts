@@ -59,6 +59,9 @@ export type Reminder = BaseRecord & {
   repeat: RepeatR;
   nudge: Nudge;
   style: Style;
+  /** One of the phone's sounds, and its name. Missing plays the usual one. */
+  sound?: string;
+  soundName?: string;
   snooze: Snooze;
   list: List;
   note: string;

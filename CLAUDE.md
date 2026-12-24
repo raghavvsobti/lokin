@@ -73,3 +73,13 @@ Flick is drawn once, in `src/theme/flick.ts`. `node scripts/make-icons.mjs` draw
 ## APK
 
 CI type-checks every push. It builds an Android APK only when the pushed commit message contains `apk`, then attaches it to a GitHub release. Never put `apk` in a commit message unless an APK is wanted.
+
+## Website download links
+
+The website must always offer the newest app. `site/download.js` is the only place that holds download addresses.
+
+- Every download button has `data-download="<name>"`, with a matching entry in `site/download.js`. Never write an address with a version or build number into a page.
+- The page looks up the newest `apk-<commit>` release on GitHub at each visit. A new build needs no website change.
+- If you change a release tag, a file name or where a workflow publishes builds, change `site/download.js` in the same commit.
+- To pin a build or move to a store, set `url` for that entry.
+- After a release, open the site and check that the button downloads the new build.

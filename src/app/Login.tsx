@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BigBtn } from '@/features/auth/parts';
 import { startOnThisPhone, startWithSample } from '@/features/shell/start';
 import { bio, pin, unlockWays } from '@/lib/bio';
-import { cloudConfigured } from '@/lib/cloud';
+import { cloudConfigured, wakeServer } from '@/lib/cloud';
 import { decideRoute } from '@/lib/routes';
 import { setSettings, useSettings } from '@/lib/settings';
 import { HERO, useTheme } from '@/theme';
@@ -64,6 +64,8 @@ export default function Login() {
   };
 
   const web = Platform.OS === 'web';
+  // The web offers sign in first, so get the server up while you look at the page.
+  useEffect(() => { if (web) wakeServer(); }, [web]);
   const wide = useBento();
   const { width } = useWindowDimensions();
   // Keep the name field and Continue in view when the keyboard opens.

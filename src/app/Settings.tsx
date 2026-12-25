@@ -229,10 +229,10 @@ export default function Settings() {
       <Section title="Your stuff" />
       <Group rows={[
         ...(cloud.user ? [
-          { lead: ic('people'), title: cloud.user.email, sub: cloud.status === 'syncing' ? 'Syncing…' : cloud.error ?? (cloud.lastSyncAt ? `Synced ${ago(cloud.lastSyncAt, now())}` : 'Not synced yet'), trail: 'Sync now', onPress: () => { void syncTap(); } },
+          { lead: ic('people'), title: cloud.user.email, sub: s.demo ? 'Paused while sample data is on' : cloud.status === 'syncing' ? 'Syncing…' : cloud.error ?? (cloud.lastSyncAt ? `Synced ${ago(cloud.lastSyncAt, now())}` : 'Not synced yet'), trail: 'Sync now', onPress: () => { void syncTap(); } },
           { lead: ic('doc'), title: 'Photo sync', sub: photoSyncLine(cloud.media, cloud.mediaLog), onPress: () => setOpen('photo-log') },
         ] : cloudConfigured() ? [
-          { lead: ic('people'), title: 'Sync and web', sub: 'Sign in to back up and use Betterish on the web', onPress: () => router.push({ pathname: '/SignIn', params: { from: 'Settings' } }) },
+          { lead: ic('people'), title: s.mode === 'cloud' ? 'Sync is off' : 'Sync and web', sub: s.mode === 'cloud' ? 'You are signed out. Sign in again to sync.' : 'Sign in to back up and use Betterish on the web', onPress: () => router.push({ pathname: '/SignIn', params: { from: 'Settings' } }) },
         ] : []),
         { lead: ic('lock'), title: 'Where your data lives', sub: cloud.user ? 'On this device and in your Betterish account.' : 'Only on this phone. Not syncing yet.', trail: cloud.user ? 'Synced' : 'This phone', onPress: () => setOpen('where') },
         { lead: ic('save'), title: 'Export everything', sub: 'Your backup. Photos and recordings are not in this file yet.', trail: s.lastExportAt ? `Last export ${ago(s.lastExportAt, now())}` : 'Never', onPress: () => setOpen('export') },

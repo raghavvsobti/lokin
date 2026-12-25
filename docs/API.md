@@ -47,7 +47,7 @@ One document per user per store. The client owns merging; the server only stores
 | Name | Example |
 | --- | --- |
 | `MONGODB_URI` | `mongodb+srv://...` (MongoDB Atlas) |
-| `MONGODB_DB` | `Betterish` |
+| `MONGODB_DB` | `lokin` (the live database, never rename it) |
 | `GOOGLE_CLIENT_IDS` | `123-web.apps.googleusercontent.com,123-android.apps.googleusercontent.com` |
 | `WEB_ORIGINS` | `https://lokin.vercel.app` |
 | `PORT` | set by Render |

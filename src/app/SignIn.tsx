@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 
-import { ApiError, cloudConfigured, googleReady, renderGoogleButton, signIn, signInWithGoogle, signInWithGoogleToken, signUp } from '@/lib/cloud';
+import { ApiError, cloudConfigured, googleReady, renderGoogleButton, signIn, signInWithGoogle, signInWithGoogleToken, signUp, wakeServer } from '@/lib/cloud';
 import { useSettings } from '@/lib/settings';
 import { back as goBack } from '@/lib/routes';
 import { HERO, useTheme } from '@/theme';
@@ -73,6 +73,15 @@ export default function SignIn() {
     }
   };
 
+  useEffect(() => { wakeServer(); }, []);
+  // Google's button cannot show progress, so say what is going on. A long wait means the server was asleep.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!busy) return;
+    const t = setTimeout(() => setSlow(true), 5000);
+    return () => { clearTimeout(t); setSlow(false); };
+  }, [busy]);
+
   // On the web, Google's own button: it always opens Google's window, where One Tap is often hidden.
   const [gsi, setGsi] = useState(false);
   useEffect(() => {
@@ -97,6 +106,11 @@ export default function SignIn() {
 
   const form = (
     <>
+      {busy ? (
+        <T size={15} lh={20} w={600} center accessibilityLiveRegion="polite">
+          {slow ? 'Still going. The server was asleep, so this takes up to a minute.' : 'Signing you in…'}
+        </T>
+      ) : null}
       {googleReady() ? (
         <>
           {Platform.OS === 'web' ? (

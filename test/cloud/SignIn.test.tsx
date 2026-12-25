@@ -40,7 +40,8 @@ describe('Sign in screen', () => {
     await fireEvent.changeText(screen.getByLabelText('Password'), 'short');
     await fireEvent.press(screen.getAllByText('Sign in').at(-1)!);
     expect(screen.getByText('Use at least 8 characters for the password.')).toBeTruthy();
-    expect(global.fetch).not.toHaveBeenCalled();
+    // Opening the screen wakes the server. Nothing else may go out.
+    expect((global.fetch as jest.Mock).mock.calls.filter(([u]) => !String(u).endsWith('/health'))).toEqual([]);
   });
 
   it('SYNC-SignIn-03 a wrong password reads in plain words', async () => {

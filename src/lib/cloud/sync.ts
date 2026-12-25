@@ -54,21 +54,55 @@ async function syncOne(e: StoreEntry, remoteRev: number | undefined): Promise<vo
     return;
   }
   const remote = await api<Remote>('GET', `/sync/${e.name}`);
+  // Read again: something may have been ticked or typed while the server answered.
+  const mine = e.snapshot();
+  const changedMine = !meta || hashOf(mine) !== meta.hash;
   // A store this phone never synced, still empty: take the account's copy as it is. A device joining
   // an account for the first time lets the account's settings win (its defaults are not choices);
   // records from both sides are still kept.
-  const merged = !meta && e.isEmpty() ? remote.data : mergeStore(local, remote.data, meta ? changedHere : false);
-  if (hashOf(merged) !== hashOf(local)) e.restore(merged);
+  const merged = !meta && e.isEmpty() ? remote.data : mergeStore(mine, remote.data, meta ? changedMine : false);
+  if (hashOf(merged) !== hashOf(mine)) e.restore(merged);
   const after = e.snapshot();
   if (hashOf(after) !== hashOf(remote.data)) await pushOne(e, remote.rev, after);
   else saveCloud({ meta: { ...useCloud.getState().meta, [e.name]: { rev: remote.rev, hash: hashOf(after) } } });
 }
 
+/** How many stores move at once. A browser opens six connections to one server. */
+const AT_ONCE = 6;
+
+/** The server is out of reach or the session is over: every other store would fail the same way. */
+const hopeless = (err: unknown): boolean => err instanceof ApiError && (err.status === 0 || err.status === 401);
+
+/**
+ * Settings first (they decide which screen opens), then the rest side by side. One store the server
+ * will not take does not hold up the others. What is in flight finishes before a failure is
+ * reported, so two runs never overlap.
+ */
+async function syncStores(entries: StoreEntry[], revs: Map<string, number>): Promise<void> {
+  const failed: { name: string; err: unknown }[] = [];
+  const one = async (e: StoreEntry) => {
+    try { await syncOne(e, revs.get(e.name)); } catch (err) { failed.push({ name: e.name, err }); }
+  };
+  const stopped = () => failed.some((f) => hopeless(f.err));
+  const queue = entries.filter((e) => e.health() !== 'readonly');
+  const first = queue.findIndex((e) => e.name === 'settings');
+  if (first >= 0) await one(queue.splice(first, 1)[0]!);
+  await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+    while (queue.length > 0 && !stopped()) await one(queue.shift()!);
+  }));
+  const worst = failed.find((f) => hopeless(f.err));
+  if (worst) throw worst.err;
+  if (failed.length > 0) {
+    const why = failed[0]!.err;
+    throw new Error(`Did not sync: ${failed.map((f) => f.name).join(', ')}. ${why instanceof Error ? why.message : ''}`.trim());
+  }
+}
+
 let running: Promise<boolean> | null = null;
 let again = false;
 
-/** Pull what changed on the account, merge it in, push what changed here. One run at a time. */
-export function syncNow(): Promise<boolean> {
+/** Pull what changed on the account, merge it in, push what changed here. One run at a time. Photos are not waited for. */
+export function syncRecords(): Promise<boolean> {
   if (!canSync()) return Promise.resolve(false);
   if (running) { again = true; return running; }
   running = (async () => {
@@ -76,16 +110,7 @@ export function syncNow(): Promise<boolean> {
     try {
       await registry.whenHydrated();
       const { stores } = await api<{ stores: { name: string; rev: number }[] }>('GET', '/sync');
-      const revs = new Map(stores.map((s) => [s.name, s.rev]));
-      // Photos go up before the records that point at them, so another device never pulls a
-      // record whose photo is not on the server yet. The pass after the loop pulls down photos
-      // for records that just arrived.
-      await syncMedia(syncable());
-      for (const e of syncable()) {
-        if (e.health() === 'readonly') continue;
-        await syncOne(e, revs.get(e.name));
-      }
-      await syncMedia(syncable());
+      await syncStores(syncable(), new Map(stores.map((s) => [s.name, s.rev])));
       saveCloud({ status: 'idle', lastSyncAt: now(), error: null });
       return true;
     } catch (err) {
@@ -101,6 +126,23 @@ export function syncNow(): Promise<boolean> {
     }
   })();
   return running;
+}
+
+let photos: Promise<void> | null = null;
+/**
+ * Photos go after the records and on their own, so a slow or failing photo never holds up your
+ * data. A device that gets a record before its photo is up asks for the photo again next time.
+ */
+export function syncPhotos(): Promise<void> {
+  photos ??= syncMedia(syncable()).finally(() => { photos = null; });
+  return photos;
+}
+
+/** Records, then photos. Settles when both are done. */
+export async function syncNow(): Promise<boolean> {
+  const ok = await syncRecords();
+  if (ok) await syncPhotos();
+  return ok;
 }
 
 let started = false;

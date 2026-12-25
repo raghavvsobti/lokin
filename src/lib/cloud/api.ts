@@ -1,3 +1,4 @@
+import { now } from '../time';
 import { readToken } from './token';
 
 /** Where the Betterish API runs (Render). Empty means sync is not set up in this build. */
@@ -14,13 +15,15 @@ export class ApiError extends Error {
 }
 
 const TIMEOUT_MS = 20_000;
+/** Signing in may have to wake a sleeping server first, which takes up to a minute. */
+export const WAKE_MS = 75_000;
 
 /** One call to the API. Sends the session token when there is one. Render free plans sleep, so the timeout is generous. */
-export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown, token?: string | null): Promise<T> {
+export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown, token?: string | null, timeoutMs = TIMEOUT_MS): Promise<T> {
   if (!cloudConfigured()) throw new ApiError(0, 'not_configured', 'Sync is not set up in this build.');
   const t = token === undefined ? await readToken() : token;
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
   let res: Response;
   try {
     res = await fetch(`${apiUrl()}${path}`, {
@@ -38,6 +41,14 @@ export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: st
   const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) throw new ApiError(res.status, String(json.error ?? 'error'), String(json.message ?? 'Something went wrong.'), json);
   return json as T;
+}
+
+let wokeAt = 0;
+/** Render's free server sleeps after 15 quiet minutes. Knock when a sign in screen opens, so it is up by the time you pick an account. */
+export function wakeServer(): void {
+  if (!cloudConfigured() || now() - wokeAt < 60_000) return;
+  wokeAt = now();
+  void api('GET', '/health', undefined, null, WAKE_MS).catch(() => { wokeAt = 0; });
 }
 
 /** A PUT of raw bytes (a photo), not JSON. Used for media sync, which has its own larger timeout. */

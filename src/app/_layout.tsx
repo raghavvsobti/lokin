@@ -22,10 +22,11 @@ import { bootDemo } from '@/lib/demo';
 import { startNotify } from '@/lib/notify';
 import { listFallback, setNavReader } from '@/lib/routes';
 import { startShotTour } from '@/lib/shotTour';
-import { checkSession, cloudConfigured, loadCloud, startCloudSync } from '@/lib/cloud';
+import { checkSession, cloudConfigured, loadCloud, sessionLost, startCloudSync } from '@/lib/cloud';
 import { AppTheme } from '@/features/shell/AppTheme';
 import { useTheme } from '@/theme';
-import { T, ToastHost } from '@/ui';
+import { T, toast, ToastHost } from '@/ui';
+import { registry } from '@/lib/registry';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -98,7 +99,9 @@ export default function Root() {
     const stop = startNotify();
     startShotTour();
     // Account sync: load what this device knows, check the session, then keep it in step.
-    if (cloudConfigured()) void loadCloud().then(checkSession).then(startCloudSync).catch(() => undefined);
+    if (cloudConfigured()) void loadCloud().then(checkSession).then(startCloudSync).then(() => registry.whenHydrated()).then(() => {
+      if (sessionLost()) toast('Sync is off: you are signed out. Your data is safe on this device.', { action: { label: 'Sign in', onPress: () => router.push({ pathname: '/SignIn', params: { from: 'Settings' } }) }, ms: 10_000 });
+    }).catch(() => undefined);
     // Media sweep and the missed recap, once the stores are loaded.
     void launchOnce().catch(() => undefined);
     return stop;

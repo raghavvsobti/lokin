@@ -10,6 +10,8 @@ import { loadKeys, useAiKeys } from '@/features/ai/keys';
 import { areaGroups } from '@/features/ai/PrefsSheet';
 import { useAi } from '@/features/ai/store';
 import { useAlarms } from '@/features/alarms/store';
+import { DECKS } from '@/features/library/logic';
+import { EndPost } from '@/features/library/Reel';
 import { useLibrary } from '@/features/library/store';
 import { useTasks } from '@/features/tasks/store';
 import { registry } from '@/lib/registry';
@@ -120,8 +122,40 @@ describe('SHELF-Screen the decks', () => {
     for (const n of ['Bhagavad Gita', 'Krishna’s life lessons', 'Power moves', 'Personality upgrade']) expect(screen.getAllByText(n).length).toBeGreaterThan(0);
   });
 
+  it('SHELF-Screen-03 a book opens as a reel: the lesson is all there, it counts as read after a moment, and it ends in the cards', async () => {
+    jest.useFakeTimers();
+    try {
+      params.mockReturnValue({ deck: 'gita', n: '1' });
+      await renderScreen(<Lesson />);
+      await act(async () => { fireEvent(screen.getByTestId('lesson-reel'), 'layout', { nativeEvent: { layout: { width: 390, height: 600, x: 0, y: 0 } } }); });
+      expect(screen.getByText('Lesson 2 of 18')).toBeTruthy();
+      expect(screen.getByText('The work is yours. The result never was.')).toBeTruthy();
+      expect(screen.queryByText('Show the answer')).toBeNull();
+      expect(useLibrary.getState().read).toEqual([]);
+      const to = (y: number) => act(async () => { fireEvent.scroll(screen.getByTestId('lesson-pages'), { nativeEvent: { contentOffset: { x: 0, y }, contentSize: { width: 390, height: 600 * 19 }, layoutMeasurement: { width: 390, height: 600 } } }); });
+      await act(async () => { fireEvent(screen.getByTestId('lesson-pages'), 'layout', { nativeEvent: { layout: { width: 390, height: 600, x: 0, y: 0 } } }); });
+      // A flick past does not count. Staying does.
+      await act(async () => { jest.advanceTimersByTime(500); });
+      await to(1200);
+      expect(screen.getByText('Lesson 3 of 18')).toBeTruthy();
+      await act(async () => { jest.advanceTimersByTime(2000); });
+      expect(useLibrary.getState().read).toEqual(['gita:2']);
+      await to(600 * 18);
+      expect(screen.getByText('All lessons')).toBeTruthy();
+    } finally { jest.useRealTimers(); }
+  });
+
+  it('SHELF-Screen-04 the last page ends the book and opens the cards', async () => {
+    await renderScreen(<EndPost deck={DECKS[0]!} total={18} h={600} bg="#fff" again={() => {}} />);
+    expect(screen.getByText('That is all 18.')).toBeTruthy();
+    await press(screen.getByText('Add this deck to flash cards'));
+    expect(useLibrary.getState().carded).toEqual(['gita']);
+    await press(screen.getByText('Learn with cards'));
+    expect((jest.requireMock('expo-router') as { router: { push: jest.Mock } }).router.push).toHaveBeenLastCalledWith(expect.objectContaining({ pathname: '/Lesson', params: { deck: 'gita', cards: '1' } }));
+  });
+
   it('SHELF-Screen-02 the answer waits for a tap, counts as read, and its step becomes a task', async () => {
-    params.mockReturnValue({ deck: 'gita', n: '1' });
+    params.mockReturnValue({ deck: 'gita', n: '1', cards: '1' });
     await renderScreen(<Lesson />);
     expect(screen.queryByText('The work is yours. The result never was.')).toBeNull();
     await press(screen.getByText('Show the answer'));

@@ -4,7 +4,9 @@ import { Pressable, View } from 'react-native';
 
 import { addToCards } from '@/features/library/actions';
 import { CARDS_A_DAY, deckOf, DECKS, lessonsOf } from '@/features/library/logic';
+import { LessonReel } from '@/features/library/Reel';
 import { useLibrary } from '@/features/library/store';
+import type { DeckDef } from '@/features/library/types';
 import { addTodo, removeTodo } from '@/features/tasks/actions';
 import { haptic } from '@/lib/haptics';
 import { go } from '@/lib/routes';
@@ -12,14 +14,22 @@ import { dayKey } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
 import { Btn, Card, Enter, Group, Header, Hero, IconBtn, Screen, T, toast, shareOut } from '@/ui';
 
-/** Artboard: design/screens/Lesson.dc.html. One lesson: the question, then the answer. */
+/**
+ * Artboard: design/screens/Lesson.dc.html. A book opens as a reel of all its lessons. With `cards`
+ * it is the part that comes after: one card at a time, the question first, then the answer.
+ */
 
 export default function LessonScreen() {
-  const { c } = useTheme();
-  const { deck: key, n: at } = useLocalSearchParams<{ deck?: string; n?: string }>();
+  const { deck: key, n: at, cards } = useLocalSearchParams<{ deck?: string; n?: string; cards?: string }>();
   const deck = deckOf(key) ?? DECKS[0]!;
+  const start = Math.min(deck.lessons.length - 1, Math.max(0, Math.floor(Number(at)) || 0));
+  return cards ? <LessonCards key={deck.key} deck={deck} start={start} /> : <LessonReel key={`${deck.key}:${start}`} deck={deck} start={start} />;
+}
+
+function LessonCards({ deck, start }: { deck: DeckDef; start: number }) {
+  const { c } = useTheme();
   const list = lessonsOf(deck);
-  const [n, setN] = useState(() => Math.min(list.length - 1, Math.max(0, Math.floor(Number(at)) || 0)));
+  const [n, setN] = useState(start);
   const [shown, setShown] = useState(false);
   const lesson = list[n]!;
   const kept = useLibrary((s) => s.kept.includes(lesson.id));
@@ -40,7 +50,7 @@ export default function LessonScreen() {
   };
 
   return (
-    <Screen tab="learn" header={<Header title={deck.name} sub={`Lesson ${n + 1} of ${list.length}`} back={{ label: 'The shelf', to: 'Decks' }}
+    <Screen tab="learn" header={<Header title={deck.name} sub={`Card ${n + 1} of ${list.length}`} back={{ label: 'The shelf', to: 'Decks' }}
       right={<Pressable onPress={() => { haptic.tap(); toggleKept(lesson.id); }} accessibilityRole="switch" accessibilityState={{ checked: kept }} accessibilityLabel="Keep this lesson"
         style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: kept ? HERO.pop : c.fill, borderWidth: 1.5, borderColor: kept ? '#17140f' : c.line }}>
         <T size={20} lh={24} color={kept ? '#17140f' : 'ink'}>{kept ? '♥' : '♡'}</T>
@@ -75,9 +85,9 @@ export default function LessonScreen() {
         </Enter>
       ) : null}
 
-      {shown ? <Btn label={n + 1 < list.length ? 'Next lesson' : 'Back to the shelf'} onPress={() => (n + 1 < list.length ? move(n + 1) : go('Decks'))} /> : <Btn label="Show the answer" onPress={() => { haptic.tap(); setShown(true); }} />}
+      {shown ? <Btn label={n + 1 < list.length ? 'Next card' : 'Back to the shelf'} onPress={() => (n + 1 < list.length ? move(n + 1) : go('Decks'))} /> : <Btn label="Show the answer" onPress={() => { haptic.tap(); setShown(true); }} />}
       <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'center' }}>
-        {n > 0 ? <IconBtn icon="back" label="Previous lesson" onPress={() => move(n - 1)} /> : null}
+        {n > 0 ? <IconBtn icon="back" label="Previous card" onPress={() => move(n - 1)} /> : null}
         <IconBtn icon="send" label="Share this lesson" onPress={() => { void shareOut(`${lesson.q}\n\n${lesson.t}\n${lesson.l}\n\n${deck.name}, ${deck.by}`).catch(() => undefined); }} />
       </View>
       <Group rows={[

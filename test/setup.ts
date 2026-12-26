@@ -244,6 +244,7 @@ jest.mock('expo-local-authentication', () => {
     supportedAuthenticationTypesAsync: async () => [1],
     getEnrolledLevelAsync: async () => (level ?? (enrolled ? 2 : 0)),
     authenticateAsync: jest.fn(async () => result),
+    cancelAuthenticate: jest.fn(async () => undefined),
     AuthenticationType: { FINGERPRINT: 1, FACIAL_RECOGNITION: 2, IRIS: 3 },
     SecurityLevel: { NONE: 0, SECRET: 1, BIOMETRIC_WEAK: 2, BIOMETRIC_STRONG: 3 },
     __set: (p: { result?: { success: boolean; error?: string }; hardware?: boolean; enrolled?: boolean; level?: number | null }) => {

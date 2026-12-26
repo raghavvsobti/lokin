@@ -32,11 +32,16 @@ export async function authenticate(prompt = 'Unlock Betterish', mode: 'any' | 'b
   // `bio` asks for the fingerprint only, so the phone never jumps straight to its PIN pad.
   // The lock screen has its own "Use phone PIN instead" for the other way in.
   const bio = mode === 'bio' && level >= LocalAuthentication.SecurityLevel.BIOMETRIC_WEAK;
+  // Android drops a prompt asked for while the app is not in front, and never answers. Do not ask then.
+  if (away()) return 'cancelled';
   prompting += 1;
   try {
-    const r = await LocalAuthentication.authenticateAsync(bio
+    const ask = () => LocalAuthentication.authenticateAsync(bio
       ? { promptMessage: prompt, disableDeviceFallback: true, cancelLabel: 'Cancel', biometricsSecurityLevel: 'weak' }
       : { promptMessage: prompt, disableDeviceFallback: false });
+    let r = await ask();
+    // An earlier prompt never got its answer (from here or from the vault) and blocks every new one: drop it and ask again.
+    if (!r.success && r.error === 'app_cancel' && Platform.OS === 'android') { await dropPrompt(); r = await ask(); }
     return r.success ? 'ok' : 'cancelled';
   } catch {
     return 'cancelled';
@@ -44,6 +49,20 @@ export async function authenticate(prompt = 'Unlock Betterish', mode: 'any' | 'b
     prompting -= 1;
   }
 }
+
+/** The app is not in front. Unknown counts as in front. */
+const away = () => AppState.currentState === 'background' || AppState.currentState === 'inactive';
+
+/** Let go of a system prompt that will never answer, and give Android a moment to clear it away. */
+async function dropPrompt(): Promise<void> {
+  try { await LocalAuthentication.cancelAuthenticate(); } catch { /* nothing was open, or this phone has no such call */ }
+  await new Promise((r) => setTimeout(r, 300));
+}
+
+/** How long the lock waits for an answer before its button works again. The system sheet covers the button, so this only matters when no sheet came. */
+export const ASK_AGAIN_MS = 3000;
+/** Back in front with an ask still open: time for a real answer (the phone's PIN page) to arrive before asking afresh. */
+export const RETURN_MS = 800;
 
 /** True when the phone has a fingerprint or face set up, not only a PIN. */
 export async function hasBiometrics(): Promise<boolean> {
@@ -78,6 +97,10 @@ export function Gate({ children, lockExtra }: { children: ReactNode; /** Shown u
   const lockedNow = useRef(locked);
   const seg = useSegments();
   const busy = useRef(false);
+  /** Which ask is the current one. An older ask that ends late changes nothing, unless it unlocked. */
+  const run = useRef(0);
+  const stale = useRef(false);
+  const [slow, setSlow] = useState(false);
   const left = useRef<number | null>(null);
   const segment = seg[0] ?? 'index';
   const lockOn = settings.appLock && isSignedIn(settings) && Platform.OS !== 'web';
@@ -98,11 +121,22 @@ export function Gate({ children, lockExtra }: { children: ReactNode; /** Shown u
     if (target) router.replace(target as never);
   }, [target]);
 
-  const unlock = useCallback(async (how: 'bio' | 'any' = 'bio') => {
-    if (busy.current) return;
+  const unlock = useCallback(async (how: 'bio' | 'any' = 'bio', fresh = false) => {
+    if (busy.current && !fresh) return;
+    // Not in front yet: coming to the front asks.
+    if (away()) return;
+    const mine = ++run.current;
+    const stuck = busy.current;
     busy.current = true;
+    stale.current = false;
+    setSlow(false);
     setAsking(true);
+    const wait = setTimeout(() => { if (run.current === mine) setSlow(true); }, ASK_AGAIN_MS);
     try {
+      if (stuck) {
+        await dropPrompt();
+        if (run.current !== mine || !lockedNow.current) return;
+      }
       const hasBio = await hasBiometrics();
       setBio(hasBio);
       const r = await authenticate('Unlock Betterish', hasBio ? how : 'any');
@@ -113,8 +147,12 @@ export function Gate({ children, lockExtra }: { children: ReactNode; /** Shown u
         runPendingOpen();
       } else if (r === 'none') setNoLock(true);
     } finally {
-      busy.current = false;
-      setAsking(false);
+      clearTimeout(wait);
+      if (run.current === mine) {
+        busy.current = false;
+        setAsking(false);
+        setSlow(false);
+      }
     }
   }, []);
   useEffect(() => { lockedNow.current = locked; }, [locked]);
@@ -134,15 +172,22 @@ export function Gate({ children, lockExtra }: { children: ReactNode; /** Shown u
       if (s === 'inactive') {
         if (!busy.current && prompting === 0) setPeek(true);
       } else if (s === 'background') {
-        if (!busy.current && prompting === 0 && left.current === null) left.current = now();
+        if (busy.current) stale.current = true;
+        else if (prompting === 0 && left.current === null) left.current = now();
       } else if (s === 'active') {
         setPeek(false);
         const at = left.current;
         left.current = null;
+        // Left while the phone was asking. Its answer arrives with the return, or never: then ask afresh.
+        if (busy.current && stale.current) {
+          const was = run.current;
+          setTimeout(() => { if (busy.current && run.current === was && !away()) void unlock('bio', true); }, RETURN_MS);
+          return;
+        }
         // Still locked from before (the prompt was cancelled): ask for the fingerprint again.
         if (at === null) { if (lockedNow.current && prompting === 0) void unlock(); return; }
         const grace = useSettings.getState().lockAfterSec * 1000;
-        if (now() - at >= grace) {
+        if (lockedNow.current || now() - at >= grace) {
           setLocked(true);
           void unlock();
         }
@@ -186,7 +231,7 @@ export function Gate({ children, lockExtra }: { children: ReactNode; /** Shown u
           </Pressable>
         </View>
       ) : showLock || (lockOn && peek) || opening ? (
-        <LockScreen name={firstName(settings.name)} bio={bio} asking={asking} onBio={() => void unlock('bio')} onPin={() => void unlock('any')}
+        <LockScreen name={firstName(settings.name)} bio={bio} asking={asking && !slow} onBio={() => void unlock('bio', slow)} onPin={() => void unlock('any', slow)}
           extra={showLock ? lockExtra : null} look={settings.lockLook} pace={PACE[settings.lockSpeed] ?? 1} opening={opening && !showLock} onOpened={() => setOpening(false)} />
       ) : null}
     </View>

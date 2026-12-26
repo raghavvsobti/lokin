@@ -183,6 +183,61 @@ describe('Gate, fingerprint first', () => {
     await waitFor(() => expect(auth.authenticateAsync.mock.calls.length).toBe(before + 1));
   });
 
+  describe('a fingerprint prompt that never shows', () => {
+    const cancel = (auth as unknown as { cancelAuthenticate: jest.Mock }).cancelAuthenticate;
+    const wait = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
+    const state = (s: string) => { Object.defineProperty(AppState, 'currentState', { value: s, configurable: true, writable: true }); };
+    beforeEach(() => { state('active'); cancel.mockClear(); auth.authenticateAsync.mockReset(); auth.authenticateAsync.mockImplementation(async () => ({ success: true })); });
+    afterEach(() => state('active'));
+
+    it('START-Gate-34 opened while not in front: nothing is asked until the app comes to the front', async () => {
+      state('background');
+      useSettings.setState({ appLock: true });
+      await renderScreen(app());
+      await wait(20);
+      expect(auth.authenticateAsync).not.toHaveBeenCalled();
+      expect(isLocked()).toBe(true);
+      state('active');
+      await act(async () => { change('active'); });
+      await waitFor(() => expect(isLocked()).toBe(false));
+      expect(auth.authenticateAsync).toHaveBeenCalledTimes(1);
+    });
+
+    it('START-Gate-35 left while it was asking and no answer came: the return asks afresh', async () => {
+      auth.authenticateAsync.mockImplementationOnce(() => new Promise(() => undefined));
+      useSettings.setState({ appLock: true });
+      await renderScreen(app());
+      await waitFor(() => expect(auth.authenticateAsync).toHaveBeenCalledTimes(1));
+      await act(async () => { change('background'); change('active'); });
+      await wait(1300);
+      expect(cancel).toHaveBeenCalled();
+      expect(auth.authenticateAsync).toHaveBeenCalledTimes(2);
+      await waitFor(() => expect(isLocked()).toBe(false));
+    });
+
+    it('START-Gate-36 no sheet and no answer: the button works again after a moment, never needing a restart', async () => {
+      auth.authenticateAsync.mockImplementationOnce(() => new Promise(() => undefined));
+      useSettings.setState({ appLock: true });
+      await renderScreen(app());
+      await waitFor(() => expect(auth.authenticateAsync).toHaveBeenCalledTimes(1));
+      await wait(3100);
+      expect(isLocked()).toBe(true);
+      await act(async () => { fireEvent.press(screen.getByLabelText('Unlock with fingerprint')); });
+      await wait(400);
+      expect(auth.authenticateAsync).toHaveBeenCalledTimes(2);
+      await waitFor(() => expect(isLocked()).toBe(false));
+    }, 15000);
+
+    it('START-Gate-37 an old prompt blocking new ones is dropped, and the lock asks again by itself', async () => {
+      auth.authenticateAsync.mockImplementationOnce(async () => ({ success: false, error: 'app_cancel' }));
+      useSettings.setState({ appLock: true });
+      await renderScreen(app());
+      await wait(500);
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(isLocked()).toBe(false);
+    });
+  });
+
   it('START-Gate-33 a phone with only a PIN gets one Unlock with phone PIN button and no fingerprint', async () => {
     la.__set({ level: 1 });
     await renderScreen(app());

@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect, test, onWeekday } from './fixtures';
+
+test.beforeEach(({ page }) => onWeekday(page));
 
 const SAMPLE_NAMES = ['Raghhav', 'Asha', 'Kabir', 'Rohan', 'Mira', 'Davidoff'];
 

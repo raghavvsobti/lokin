@@ -35,7 +35,9 @@ const IDENTITY_KEYS = ['name', 'mode', 'onboarded', 'onboarding', 'createdAt'] a
 /** Stores that never count as user data. */
 const NEVER_USER_DATA: readonly string[] = ['pings', 'inbox', 'usage'];
 /** Keys a store writes on its own, just from looking around: they never make the app count as used. */
-const NOT_MADE_BY_USER: Record<string, readonly string[]> = { settings: [...IDENTITY_KEYS, 'webLayout', 'homeTop', 'squadTop'], discover: ['first'] };
+const NOT_MADE_BY_USER: Record<string, readonly string[]> = { settings: [...IDENTITY_KEYS, 'webLayout', 'homeTop', 'squadTop'], discover: ['first'],
+  // Coming holidays are named by the app. A mode set by hand also fills `ownDays`, so it still counts.
+  today: ['modeDays', 'autoDays'] };
 const DEFAULT_CAP_MS = 2000;
 
 const entries = new Map<string, StoreEntry>();

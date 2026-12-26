@@ -55,3 +55,23 @@ export async function saved(page: Page, store: string, text: string) {
     .poll(async () => (await page.evaluate((k) => localStorage.getItem(k) ?? '', `lokin.${store}`)).includes(text), { timeout: 10_000 })
     .toBe(true);
 }
+
+/**
+ * The sample routine plans fewer habits at the weekend. Tests that count the sample's habits run
+ * the page's clock on the last weekday, so they mean the same thing on every day of the week.
+ */
+export async function onWeekday(page: Page) {
+  const day = new Date().getDay();
+  const back = day === 6 ? 1 : day === 0 ? 2 : 0;
+  if (!back) return;
+  // Only the date moves. Timers keep running, which the page.clock tools would take over.
+  await page.addInitScript((shift: number) => {
+    const Real = Date;
+    const at = () => Real.now() - shift;
+    window.Date = new Proxy(Real, {
+      construct: (t, args: unknown[]) => Reflect.construct(t, args.length ? args : [at()]) as Date,
+      apply: () => new Real(at()).toString(),
+      get: (t, k) => (k === 'now' ? at : Reflect.get(t, k) as unknown),
+    });
+  }, back * 86_400_000);
+}

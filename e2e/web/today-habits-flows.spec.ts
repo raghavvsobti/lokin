@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, test, onWeekday } from './fixtures';
+
+test.beforeEach(({ page }) => onWeekday(page));
 
 /** Sample data on, Today open on the artboard numbers. */
 async function demo(page: Page) {

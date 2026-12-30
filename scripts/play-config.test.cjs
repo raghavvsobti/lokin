@@ -18,7 +18,9 @@ for (const name of blocked) {
   assert(!play.android.permissions.includes(name.replace('android.permission.', '')));
 }
 assert(play.android.permissions.includes('SCHEDULE_EXACT_ALARM'));
-assert.equal(play.plugins.find(p => Array.isArray(p) && p[0] === 'expo-build-properties')[1].android.targetSdkVersion, 36);
+const androidBuild = play.plugins.find(p => Array.isArray(p) && p[0] === 'expo-build-properties')[1].android;
+assert.equal(androidBuild.targetSdkVersion, 36);
+assert.equal(androidBuild.compileSdkVersion, 37);
 let manifest = { application: [{}], 'uses-permission': [{ $: { 'android:name': 'android.permission.SCHEDULE_EXACT_ALARM', 'android:maxSdkVersion': '32' } }] };
 removeSensitiveComponents(manifest);
 for (const [type, names] of Object.entries(components)) for (const name of names) {

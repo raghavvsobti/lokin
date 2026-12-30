@@ -1,0 +1,53 @@
+name: Play preflight
+on:
+  pull_request:
+    paths:
+      - app.config.js
+      - app.json
+      - eas.json
+      - 'scripts/play-*'
+      - 'scripts/check-play-*'
+      - 'plugins/withPlayManifest.js'
+      - 'modules/**'
+      - '.github/workflows/play-preflight.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EXPO_PUBLIC_BETTERISH_PLAY_STORE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - run: node scripts/play-config.test.cjs
+      - run: npx tsc --noEmit
+      - run: npx expo prebuild --platform android --no-install
+      - name: Build validation bundle (not an upload-signed release)
+        working-directory: android
+        run: ./gradlew bundleRelease --no-daemon --parallel -PreactNativeArchitectures=arm64-v8a,x86_64
+      - name: Inspect final merged manifest and bundle alignment
+        run: |
+          curl -fLsS -o /tmp/bundletool.jar https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+          BUNDLE=android/app/build/outputs/bundle/release/app-release.aab
+          java -jar /tmp/bundletool.jar validate --bundle="$BUNDLE"
+          java -jar /tmp/bundletool.jar dump manifest --bundle="$BUNDLE" --module=base > /tmp/play-manifest.xml
+          node scripts/check-play-manifest.cjs /tmp/play-manifest.xml
+          java -jar /tmp/bundletool.jar dump config --bundle="$BUNDLE" | tee /tmp/bundle-config.txt
+          grep -q PAGE_ALIGNMENT_16K /tmp/bundle-config.txt
+          python3 scripts/check-play-elf.py "$BUNDLE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: play-validation-aab-not-for-upload
+          path: android/app/build/outputs/bundle/release/app-release.aab

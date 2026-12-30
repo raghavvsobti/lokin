@@ -16,4 +16,5 @@ type Native = {
 };
 
 /** Null on web, on iPhone, in tests and in any build from before Scroll lock. */
-export const BetterishScroll = requireOptionalNativeModule<Native>('BetterishScroll');
+export const BetterishScroll = process.env.EXPO_PUBLIC_BETTERISH_PLAY_STORE === '1'
+  ? null : requireOptionalNativeModule<Native>('BetterishScroll');

@@ -9,6 +9,16 @@
       "android": {
         "buildType": "apk"
       }
+    },
+    "play": {
+      "channel": "play",
+      "distribution": "store",
+      "env": {
+        "EXPO_PUBLIC_BETTERISH_PLAY_STORE": "1"
+      },
+      "android": {
+        "buildType": "app-bundle"
+      }
     }
   }
 }

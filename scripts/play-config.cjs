@@ -23,7 +23,7 @@ function playConfig(config) {
     // Play builds ship a reviewed bundle, not the sideload OTA channel.
     updates: { ...config.updates, enabled: false },
     plugins: [...config.plugins.map(p => Array.isArray(p) && p[0] === 'expo-build-properties'
-      ? [p[0], { ...p[1], android: { ...p[1].android, targetSdkVersion: 36, compileSdkVersion: 36 } }]
+      ? [p[0], { ...p[1], android: { ...p[1].android, targetSdkVersion: 36, compileSdkVersion: 37 } }]
       : p), './plugins/withPlayManifest.js']
   };
 }

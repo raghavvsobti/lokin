@@ -11,5 +11,7 @@ module.exports = ({ config }) => {
   }
   // Nothing per-build may go into this config: it is part of the runtime fingerprint, and a build
   // whose fingerprint differs from the update's never receives over-the-air updates.
-  return { ...config, plugins };
+  const result = { ...config, plugins };
+  return process.env.EXPO_PUBLIC_BETTERISH_PLAY_STORE === '1'
+    ? require('./scripts/play-config.cjs').playConfig(result) : result;
 };

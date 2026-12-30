@@ -32,6 +32,7 @@ import { Bento, Cell, useBp, colsOf } from '@/features/bento/Grid';
 import { upcomingBirthdays } from '@/features/squad/NextBirthday';
 import { BirthdayRail, FaceWall, GhostRail, Shortcuts, type Shortcut } from '@/features/squad/board';
 import { ActionKey, type MarkKind } from '@/features/squad/keys';
+import { useNumberPick } from '@/features/squad/numbers';
 import { canTrack } from '@/features/squad/talk';
 import { Suggestions, TrackSheet, useTrackRow } from '@/features/squad/TalkParts';
 import { Btn, Card, EmptyState, Field, Group, Hero, Icon, IconBtn, Screen, Section, Sheet, T, TabHeader, toast } from '@/ui';
@@ -126,8 +127,9 @@ function WhoToPing({ pick, zone = 'late', due = null, onNext, onSpoke }: { pick:
   const label = late ? `Who to ping: ${p.name}. ${line}` : `${p.name}. ${line}`;
   const tag = daysLate > 0 ? `${plural(daysLate, 'day')} late` : due === 0 ? 'Today' : due !== null ? `Call ${dueLabel(due).toLowerCase()}` : null;
   const spoke = () => { weSpoke(p); onSpoke?.(); };
-  const botim = async () => {
-    const r = await openBotim(p.phone ?? '');
+  const { withNumber, sheet } = useNumberPick();
+  const botim = async (phone: string) => {
+    const r = await openBotim(phone);
     toast(r === 'opened' ? 'Number copied. Paste it in Botim.' : 'Botim is not on this phone.');
   };
   const key = (kind: MarkKind, title: string, says: string, hint: string, run: () => void) => (
@@ -161,12 +163,13 @@ function WhoToPing({ pick, zone = 'late', due = null, onNext, onSpoke }: { pick:
         {/* Four equal keys, each the mark of its app. At big font sizes they wrap to a second line, words whole. */}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4, marginTop: 10 }}>
           {ways.length ? [
-            key('whatsapp', 'WhatsApp', `WhatsApp ${n}`, 'Opens your chat', () => void openWhatsApp('', p.phone)),
-            key('call', 'Call', `Call ${n}`, 'Uses your SIM', () => void openUrl(ways[0]!.url!).catch(() => toast('Could not open the dialer.'))),
-            key('botim', 'Botim', `Botim ${n}`, 'Opens Botim, number copied', () => void botim()),
+            key('whatsapp', 'WhatsApp', `WhatsApp ${n}`, 'Opens your chat', () => withNumber(p, (ph) => void openWhatsApp('', ph))),
+            key('call', 'Call', `Call ${n}`, 'Uses your SIM', () => withNumber(p, dialIt)),
+            key('botim', 'Botim', `Botim ${n}`, 'Opens Botim, number copied', () => withNumber(p, (ph) => void botim(ph))),
           ] : <Btn label="Add their number" onPress={() => go('PersonAdd', { id: p.id, open: 'phone' })} style={{ flexGrow: 3, flexBasis: 180 }} />}
           {key('spoke', 'We spoke', `We spoke, ${n}`, 'Logs a chat today', spoke)}
         </View>
+        {sheet}
     </Hero>
   );
 }
@@ -192,6 +195,12 @@ function RelTabs({ tabs, value, onChange }: { tabs: RelTab[]; value: RelTab['key
   );
 }
 
+/** Open the dialer on one number. */
+function dialIt(phone: string) {
+  const u = callWays(phone)[0]?.url;
+  if (u) void openUrl(u).catch(() => toast('Could not open the dialer.'));
+}
+
 /** Log a call in one tap, with Undo. Shared by the hero, the row button and the quick sheet. */
 function weSpoke(p: Person) {
   const id = useSquad.getState().logCall(p.id, now());
@@ -203,7 +212,9 @@ function weSpoke(p: Person) {
 function QuickSheet({ p, since, onClose }: { p: Person | null; since: number | null; onClose: () => void }) {
   const has = !!p && callWays(p.phone).length > 0;
   const run = (fn: () => void) => () => { onClose(); fn(); };
+  const { withNumber, sheet } = useNumberPick();
   return (
+    <>
     <Sheet open={p !== null} onClose={onClose} title={p?.name ?? ''}>
       {p ? (
         <>
@@ -212,17 +223,23 @@ function QuickSheet({ p, since, onClose }: { p: Person | null; since: number | n
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
             {has ? (
               <>
-                <ActionKey kind="whatsapp" title="WhatsApp" says="WhatsApp" hint="Opens your chat" onPress={run(() => void openWhatsApp('', p.phone))} />
-                <ActionKey kind="call" title="Call" says="Call" hint="Uses your SIM" onPress={run(() => { const u = callWays(p.phone)[0]?.url; if (u) void openUrl(u).catch(() => toast('Could not open the dialer.')); })} />
-                <ActionKey kind="botim" title="Botim" says="Botim" hint="Opens Botim, number copied" onPress={run(() => void openBotim(p.phone ?? '').then((r) => toast(r === 'opened' ? 'Number copied. Paste it in Botim.' : 'Botim is not on this phone.')))} />
+                <ActionKey kind="whatsapp" title="WhatsApp" says="WhatsApp" hint="Opens your chat" onPress={run(() => withNumber(p, (ph) => void openWhatsApp('', ph)))} />
+                <ActionKey kind="call" title="Call" says="Call" hint="Uses your SIM" onPress={run(() => withNumber(p, dialIt))} />
+                <ActionKey kind="botim" title="Botim" says="Botim" hint="Opens Botim, number copied" onPress={run(() => withNumber(p, (ph) => void openBotim(ph).then((r) => toast(r === 'opened' ? 'Number copied. Paste it in Botim.' : 'Botim is not on this phone.'))))} />
               </>
             ) : <Btn label="Add their number" onPress={run(() => go('PersonAdd', { id: p.id, open: 'phone' }))} style={{ flexGrow: 3, flexBasis: 180 }} />}
             <ActionKey kind="spoke" title="We spoke" says="We spoke" hint="Logs a chat today" onPress={run(() => weSpoke(p))} />
           </View>
           <Btn label="Open profile" kind="s" onPress={run(() => go('Person', { id: p.id }))} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Btn label="Merge" kind="s" onPress={run(() => go('Person', { id: p.id, manage: 'merge' }))} style={{ flexGrow: 1 }} />
+            <Btn label="Delete" kind="s" onPress={run(() => go('Person', { id: p.id, manage: 'delete' }))} style={{ flexGrow: 1 }} />
+          </View>
         </>
       ) : null}
     </Sheet>
+    {sheet}
+    </>
   );
 }
 

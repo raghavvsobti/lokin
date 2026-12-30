@@ -33,6 +33,8 @@ export type Person = BaseRecord & {
   photoUri?: string;
   /** E.164 when it could be worked out, else what was typed. */
   phone?: string;
+  /** Their other numbers. `phone` is the main one and is never repeated here. Read both with `numbersOf`. */
+  phones?: string[];
   /** Instagram handle, lower case, no @. Only used to open their profile. */
   insta?: string;
   birthday?: Birthday;
@@ -49,6 +51,8 @@ export type Person = BaseRecord & {
   pronoun?: Pronoun;
   /** The phone contact they came from (swipe deck), so the deck never offers them again. */
   contactId?: string;
+  /** Other phone contacts that are this same person. */
+  contactIds?: string[];
   /** What you call them in a wish: "Kuber bhaiya", "Mumma". Unset uses the first name. */
   callAs?: string;
   /** The user's own wish text. Else a template for the relationship. */
@@ -298,6 +302,7 @@ export const useSquad = persisted('squad', {
         people: patchOne(s.people, id, (p) => unremove(p)),
         // Only the logs that went with the person come back, not ones removed earlier.
         calls: s.calls.map((c) => (c.personId === id && c.deletedAt !== null && Math.abs(c.deletedAt - at) < 1000 ? unremove(c) : c)),
+        texts: s.texts?.map((t) => (t.personId === id && t.deletedAt !== null && Math.abs(t.deletedAt - at) < 1000 ? unremove(t) : t)),
       }));
     },
     logCall: (personId, at = clockNow(), source = 'manual') => {

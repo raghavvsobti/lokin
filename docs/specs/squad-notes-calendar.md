@@ -1567,3 +1567,28 @@ People too close to draw apart share a bunch: faces packed like honeycomb, up to
 | SQUAD-Map-87 | P1 | component | Four people, one city | Open Map | All four on it, three are guesses |
 | SQUAD-Map-88 | P1 | component | Dubai and Abu Dhabi | Tap the bunch, zoom in | Fits both, then two bubbles |
 | SQUAD-Map-89 | P2 | component | A saved city and a guess | Open Map | One line of light |
+
+## Several numbers, merge and delete
+
+- A person keeps one main number (`phone`) and any others (`phones`). Read both with `numbersOf`. Wishes and the map use the main one.
+- WhatsApp, Call and Botim on Squad and on their page ask which number when there is more than one.
+- Calls and texts from any of their numbers count as theirs. A contact brings every number it has.
+- The swipe deck folds contacts with the same full name or a shared number into one card.
+- Their page ends with Manage: Merge with someone, and Delete. Holding a face offers both. Both have Undo.
+- In a merge the open person wins. Blanks are filled from the double. Numbers, contact ids, calls, texts, talking points, memories, stories and reminders come over.
+- Flick never sees any of the numbers.
+
+| ID | P | Level | Given | When | Then |
+| --- | --- | --- | --- | --- | --- |
+| SQUAD-Merge-01 | P1 | unit | A contact with three numbers | fromContact | Mobile first, no repeats |
+| SQUAD-Merge-02 | P1 | unit | Two numbers | match | Either one finds them |
+| SQUAD-Merge-03 | P1 | unit | One person saved twice | deckOf | One card, both numbers |
+| SQUAD-Merge-04 | P1 | unit | Two people | mergeIn, undo | One person, then both as before |
+| SQUAD-Merge-05 | P1 | unit | Same or missing person | mergeIn | Nothing changes |
+| SQUAD-Merge-06 | P1 | unit | Similar names, shared number | twinsOf | Doubles found, others not |
+| SQUAD-Merge-07 | P1 | unit | Texts, a delete | Undo | Texts are back |
+| SQUAD-Merge-10 | P1 | component | PersonAdd | Second number, Make main, Save | Saved in that order |
+| SQUAD-Merge-11 | P1 | component | Two numbers | Call | Asks which, dials it |
+| SQUAD-Merge-12 | P1 | component | Memory, story, reminder of the double | Merge, Undo | Moved, then back |
+| SQUAD-Merge-13 | P1 | component | Person page | Delete, Undo | Asks, deletes, restores |
+| SQUAD-Merge-14 | P1 | component | Hold a face | Merge or Delete | Opens that step on their page |

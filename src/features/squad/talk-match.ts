@@ -17,9 +17,9 @@ export const last9 = (s: string | null | undefined): string => digits(s).slice(-
 export const isNumber = (s: string | null | undefined): boolean => { const t = (s ?? '').replace(/[\s+().-]/g, ''); return t.length >= 7 && /^\d+$/.test(t); };
 
 /** Squad people as the matcher sees them. `contactNames` maps a phone's last 9 digits to the name saved in contacts. */
-export function buildRoster(people: { id: string; name: string; callAs?: string; phone?: string }[], contactNames: Record<string, string> = {}): RosterRow[] {
+export function buildRoster(people: { id: string; name: string; callAs?: string; phone?: string; phones?: string[] }[], contactNames: Record<string, string> = {}): RosterRow[] {
   return people.map((p) => {
-    const phones = p.phone && last9(p.phone).length >= 7 ? [last9(p.phone)] : [];
+    const phones = [...new Set([p.phone, ...(p.phones ?? [])].map(last9).filter((x) => x.length >= 7))];
     const names = [p.name, p.callAs, ...phones.map((x) => contactNames[x])].map(norm).filter(Boolean);
     return { id: p.id, name: p.name, names: [...new Set(names)], phones };
   });

@@ -14,7 +14,7 @@ import { useLocalePrefs } from '@/lib/settings';
 import { dayKey } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
 import { canPickContact, pickContact } from '@/features/squad/contacts';
-import { instaHandle } from '@/features/squad/links';
+import { instaHandle, numbersOf, splitNumbers } from '@/features/squad/links';
 import { SaveBar } from '@/features/today/SaveBar';
 import { Btn, Card, ConfirmSheet, DateField, Field, Header, Icon, Labeled, NameCard, NavBtn, Note, Pills, Screen, T, toast, Toggles, Nudge, refuse, type NudgeRef } from '@/ui';
 
@@ -61,6 +61,7 @@ export default function PersonAdd() {
     anniversary: existing?.anniversary,
     everyDays: existing?.everyDays ?? null,
     phone: existing?.phone ?? '',
+    phones: existing?.phones ?? [],
     insta: existing?.insta ?? '',
     note: existing?.note ?? '',
     callAs: existing?.callAs ?? '',
@@ -145,8 +146,9 @@ export default function PersonAdd() {
     if (!got) return;
     setF((o) => ({
       ...o,
-      name: got.name || o.name,
-      phone: got.phone ?? o.phone,
+      // Someone already in Squad keeps their name and numbers: this contact's numbers are added.
+      name: (existing && o.name.trim()) || got.name || o.name,
+      ...(() => { const n = splitNumbers([o.phone, ...o.phones, ...numbersOf(got)]); return { phone: n.phone ?? '', phones: n.phones ?? [] }; })(),
       birthday: got.birthday ?? o.birthday,
       insta: got.insta ?? o.insta,
     }));
@@ -159,7 +161,7 @@ export default function PersonAdd() {
     const data = {
       name: f.name.trim(), rel: f.rel, pronoun: f.pronoun, photo: f.photo, photoFocus: f.photo ? f.photoFocus : undefined, birthday: f.birthday, anniversary: f.anniversary, everyDays: gap,
       city: f.city.trim() || undefined, tz: f.city.trim() ? f.tz : undefined,
-      phone: f.phone.trim() ? normalizePhone(f.phone, code) : undefined,
+      ...splitNumbers([f.phone, ...f.phones].filter((n) => n.trim()).map((n) => normalizePhone(n, code))),
       insta: instaHandle(f.insta) ?? undefined,
       note: f.note.trim() || undefined, callAs: f.callAs.trim() || undefined, ideas: f.ideas.trim() || undefined, lastGift: f.lastGift.trim() || undefined, sizes: f.sizes.trim() || undefined,
     };
@@ -291,9 +293,20 @@ export default function PersonAdd() {
           <Sub label="Last gift" value={f.lastGift} onChange={(v) => set('lastGift', v)} placeholder="What you gave last time" />
           <Sub label="Sizes" value={f.sizes} onChange={(v) => set('sizes', v)} placeholder="Clothes and shoe sizes" />
         </EditRow>
-        <EditRow title="Phone" sub="For Call and WhatsApp" trail={f.phone || 'Add'} open={open === 'phone'} onToggle={() => toggle('phone')}>
+        <EditRow title="Phone" sub="For Call and WhatsApp" trail={f.phone ? `${f.phone}${f.phones.some((n) => n.trim()) ? ` +${f.phones.filter((n) => n.trim()).length}` : ''}` : 'Add'} open={open === 'phone'} onToggle={() => toggle('phone')}>
           <Sub label="Phone number" value={f.phone} onChange={(v) => set('phone', v)} placeholder={code ? `+${code}` : 'With country code'} keyboard="phone-pad" />
           {f.phone.trim() && !looksLikePhone(f.phone) ? <T size={14} lh={19} color="sub" style={{ paddingBottom: 12 }}>That doesn’t look like a number.</T> : null}
+          {f.phones.map((n, i) => (
+            <View key={i} style={{ paddingBottom: 8 }}>
+              <Sub label={`Number ${i + 2}`} value={n} onChange={(v) => set('phones', f.phones.map((x, k) => (k === i ? v : x)))} placeholder={code ? `+${code}` : 'With country code'} keyboard="phone-pad" />
+              {n.trim() && !looksLikePhone(n) ? <T size={14} lh={19} color="sub" style={{ paddingBottom: 12 }}>That doesn’t look like a number.</T> : null}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {n.trim() ? <Btn label="Make main" kind="s" onPress={() => setF((o) => ({ ...o, phone: n, phones: [o.phone, ...o.phones.filter((_x, k) => k !== i)].filter((x) => x.trim()) }))} style={{ flexGrow: 1 }} /> : null}
+                <Btn label="Remove" kind="s" onPress={() => set('phones', f.phones.filter((_x, k) => k !== i))} style={{ flexGrow: 1 }} />
+              </View>
+            </View>
+          ))}
+          {f.phone.trim() ? <Btn label="Add another number" kind="s" onPress={() => set('phones', [...f.phones, ''])} style={{ marginBottom: 12 }} /> : null}
         </EditRow>
         <EditRow title="Instagram" sub="Opens their profile" trail={instaHandle(f.insta) ? `@${instaHandle(f.insta)}` : 'Add'} open={open === 'insta'} onToggle={() => toggle('insta')}>
           <Sub label="Handle or profile link" value={f.insta} onChange={(v) => set('insta', v)} placeholder="@handle" />

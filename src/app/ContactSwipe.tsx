@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Linking, PanResponder, useWindowDimensions, View } from 'react-native';
 
 import { canListContacts, listContacts } from '@/features/squad/contacts';
-import { deckOf, searchDeck, type ContactCard } from '@/features/squad/links';
+import { deckOf, numbersOf, searchDeck, splitNumbers, type ContactCard } from '@/features/squad/links';
 import { CALLING_CODES, firstName, fmtDM, normalizePhone } from '@/features/squad/logic';
 import { RELS, useSquad, type Rel } from '@/features/squad/store';
 import { plural } from '@/lib/format';
@@ -39,7 +39,7 @@ function CardFace({ c, bg }: { c: ContactCard; bg: string }) {
     <View style={{ backgroundColor: bg, borderRadius: 28, borderWidth: 1.5, borderColor: ON_HERO, padding: 24, minHeight: 320, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
       <Face name={c.name} />
       <T size={28} lh={34} w={800} title center color={ON_HERO}>{c.name}</T>
-      {c.phone ? <T size={17} lh={22} center color={ON_HERO}>{c.phone}</T> : null}
+      {c.phone ? <T size={17} lh={22} center color={ON_HERO}>{numbersOf(c).join('\n')}</T> : null}
       {c.birthday ? <T size={16} lh={21} w={600} center color={ON_HERO}>{`🎂 ${fmtDM(c.birthday)}`}</T> : null}
       {c.insta ? <T size={15} lh={20} center color={ON_HERO}>{`@${c.insta}`}</T> : null}
     </View>
@@ -70,8 +70,8 @@ export default function ContactSwipe() {
     const s = useSquad.getState();
     if (dir === 1) {
       const id = s.addPerson({
-        name: card.name, rel, contactId: card.id, insta: card.insta,
-        phone: card.phone ? normalizePhone(card.phone, CALLING_CODES[region]) : undefined,
+        name: card.name, rel, contactId: card.id, ...(card.ids ? { contactIds: card.ids } : {}), insta: card.insta,
+        ...splitNumbers(numbersOf(card).map((n) => normalizePhone(n, CALLING_CODES[region]))),
         birthday: card.birthday,
       });
       haptic.success();
@@ -79,9 +79,10 @@ export default function ContactSwipe() {
       setLast({ id, name: firstName(card.name) });
       toast(`${firstName(card.name)} joined your squad.`, { action: { label: 'Undo', onPress: () => { useSquad.getState().deletePerson(id); setAdded((n) => Math.max(0, n - 1)); setLast((l) => (l?.id === id ? null : l)); } } });
     } else {
-      s.skipContact(card.id);
+      const ids = [card.id, ...(card.ids ?? [])];
+      ids.forEach(s.skipContact);
       haptic.tap();
-      toast(`Skipped ${firstName(card.name)}.`, { action: { label: 'Undo', onPress: () => useSquad.getState().unskipContact(card.id) } });
+      toast(`Skipped ${firstName(card.name)}.`, { action: { label: 'Undo', onPress: () => ids.forEach((x) => useSquad.getState().unskipContact(x)) } });
     }
   };
 

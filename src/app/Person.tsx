@@ -8,7 +8,10 @@ import { liveMemories, useMemories } from '@/features/memories/store';
 import { liveStories, useStories } from '@/features/stories/store';
 import { sortStories } from '@/features/stories/logic';
 import { openBotim } from '@/features/squad/apps';
-import { callWays, instaUrl, type CallWay } from '@/features/squad/links';
+import { callWays, instaUrl, numbersOf, type CallWay } from '@/features/squad/links';
+import { ManagePerson } from '@/features/squad/ManagePerson';
+import { useNumberPick } from '@/features/squad/numbers';
+import { useTasks } from '@/features/tasks/store';
 import { daysSinceCall, firstName, fmtDM, heroSub, lastSpokeLabel, midnightLine, openWhatsApp, turnsLabel, wishOf, wishYear } from '@/features/squad/logic';
 import { Springy } from '@/features/squad/motion';
 import { RingFace, NotFound } from '@/features/squad/parts';
@@ -18,6 +21,7 @@ import { canTrack, syncTalk } from '@/features/squad/talk';
 import { callLine, lastTextLines, textLine } from '@/features/squad/talk-labels';
 import { formatDay, relDay } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
+import { touch } from '@/lib/record';
 import { go } from '@/lib/routes';
 import { addDays, atMin, dayKey, now as clockNow, useDayKey } from '@/lib/time';
 import { HERO, useTheme } from '@/theme';
@@ -30,9 +34,28 @@ const ic = (n: IconName) => <Icon name={n} size={22} />;
 const SOURCE: Record<CallLog['source'], string> = { manual: 'Logged by you', quickadd: 'From Quick add', mutual: 'You both said so', import: 'Imported', auto: 'From your phone' };
 export const RECENT = 5;
 
+/** After a merge: memories, stories and reminders of the double now point at the one who stays. Returns the undo. */
+function moveKeepsakes(from: string, to: string): () => void {
+  const M = useMemories.getState();
+  const S = useStories.getState();
+  const swap = (ids: string[]) => [...new Set(ids.map((x) => (x === from ? to : x)))];
+  const memories = liveMemories(M).filter((m) => m.people.includes(from)).map((m) => ({ id: m.id, people: m.people }));
+  const stories = liveStories(S).filter((s) => s.people.includes(from)).map((s) => ({ id: s.id, people: s.people }));
+  const reminders = useTasks.getState().reminders.filter((r) => r.personId === from).map((r) => r.id);
+  const point = (who: string) => useTasks.setState((s) => ({ reminders: s.reminders.map((r) => (reminders.includes(r.id) ? touch(r, { personId: who }) : r)) }));
+  memories.forEach((m) => M.update(m.id, { people: swap(m.people) }));
+  stories.forEach((s) => S.update(s.id, { people: swap(s.people) }));
+  if (reminders.length) point(to);
+  return () => {
+    memories.forEach((m) => useMemories.getState().update(m.id, { people: m.people }));
+    stories.forEach((s) => useStories.getState().update(s.id, { people: s.people }));
+    if (reminders.length) point(from);
+  };
+}
+
 export default function Person() {
   const { c } = useTheme();
-  const { id, call: callParam } = useLocalSearchParams<{ id?: string; call?: string }>();
+  const { id, call: callParam, manage } = useLocalSearchParams<{ id?: string; call?: string; manage?: string }>();
   const p = usePerson(id);
   const allCalls = useSquad((s) => s.calls);
   const today = useDayKey();
@@ -58,6 +81,7 @@ export default function Person() {
   const pid = p?.id;
   const withThem = useMemo(() => liveMemories({ memories: allMemories }).filter((m) => !!pid && m.people.includes(pid)), [allMemories, pid]);
   const storiesWith = useMemo(() => sortStories(liveStories({ stories: allStories })).filter((s) => !!pid && s.people.includes(pid)), [allStories, pid]);
+  const { withNumber, sheet: numberSheet } = useNumberPick();
   const squadPeople = useSquad((s) => s.people);
   const named = useMemo(() => squadPeople.filter((x) => x.deletedAt === null).map((x) => ({ id: x.id, name: x.name })), [squadPeople]);
 
@@ -91,12 +115,15 @@ export default function Person() {
   };
 
   const ways = callWays(p.phone);
-  const reach = async (w: CallWay) => {
-    setSheet(null);
+  const numbers = numbersOf(p);
+  const reach = (w: CallWay) => { setSheet(null); withNumber(p, (phone) => void reachOn(w.key, phone)); };
+  const reachOn = async (key: CallWay['key'], phone: string) => {
+    const w = callWays(phone).find((x) => x.key === key);
+    if (!w) return;
     if (w.key === 'botim') {
-      const r = await openBotim(p.phone ?? '');
+      const r = await openBotim(phone);
       toast(r === 'opened' ? 'Number copied. Paste it in Botim.' : 'Botim is not on this phone.');
-    } else if (w.key === 'whatsapp') await openWhatsApp('', p.phone);
+    } else if (w.key === 'whatsapp') await openWhatsApp('', phone);
     else if (w.url) await openUrl(w.url).catch(() => toast('Could not open the dialer.'));
   };
 
@@ -160,7 +187,8 @@ export default function Person() {
       </Hero>
       {ways.length || p.insta ? (
         <Group rows={[
-          ...(ways.length ? [{ lead: ic('call'), title: 'WhatsApp', sub: 'Open your chat', onPress: () => void openWhatsApp('', p.phone) }] : []),
+          ...(ways.length ? [{ lead: ic('call'), title: 'WhatsApp', sub: 'Open your chat', onPress: () => withNumber(p, (phone) => void openWhatsApp('', phone)) }] : []),
+          ...(numbers.length > 1 ? [{ key: 'numbers', lead: ic('call'), title: `${numbers.length} numbers`, sub: numbers.join('\n'), trail: 'Edit', onPress: () => edit('phone') }] : []),
           ...(p.insta ? [{ lead: ic('heart'), title: 'Instagram', sub: `@${p.insta}`, onPress: () => void openUrl(instaUrl(p.insta!)).catch(() => undefined) }] : []),
         ]} />
       ) : null}
@@ -244,6 +272,8 @@ export default function Person() {
           ]} />
         </>
       ) : null}
+      <ManagePerson key={`${p.id}:${manage ?? ''}`} p={p} start={manage === 'merge' || manage === 'delete' ? manage : undefined} onMerged={moveKeepsakes} />
+      {numberSheet}
       <Sheet open={sheet === 'spoke'} onClose={() => setSheet(null)} title={`Spoke to ${first}`}>
         {spokeRows.length ? (
           <Checks rows={spokeRows.map((t) => ({ title: t.text, on: t.doneAt !== undefined, onChange: (v) => useSquad.getState().doneTalk(p.id, t.id, v) }))} />
@@ -265,7 +295,7 @@ export default function Person() {
       <Sheet open={sheet === 'ways'} onClose={() => setSheet(null)} title={`Call ${firstName(p.name)}`}>
         {ways.map((w, i) => (
           <View key={w.key} style={{ gap: 4 }}>
-            <Btn label={w.label} kind={i === 0 ? 'p' : 's'} onPress={() => void reach(w)} />
+            <Btn label={w.label} kind={i === 0 ? 'p' : 's'} onPress={() => reach(w)} />
             <T size={13} lh={18} color="sub" center>{w.hint}</T>
           </View>
         ))}

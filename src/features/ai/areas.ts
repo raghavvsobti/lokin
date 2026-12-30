@@ -48,7 +48,7 @@ export const AREAS: readonly AreaDef[] = [
 export const SEALED = ['notes', 'vault', 'private', 'capsule', 'auth', 'account'] as const;
 
 /** Things a model has no use for: ids on other phones, phone numbers, handles, files, shapes on screen. */
-const DROP = new Set(['createdAt', 'updatedAt', 'deletedAt', 'phone', 'insta', 'contactId', 'linkId', 'photoUri', 'legacyPicture', 'photoFocus', 'contacts', 'notifIds', 'gifs', 'gifsAt', 'order', 'link_id', 'noteId', 'vaultDocId', 'ticketDocId', 'sourceId']);
+const DROP = new Set(['createdAt', 'updatedAt', 'deletedAt', 'phone', 'phones', 'insta', 'contactId', 'contactIds', 'linkId', 'photoUri', 'legacyPicture', 'photoFocus', 'contacts', 'notifIds', 'gifs', 'gifsAt', 'order', 'link_id', 'noteId', 'vaultDocId', 'ticketDocId', 'sourceId']);
 const TEXT_CAP = 500;
 const MS_MIN = 1_000_000_000_000;
 

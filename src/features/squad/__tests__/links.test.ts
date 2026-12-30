@@ -9,7 +9,7 @@ describe('fromContact', () => {
       phoneNumbers: [{ label: 'work', number: '022 555 0100' }, { label: 'mobile', number: '+91 98200 12345' }],
       birthday: { day: 14, month: 2, year: 1994 },
     });
-    expect(c).toEqual({ name: 'Asha Rao', phone: '+91 98200 12345', birthday: { d: 14, m: 2, y: 1994 }, insta: undefined });
+    expect(c).toEqual({ name: 'Asha Rao', phone: '+91 98200 12345', phones: ['022 555 0100'], birthday: { d: 14, m: 2, y: 1994 }, insta: undefined });
   });
 
   it('SQUAD-Links-02 a contact with no year keeps day and month, and one with nothing keeps the name', () => {

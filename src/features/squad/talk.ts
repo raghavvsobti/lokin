@@ -8,6 +8,7 @@ import { DAY_MS, now as clockNow } from '@/lib/time';
 
 import { contactNamesFor } from './contacts';
 import { livePeople, lostTrack, TRACK_OFF, useSquad, type AutoBatch, type CallApp, type Track } from './store';
+import { numbersOf } from './links';
 import { buildRoster, match, suggestKey } from './talk-match';
 
 /** Android with the module in the build. Web, iOS and older APKs show nothing about tracking. */
@@ -44,7 +45,7 @@ async function run(): Promise<void> {
   if (!on || !(track.calls || track.apps || track.texts)) { T.drain(); return; }
 
   const people = livePeople(sq);
-  const phones = people.map((p) => (p.phone ?? '').replace(/\D/g, '').slice(-9)).filter((x) => x.length >= 7);
+  const phones = people.flatMap(numbersOf).map((n) => n.replace(/\D/g, '').slice(-9)).filter((x) => x.length >= 7);
   const names = await contactNamesFor(phones).catch(() => ({}));
   const roster = buildRoster(people, names);
   T.setRoster(JSON.stringify(roster));

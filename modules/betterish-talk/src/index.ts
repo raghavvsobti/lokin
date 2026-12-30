@@ -27,4 +27,5 @@ type Native = {
 };
 
 /** Null on web, iOS, in tests and in any build without the module. */
-export const BetterishTalk = requireOptionalNativeModule<Native>('BetterishTalk');
+export const BetterishTalk = process.env.EXPO_PUBLIC_BETTERISH_PLAY_STORE === '1'
+  ? null : requireOptionalNativeModule<Native>('BetterishTalk');

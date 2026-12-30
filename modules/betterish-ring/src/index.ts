@@ -24,4 +24,5 @@ type Native = {
 };
 
 /** Null on web, iOS, in tests and in builds without the module. */
-export const BetterishRing = requireOptionalNativeModule<Native>('BetterishRing');
+export const BetterishRing = process.env.EXPO_PUBLIC_BETTERISH_PLAY_STORE === '1'
+  ? null : requireOptionalNativeModule<Native>('BetterishRing');

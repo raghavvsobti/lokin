@@ -9,4 +9,5 @@ type Native = {
 };
 
 /** Null on web, in tests and in any build without the module. */
-export const BetterishUsage = requireOptionalNativeModule<Native>('BetterishUsage');
+export const BetterishUsage = process.env.EXPO_PUBLIC_BETTERISH_PLAY_STORE === '1'
+  ? null : requireOptionalNativeModule<Native>('BetterishUsage');

@@ -152,7 +152,7 @@ export default function Medicine() {
         </View>
       ) : null}
       {others.length ? (
-        <View style={{ paddingTop: tray.length ? 8 : 0, paddingBottom: 8 }}>
+        <View style={{ paddingTop: tray.length ? 8 : 4, paddingBottom: 8 }}>
           <Btn kind="s" label={tray.length ? 'Took something else from the kit' : 'Log a dose from the kit'} onPress={() => setSheet('log')} />
         </View>
       ) : null}

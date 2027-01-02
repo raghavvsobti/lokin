@@ -5,7 +5,8 @@ import { Pressable, View } from 'react-native';
 
 import { useGlow } from '@/features/glow/store';
 import { CycleRow, EditRow, GLOW_ICONS, RowsCard, useBackGuard } from '@/features/glow/parts';
-import { allergyHit, courseError, parseLabelNumber } from '@/features/medicine/logic';
+import { sameName } from '@/features/medicine/cabinet';
+import { allergyHit, courseError, expiryText, parseLabelNumber } from '@/features/medicine/logic';
 import { blankMed, FOODS, monthEnd, UNITS, useMedicine, type MedDraft } from '@/features/medicine/store';
 import { newId } from '@/lib/id';
 import { commitDraft, discardDraft, pickPhotos, removeMedia, uriOf, type MediaRef } from '@/lib/media';
@@ -21,16 +22,24 @@ import { Btn, Card, Chips, ConfirmSheet, DateField, EmptyState, Header, Icon, La
 const X_PATH = '<path d="M6 6l12 12M18 6L6 18"/>';
 const SYMPTOMS = ['Fever', 'Acidity'] as const;
 
+/** "Save and add another" starts a clean form, so a full shelf goes in without leaving the screen. */
 export default function MedAdd() {
+  const { id, name } = useLocalSearchParams<{ id?: string; name?: string }>();
+  const [n, setN] = useState(0);
+  return <MedForm key={n} id={id} startName={n === 0 && !id ? name ?? '' : ''} onAnother={() => setN((x) => x + 1)} />;
+}
+
+/** `startName` is what the user typed in the Med kit search. Nothing else is ever prefilled. */
+function MedForm({ id, startName, onAnother }: { id?: string; startName: string; onAnother: () => void }) {
   const { c } = useTheme();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const meds = useMedicine((s) => s.meds);
   const existing = useMedicine((s) => (id ? s.meds.find((m) => m.id === id && m.deletedAt === null) : undefined));
   const gone = !!id && !existing;
   const allergies = useGlow((s) => s.card.allergies);
   const pingOn = usePings((s) => s.on.medicine !== false);
   const perm = useNotifyStatus().permission;
 
-  const start = useMemo<MedDraft>(() => (existing ? { ...existing } : blankMed()), [existing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const start = useMemo<MedDraft>(() => (existing ? { ...existing } : { ...blankMed(), name: startName }), [existing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [m, setM] = useState<MedDraft>(start);
   const [ingredients, setIngredients] = useState(start.ingredients.join(', '));
   const [gap, setGap] = useState(start.gapHours !== null ? String(start.gapHours) : '');
@@ -56,7 +65,9 @@ export default function MedAdd() {
 
   const hit = allergyHit(allergies, { name: m.name, ingredients: ingredients.split(',').map((s) => s.trim()).filter(Boolean) });
 
-  const onSave = async () => {
+  const twin = sameName(meds, m.name, existing?.id);
+
+  const onSave = async (another = false) => {
     const name = m.name.trim();
     const g = parseLabelNumber(gap);
     const mx = parseLabelNumber(max);
@@ -79,9 +90,10 @@ export default function MedAdd() {
     useMedicine.getState().save(existing ? { ...draft, id: existing.id } : draft);
     if (times.length && pingOn && perm !== 'granted') {
       const r = await requestNotifyPermission().catch(() => 'denied' as const);
-      if (r !== 'granted') { setDeniedNote(true); toast('Saved. Notifications are off, so this will not ring.'); setDirty(false); return back('Medicine'); }
+      if (r !== 'granted') { setDeniedNote(true); toast('Saved. Notifications are off, so this will not ring.'); setDirty(false); return another ? onAnother() : back('Medicine'); }
     }
     setDirty(false);
+    if (another) { toast(`Saved ${name}`); return onAnother(); }
     back('Medicine');
   };
 
@@ -101,7 +113,7 @@ export default function MedAdd() {
 
   return (
     <Screen gap={16}
-      header={<Header title={existing ? m.name || 'Medicine' : 'New medicine'} sub="Copy every number from the label" back={{ label: 'Cancel', to: 'Medicine' }} onBack={ask} right={<NavBtn label="Save" onPress={onSave} />} />}>
+      header={<Header title={existing ? m.name || 'Medicine' : 'New medicine'} sub="Copy every number from the label" back={{ label: 'Cancel', to: 'Medicine' }} onBack={ask} right={<NavBtn label="Save" onPress={() => { void onSave(); }} />} />}>
       <Card padH={16} padV={12}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ width: 64, height: 64, borderRadius: 14, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
@@ -118,6 +130,7 @@ export default function MedAdd() {
       </Card>
       <Nudge ref={nameBox} testID="name-box"><NameCard label="Name on the label" value={m.name} onChangeText={(name) => up({ name })} placeholder="As printed on the box" size={22} /></Nudge>
       {err('name')}
+      {twin ? <T size={15} lh={20} color="sub" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>{`${twin.name} is already in your cabinet (${twin.expiry ? `expiry ${expiryText(twin)}` : 'no date'}). Saving keeps both.`}</T> : null}
       {hit ? <T size={15} lh={20} color="danger" accessibilityLiveRegion="polite" style={{ marginHorizontal: 4 }}>{`This matches an allergy on your card: ${hit}. Ask your pharmacist.`}</T> : null}
       <Nudge ref={rowsBox} testID="rows-box"><RowsCard>
         <EditRow first title="Used for" value={m.purpose} onChangeText={(purpose) => up({ purpose })} placeholder="What it is for" />
@@ -177,7 +190,8 @@ export default function MedAdd() {
           </View>
         ) : null}
       </Card>
-      <Btn label={existing ? 'Save changes' : 'Save medicine'} onPress={onSave} />
+      <Btn label={existing ? 'Save changes' : 'Save medicine'} onPress={() => { void onSave(); }} />
+      {existing ? null : <Btn label="Save and add another" kind="s" onPress={() => { void onSave(true); }} />}
       {existing ? <TextBtn label="Delete medicine" onPress={() => setDel(true)} /> : null}
       <Note>Betterish never fills in a dose. Unsure? Ask your pharmacist.</Note>
 

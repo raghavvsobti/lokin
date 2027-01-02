@@ -1,0 +1,40 @@
+name: Med kit pictures (temporary)
+on:
+  push:
+    branches: [medkit-100-shots]
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Build main, then this branch
+        run: |
+          git fetch -q origin main
+          git worktree add ../main origin/main
+          ln -s "$PWD/node_modules" ../main/node_modules
+          (cd ../main && npx expo export -p web --output-dir "$GITHUB_WORKSPACE/dist-before") > before.log 2>&1 || (tail -40 before.log; exit 1)
+          npm run build:web
+      - run: npx tsc --noEmit false --outDir . --module esnext --moduleResolution bundler --target es2022 --skipLibCheck --ignoreConfig e2e/web/medkit-samples.ts && mv medkit-samples.js medkit-samples.mjs
+      - run: node medkit-shots.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: shots/ }
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build:web
+      - run: npx playwright test

@@ -3,7 +3,7 @@ on:
   push:
     branches: [medkit-100-shots]
 permissions:
-  contents: read
+  contents: write
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -24,9 +24,10 @@ jobs:
           npm run build:web
       - run: npx tsc --noEmit false --outDir . --module esnext --moduleResolution bundler --target es2022 --skipLibCheck --ignoreConfig e2e/web/medkit-samples.ts && mv medkit-samples.js medkit-samples.mjs
       - run: node medkit-shots.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: shots, path: shots/ }
+      - name: Keep the pictures on a throwaway branch
+        run: |
+          git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          git checkout -q --orphan medkit-100-pictures && git rm -rq --cached . && git add -f shots && git commit -qm "Med kit pictures, sample data" && git push -qf origin medkit-100-pictures
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 40

@@ -123,10 +123,19 @@ describe('Med kit with 100 medicines', () => {
     fill();
     await renderScreen(<Medicine />);
     await fireEvent.press(screen.getByText('Log a dose from the kit'));
-    expect(screen.getByText('73 more. Type a name or a use to find them.')).toBeTruthy();
+    expect(screen.getByText('79 more. Type a name or a use to find them.')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Search what you took'), 'sample 088');
     await fireEvent.press(screen.getAllByText('Sample 088').slice(-1)[0]);
     expect(useMedicine.getState().doses.map((d) => d.medName)).toEqual(['Sample 088']);
+  });
+
+  it('GLOW-Medicine-69 more than eight under Today opens to all of them, so none is ever out of reach', async () => {
+    for (let i = 0; i < 11; i++) addMed({ name: `Daily ${i}`, remindTimes: [480] });
+    await renderScreen(<Medicine />);
+    expect(screen.queryByLabelText('Take Daily 10')).toBeNull();
+    await fireEvent.press(screen.getByText('Show all 11'));
+    await fireEvent.press(screen.getByLabelText('Take Daily 10'));
+    expect(useMedicine.getState().doses.map((d) => d.medName)).toEqual(['Daily 10']);
   });
 
   it('GLOW-Medicine-68 a small cabinet has no search bar', async () => {

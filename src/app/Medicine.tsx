@@ -8,7 +8,7 @@ import { Rise } from '@/features/glow/fx';
 import { logDose } from '@/features/medicine/actions';
 import { allUses, blocks, flagCounts, isNarrowed, matchedIngredient, peek, purposeText, spokenExpiry, usesOf, type Block, type Query, type Sort } from '@/features/medicine/cabinet';
 import { KitBar, KitRow, LogSheet, MedSheet, SortSheet, UsesSheet, type Tone } from '@/features/medicine/KitParts';
-import { courseEnded, daysLeft, live, sectionOf, takenText, trailOf } from '@/features/medicine/logic';
+import { courseEnded, daysLeft, isExpired, live, sectionOf, takenText, trailOf } from '@/features/medicine/logic';
 import { useMedicine, type Med } from '@/features/medicine/store';
 import { formatDay, plural } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
@@ -29,6 +29,8 @@ type Item =
 const BAR_FROM = 7;
 /** Room under the last row for the dock and Flick, the same as `Screen` leaves on a scrolling page. */
 const DOCK_ROOM = 180;
+/** Pills under Today before "Show all". */
+const TRAY = 8;
 
 /** The order you picked holds until the app closes. */
 let lastSort: Sort = 'attention';
@@ -65,7 +67,8 @@ export default function Medicine() {
 
   // Stored medicine, for the day you need it: one sheet away, never a daily list.
   const tray = meds.filter((m) => m.remindTimes.length || taken.has(m.id)).map((m) => ({ id: m.id, name: m.name, taken: taken.has(m.id) }));
-  const others = useMemo(() => meds.filter((m) => m.remindTimes.length === 0 && !taken.has(m.id) && sectionOf(m, day) !== 'replace'), [meds, taken, day]);
+  const allToday = tray.length <= TRAY || openBlocks.includes('today');
+  const others = useMemo(() => meds.filter((m) => m.remindTimes.length === 0 && !taken.has(m.id) && !isExpired(m, day) && !courseEnded(m, day)), [meds, taken, day]);
 
   const uses = useMemo(() => allUses(meds), [meds]);
   const flags = useMemo(() => flagCounts(view.use ? meds.filter((m) => usesOf(m.purpose).some((u) => u.key === view.use)) : meds, day), [meds, view.use, day]);
@@ -144,7 +147,8 @@ export default function Medicine() {
         <View style={{ paddingTop: 4, paddingBottom: 8 }}>
           <View style={{ paddingBottom: 8 }}><Section title="Today" /></View>
           {tray.some((p) => !p.taken) ? <T size={14} lh={19} color="sub" style={{ paddingBottom: 8 }}>Tap a pill when you take it.</T> : null}
-          <PillTray pills={tray} onTake={(id) => { logDose(id); }} />
+          <PillTray pills={allToday ? tray : tray.slice(0, TRAY)} onTake={(id) => { logDose(id); }} />
+          {allToday ? null : <View style={{ alignItems: 'center' }}><TextBtn label={`Show all ${tray.length}`} onPress={() => setOpenBlocks((b) => [...b, 'today'])} /></View>}
         </View>
       ) : null}
       {others.length ? (

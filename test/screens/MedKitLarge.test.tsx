@@ -33,7 +33,7 @@ beforeEach(() => {
 });
 
 describe('Med kit with 100 medicines', () => {
-  it('GLOW-Medicine-60 a long "Use or replace" is folded to four and opens in place', async () => {
+  it('GLOW-Medicine-60 a long "Expired or expiring" is folded to four and opens in place', async () => {
     fill();
     await renderScreen(<Medicine />);
     expect(screen.getByText('100 in your cabinet')).toBeTruthy();

@@ -10,7 +10,7 @@ const at = (day: string, hhmm: string) => atMin(day, Number(hhmm.slice(0, 2)) * 
 const T = '2026-12-10';
 
 describe('sections and trails', () => {
-  it('GLOW-Medicine-02 an expired medicine is Use or replace with trail Expired', () => {
+  it('GLOW-Medicine-02 an expired medicine is in the first section with trail Expired', () => {
     const m = makeMed({ expiry: '2026-12-09' });
     expect(sectionOf(m, T)).toBe('replace');
     expect(trailOf(m, T)).toBe('Expired');
@@ -28,11 +28,11 @@ describe('sections and trails', () => {
     expect(m.expiry).toBe('2028-02-29');
     expect(expiryText(m)).toBe('Feb 2028');
   });
-  it('GLOW-Medicine-06 a prescribed course that ended is Use or replace', () => {
+  it('GLOW-Medicine-06 a prescribed course that ended is in the first section', () => {
     const m = makeMed({ prescribed: true, course: { startsOn: '2026-11-20', endsOn: '2026-12-03' } });
     expect(sectionOf(m, T)).toBe('replace');
   });
-  it('GLOW-Medicine-07 expired and low stock is listed once, in Use or replace', () => {
+  it('GLOW-Medicine-07 expired and low stock is listed once, in the first section', () => {
     expect(sectionOf(makeMed({ expiry: '2026-12-01', stock: 1 }), T)).toBe('replace');
   });
 });

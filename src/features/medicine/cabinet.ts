@@ -158,9 +158,11 @@ export function blocks(meds: readonly Med[], v: Query, today: Day): Block[] {
   if (v.sort !== 'attention') return one(sorted(rows, v.sort));
   if (v.use) return one(rows.sort((a, b) => oldLast(a, b) || byName(a, b)));
   if (v.flag) return one(sorted(rows, v.flag === 'expired' || v.flag === 'soon' ? 'expiry' : 'name'));
+  // Never words that read as advice to take an old medicine. A finished course can sit here with its date still good.
+  const over = rows.some((m) => courseEnded(m, today) && (daysLeft(m, today) ?? 99) > 30);
   const of = (s: 'replace' | 'low' | 'fine') => rows.filter((m) => sectionOf(m, today) === s);
   return ([
-    { key: 'replace', title: 'Use or replace', meds: of('replace').sort(byExpiry) },
+    { key: 'replace', title: over ? 'Expired, expiring or course over' : 'Expired or expiring', meds: of('replace').sort(byExpiry) },
     { key: 'low', title: 'Running low', meds: of('low').sort(byName) },
     { key: 'fine', title: 'In date', meds: of('fine').sort(byName) },
   ] satisfies Block[]).filter((b) => b.meds.length > 0);

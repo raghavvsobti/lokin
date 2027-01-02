@@ -49,8 +49,12 @@ describe('order', () => {
   ];
   it('GLOW-Medicine-44 the usual order is the three sections, soonest expiry first, then names A to Z', () => {
     expect(blocks(meds, view(), T).map((b) => [b.title, b.meds.map((m) => m.name)])).toEqual([
-      ['Use or replace', ['Old B', 'Old A']], ['Running low', ['Low']], ['In date', ['Aspirin', 'zinc']],
+      ['Expired or expiring', ['Old B', 'Old A']], ['Running low', ['Low']], ['In date', ['Aspirin', 'zinc']],
     ]);
+  });
+  it('GLOW-Medicine-51 a finished course in the first section is named in its heading', () => {
+    const done = makeMed({ name: 'Done', expiry: '2028-01-31', prescribed: true, course: { startsOn: '2026-11-20', endsOn: '2026-12-03' } });
+    expect(blocks([...meds, done], view(), T)[0].title).toBe('Expired, expiring or course over');
   });
   it('GLOW-Medicine-45 name, expiry (no date last) and newest', () => {
     expect(names(meds, { sort: 'name' })).toEqual(['Aspirin', 'Low', 'Old A', 'Old B', 'zinc']);
@@ -60,8 +64,8 @@ describe('order', () => {
   it('GLOW-Medicine-46 under a use, expired ones go last', () => {
     expect(names([makeMed({ name: 'A', purpose: 'Fever', expiry: '2026-12-01' }), makeMed({ name: 'B', purpose: 'Fever' })], { use: 'fever' })).toEqual(['B', 'A']);
   });
-  it('GLOW-Medicine-47 a long "Use or replace" shows four, and never hides just one', () => {
-    const block = (n: number) => ({ key: 'replace' as const, title: 'Use or replace', meds: Array.from({ length: n }, () => makeMed()) });
+  it('GLOW-Medicine-47 a long "Expired or expiring" shows four, and never hides just one', () => {
+    const block = (n: number) => ({ key: 'replace' as const, title: 'Expired or expiring', meds: Array.from({ length: n }, () => makeMed()) });
     expect(peek(block(5), false)).toMatchObject({ more: 0 });
     expect(peek(block(9), false).shown).toHaveLength(4);
     expect(peek(block(9), false).more).toBe(5);

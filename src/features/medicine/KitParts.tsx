@@ -146,7 +146,7 @@ export function LogSheet({ open, onClose, meds, doses }: { open: boolean; onClos
       ) : null}
       {rows.length ? (
         <Group rows={rows.slice(0, PICKS).map((m) => ({ key: m.id, title: m.name, sub: m.dose.trim() || (m.purpose.trim() ? `For ${purposeText(m.purpose)}` : undefined), onPress: () => { onClose(); logDose(m.id); } }))} />
-      ) : <T size={15} lh={20} color="sub">Nothing in your kit matches. Expired medicines are left out here.</T>}
+      ) : <T size={15} lh={20} color="sub">Nothing here matches. Expired medicines, finished courses and the ones under Today are not in this list.</T>}
       {more > 0 ? <T size={14} lh={19} color="sub">{`${more} more. Type a name or a use to find them.`}</T> : null}
     </Sheet>
   );

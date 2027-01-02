@@ -1,8 +1,8 @@
 import { useTestClock } from '../../../../test/clock';
 import { empty, finishedInYear, useReading } from '../store';
 
-useTestClock('2026-12-10T09:00');
-beforeEach(() => useReading.setState(empty()));
+// The clock goes back to real time after each test, so every test sets it.
+beforeEach(() => { useTestClock('2026-12-10T09:00'); useReading.setState(empty()); });
 const add = (title: string, pages = 100) => useReading.getState().addBook({ title, pages, finishByDay: null, nudgeMin: null });
 
 describe('reading', () => {

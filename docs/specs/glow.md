@@ -909,11 +909,16 @@ type SalonPrefs = Rec & { reminderOn: boolean, reminderTime: HHmm }  // no notif
 2. Sections: "Use or replace" for expired or expiring within 30 days, "Running low" for stock at or below the medicine's low mark (default 3 units, user editable), "In date" for the rest. A medicine appears once, in the first section it qualifies for. Prescribed medicine past its course end shows "Course ended 3 Dec" in its sub and sits in "Use or replace".
 3. Row trail: "Expired", "Today", "12 days" for expiry rows. "4 left" for low rows. Month and year for in date rows ("Aug 2027"), "No date" when unknown.
 4. Header sub counts medicines in the cabinet, not tombstones, "1 in your cabinet" for one.
-5. A row opens MedAdd. A row that has a dose today adds "Taken 9:02 am" to its sub.
+5. A row opens the medicine at a glance: the lines copied from the label, stock with minus and plus, Log a dose, Edit (MedAdd) and Delete. A line left blank is not shown, except the dose, which says "Not copied yet". A row that has a dose today adds "Taken 9:02 am" to its sub.
 6. Copy follows HS-8. The standing note stays: "You copy the dose from the label or prescription. Betterish never works one out."
 7. Reminder state: a medicine with reminder times and the `medicine` ping off shows "Reminders are off" in its sub (HS-9).
 8. Accessibility: section headings are headings. Rows read "Antacid. For acidity. 4 left. Expires in 12 days". Names wrap. 44 touch targets.
-9. 200 medicines render in a `FlatList` sectioned list.
+9. 200 medicines render in a `FlatList` sectioned list. It runs to the bottom of the page behind the dock, and its last line clears the dock.
+10. From 7 medicines on, a bar stays above the list: search (name, use, ingredient; every word has to match, case and accents do not matter), Used for, and one filter per state that has medicines in it: Expired, Expiring soon, Running low, Course ended, With reminders, No date. A use and a filter work together. The list then says "9 of 100" with Show all. A match by ingredient alone says "Contains {ingredient}".
+11. Uses come only from what the user typed: the purpose split at commas, slashes and "and". Capitals are made quiet for show, the saved text never changes. Nothing is suggested, ranked by effect or called equivalent (HS-1, HS-8).
+12. Order: What needs you first (the sections of rule 2, soonest expiry first, then A to Z), Name, Expiry, Newest. "Use or replace" and "Running low" fold to four rows with "Show all {n}" when they hold more than five. Under a use or a search, expired medicines go last.
+13. Select several (the sort button, or a long press) ticks rows and deletes them in one step, with one Undo that restores every one. Dose history stays.
+14. Log a dose from the kit lists the last ones logged first, twelve at a time, and finds the rest by typing. Expired medicines, finished courses and the ones under Today are not in it.
 
 **Data model**
 ```ts
@@ -961,6 +966,30 @@ type DoseLog = Rec & { medId: string, medName: string, at: number, undoneAt: num
 | GLOW-Medicine-11 | P1 | component | Render | Search all strings for banned words | None of HS-8 found [R6] |
 | GLOW-Medicine-12 | P1 | component | Screen reader | Focus a row | "Antacid. For acidity. 4 left. Expires in 12 days" [R8] |
 | GLOW-Medicine-13 | P1 | component | 200 medicines | Render | Windowed list, first paint under 200 ms [R9] |
+| GLOW-Medicine-40 | P1 | unit | Purpose "FEVER, HANGOVER" | Show | "fever, hangover"; saved text unchanged [R11] |
+| GLOW-Medicine-41 | P1 | unit | "Fever and pain", "FEVER" | List uses | Fever 2, Pain 1 [R11] |
+| GLOW-Medicine-42 | P1 | unit | Expired with stock 1 | Filters | Counted under Expired and Running low; empty filters left out [R10] |
+| GLOW-Medicine-43 | P1 | unit | A use and a filter | List | Only medicines with both [R10] |
+| GLOW-Medicine-44 | P1 | unit | Mixed cabinet | Usual order | Three sections, soonest expiry first, then A to Z [R12] |
+| GLOW-Medicine-45 | P1 | unit | Mixed cabinet | Other orders | Name; expiry with no date last; newest [R12] |
+| GLOW-Medicine-46 | P1 | unit | One expired, one in date, same use | Pick the use | Expired last [R12] |
+| GLOW-Medicine-47 | P1 | unit | 9 to use or replace | List | Four rows and "Show all 9"; five show in full [R12] |
+| GLOW-Medicine-48 | P1 | unit | Search | Type | Name beats use beats ingredient; accents and case ignored [R10] |
+| GLOW-Medicine-49 | P1 | unit | Match by ingredient only | Search | Names the ingredient [R10] |
+| GLOW-Medicine-50 | P1 | unit | Row | Screen reader | "Expires in 12 days", "Expires Feb 2028", "No expiry date" [R8] |
+| GLOW-Medicine-60 | P1 | component | 100 medicines, 15 to use or replace | Open | Folded, opens in place [R12] |
+| GLOW-Medicine-61 | P1 | component | 100 medicines | Type a name, then clear | "1 of 100", then all [R10] |
+| GLOW-Medicine-62 | P1 | component | 100 medicines | Expired, then a use | Narrowed by both [R10] |
+| GLOW-Medicine-63 | P1 | component | No match | Tap "Add {typed}" | MedAdd opens with that name only [R10] |
+| GLOW-Medicine-64 | P1 | component | One medicine | Open it | Stock, Log a dose, Delete and Undo work [R5] |
+| GLOW-Medicine-65 | P1 | component | 9 expired | Select these, untick one, Delete | 8 go, Undo restores all [R13] |
+| GLOW-Medicine-66 | P1 | component | One medicine | Long press | Selecting, that one ticked [R13] |
+| GLOW-Medicine-67 | P1 | component | 100 medicines | Log a dose from the kit, type | Finds and logs it [R14] |
+| GLOW-Medicine-68 | P1 | component | One medicine | Open | No search bar [R10] |
+| GLOW-Medicine-69 | P1 | component | 11 with reminders | Open | Eight pills and "Show all 11", which shows the rest [R9] |
+| GLOW-Medicine-70 | P1 | e2e (Playwright) | 100 medicines | Scroll to the end | List reaches the page bottom, last line clears the dock [R9] |
+| GLOW-Medicine-71 | P1 | e2e (Playwright) | 100 medicines | Search, filter, use | Right counts [R10] |
+| GLOW-Medicine-72 | P1 | e2e (Playwright) | A very long name | Open | Wraps, page no wider than the phone [R8] |
 | GLOW-Medicine-30 | P1 | component | A medicine due today in the Med kit tray | Tap its pill | One dose logged, "Logged <name>" toast with Undo, the pill shows taken and is no longer a button |
 
 ### MedAdd (`src/app/MedAdd.tsx`)
@@ -996,6 +1025,8 @@ type DoseLog = Rec & { medId: string, medName: string, at: number, undoneAt: num
 10. Time zone and DST: a DAILY trigger follows the phone clock. When the phone's zone changes the app asks once "You moved to a new time zone. Keep medicine times on the new local clock or shift them to stay the same hours apart?" with both choices (P4).
 11. Accessibility: the name card text is 22 and wraps, errors are announced, switches have state, 44 targets. Long names such as 60 characters wrap.
 12. Store migration: persisted version 2 maps old `gap` to `gapText`, `maxDay` to `maxDayText`, `remind` to `remindTimes[0]`, `left` to `stock`, `taken[]` to `DoseLog` records, and drops the seed medicines only when `demo` is off and the user never edited them.
+13. A name that is already in the cabinet (any case) shows a line under the name with that one's expiry. Saving keeps both: two boxes can have two dates.
+14. A new medicine has "Save and add another", which clears every field. The name can arrive from the Med kit search; nothing else is ever prefilled (HS-1).
 
 **Dependencies**: `@react-native-community/datetimepicker`, `expo-notifications`, `expo-file-system`, `expo-image-picker`, Emergency card allergies.
 
@@ -1019,6 +1050,9 @@ type DoseLog = Rec & { medId: string, medName: string, at: number, undoneAt: num
 | GLOW-MedAdd-14 | P1 | unit | Allergy "pen" and ingredient "pencil lead" | Match | No match, whole words only [R6] |
 | GLOW-MedAdd-15 | P1 | component | Delete confirmed | Check | Tombstoned, reminders cancelled, past doses keep the name [R7] |
 | GLOW-MedAdd-16 | P1 | component | Picker returns a cache URI | Pick | Stored under the document folder [R8] |
+| GLOW-MedAdd-50 | P1 | unit | "Adol" saved | Type " ADOL " | Found; never itself, never a deleted one [R13] |
+| GLOW-MedAdd-51 | P1 | component | New medicine | Save and add another | Saved, form empty, screen stays [R14] |
+| GLOW-MedAdd-52 | P1 | component | Name already saved | Type it | "... is already in your cabinet (expiry Mar 2028). Saving keeps both." and Save works [R13] |
 | GLOW-MedAdd-17 | P1 | component | Edited form | Press back | "Discard changes?" [R9] |
 | GLOW-MedAdd-18 | P4 | e2e (Maestro) | Reminder at 21:00, phone zone changes | Open the app | Prompt with both choices [R10] |
 | GLOW-MedAdd-19 | P1 | component | 60 character name, font scale 2 | Render | Wraps, nothing clipped [R11] |
